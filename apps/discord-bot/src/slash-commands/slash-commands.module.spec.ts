@@ -29,7 +29,7 @@ import { SlashCommandsModule } from './slash-commands.module';
     {
       provide: TP_CONNECTION_PROVIDER,
       useValue: {
-        getBackendApiUrl: () => 'http://tp-backend.test',
+        getBackendBaseUrl: () => 'http://tp-backend.test',
         getFrontendBaseUrl: () => 'http://tp-frontend.test',
       },
     },

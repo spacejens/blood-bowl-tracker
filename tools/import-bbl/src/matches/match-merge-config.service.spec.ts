@@ -8,8 +8,13 @@ import { EraConfigService } from '../eras/era-config.service';
 import { MatchMergeConfigService } from './match-merge-config.service';
 
 /** Build a minimal EraConfig carrying only the fields getMerges() reads. */
-function era(name: string, merges?: unknown[]): EraConfig {
+function era(
+  name: string,
+  merges?: unknown[],
+  location = 'leagues[0].eras[0]',
+): EraConfig {
   return {
+    location,
     identity: { name },
     dates: { autoAssignByDate: true },
     players: { firstPlayerId: 1, autoAssignByPlayerId: true },
@@ -71,24 +76,32 @@ describe('MatchMergeConfigService', () => {
 
   it('throws when an entry is not a 2-element array', async () => {
     const service1 = await makeService([era('First', [['1061']])]);
-    expect(() => service1.getMerges()).toThrow('BBL_ERAS[0].matches.merges[0]');
+    expect(() => service1.getMerges()).toThrow(
+      'leagues[0].eras[0].matches.merges[0]',
+    );
     const service2 = await makeService([
       era('First', [['1061', '1062', '1063']]),
     ]);
-    expect(() => service2.getMerges()).toThrow('BBL_ERAS[0].matches.merges[0]');
+    expect(() => service2.getMerges()).toThrow(
+      'leagues[0].eras[0].matches.merges[0]',
+    );
   });
 
   it('throws when an entry contains a non-string or empty id', async () => {
     const service1 = await makeService([era('First', [[1061, 1062]])]);
-    expect(() => service1.getMerges()).toThrow('BBL_ERAS[0].matches.merges[0]');
+    expect(() => service1.getMerges()).toThrow(
+      'leagues[0].eras[0].matches.merges[0]',
+    );
     const service2 = await makeService([era('First', [['1061', '']])]);
-    expect(() => service2.getMerges()).toThrow('BBL_ERAS[0].matches.merges[0]');
+    expect(() => service2.getMerges()).toThrow(
+      'leagues[0].eras[0].matches.merges[0]',
+    );
   });
 
   it('throws when a pair contains the same id twice', async () => {
     const service = await makeService([era('First', [['1061', '1061']])]);
     expect(() => service.getMerges()).toThrow(
-      'BBL_ERAS[0].matches.merges[0]: a pair cannot contain the same id twice (1061).',
+      'leagues[0].eras[0].matches.merges[0]: a pair cannot contain the same id twice (1061).',
     );
   });
 
@@ -102,11 +115,15 @@ describe('MatchMergeConfigService', () => {
     expect(() => service.getMerges()).toThrow('1062');
   });
 
-  it('throws when an id appears in pairs across different eras', async () => {
+  it('throws when an id appears in pairs across different eras, naming both locations', async () => {
     const service = await makeService([
       era('First', [['1061', '1062']]),
-      era('Second', [['1062', '2002']]),
+      era('Second', [['1062', '2002']], 'leagues[1].eras[0]'),
     ]);
-    expect(() => service.getMerges()).toThrow('1062');
+    expect(() => service.getMerges()).toThrow(
+      'leagues: match id 1062 appears in more than one pair ' +
+        '(leagues[0].eras[0].matches.merges[0] and ' +
+        'leagues[1].eras[0].matches.merges[0]).',
+    );
   });
 });

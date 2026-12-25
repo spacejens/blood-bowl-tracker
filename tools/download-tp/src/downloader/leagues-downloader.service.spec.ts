@@ -105,7 +105,7 @@ describe('LeaguesDownloaderService', () => {
   beforeEach(async () => {
     configService = mock<DownloadTpConfigService>();
     configService.getFrontendBaseUrl.mockReturnValue(FRONTEND);
-    configService.getBackendApiUrl.mockReturnValue(BACKEND);
+    configService.getBackendBaseUrl.mockReturnValue(BACKEND);
     configService.getTournaments.mockReturnValue(['season-30']);
     sessions = [];
     tpFetcherService = mock<TpFetcherService>();

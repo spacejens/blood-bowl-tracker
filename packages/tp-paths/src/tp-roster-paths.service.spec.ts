@@ -61,7 +61,7 @@ describe('TpRosterPathsService', () => {
 
   it("builds a roster's request, sent from its roster page", () => {
     const baseUrls: TpBaseUrls = {
-      getBackendApiUrl: () => 'https://tp.example/api/',
+      getBackendBaseUrl: () => 'https://tp.example/api/',
       getFrontendBaseUrl: () => 'https://tp.example/blood-bowl/',
     };
 

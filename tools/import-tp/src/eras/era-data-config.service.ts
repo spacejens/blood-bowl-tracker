@@ -52,7 +52,7 @@ export class EraDataConfigService {
       const parsed = eraDataConfigSchema.safeParse(entry);
       if (!parsed.success) {
         throw new Error(
-          this.messages.format(`TP_ERAS[${index}]`, parsed.error),
+          this.messages.format(`league.eras[${index}]`, parsed.error),
         );
       }
       return {
@@ -66,13 +66,13 @@ export class EraDataConfigService {
     for (const era of eras) {
       if (seenNames.has(era.name)) {
         throw new Error(
-          `TP_ERAS: era name "${era.name}" appears more than once.`,
+          `league.eras: era name "${era.name}" appears more than once.`,
         );
       }
       seenNames.add(era.name);
       if (seenSubdirs.has(era.dataSubdir)) {
         throw new Error(
-          `TP_ERAS: dataSubdir "${era.dataSubdir}" appears more than once.`,
+          `league.eras: dataSubdir "${era.dataSubdir}" appears more than once.`,
         );
       }
       seenSubdirs.add(era.dataSubdir);

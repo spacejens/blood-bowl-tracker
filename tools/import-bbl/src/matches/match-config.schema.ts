@@ -10,7 +10,7 @@ const NOT_A_TEAM_CODE = `must be a non-empty string: a BBL team code, or "${DRAW
 /**
  * One `matches.merges` entry: exactly two non-empty match ids. Both checks
  * report at the root, so MatchMergeConfigService can prefix them with the
- * entry's own `BBL_ERAS[i].matches.merges[j]` location.
+ * entry's own `leagues[i].eras[j].matches.merges[k]` location.
  */
 export const matchMergePairSchema = z
   .custom<[string, string]>(

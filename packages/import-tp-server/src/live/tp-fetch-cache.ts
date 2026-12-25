@@ -20,7 +20,7 @@ export interface TpFetchedRoster {
  * page that was fetched and parsed successfully is kept, and a match
  * only once it has a recorded result, since TP may record one during the run.
  */
-export class TpFetchNotes {
+export class TpFetchCache {
   /** Fetched rosters, by TP roster id. */
   readonly rosters = new Map<string, TpFetchedRoster>();
   /** Fetched matches, by TP match id. */

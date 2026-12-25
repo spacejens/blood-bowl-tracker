@@ -29,13 +29,13 @@ export class MatchMergeConfigService {
     const pairs: MatchMergePair[] = [];
     const seenAt = new Map<string, string>();
 
-    eras.forEach((era, eraIndex) => {
+    eras.forEach((era) => {
       const merges = era.matches?.merges;
       if (merges === undefined) {
         return;
       }
       merges.forEach((entry, pairIndex) => {
-        const location = `BBL_ERAS[${eraIndex}].matches.merges[${pairIndex}]`;
+        const location = `${era.location}.matches.merges[${pairIndex}]`;
         const parsed = matchMergePairSchema.safeParse(entry);
         if (!parsed.success) {
           throw new Error(this.messages.format(location, parsed.error));
@@ -50,7 +50,7 @@ export class MatchMergeConfigService {
           const existing = seenAt.get(id);
           if (existing !== undefined) {
             throw new Error(
-              `BBL_ERAS: match id ${id} appears in more than one pair (${existing} and ${location}).`,
+              `leagues: match id ${id} appears in more than one pair (${existing} and ${location}).`,
             );
           }
           seenAt.set(id, location);

@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import { TpRequestFetchService } from './tp-request-fetch.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
 
@@ -36,7 +36,7 @@ describe('TpRosterFetchService', () => {
   beforeEach(async () => {
     requestFetch = mock<TpRequestFetchService>();
     const baseUrls = mock<TpBaseUrls>();
-    baseUrls.getBackendApiUrl.mockReturnValue('https://tp.example/api/');
+    baseUrls.getBackendBaseUrl.mockReturnValue('https://tp.example/api/');
     baseUrls.getFrontendBaseUrl.mockReturnValue(
       'https://tp.example/blood-bowl/',
     );
@@ -142,79 +142,79 @@ describe('TpRosterFetchService', () => {
     expect(parser.parse).not.toHaveBeenCalled();
   });
 
-  describe("with the run's notes", () => {
-    let notes: TpFetchNotes;
+  describe("with the run's fetch cache", () => {
+    let fetchCache: TpFetchCache;
 
     beforeEach(() => {
-      notes = new TpFetchNotes();
+      fetchCache = new TpFetchCache();
     });
 
-    it('returns a roster already noted in this run without a request', async () => {
-      const noted = { roster: ROSTER, content: { raw: true } };
-      notes.rosters.set('163386', noted);
+    it('returns a roster already cached in this run without a request', async () => {
+      const cached = { roster: ROSTER, content: { raw: true } };
+      fetchCache.rosters.set('163386', cached);
 
       const fetched = await service.fetchRoster({
         rosterId: '163386',
         errors,
-        notes,
+        fetchCache,
       });
 
-      expect(fetched).toBe(noted);
+      expect(fetched).toBe(cached);
       expect(requestFetch.fetch).not.toHaveBeenCalled();
       expect(parser.parse).not.toHaveBeenCalled();
       expect(errors).toEqual([]);
     });
 
-    it('notes a fetched roster, so the next fetch in the run makes no request', async () => {
+    it('caches a fetched roster, so the next fetch in the run makes no request', async () => {
       requestFetch.fetch.mockResolvedValue({ content: { raw: true } });
       parser.parse.mockReturnValue(ROSTER);
 
       const first = await service.fetchRoster({
         rosterId: '163386',
         errors,
-        notes,
+        fetchCache,
       });
       const second = await service.fetchRoster({
         rosterId: '163386',
         errors,
-        notes,
+        fetchCache,
       });
 
       expect(requestFetch.fetch).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
-      expect(notes.rosters.get('163386')).toBe(first);
+      expect(fetchCache.rosters.get('163386')).toBe(first);
     });
 
-    it('notes nothing when the fetch fails, so the next fetch requests it again', async () => {
+    it('caches nothing when the fetch fails, so the next fetch requests it again', async () => {
       requestFetch.fetch.mockResolvedValue(undefined);
 
-      await service.fetchRoster({ rosterId: '163386', errors, notes });
-      await service.fetchRoster({ rosterId: '163386', errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, fetchCache });
+      await service.fetchRoster({ rosterId: '163386', errors, fetchCache });
 
-      expect(notes.rosters.size).toBe(0);
+      expect(fetchCache.rosters.size).toBe(0);
       expect(requestFetch.fetch).toHaveBeenCalledTimes(2);
     });
 
-    it('notes nothing when the response does not parse', async () => {
+    it('caches nothing when the response does not parse', async () => {
       requestFetch.fetch.mockResolvedValue({ content: {} });
       parser.parse.mockImplementation(() => {
         throw new Error('teamName: Required');
       });
 
-      await service.fetchRoster({ rosterId: '163386', errors, notes });
+      await service.fetchRoster({ rosterId: '163386', errors, fetchCache });
 
-      expect(notes.rosters.size).toBe(0);
+      expect(fetchCache.rosters.size).toBe(0);
     });
 
-    it('notes nothing on a TP block', async () => {
+    it('caches nothing on a TP block', async () => {
       requestFetch.fetch.mockRejectedValue(
         new TpBlockedError(new Date('2026-09-29T12:05:00Z')),
       );
 
       await expect(
-        service.fetchRoster({ rosterId: '163386', errors, notes }),
+        service.fetchRoster({ rosterId: '163386', errors, fetchCache }),
       ).rejects.toBeInstanceOf(TpBlockedError);
-      expect(notes.rosters.size).toBe(0);
+      expect(fetchCache.rosters.size).toBe(0);
     });
   });
 });

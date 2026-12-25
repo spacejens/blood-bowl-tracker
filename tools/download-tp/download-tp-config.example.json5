@@ -13,7 +13,7 @@
     frontendBaseUrl: 'https://<HOSTNAME_AND_FRONTEND_PATH>/blood-bowl/',
     // Base URL of the TP API, including a trailing slash — every API request
     // is sent to a path under it.
-    backendApiUrl: 'https://<HOSTNAME_AND_API_PATH>/api/',
+    backendBaseUrl: 'https://<HOSTNAME_AND_API_PATH>/api/',
   },
 
   // What to download. Both keys are required to be present, but either may

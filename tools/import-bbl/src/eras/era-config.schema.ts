@@ -212,8 +212,8 @@ export const eraConfigSchema = z.object(
 /**
  * The `leagues[]` array as EraConfigService reads it: each entry's `eras`
  * must be a non-empty array, but its elements are parsed one at a time by
- * `eraConfigSchema` so each error can name `BBL_ERAS[i]` rather than a path
- * through the leagues array.
+ * `eraConfigSchema` so EraConfigService can prefix each error with the era's
+ * `leagues[i].eras[j]` location.
  */
 export const leaguesShellSchema = z
   .array(

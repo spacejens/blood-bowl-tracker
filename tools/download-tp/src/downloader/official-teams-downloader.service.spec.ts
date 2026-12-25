@@ -24,7 +24,7 @@ describe('OfficialTeamsDownloaderService', () => {
   beforeEach(async () => {
     configService = mock<DownloadTpConfigService>();
     configService.getFrontendBaseUrl.mockReturnValue(FRONTEND);
-    configService.getBackendApiUrl.mockReturnValue(BACKEND);
+    configService.getBackendBaseUrl.mockReturnValue(BACKEND);
     configService.getRulesSets.mockReturnValue(['BB2020', 'BB2025']);
     sessions = [];
     tpFetcherService = mock<TpFetcherService>();

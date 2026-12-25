@@ -77,7 +77,7 @@ describe('EraDataConfigService', () => {
 
   it('throws when an entry is not an object', () => {
     withLeague({ name: 'x', eras: ['third-era'] });
-    expect(() => service.getEras()).toThrow('TP_ERAS[0] must be an object');
+    expect(() => service.getEras()).toThrow('league.eras[0] must be an object');
   });
 
   it('throws when identity is not an object', () => {
@@ -86,7 +86,7 @@ describe('EraDataConfigService', () => {
       eras: [{ identity: 'x', dataSubdir: 'third-era' }],
     });
     expect(() => service.getEras()).toThrow(
-      'TP_ERAS[0].identity must be an object',
+      'league.eras[0].identity must be an object',
     );
   });
 
@@ -96,7 +96,7 @@ describe('EraDataConfigService', () => {
       eras: [{ identity: { name: '' }, dataSubdir: 'third-era' }],
     });
     expect(() => service.getEras()).toThrow(
-      'TP_ERAS[0].identity.name must be a non-empty string',
+      'league.eras[0].identity.name must be a non-empty string',
     );
   });
 
@@ -106,7 +106,7 @@ describe('EraDataConfigService', () => {
       eras: [{ identity: { name: 'Third era' }, dataSubdir: '' }],
     });
     expect(() => service.getEras()).toThrow(
-      'TP_ERAS[0].dataSubdir must be a non-empty string',
+      'league.eras[0].dataSubdir must be a non-empty string',
     );
   });
 
@@ -119,7 +119,7 @@ describe('EraDataConfigService', () => {
       ],
     });
     expect(() => service.getEras()).toThrow(
-      'TP_ERAS: era name "Third era" appears more than once',
+      'league.eras: era name "Third era" appears more than once',
     );
   });
 
@@ -132,7 +132,7 @@ describe('EraDataConfigService', () => {
       ],
     });
     expect(() => service.getEras()).toThrow(
-      'TP_ERAS: dataSubdir "third-era" appears more than once',
+      'league.eras: dataSubdir "third-era" appears more than once',
     );
   });
 });

@@ -110,20 +110,20 @@ parsed successfully. The import needs a roster's contents again for every match
 its team played (the match's roster snapshot is merged in, the raw roster is
 scanned for skills, and the import steps run per match), and a match import's
 backfill reaches the triggering match and its rosters again. So each run
-keeps fetch notes: every roster page it fetched (the parsed roster and the
+keeps a fetch cache: every roster page it fetched (the parsed roster and the
 raw response) and every match page with a recorded result, by TP id. A page
-already in the notes is not requested again; the import steps (era resolution, the roster import per
-match) still run each time. A page answered from the notes makes no request,
-so it takes no pacing slot.
+already in the cache is not requested again; the import steps (era resolution,
+the roster import per match) still run each time. A page answered from the cache
+makes no request, so it takes no pacing slot.
 
-The notes are created fresh when `TpFetchCompetitionImportService.importCompetition`
+The cache is created fresh when `TpFetchCompetitionImportService.importCompetition`
 or `TpFetchMatchImportService.importMatch` is called, passed down next to the
 session, and dropped when that call ends, so a later import always fetches
 fresh data, even when the caller shares one TP session across imports. Only a
 page that was fetched and parsed successfully is kept; a failed fetch, a page
 that does not parse, and a TP block are not. Nor is a match with no recorded
 result: TP may record one during the run, so the backfill fetches it again. A
-plain live team import and the match-teams import keep no notes: they fetch
+plain live team import and the match-teams import keep no cache: they fetch
 each page once per call anyway.
 
 ## Failures
@@ -184,10 +184,10 @@ The package reads no config of its own. `TpRosterModule`, `TpMatchModule`
 and `TpCompetitionModule` all need `packages/db`'s `DB`, which the app's
 `DbModule` provides.
 `ImportTpServerModule` also needs `TP_CONNECTION_PROVIDER`, provided from a
-`@Global()` module: `getBackendApiUrl()` and `getFrontendBaseUrl()`, TP's base
+`@Global()` module: `getBackendBaseUrl()` and `getFrontendBaseUrl()`, TP's base
 URLs with trailing slashes included. `apps/discord-bot` provides it from its
 `TpConnectionModule`, built from its `TP_FRONTEND_BASE_URL` and
-`TP_BACKEND_API_URL` settings. The bot's mandatory `TP_SCRAPING_ENABLED`
+`TP_BACKEND_BASE_URL` settings. The bot's mandatory `TP_SCRAPING_ENABLED`
 setting decides whether its `/importtp` command and TP notification feed call
 these entry points at all; the package itself knows nothing about it.
 

@@ -548,7 +548,7 @@ describe('TpErasImportService', () => {
     const upsertEra = vi.fn();
     const { service, resultSpy } = await makeService({
       getEras: () => {
-        throw new Error('TP_ERAS is not set.');
+        throw new Error('league.eras is not set.');
       },
       files: makeFiles([]),
       bootstrap,
@@ -559,7 +559,7 @@ describe('TpErasImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('TP_ERAS');
+    expect(errors[0].message).toContain('league.eras');
     expect(errors[0].item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
     });

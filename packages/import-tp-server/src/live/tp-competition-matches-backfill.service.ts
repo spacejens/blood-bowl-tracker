@@ -8,7 +8,7 @@ import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import { Injectable } from '@nestjs/common';
 
 import type { TpBracket } from './tp-bracket-fetch.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpImportProgressListener } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -26,10 +26,10 @@ export interface BackfillMatchesOptions {
   /** The competition's whole bracket, already fetched; never re-fetched here. */
   bracket: TpBracket;
   /**
-   * The import run's notes, so a roster or match page already fetched in
+   * The import run's fetch cache, so a roster or match page already fetched in
    * this run is not fetched again. Every page is fetched when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
   /**
    * TP ids of the only matches to import, when not every completed one: the
    * matches stored as planned that TP now shows as played.
@@ -99,7 +99,7 @@ export class TpCompetitionMatchesBackfillService {
     era,
     session,
     bracket,
-    notes,
+    fetchCache,
     onlyMatchIds,
     onProgress,
   }: BackfillMatchesOptions): Promise<MatchesBackfillOutcome> {
@@ -123,7 +123,7 @@ export class TpCompetitionMatchesBackfillService {
           era,
           session,
           bracket,
-          notes,
+          fetchCache,
         });
         if (result.match.imported > 0) {
           imported += 1;

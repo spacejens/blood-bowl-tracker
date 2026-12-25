@@ -26,8 +26,8 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpRegisteredTeamsImport } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
+import { TpFetchCache } from './tp-fetch-cache';
 import { TpFetchCompetitionImportService } from './tp-fetch-competition-import.service';
-import { TpFetchNotes } from './tp-fetch-notes';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
 import {
@@ -141,7 +141,8 @@ const SKIPPED = {
   ],
 };
 
-const anyNotes = (): TpFetchNotes => expect.any(TpFetchNotes) as TpFetchNotes;
+const anyFetchCache = (): TpFetchCache =>
+  expect.any(TpFetchCache) as TpFetchCache;
 
 describe('TpFetchCompetitionImportService', () => {
   let service: TpFetchCompetitionImportService;
@@ -243,7 +244,7 @@ describe('TpFetchCompetitionImportService', () => {
       categoryIds: [22308],
       era: 'Fourth era',
       session,
-      notes: anyNotes(),
+      fetchCache: anyFetchCache(),
     });
     expect(awardsFetch.fetchAwards).toHaveBeenCalledWith({
       tournamentSlug: 's30',
@@ -278,7 +279,7 @@ describe('TpFetchCompetitionImportService', () => {
     );
   });
 
-  it('starts fresh fetch notes for every import, even through one shared session', async () => {
+  it('starts a fresh fetch cache for every import, even through one shared session', async () => {
     const given = mock<TpFetchSession>();
     const run = () =>
       service.importCompetition({
@@ -292,10 +293,10 @@ describe('TpFetchCompetitionImportService', () => {
 
     const [first, second] =
       participantsBackfill.importRegisteredTeams.mock.calls.map(
-        ([options]) => options.notes,
+        ([options]) => options.fetchCache,
       );
-    expect(first).toBeInstanceOf(TpFetchNotes);
-    expect(second).toBeInstanceOf(TpFetchNotes);
+    expect(first).toBeInstanceOf(TpFetchCache);
+    expect(second).toBeInstanceOf(TpFetchCache);
     expect(second).not.toBe(first);
   });
 
@@ -880,13 +881,13 @@ describe('TpFetchCompetitionImportService', () => {
         era: 'Fourth era',
         session,
         bracket: BRACKET,
-        notes: anyNotes(),
+        fetchCache: anyFetchCache(),
       });
       expect(result.matchesBackfill).toEqual(MATCHES_BACKFILL);
       expect(result.competition).toEqual(one);
     });
 
-    it('shares one set of fetch notes between the registered teams and the match backfill', async () => {
+    it('shares one fetch cache between the registered teams and the match backfill', async () => {
       competitionImport.importCompetition.mockResolvedValue({
         ...CORE,
         competitionCreated: true,
@@ -894,10 +895,12 @@ describe('TpFetchCompetitionImportService', () => {
 
       await importCompetition();
 
-      const teamsNotes =
-        participantsBackfill.importRegisteredTeams.mock.calls[0][0].notes;
-      expect(teamsNotes).toBeInstanceOf(TpFetchNotes);
-      expect(matchesBackfill.backfill.mock.calls[0][0].notes).toBe(teamsNotes);
+      const teamsFetchCache =
+        participantsBackfill.importRegisteredTeams.mock.calls[0][0].fetchCache;
+      expect(teamsFetchCache).toBeInstanceOf(TpFetchCache);
+      expect(matchesBackfill.backfill.mock.calls[0][0].fetchCache).toBe(
+        teamsFetchCache,
+      );
     });
 
     it('backfills the matches of an already-imported competition when forced', async () => {
@@ -1027,7 +1030,7 @@ describe('TpFetchCompetitionImportService', () => {
         era: 'Fourth era',
         session,
         bracket: BRACKET,
-        notes: anyNotes(),
+        fetchCache: anyFetchCache(),
         onlyMatchIds: completed,
       });
       expect(result.matchesBackfill).toEqual(CLEAN_MATCHES_BACKFILL);

@@ -14,7 +14,7 @@ const VALID_CONFIG = `{
   // a comment
   connection: {
     frontendBaseUrl: 'https://tp.example/blood-bowl/',
-    backendApiUrl: 'https://tp.example/api/',
+    backendBaseUrl: 'https://tp.example/api/',
   },
   download: { tournaments: ['season-29', 'season-30'] },
 }`;
@@ -72,7 +72,7 @@ describe('DownloadTpConfigService', () => {
   it('parses JSON5 (comments, trailing commas, unquoted keys)', async () => {
     const service = await makeService(writeConfig(VALID_CONFIG));
     expect(service.getFrontendBaseUrl()).toBe('https://tp.example/blood-bowl/');
-    expect(service.getBackendApiUrl()).toBe('https://tp.example/api/');
+    expect(service.getBackendBaseUrl()).toBe('https://tp.example/api/');
     expect(service.getTournaments()).toEqual(['season-29', 'season-30']);
   });
 
@@ -81,7 +81,7 @@ describe('DownloadTpConfigService', () => {
     expect(() => service.getFrontendBaseUrl()).toThrow(
       'connection is not set in download-tp-config.json5',
     );
-    expect(() => service.getBackendApiUrl()).toThrow(
+    expect(() => service.getBackendBaseUrl()).toThrow(
       'connection is not set in download-tp-config.json5',
     );
   });
@@ -104,7 +104,7 @@ describe('DownloadTpConfigService', () => {
 
   it('throws when frontendBaseUrl is missing', async () => {
     const path = writeConfig(
-      `{ connection: { backendApiUrl: 'https://tp.example/api/' } }`,
+      `{ connection: { backendBaseUrl: 'https://tp.example/api/' } }`,
     );
     const service = await makeService(path);
     expect(() => service.getFrontendBaseUrl()).toThrow(
@@ -120,21 +120,21 @@ describe('DownloadTpConfigService', () => {
     );
   });
 
-  it('throws when backendApiUrl is missing', async () => {
+  it('throws when backendBaseUrl is missing', async () => {
     const path = writeConfig(
       `{ connection: { frontendBaseUrl: 'https://tp.example/blood-bowl/' } }`,
     );
     const service = await makeService(path);
-    expect(() => service.getBackendApiUrl()).toThrow(
-      'connection.backendApiUrl is not set in download-tp-config.json5',
+    expect(() => service.getBackendBaseUrl()).toThrow(
+      'connection.backendBaseUrl is not set in download-tp-config.json5',
     );
   });
 
-  it('throws when backendApiUrl is not a string', async () => {
-    const path = writeConfig(`{ connection: { backendApiUrl: 42 } }`);
+  it('throws when backendBaseUrl is not a string', async () => {
+    const path = writeConfig(`{ connection: { backendBaseUrl: 42 } }`);
     const service = await makeService(path);
-    expect(() => service.getBackendApiUrl()).toThrow(
-      'connection.backendApiUrl is not set in download-tp-config.json5',
+    expect(() => service.getBackendBaseUrl()).toThrow(
+      'connection.backendBaseUrl is not set in download-tp-config.json5',
     );
   });
 
@@ -238,7 +238,7 @@ describe('DownloadTpConfigService', () => {
       const expected = new Error(
         'connection is not set in download-tp-config.json5. Set it to an object, ' +
           "e.g. { frontendBaseUrl: 'https://tourplay.net/en/blood-bowl/', " +
-          "backendApiUrl: 'https://tourplay.net/api/' }.",
+          "backendBaseUrl: 'https://tourplay.net/api/' }.",
       );
       expect(() => service.getFrontendBaseUrl()).toThrow(expected);
     });
@@ -253,11 +253,11 @@ describe('DownloadTpConfigService', () => {
       );
     });
 
-    it('explains how to set backendApiUrl when it is missing', async () => {
+    it('explains how to set backendBaseUrl when it is missing', async () => {
       const service = await makeService(writeConfig(`{ connection: {} }`));
-      expect(() => service.getBackendApiUrl()).toThrow(
+      expect(() => service.getBackendBaseUrl()).toThrow(
         new Error(
-          'connection.backendApiUrl is not set in download-tp-config.json5. Set it ' +
+          'connection.backendBaseUrl is not set in download-tp-config.json5. Set it ' +
             "to a non-empty string, e.g. 'https://tourplay.net/api/'.",
         ),
       );

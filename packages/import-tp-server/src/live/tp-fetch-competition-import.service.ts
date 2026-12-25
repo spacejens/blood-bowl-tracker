@@ -19,7 +19,7 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpFetchCompetitionTeamResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpImportProgressListener } from './tp-import-progress';
 import {
   type CompletedMatchIdsOptions,
@@ -169,9 +169,9 @@ export class TpFetchCompetitionImportService {
    * whose inscriptions listed no registered teams, so no era resolves,
    * returns its usual no-era result plus `skipped: 'deferred'`.
    *
-   * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
+   * Each call keeps its own fetch cache (`TpFetchCache`) for its whole run,
    * so a roster or match page is fetched from TP once per run even though
-   * the match backfill re-imports every team per match; the notes are
+   * the match backfill re-imports every team per match; the cache is
    * dropped when the call ends.
    */
   async importCompetition({
@@ -194,7 +194,7 @@ export class TpFetchCompetitionImportService {
         return { ...this.nothingImported(), skipped: 'already-imported' };
       }
       const visit = session ?? this.fetcher.createSession();
-      const notes = new TpFetchNotes();
+      const fetchCache = new TpFetchCache();
       const competitionErrors: ImportError[] = [];
       const bracket = await this.bracketFetch.fetchBracket({
         tournamentSlug,
@@ -213,7 +213,7 @@ export class TpFetchCompetitionImportService {
         categoryIds: bracket.tournament.categoryIds,
         era,
         session: visit,
-        notes,
+        fetchCache,
         onProgress,
       });
       teams.push(...registered.teams);
@@ -313,7 +313,7 @@ export class TpFetchCompetitionImportService {
               era: competitionEra,
               session: visit,
               bracket,
-              notes,
+              fetchCache,
               onlyMatchIds,
               onProgress,
             })

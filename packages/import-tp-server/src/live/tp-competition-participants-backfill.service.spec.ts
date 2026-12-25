@@ -17,7 +17,7 @@ import { TpCompetitionParticipantsService } from '../competition/tp-competition-
 import { TpCompetitionTrophyAwardsService } from '../competition/tp-competition-trophy-awards.service';
 import { TpAwardsFetchService } from './tp-awards-fetch.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import type { TpImportProgress } from './tp-import-progress';
@@ -133,19 +133,19 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       });
     });
 
-    it("passes the run's notes to every team import", async () => {
-      const notes = new TpFetchNotes();
+    it("passes the run's fetch cache to every team import", async () => {
+      const fetchCache = new TpFetchCache();
 
       await service.importRegisteredTeams({
         tournamentSlug: 's30',
         categoryIds: [22308],
         session,
-        notes,
+        fetchCache,
       });
 
       expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
       for (const [options] of teamImport.importTeam.mock.calls) {
-        expect(options.notes).toBe(notes);
+        expect(options.fetchCache).toBe(fetchCache);
       }
     });
 
@@ -291,8 +291,8 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       );
     });
 
-    it("passes the run's notes to every team import", async () => {
-      const notes = new TpFetchNotes();
+    it("passes the run's fetch cache to every team import", async () => {
+      const fetchCache = new TpFetchCache();
 
       await service.backfill({
         tournamentSlug: 's30',
@@ -300,12 +300,12 @@ describe('TpCompetitionParticipantsBackfillService', () => {
         era: 'Fourth era',
         session,
         competition: upsertedCompetition({ created: true }),
-        notes,
+        fetchCache,
       });
 
       expect(teamImport.importTeam).toHaveBeenCalledTimes(2);
       for (const [options] of teamImport.importTeam.mock.calls) {
-        expect(options.notes).toBe(notes);
+        expect(options.fetchCache).toBe(fetchCache);
       }
     });
 

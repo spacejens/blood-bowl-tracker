@@ -7,8 +7,12 @@ import type { EraConfig } from '../eras/era-config.service';
 import { EraConfigService } from '../eras/era-config.service';
 import { MatchResultConfigService } from './match-result-config.service';
 
-function era(resultOverrides: unknown[]): EraConfig {
+function era(
+  resultOverrides: unknown[],
+  location = 'leagues[0].eras[0]',
+): EraConfig {
   return {
+    location,
     identity: { name: 'First era' },
     dates: { autoAssignByDate: true },
     players: { autoAssignByPlayerId: true },
@@ -51,13 +55,16 @@ describe('MatchResultConfigService', () => {
   it('names the entry location in a validation error', async () => {
     await build([
       era([]),
-      era([
-        { matchId: '1', winnerTeamCode: 'sew' },
-        { matchId: '2', winnerTeamCode: '' },
-      ]),
+      era(
+        [
+          { matchId: '1', winnerTeamCode: 'sew' },
+          { matchId: '2', winnerTeamCode: '' },
+        ],
+        'leagues[1].eras[0]',
+      ),
     ]);
     expect(() => service.getResultOverrides()).toThrow(
-      /BBL_ERAS\[1\]\.matches\.resultOverrides\[1\]/,
+      /leagues\[1\]\.eras\[0\]\.matches\.resultOverrides\[1\]/,
     );
   });
 
@@ -76,10 +83,12 @@ describe('MatchResultConfigService', () => {
   it('rejects a duplicate match id across eras', async () => {
     await build([
       era([{ matchId: '1061', winnerTeamCode: 'sew' }]),
-      era([{ matchId: '1061', winnerTeamCode: 'vor' }]),
+      era([{ matchId: '1061', winnerTeamCode: 'vor' }], 'leagues[1].eras[0]'),
     ]);
     expect(() => service.getResultOverrides()).toThrow(
-      /match id 1061 has a result override in more than one place/,
+      'leagues: match id 1061 has a result override in more than one ' +
+        'place (leagues[0].eras[0].matches.resultOverrides[0] and ' +
+        'leagues[1].eras[0].matches.resultOverrides[0]).',
     );
   });
 

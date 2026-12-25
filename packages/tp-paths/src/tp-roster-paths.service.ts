@@ -44,7 +44,7 @@ export class TpRosterPathsService {
     const path = this.apiPath(rosterId);
     return {
       path,
-      url: baseUrls.getBackendApiUrl() + path,
+      url: baseUrls.getBackendBaseUrl() + path,
       referer: baseUrls.getFrontendBaseUrl() + this.frontendPath(rosterId),
     };
   }

@@ -43,7 +43,7 @@ cp tools/download-tp/download-tp-config.example.json5 tools/download-tp/download
 | Key                          | Meaning                                                                                               |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `connection.frontendBaseUrl` | Base URL of the TP frontend, including a trailing slash (required)                                    |
-| `connection.backendApiUrl`   | Base URL of the TP API, including a trailing slash — every request goes to a path under it (required) |
+| `connection.backendBaseUrl`  | Base URL of the TP API, including a trailing slash — every request goes to a path under it (required) |
 | `download.tournaments`       | Tournament names to download, as they appear in the frontend path (required; may be empty)            |
 | `download.rulesSets`         | Rules sets to download TP's official team list for (required; may be empty)                           |
 
@@ -66,7 +66,7 @@ No browser is needed.
 The official team list download runs first (see "What it does" above). It
 reads `download.rulesSets` up front. When that list is empty it does nothing
 and reads no URL; otherwise it reads `connection.frontendBaseUrl` before
-creating its session and `connection.backendApiUrl` when it builds the first
+creating its session and `connection.backendBaseUrl` when it builds the first
 request — so a missing or incomplete value for any of those fails fast, with a
 message naming the key to set, before any request is sent. `download.tournaments`
 is only read afterward, to decide whether to also run `downloadAllLeagues()` —
@@ -139,7 +139,7 @@ when TP gives no usable `Retry-After`, for 1, 2, 5 and then 10 minutes as
 
 Plain HTTP cannot click through pages or observe what a page requests, so
 `download-tp` requests each page's endpoints directly. Paths are relative to
-`connection.backendApiUrl`; `<slug>` is the tournament name from
+`connection.backendBaseUrl`; `<slug>` is the tournament name from
 `download.tournaments`; phase and category ids come from the
 `tournament/<slug>` response's `categories`:
 

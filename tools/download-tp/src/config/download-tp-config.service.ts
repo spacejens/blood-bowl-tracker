@@ -27,7 +27,7 @@ export const DEFAULT_DOWNLOAD_TP_CONFIG_PATH = resolve(
 const CONNECTION_MISSING =
   'connection is not set in download-tp-config.json5. Set it to an object, ' +
   "e.g. { frontendBaseUrl: 'https://tourplay.net/en/blood-bowl/', " +
-  "backendApiUrl: 'https://tourplay.net/api/' }.";
+  "backendBaseUrl: 'https://tourplay.net/api/' }.";
 
 @Injectable()
 export class DownloadTpConfigService extends createConfigLoaderServiceBase({
@@ -47,12 +47,12 @@ export class DownloadTpConfigService extends createConfigLoaderServiceBase({
 
   /**
    * Base URL of the TP API, including a trailing slash, from
-   * `connection.backendApiUrl`. Required — every API request is sent to a
+   * `connection.backendBaseUrl`. Required — every API request is sent to a
    * path under it.
    */
-  getBackendApiUrl(): string {
+  getBackendBaseUrl(): string {
     return this.getConnectionUrl(
-      'backendApiUrl',
+      'backendBaseUrl',
       "'https://tourplay.net/api/'",
     );
   }
@@ -113,7 +113,7 @@ export class DownloadTpConfigService extends createConfigLoaderServiceBase({
 
   /** Shared read of a required non-empty string URL under `connection`. */
   private getConnectionUrl(
-    field: 'frontendBaseUrl' | 'backendApiUrl',
+    field: 'frontendBaseUrl' | 'backendBaseUrl',
     example: string,
   ): string {
     const connection = connectionGroupSchema.safeParse(this.get('connection'));

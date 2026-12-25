@@ -83,7 +83,7 @@ describe('EraConfigService', () => {
     expect(era.dates).toEqual({ autoAssignByDate: true });
   });
 
-  it('names the correctly flattened index for a shape error in a later league', async () => {
+  it("names an era's own position in its league for a shape error in a later league", async () => {
     const service = await makeServiceForLeagues([
       { name: 'tLoEG', eras: [validEras[0], validEras[1]] },
       {
@@ -91,7 +91,22 @@ describe('EraConfigService', () => {
         eras: [{ ...validEras[0], identity: { name: '' } }],
       },
     ]);
-    expect(() => service.getEras()).toThrow('BBL_ERAS[2].identity.name');
+    expect(() => service.getEras()).toThrow('leagues[1].eras[0].identity.name');
+  });
+
+  it('stamps each era with its location in the config file', async () => {
+    const service = await makeServiceForLeagues([
+      { name: 'tLoEG', eras: validEras },
+      {
+        name: 'GBBL',
+        eras: [{ ...validEras[0], identity: { name: 'GBBL 1' } }],
+      },
+    ]);
+    expect(service.getEras().map((era) => era.location)).toEqual([
+      'leagues[0].eras[0]',
+      'leagues[0].eras[1]',
+      'leagues[1].eras[0]',
+    ]);
   });
 
   it('throws when leagues is not set', async () => {
@@ -187,7 +202,7 @@ describe('EraConfigService', () => {
     ];
     const service = await makeServiceForLeagues(leagues);
     expect(() => service.getEras()).toThrow(
-      'BBL_ERAS: era name "Shared" is used in more than one league ' +
+      'leagues: era name "Shared" is used in more than one league ' +
         '(leagues "tLoEG" and "GBBL"). Era names must be unique across all leagues.',
     );
   });
@@ -572,7 +587,7 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     expect(() => service.getEras()).toThrow(
-      'BBL_ERAS[0].competitions.overrides: competition id 30 appears more than once.',
+      'leagues[0].eras[0].competitions.overrides: competition id 30 appears more than once.',
     );
   });
 

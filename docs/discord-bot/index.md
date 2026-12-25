@@ -192,7 +192,7 @@ Configuration is supplied through an environment file in the app directory.
      `connection.apiToken` in that tool's `import-*-config.json5`. A request
      with no token, or one matching none of these, is rejected with `401`.
      Leaving a variable empty disables that caller.
-   - `TP_FRONTEND_BASE_URL`, `TP_BACKEND_API_URL` — required; the bot fails
+   - `TP_FRONTEND_BASE_URL`, `TP_BACKEND_BASE_URL` — required; the bot fails
      to start without them. TP's frontend and backend API base URLs, each
      with a trailing slash, which [`/importtp`](slash-commands/import-tp.md)
      needs to import from TP.

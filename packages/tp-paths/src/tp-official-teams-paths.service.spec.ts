@@ -53,7 +53,7 @@ describe('TpOfficialTeamsPathsService', () => {
 
   it("builds one rules set's official team list request, sent from the teams page", () => {
     const baseUrls: TpBaseUrls = {
-      getBackendApiUrl: () => 'https://tp.example/api/',
+      getBackendBaseUrl: () => 'https://tp.example/api/',
       getFrontendBaseUrl: () => 'https://tp.example/blood-bowl/',
     };
 

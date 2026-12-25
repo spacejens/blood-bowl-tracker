@@ -42,7 +42,7 @@ export class TpOfficialTeamsPathsService {
     const path = this.apiPath(ruleSetId);
     return {
       path,
-      url: baseUrls.getBackendApiUrl() + path,
+      url: baseUrls.getBackendBaseUrl() + path,
       referer: baseUrls.getFrontendBaseUrl() + this.frontendPath(),
     };
   }

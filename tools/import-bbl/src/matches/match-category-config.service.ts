@@ -25,9 +25,9 @@ export class MatchCategoryConfigService {
     const overrides = new Map<string, MatchCategory>();
     const seenAt = new Map<string, string>();
 
-    this.eraConfig.getEras().forEach((era, eraIndex) => {
+    this.eraConfig.getEras().forEach((era) => {
       (era.matches?.categoryOverrides ?? []).forEach((entry, entryIndex) => {
-        const location = `BBL_ERAS[${eraIndex}].matches.categoryOverrides[${entryIndex}]`;
+        const location = `${era.location}.matches.categoryOverrides[${entryIndex}]`;
         const parsed = matchCategoryOverrideSchema.safeParse(entry);
         if (!parsed.success) {
           throw new Error(this.messages.format(location, parsed.error));
@@ -36,7 +36,7 @@ export class MatchCategoryConfigService {
         const existing = seenAt.get(matchId);
         if (existing !== undefined) {
           throw new Error(
-            `BBL_ERAS: match id ${matchId} has a category override in more ` +
+            `leagues: match id ${matchId} has a category override in more ` +
               `than one place (${existing} and ${location}).`,
           );
         }

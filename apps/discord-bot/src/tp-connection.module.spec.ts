@@ -10,7 +10,7 @@ import { TpConnectionModule } from './tp-connection.module';
 
 const TP_SETTINGS = {
   TP_FRONTEND_BASE_URL: 'https://tp.example/blood-bowl/',
-  TP_BACKEND_API_URL: 'https://tp.example/api/',
+  TP_BACKEND_BASE_URL: 'https://tp.example/api/',
 };
 
 /**
@@ -48,7 +48,7 @@ describe('TpConnectionModule', () => {
       expect(connection.getFrontendBaseUrl()).toBe(
         'https://tp.example/blood-bowl/',
       );
-      expect(connection.getBackendApiUrl()).toBe('https://tp.example/api/');
+      expect(connection.getBackendBaseUrl()).toBe('https://tp.example/api/');
     },
   );
 
@@ -70,6 +70,6 @@ describe('TpConnectionModule', () => {
         TP_FRONTEND_BASE_URL: 'https://tp.example/blood-bowl/',
         TP_SCRAPING_ENABLED: 'false',
       }),
-    ).rejects.toThrow('TP_BACKEND_API_URL is not configured');
+    ).rejects.toThrow('TP_BACKEND_BASE_URL is not configured');
   });
 });

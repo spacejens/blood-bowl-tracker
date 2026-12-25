@@ -18,7 +18,7 @@ import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-ba
 import type { TpParticipantsBackfillResult } from './tp-competition-participants-backfill.service';
 import { TpCompetitionParticipantsBackfillService } from './tp-competition-participants-backfill.service';
 import { TpExtraTrophyAwardsService } from './tp-extra-trophy-awards.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import type { TpImportProgressListener } from './tp-import-progress';
 import type { TpMatchDataImportResult } from './tp-match-data-import.service';
@@ -182,10 +182,10 @@ export class TpFetchMatchImportService {
    * that covers every player it imported, including those seen only in the
    * backfilled matches' snapshots.
    *
-   * Each call keeps its own fetch notes (`TpFetchNotes`) for its whole run,
+   * Each call keeps its own fetch cache (`TpFetchCache`) for its whole run,
    * so the backfill fetches neither the requested match (once it has a
-   * recorded result) nor a roster already fetched in this run again; the notes
-   * are dropped when the call ends.
+   * recorded result) nor a roster already fetched in this run again; the
+   * cache is dropped when the call ends.
    */
   async importMatch({
     matchId,
@@ -199,14 +199,14 @@ export class TpFetchMatchImportService {
     let backfilling = false;
     try {
       const visit = session ?? this.fetcher.createSession();
-      const notes = new TpFetchNotes();
+      const fetchCache = new TpFetchCache();
       const { matchFetch, homeTeam, awayTeam, ready } =
         await this.matchData.importTeams({
           matchId,
           tournamentSlug,
           era,
           session: visit,
-          notes,
+          fetchCache,
           acceptUnplayed,
         });
       if (ready === undefined) {
@@ -281,7 +281,7 @@ export class TpFetchMatchImportService {
         era: ready.era,
         session: visit,
         competition: upserted,
-        notes,
+        fetchCache,
         onProgress,
       });
       const plannedMatches =
@@ -291,7 +291,7 @@ export class TpFetchMatchImportService {
         era: ready.era,
         session: visit,
         bracket,
-        notes,
+        fetchCache,
         onProgress,
       });
       const matchesBackfill = backfilledMatches.result;

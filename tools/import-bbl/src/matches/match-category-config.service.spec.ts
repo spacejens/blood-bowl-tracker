@@ -26,8 +26,8 @@ describe('MatchCategoryConfigService', () => {
     service = moduleRef.get(MatchCategoryConfigService);
   });
 
-  const era = (categoryOverrides: unknown[]) =>
-    ({ matches: { categoryOverrides } }) as unknown as EraConfig;
+  const era = (categoryOverrides: unknown[], location = 'leagues[0].eras[0]') =>
+    ({ location, matches: { categoryOverrides } }) as unknown as EraConfig;
 
   it('returns an empty map when no era configures overrides', () => {
     eraConfig.getEras.mockReturnValue([{} as EraConfig]);
@@ -50,23 +50,29 @@ describe('MatchCategoryConfigService', () => {
   it('rejects a duplicate match id across eras, naming both locations', () => {
     eraConfig.getEras.mockReturnValue([
       era([{ matchId: '1061', category: 'cup_final' }]),
-      era([{ matchId: '1061', category: 'season_final' }]),
+      era(
+        [{ matchId: '1061', category: 'season_final' }],
+        'leagues[1].eras[0]',
+      ),
     ]);
     expect(() => service.getCategoryOverrides()).toThrow(
-      /BBL_ERAS\[0\]\.matches\.categoryOverrides\[0\].*BBL_ERAS\[1\]\.matches\.categoryOverrides\[0\]/,
+      /leagues\[0\]\.eras\[0\]\.matches\.categoryOverrides\[0\].*leagues\[1\]\.eras\[0\]\.matches\.categoryOverrides\[0\]/,
     );
   });
 
   it('words the duplicate-id error with both locations', () => {
     eraConfig.getEras.mockReturnValue([
       era([{ matchId: '1061', category: 'cup_final' }]),
-      era([{ matchId: '1061', category: 'season_final' }]),
+      era(
+        [{ matchId: '1061', category: 'season_final' }],
+        'leagues[1].eras[0]',
+      ),
     ]);
     expect(() => service.getCategoryOverrides()).toThrow(
       new Error(
-        'BBL_ERAS: match id 1061 has a category override in more than one ' +
-          'place (BBL_ERAS[0].matches.categoryOverrides[0] and ' +
-          'BBL_ERAS[1].matches.categoryOverrides[0]).',
+        'leagues: match id 1061 has a category override in more than one ' +
+          'place (leagues[0].eras[0].matches.categoryOverrides[0] and ' +
+          'leagues[1].eras[0].matches.categoryOverrides[0]).',
       ),
     );
   });

@@ -34,7 +34,7 @@ describe('TpOfficialTeamsFetchService', () => {
   beforeEach(async () => {
     requestFetch = mock<TpRequestFetchService>();
     const baseUrls = mock<TpBaseUrls>();
-    baseUrls.getBackendApiUrl.mockReturnValue(API);
+    baseUrls.getBackendBaseUrl.mockReturnValue(API);
     baseUrls.getFrontendBaseUrl.mockReturnValue(
       'https://tp.example/blood-bowl/',
     );

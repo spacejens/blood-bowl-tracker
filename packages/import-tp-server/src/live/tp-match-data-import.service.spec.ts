@@ -18,7 +18,7 @@ import {
 } from '../match/tp-match.test-helpers';
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpFetchTeamImportResult } from './tp-fetch-team-import.service';
 import { TpFetchTeamImportService } from './tp-fetch-team-import.service';
 import { TpMatchDataImportService } from './tp-match-data-import.service';
@@ -110,14 +110,20 @@ describe('TpMatchDataImportService', () => {
   });
 
   describe('importTeams', () => {
-    it("passes the run's notes to the match fetch and both team imports", async () => {
-      const notes = new TpFetchNotes();
+    it("passes the run's fetch cache to the match fetch and both team imports", async () => {
+      const fetchCache = new TpFetchCache();
 
-      await service.importTeams({ ...teamOptions(), notes });
+      await service.importTeams({ ...teamOptions(), fetchCache });
 
-      expect(matchFetch.fetchMatch.mock.calls[0][0].notes).toBe(notes);
-      expect(teamImport.importTeam.mock.calls[0][0].notes).toBe(notes);
-      expect(teamImport.importTeam.mock.calls[1][0].notes).toBe(notes);
+      expect(matchFetch.fetchMatch.mock.calls[0][0].fetchCache).toBe(
+        fetchCache,
+      );
+      expect(teamImport.importTeam.mock.calls[0][0].fetchCache).toBe(
+        fetchCache,
+      );
+      expect(teamImport.importTeam.mock.calls[1][0].fetchCache).toBe(
+        fetchCache,
+      );
     });
 
     it("fetches the match, then imports the home team and the away team in the home team's era, through the given session", async () => {
@@ -271,17 +277,21 @@ describe('TpMatchDataImportService', () => {
   });
 
   describe('importMatchData', () => {
-    it("passes the run's notes on to the match fetch and team imports", async () => {
-      const notes = new TpFetchNotes();
+    it("passes the run's fetch cache on to the match fetch and team imports", async () => {
+      const fetchCache = new TpFetchCache();
 
       await service.importMatchData({
         ...teamOptions(),
         bracket: BRACKET,
-        notes,
+        fetchCache,
       });
 
-      expect(matchFetch.fetchMatch.mock.calls[0][0].notes).toBe(notes);
-      expect(teamImport.importTeam.mock.calls[0][0].notes).toBe(notes);
+      expect(matchFetch.fetchMatch.mock.calls[0][0].fetchCache).toBe(
+        fetchCache,
+      );
+      expect(teamImport.importTeam.mock.calls[0][0].fetchCache).toBe(
+        fetchCache,
+      );
     });
 
     it('imports both teams, then the match against the given bracket', async () => {

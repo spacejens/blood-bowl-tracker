@@ -44,28 +44,28 @@ import {
 } from './snapshot-fill-stage.service';
 
 interface PlannerIndex {
-  statReduction: Set<number>;
-  death: Set<number>;
-  deathTimes: Map<number, Date>;
-  stored: Map<number, StoredAdvancementRow[]>;
-  freeSkillRisk: Set<number>;
-  ongoingTeams: Set<number>;
-  positionRulesSets: Map<string, PositionRulesSetRow[]>;
-  positionSkills: Map<number, PositionSkillRow[]>;
-  eraRulesSets: Map<number, EraRulesSetRow[]>;
-  feed: Map<number, FeedMatch>;
+  statReductionPlayerIds: Set<number>;
+  deathPlayerIds: Set<number>;
+  diedAtByPlayerId: Map<number, Date>;
+  storedAdvancementsByPlayerId: Map<number, StoredAdvancementRow[]>;
+  freeSkillRiskPlayerIds: Set<number>;
+  ongoingTeamIds: Set<number>;
+  positionRulesSetsByPositionEra: Map<string, PositionRulesSetRow[]>;
+  positionSkillsByPositionRulesSetId: Map<number, PositionSkillRow[]>;
+  eraRulesSetsByEraId: Map<number, EraRulesSetRow[]>;
+  feedMatchByPlayerId: Map<number, FeedMatch>;
   skillNames: SkillNameRow[];
   skillCategories: SkillCategoryRow[];
-  positionAccess: Map<number, PositionAccessRow[]>;
-  costs: Map<number, AdvancementCostRow[]>;
-  reductions: Map<number, StatReductionEventRow[]>;
-  competitions: Map<number, TeamCompetitionRow[]>;
-  bigGuyPositions: Set<string>;
+  positionAccessByPositionId: Map<number, PositionAccessRow[]>;
+  advancementCostsByEraId: Map<number, AdvancementCostRow[]>;
+  statReductionsByPlayerId: Map<number, StatReductionEventRow[]>;
+  teamCompetitionsByPlayerId: Map<number, TeamCompetitionRow[]>;
+  bigGuyPositionEraKeys: Set<string>;
   lonerSkillIds: Set<number>;
   /** Undefined without snapshot evidence. */
-  snapshots: Map<string, TpRosterSnapshotVariant[]> | undefined;
+  snapshotsByPlayerTpId: Map<string, TpRosterSnapshotVariant[]> | undefined;
   tpSkillIds: TpSkillIdRow[];
-  tpPositionIds: Map<number, TpPositionIdRow[]>;
+  tpPositionIdsByPositionId: Map<number, TpPositionIdRow[]>;
   attributedSkillIds: Set<number>;
 }
 
@@ -187,7 +187,7 @@ export class IncompletePlayerFillPlannerService {
   private decide(candidate: CandidateRow, index: PlannerIndex): Decision {
     // His data is a moving target, and his stored total may understate his
     // real one while SPP adjustments estimate the competition in progress.
-    if (index.ongoingTeams.has(candidate.teamId)) {
+    if (index.ongoingTeamIds.has(candidate.teamId)) {
       return { reason: 'team-in-ongoing-competition' };
     }
     const sppTotal = candidate.sppTotal;
@@ -195,7 +195,7 @@ export class IncompletePlayerFillPlannerService {
       return { reason: 'spp-missing' };
     }
     const cheapest = this.cheapestCost(
-      index.eraRulesSets.get(candidate.eraId) ?? [],
+      index.eraRulesSetsByEraId.get(candidate.eraId) ?? [],
     );
     if (cheapest === undefined) {
       return { reason: 'era-unpriced' };
@@ -204,7 +204,7 @@ export class IncompletePlayerFillPlannerService {
     if (candidate.isJourneyman) {
       return this.journeyman(gated, cheapest);
     }
-    const match = index.feed.get(candidate.playerId);
+    const match = index.feedMatchByPlayerId.get(candidate.playerId);
     if (match?.kind === 'ambiguous') {
       return { reason: 'feed-match-ambiguous' };
     }
@@ -212,7 +212,7 @@ export class IncompletePlayerFillPlannerService {
       return this.feed(gated, match.reports);
     }
     if (sppTotal >= cheapest) {
-      return index.snapshots === undefined
+      return index.snapshotsByPlayerTpId === undefined
         ? { reason: 'spp-too-high' }
         : this.staged(
             'snapshot',
@@ -222,15 +222,17 @@ export class IncompletePlayerFillPlannerService {
     if (this.freeSkillRisk(gated)) {
       return { reason: 'free-skill-risk' };
     }
-    if (index.statReduction.has(candidate.playerId)) {
+    if (index.statReductionPlayerIds.has(candidate.playerId)) {
       return this.staged(
         'injuryOnly',
         this.injuryStage.decide({
           candidate,
           sppTotal,
           status: this.status(gated),
-          reductions: index.reductions.get(candidate.playerId) ?? [],
-          competitions: index.competitions.get(candidate.playerId) ?? [],
+          reductions:
+            index.statReductionsByPlayerId.get(candidate.playerId) ?? [],
+          competitions:
+            index.teamCompetitionsByPlayerId.get(candidate.playerId) ?? [],
           ...this.healing(gated),
           stored: this.stored(gated),
           profile: this.profile(candidate, index),
@@ -252,11 +254,13 @@ export class IncompletePlayerFillPlannerService {
   private journeyman(gated: Gated, cheapest: number): Decision {
     const { candidate, sppTotal, index } = gated;
     if (
-      index.bigGuyPositions.has(`${candidate.positionId}|${candidate.eraId}`)
+      index.bigGuyPositionEraKeys.has(
+        `${candidate.positionId}|${candidate.eraId}`,
+      )
     ) {
       return { reason: 'journeyman' };
     }
-    if (index.feed.has(candidate.playerId)) {
+    if (index.feedMatchByPlayerId.has(candidate.playerId)) {
       return { reason: 'feed-match-ambiguous' };
     }
     if (sppTotal >= cheapest) {
@@ -265,7 +269,7 @@ export class IncompletePlayerFillPlannerService {
     if (this.freeSkillRisk(gated)) {
       return { reason: 'free-skill-risk' };
     }
-    if (index.statReduction.has(candidate.playerId)) {
+    if (index.statReductionPlayerIds.has(candidate.playerId)) {
       return { reason: 'journeyman' };
     }
     return this.noAdvancement(gated);
@@ -285,7 +289,7 @@ export class IncompletePlayerFillPlannerService {
     if (
       'reason' in decision &&
       decision.reason === 'spp-does-not-add-up' &&
-      gated.index.snapshots !== undefined
+      gated.index.snapshotsByPlayerTpId !== undefined
     ) {
       const completed = this.snapshotStage.decide({
         ...this.snapshotInput(gated),
@@ -360,10 +364,10 @@ export class IncompletePlayerFillPlannerService {
     const { candidate, index } = gated;
     return {
       ...this.stageInput(gated),
-      snapshot: index.snapshots?.get(candidate.tpId),
-      positionTpIds: (index.tpPositionIds.get(candidate.positionId) ?? []).map(
-        (row) => row.tpPositionId,
-      ),
+      snapshot: index.snapshotsByPlayerTpId?.get(candidate.tpId),
+      positionTpIds: (
+        index.tpPositionIdsByPositionId.get(candidate.positionId) ?? []
+      ).map((row) => row.tpPositionId),
       tpSkillIds: index.tpSkillIds,
       attributedSkillIds: index.attributedSkillIds,
     };
@@ -376,20 +380,22 @@ export class IncompletePlayerFillPlannerService {
       candidate,
       sppTotal,
       status: this.status(gated),
-      hasStatReduction: index.statReduction.has(candidate.playerId),
-      reductions: index.reductions.get(candidate.playerId) ?? [],
-      competitions: index.competitions.get(candidate.playerId) ?? [],
+      hasStatReduction: index.statReductionPlayerIds.has(candidate.playerId),
+      reductions: index.statReductionsByPlayerId.get(candidate.playerId) ?? [],
+      competitions:
+        index.teamCompetitionsByPlayerId.get(candidate.playerId) ?? [],
       ...this.healing(gated),
       freeSkillRisk: this.freeSkillRisk(gated),
       stored: this.stored(gated),
       profile: this.profile(candidate, index),
       skillNames: index.skillNames,
-      rulesSetIds: (index.eraRulesSets.get(candidate.eraId) ?? []).map(
+      rulesSetIds: (index.eraRulesSetsByEraId.get(candidate.eraId) ?? []).map(
         (row) => row.rulesSetId,
       ),
-      costs: index.costs.get(candidate.eraId) ?? [],
+      costs: index.advancementCostsByEraId.get(candidate.eraId) ?? [],
       skillCategories: index.skillCategories,
-      positionAccess: index.positionAccess.get(candidate.positionId) ?? [],
+      positionAccess:
+        index.positionAccessByPositionId.get(candidate.positionId) ?? [],
     };
   }
 
@@ -398,13 +404,16 @@ export class IncompletePlayerFillPlannerService {
   }
 
   private stored(gated: Gated): StoredAdvancementRow[] {
-    return gated.index.stored.get(gated.candidate.playerId) ?? [];
+    return (
+      gated.index.storedAdvancementsByPlayerId.get(gated.candidate.playerId) ??
+      []
+    );
   }
 
   private status(gated: Gated): PlayerStatus {
     return this.entries.status(
       gated.candidate,
-      gated.index.death.has(gated.candidate.playerId),
+      gated.index.deathPlayerIds.has(gated.candidate.playerId),
     );
   }
 
@@ -421,19 +430,19 @@ export class IncompletePlayerFillPlannerService {
     const contradicted =
       candidate.status !== null && candidate.status !== 'dead';
     return {
-      rulesSetsNeverHeal: (index.eraRulesSets.get(candidate.eraId) ?? []).map(
-        (row) => row.lastingInjuriesNeverHeal,
-      ),
+      rulesSetsNeverHeal: (
+        index.eraRulesSetsByEraId.get(candidate.eraId) ?? []
+      ).map((row) => row.lastingInjuriesNeverHeal),
       diedAt: contradicted
         ? undefined
-        : index.deathTimes.get(candidate.playerId),
+        : index.diedAtByPlayerId.get(candidate.playerId),
     };
   }
 
   /** An award of a trophy that grants a skill, or a stored gained free skill. */
   private freeSkillRisk(gated: Gated): boolean {
     return (
-      gated.index.freeSkillRisk.has(gated.candidate.playerId) ||
+      gated.index.freeSkillRiskPlayerIds.has(gated.candidate.playerId) ||
       this.stored(gated).some((row) => this.isGainedFreeSkill(row))
     );
   }
@@ -443,13 +452,16 @@ export class IncompletePlayerFillPlannerService {
     index: PlannerIndex,
   ): PositionProfile | undefined {
     const rows =
-      index.positionRulesSets.get(
+      index.positionRulesSetsByPositionEra.get(
         `${candidate.positionId}|${candidate.eraId}`,
       ) ?? [];
     return this.profiles.resolve({
       rows,
       skills: rows.flatMap(
-        (row) => index.positionSkills.get(row.positionRulesSetId) ?? [],
+        (row) =>
+          index.positionSkillsByPositionRulesSetId.get(
+            row.positionRulesSetId,
+          ) ?? [],
       ),
     });
   }
@@ -490,37 +502,46 @@ export class IncompletePlayerFillPlannerService {
     feed: Map<number, FeedMatch>,
   ): PlannerIndex {
     return {
-      statReduction: new Set(input.statReductionPlayerIds),
-      death: new Set(input.deathPlayerIds),
-      deathTimes: new Map(
+      statReductionPlayerIds: new Set(input.statReductionPlayerIds),
+      deathPlayerIds: new Set(input.deathPlayerIds),
+      diedAtByPlayerId: new Map(
         input.deathTimes.map((row) => [row.playerId, row.diedAt]),
       ),
-      stored: this.groupBy(input.storedAdvancements, (row) => row.playerId),
-      freeSkillRisk: new Set(input.freeSkillRiskPlayerIds),
-      ongoingTeams: new Set(input.ongoingTeamIds),
-      positionRulesSets: this.groupBy(
+      storedAdvancementsByPlayerId: this.groupBy(
+        input.storedAdvancements,
+        (row) => row.playerId,
+      ),
+      freeSkillRiskPlayerIds: new Set(input.freeSkillRiskPlayerIds),
+      ongoingTeamIds: new Set(input.ongoingTeamIds),
+      positionRulesSetsByPositionEra: this.groupBy(
         input.positionRulesSets,
         (row) => `${row.positionId}|${row.eraId}`,
       ),
-      positionSkills: this.groupBy(
+      positionSkillsByPositionRulesSetId: this.groupBy(
         input.positionSkills,
         (row) => row.positionRulesSetId,
       ),
-      eraRulesSets: this.groupBy(input.eraRulesSets, (row) => row.eraId),
-      feed,
+      eraRulesSetsByEraId: this.groupBy(input.eraRulesSets, (row) => row.eraId),
+      feedMatchByPlayerId: feed,
       skillNames: input.skillNames,
       skillCategories: input.skillCategories,
-      positionAccess: this.groupBy(
+      positionAccessByPositionId: this.groupBy(
         input.positionAccess,
         (row) => row.positionId,
       ),
-      costs: this.groupBy(input.advancementCosts, (row) => row.eraId),
-      reductions: this.groupBy(
+      advancementCostsByEraId: this.groupBy(
+        input.advancementCosts,
+        (row) => row.eraId,
+      ),
+      statReductionsByPlayerId: this.groupBy(
         input.statReductionEvents,
         (row) => row.playerId,
       ),
-      competitions: this.groupBy(input.teamCompetitions, (row) => row.playerId),
-      bigGuyPositions: new Set(
+      teamCompetitionsByPlayerId: this.groupBy(
+        input.teamCompetitions,
+        (row) => row.playerId,
+      ),
+      bigGuyPositionEraKeys: new Set(
         input.bigGuyPositions.map((row) => `${row.positionId}|${row.eraId}`),
       ),
       lonerSkillIds: new Set(
@@ -528,12 +549,15 @@ export class IncompletePlayerFillPlannerService {
           .filter((row) => row.skillName === LONER_SKILL_NAME)
           .map((row) => row.skillId),
       ),
-      snapshots:
+      snapshotsByPlayerTpId:
         input.snapshots === undefined
           ? undefined
           : new Map(Object.entries(input.snapshots.players)),
       tpSkillIds: input.tpSkillIds,
-      tpPositionIds: this.groupBy(input.tpPositionIds, (row) => row.positionId),
+      tpPositionIdsByPositionId: this.groupBy(
+        input.tpPositionIds,
+        (row) => row.positionId,
+      ),
       attributedSkillIds: new Set(input.attributedSkillIds),
     };
   }

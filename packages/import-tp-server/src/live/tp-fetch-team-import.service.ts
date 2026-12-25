@@ -12,7 +12,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TpRosterImportService } from '../roster/tp-roster-import.service';
 import { TpEraResolutionService } from './tp-era-resolution.service';
-import { TpFetchNotes } from './tp-fetch-notes';
+import { TpFetchCache } from './tp-fetch-cache';
 import type { TpPlayerSppFacts } from './tp-player-spp-facts.service';
 import { TpPlayerSppFactsService } from './tp-player-spp-facts.service';
 import { TpRosterFetchService } from './tp-roster-fetch.service';
@@ -32,10 +32,10 @@ export interface ImportTeamOptions {
    */
   session?: TpFetchSession;
   /**
-   * The import run's notes, so a roster or match page already fetched in
+   * The import run's fetch cache, so a roster or match page already fetched in
    * this run is not fetched again. Every page is fetched when omitted.
    */
-  notes?: TpFetchNotes;
+  fetchCache?: TpFetchCache;
   /**
    * The team's players seen only in a match's roster snapshot, so a player
    * who has since left the roster is still imported. A live match import
@@ -91,7 +91,7 @@ export class TpFetchTeamImportService {
    * TP that refuses every request. The result carries the imported players'
    * SPP facts; this import does not settle their SPP adjustments (a live
    * match or competition import does, once their match events are written).
-   * With the run's `notes`, a roster already fetched in the run is not
+   * With the run's `fetchCache`, a roster already fetched in the run is not
    * fetched again; the era resolution and roster import still run. A
    * roster fetched by a numeric id whose own id is a UUID (a match that
    * still names a team by its old id) is imported with that numeric id as
@@ -101,7 +101,7 @@ export class TpFetchTeamImportService {
     rosterId,
     era,
     session,
-    notes,
+    fetchCache,
     matchEmbeddedPlayers,
   }: ImportTeamOptions): Promise<TpFetchTeamImportResult> {
     try {
@@ -110,7 +110,7 @@ export class TpFetchTeamImportService {
         rosterId,
         errors,
         session,
-        notes,
+        fetchCache,
       });
       if (fetched === undefined) {
         return this.notImported(errors);
