@@ -616,7 +616,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         return this.debugRoleId;
       case 'admin':
         return this.adminRoleId;
-      default:
+      case undefined:
         return undefined;
     }
   }

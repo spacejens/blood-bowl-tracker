@@ -506,7 +506,7 @@ export class MatchEventsPageParser {
         return { pid: undefined, viaFoul: true };
       case 'ignored':
         return undefined;
-      default:
+      case 'unrecognised':
         errors.push({ label, side, text, reason: 'unrecognised' });
         return undefined;
     }
