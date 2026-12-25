@@ -57,6 +57,10 @@ export interface UpsertInteractionTypeInput {
  * table) bumps it only when a write actually changes something, which is
  * also what lets `versioning()` correctly skip writing a history row for a
  * genuine no-op update.
+ *
+ * Two-column conditions are written with `sql` rather than `and()`, which is
+ * typed as possibly undefined: an undefined condition in `selectThenUpsert`
+ * would update every row.
  */
 @Injectable()
 export class UsageEntityUpsertService {
