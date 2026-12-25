@@ -114,7 +114,10 @@ export class DateToplistService {
     return this.rankDatesByMatchCount(scope, limit, 'desc');
   }
 
-  /** The same metric read from the other end: the quietest recorded dates first. */
+  /**
+   * The same metric read from the other end: the quietest calendar dates
+   * first, including dates with no matches.
+   */
   getMatchCountsByDateAscending(
     scope: FactScope,
     limit: number,
