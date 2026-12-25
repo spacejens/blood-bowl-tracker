@@ -48,11 +48,21 @@ export interface FactTreeDeps {
   onThisDate: OnThisDateFactsService;
 }
 
+/** The fixed wording shown on a ranked toplist, whatever its scope or rows. */
+export interface ToplistCopy {
+  /** The flavorful embed title; the scope phrase is appended to it. */
+  headline: string;
+  /** One plain sentence or more saying what is ranked, shown above the rows. */
+  description: string;
+}
+
 export interface FactLeaf {
   supportsLeague: boolean;
   supportsEra: boolean;
   supportsCompetition: boolean;
   supportsMatchCategory: boolean;
+  /** Set on every ranked toplist, and only on those. */
+  toplist?: ToplistCopy;
   resolve: (
     scope: InsightFactScope,
   ) => Promise<string | InteractionReplyOptions>;

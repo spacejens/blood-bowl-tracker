@@ -71,34 +71,30 @@ export class CoachToplistService {
       CoachesQueriesService,
       { coachId: number; name: string; count: number }
     >({
-      titles: {
-        countFoulsCommittedByCoach: 'Coaches by fouls committed',
-        countFoulsSufferedByCoach: 'Coaches by fouls suffered',
-        countTimesSentOffByCoach: 'Coaches by times sent off',
-        countTouchdownsScoredByCoach: 'Coaches by touchdowns scored',
-        countCompletionsByCoach: 'Coaches by completions',
-        countInterceptionsByCoach: 'Coaches by interceptions',
-        countDeflectionsByCoach: 'Coaches by deflections',
-        countCasualtiesCausedByCoach: 'Coaches by casualties inflicted',
-        countSeriousInjuriesCausedByCoach:
-          'Coaches by serious injuries inflicted',
-        countLastingInjuriesCausedByCoach:
-          'Coaches by lasting injuries inflicted',
-        countDeathsCausedByCoach: 'Coaches by opponents killed',
-        countCasualtiesSufferedByCoach: 'Coaches by casualties suffered',
-        countSeriousInjuriesSufferedByCoach:
-          'Coaches by serious injuries suffered',
-        countLastingInjuriesSufferedByCoach:
-          'Coaches by lasting injuries suffered',
-        countDeathsSufferedByCoach: 'Coaches by deaths suffered',
-        countMatchesPlayedByCoach: 'Coaches by matches played',
-        countMatchesWonByCoach: 'Coaches by matches won',
-        countMatchesLostByCoach: 'Coaches by matches lost',
-        countMatchesDrawnByCoach: 'Coaches by matches drawn',
-        countTeamsByCoach: 'Coaches by teams coached',
-        countCompetitionsByCoach: 'Coaches by competitions played',
-        countTrophiesByCoach: 'Coaches by trophies won',
-      },
+      methods: [
+        'countFoulsCommittedByCoach',
+        'countFoulsSufferedByCoach',
+        'countTimesSentOffByCoach',
+        'countTouchdownsScoredByCoach',
+        'countCompletionsByCoach',
+        'countInterceptionsByCoach',
+        'countDeflectionsByCoach',
+        'countCasualtiesCausedByCoach',
+        'countSeriousInjuriesCausedByCoach',
+        'countLastingInjuriesCausedByCoach',
+        'countDeathsCausedByCoach',
+        'countCasualtiesSufferedByCoach',
+        'countSeriousInjuriesSufferedByCoach',
+        'countLastingInjuriesSufferedByCoach',
+        'countDeathsSufferedByCoach',
+        'countMatchesPlayedByCoach',
+        'countMatchesWonByCoach',
+        'countMatchesLostByCoach',
+        'countMatchesDrawnByCoach',
+        'countTeamsByCoach',
+        'countCompetitionsByCoach',
+        'countTrophiesByCoach',
+      ],
       timeoutMessage: COACH_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: COACH_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,
@@ -280,7 +276,6 @@ export class CoachToplistService {
       name: string;
       count: number;
     }>({
-      title: 'Coaches by eras active',
       fetchRows: (limit) => this.coachesQueries.countErasByCoach(limit),
       timeoutMessage: COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: COACH_ERAS_ACTIVE_TOPLIST_NO_DATA_MESSAGE,
@@ -292,17 +287,15 @@ export class CoachToplistService {
    * The three time-between-matches toplists are hand-written rather than
    * built by the toplist factory because each row renders as a duration
    * ("91 days") instead of a bare count, and the factory applies a single
-   * formatRow across a whole titles table, which the count-rendered coach
+   * formatRow across a whole methods list, which the count-rendered coach
    * toplists already occupy. Same precedent as
    * ExpensiveMistakesToplistService's `gp` rendering.
    */
-  private resolveGapToplist(options: {
-    title: string;
-    fetchRows: (limit: number) => Promise<CoachCountRow[]>;
-  }): Promise<string | InteractionReplyOptions> {
+  private resolveGapToplist(
+    fetchRows: (limit: number) => Promise<CoachCountRow[]>,
+  ): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<CoachCountRow>({
-      title: options.title,
-      fetchRows: options.fetchRows,
+      fetchRows,
       timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: COACH_MATCH_GAP_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,
@@ -314,11 +307,9 @@ export class CoachToplistService {
   resolveTimeBetweenMatchesDescending(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveGapToplist({
-      title: 'Coaches by longest time between matches (highest first)',
-      fetchRows: (limit) =>
-        this.coachesQueries.getGapBetweenMatchesByCoachDescending(scope, limit),
-    });
+    return this.resolveGapToplist((limit) =>
+      this.coachesQueries.getGapBetweenMatchesByCoachDescending(scope, limit),
+    );
   }
 
   /**
@@ -328,20 +319,16 @@ export class CoachToplistService {
   resolveTimeBetweenMatchesAscending(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveGapToplist({
-      title: 'Coaches by longest time between matches (lowest first)',
-      fetchRows: (limit) =>
-        this.coachesQueries.getGapBetweenMatchesByCoachAscending(scope, limit),
-    });
+    return this.resolveGapToplist((limit) =>
+      this.coachesQueries.getGapBetweenMatchesByCoachAscending(scope, limit),
+    );
   }
 
   resolveAverageTimeBetweenMatches(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveGapToplist({
-      title: 'Coaches by average time between matches (lowest first)',
-      fetchRows: (limit) =>
-        this.coachesQueries.getAverageGapBetweenMatchesByCoach(scope, limit),
-    });
+    return this.resolveGapToplist((limit) =>
+      this.coachesQueries.getAverageGapBetweenMatchesByCoach(scope, limit),
+    );
   }
 }

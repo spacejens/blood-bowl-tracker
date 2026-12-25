@@ -52,7 +52,7 @@ export class CoachAverageToplistService {
 
   /**
    * Every per-match average toplist shares this builder; each differs only
-   * in its measure, its backing `CoachAverageStatisticsService` query and
+   * in its backing `CoachAverageStatisticsService` query and
    * its direction. The average is carried as the row's `count` because the
    * leaderboard ranks ties on `count`; the query has already rounded it to
    * two decimals and applied the minimum-matches floor. Hand-written rather
@@ -60,14 +60,12 @@ export class CoachAverageToplistService {
    * a bare count, and passes a direction.
    */
   private resolveAverageToplist(options: {
-    measure: string;
     method: CoachAverageMethod;
     scope: FactScope;
     direction: CoachAverageDirection;
   }): Promise<string | InteractionReplyOptions> {
-    const { measure, method, scope, direction } = options;
+    const { method, scope, direction } = options;
     return this.leaderboard.resolveToplist<CoachAverageToplistRow>({
-      title: `Coaches by average ${measure} per match (${direction === 'desc' ? 'highest' : 'lowest'} first)`,
       fetchRows: async (limit) =>
         (await this.averages[method](scope, direction, limit)).map(
           ({ average, ...row }) => ({ ...row, count: average }),
@@ -84,7 +82,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns scored',
       method: 'averageTouchdownsScoredByCoach',
       scope,
       direction: 'desc',
@@ -95,7 +92,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns scored',
       method: 'averageTouchdownsScoredByCoach',
       scope,
       direction: 'asc',
@@ -106,7 +102,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns conceded',
       method: 'averageTouchdownsConcededByCoach',
       scope,
       direction: 'desc',
@@ -117,7 +112,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns conceded',
       method: 'averageTouchdownsConcededByCoach',
       scope,
       direction: 'asc',
@@ -128,7 +122,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties inflicted',
       method: 'averageCasualtiesCausedByCoach',
       scope,
       direction: 'desc',
@@ -139,7 +132,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties inflicted',
       method: 'averageCasualtiesCausedByCoach',
       scope,
       direction: 'asc',
@@ -150,7 +142,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties suffered',
       method: 'averageCasualtiesSufferedByCoach',
       scope,
       direction: 'desc',
@@ -161,7 +152,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties suffered',
       method: 'averageCasualtiesSufferedByCoach',
       scope,
       direction: 'asc',
@@ -172,7 +162,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries inflicted',
       method: 'averageSeriousInjuriesCausedByCoach',
       scope,
       direction: 'desc',
@@ -183,7 +172,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries inflicted',
       method: 'averageSeriousInjuriesCausedByCoach',
       scope,
       direction: 'asc',
@@ -194,7 +182,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries suffered',
       method: 'averageSeriousInjuriesSufferedByCoach',
       scope,
       direction: 'desc',
@@ -205,7 +192,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries suffered',
       method: 'averageSeriousInjuriesSufferedByCoach',
       scope,
       direction: 'asc',
@@ -216,7 +202,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries inflicted',
       method: 'averageLastingInjuriesCausedByCoach',
       scope,
       direction: 'desc',
@@ -227,7 +212,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries inflicted',
       method: 'averageLastingInjuriesCausedByCoach',
       scope,
       direction: 'asc',
@@ -238,7 +222,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries suffered',
       method: 'averageLastingInjuriesSufferedByCoach',
       scope,
       direction: 'desc',
@@ -249,7 +232,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries suffered',
       method: 'averageLastingInjuriesSufferedByCoach',
       scope,
       direction: 'asc',
@@ -260,7 +242,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'opponents killed',
       method: 'averageDeathsCausedByCoach',
       scope,
       direction: 'desc',
@@ -271,7 +252,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'opponents killed',
       method: 'averageDeathsCausedByCoach',
       scope,
       direction: 'asc',
@@ -282,7 +262,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'deaths suffered',
       method: 'averageDeathsSufferedByCoach',
       scope,
       direction: 'desc',
@@ -293,7 +272,6 @@ export class CoachAverageToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'deaths suffered',
       method: 'averageDeathsSufferedByCoach',
       scope,
       direction: 'asc',

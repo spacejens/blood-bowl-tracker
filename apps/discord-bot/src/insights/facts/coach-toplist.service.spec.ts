@@ -91,7 +91,6 @@ interface FactoryCase {
   method: CoachFactoryMethod;
   resolve: (service: CoachToplistService) => Promise<unknown>;
   rows: CoachRow[];
-  expectedTitle: string;
 }
 
 interface HandWrittenCase {
@@ -103,7 +102,6 @@ interface HandWrittenCase {
     | 'getAverageGapBetweenMatchesByCoach';
   resolve: (service: CoachToplistService) => Promise<unknown>;
   rows: CoachRow[];
-  expectedTitle: string;
   timeoutMessage: string;
 }
 
@@ -117,7 +115,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 2, name: 'Grashnak', count: 9 },
       { coachId: 3, name: 'Skabsquik', count: 4 },
     ],
-    expectedTitle: 'Coaches by matches played',
   },
   {
     describeName: 'resolveMatchesWon',
@@ -128,7 +125,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 2, name: 'Grashnak', count: 6 },
       { coachId: 3, name: 'Skabsquik', count: 1 },
     ],
-    expectedTitle: 'Coaches by matches won',
   },
   {
     describeName: 'resolveMatchesLost',
@@ -138,21 +134,18 @@ const factoryCases: FactoryCase[] = [
       { coachId: 3, name: 'Skabsquik', count: 8 },
       { coachId: 1, name: 'Roze Madder', count: 2 },
     ],
-    expectedTitle: 'Coaches by matches lost',
   },
   {
     describeName: 'resolveMatchesDrawn',
     method: 'countMatchesDrawnByCoach',
     resolve: (service) => service.resolveMatchesDrawn(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 2, name: 'Grashnak', count: 3 }],
-    expectedTitle: 'Coaches by matches drawn',
   },
   {
     describeName: 'resolveTeams',
     method: 'countTeamsByCoach',
     resolve: (service) => service.resolveTeams(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 3 }],
-    expectedTitle: 'Coaches by teams coached',
   },
   {
     describeName: 'resolveCompetitionsPlayed',
@@ -163,7 +156,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 5 },
       { coachId: 2, name: 'Grashnak', count: 2 },
     ],
-    expectedTitle: 'Coaches by competitions played',
   },
   {
     describeName: 'resolveFoulsCommitted',
@@ -173,7 +165,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 13 },
       { coachId: 2, name: 'Grashnak', count: 4 },
     ],
-    expectedTitle: 'Coaches by fouls committed',
   },
   {
     describeName: 'resolveFoulsSuffered',
@@ -183,7 +174,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 14 },
       { coachId: 2, name: 'Grashnak', count: 5 },
     ],
-    expectedTitle: 'Coaches by fouls suffered',
   },
   {
     describeName: 'resolveTimesSentOff',
@@ -193,7 +183,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 6 },
       { coachId: 2, name: 'Grashnak', count: 2 },
     ],
-    expectedTitle: 'Coaches by times sent off',
   },
   {
     describeName: 'resolveTouchdownsScored',
@@ -203,7 +192,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 42 },
       { coachId: 2, name: 'Grashnak', count: 17 },
     ],
-    expectedTitle: 'Coaches by touchdowns scored',
   },
   {
     describeName: 'resolveCompletions',
@@ -213,21 +201,18 @@ const factoryCases: FactoryCase[] = [
       { coachId: 2, name: 'Grashnak', count: 30 },
       { coachId: 1, name: 'Roze Madder', count: 11 },
     ],
-    expectedTitle: 'Coaches by completions',
   },
   {
     describeName: 'resolveInterceptions',
     method: 'countInterceptionsByCoach',
     resolve: (service) => service.resolveInterceptions(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 3, name: 'Skabsquik', count: 5 }],
-    expectedTitle: 'Coaches by interceptions',
   },
   {
     describeName: 'resolveDeflections',
     method: 'countDeflectionsByCoach',
     resolve: (service) => service.resolveDeflections(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 8 }],
-    expectedTitle: 'Coaches by deflections',
   },
   {
     describeName: 'resolveCasualtiesCaused',
@@ -237,7 +222,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 57 },
       { coachId: 2, name: 'Grashnak', count: 23 },
     ],
-    expectedTitle: 'Coaches by casualties inflicted',
   },
   {
     describeName: 'resolveSeriousInjuriesCaused',
@@ -245,7 +229,6 @@ const factoryCases: FactoryCase[] = [
     resolve: (service) =>
       service.resolveSeriousInjuriesCaused(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 2, name: 'Grashnak', count: 14 }],
-    expectedTitle: 'Coaches by serious injuries inflicted',
   },
   {
     describeName: 'resolveLastingInjuriesCaused',
@@ -253,14 +236,12 @@ const factoryCases: FactoryCase[] = [
     resolve: (service) =>
       service.resolveLastingInjuriesCaused(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 3, name: 'Skabsquik', count: 6 }],
-    expectedTitle: 'Coaches by lasting injuries inflicted',
   },
   {
     describeName: 'resolveDeathsCaused',
     method: 'countDeathsCausedByCoach',
     resolve: (service) => service.resolveDeathsCaused(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 4 }],
-    expectedTitle: 'Coaches by opponents killed',
   },
   {
     describeName: 'resolveCasualtiesSuffered',
@@ -271,7 +252,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 41 },
       { coachId: 2, name: 'Grashnak', count: 19 },
     ],
-    expectedTitle: 'Coaches by casualties suffered',
   },
   {
     describeName: 'resolveSeriousInjuriesSuffered',
@@ -279,7 +259,6 @@ const factoryCases: FactoryCase[] = [
     resolve: (service) =>
       service.resolveSeriousInjuriesSuffered(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 2, name: 'Grashnak', count: 11 }],
-    expectedTitle: 'Coaches by serious injuries suffered',
   },
   {
     describeName: 'resolveLastingInjuriesSuffered',
@@ -287,14 +266,12 @@ const factoryCases: FactoryCase[] = [
     resolve: (service) =>
       service.resolveLastingInjuriesSuffered(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 3, name: 'Skabsquik', count: 5 }],
-    expectedTitle: 'Coaches by lasting injuries suffered',
   },
   {
     describeName: 'resolveDeathsSuffered',
     method: 'countDeathsSufferedByCoach',
     resolve: (service) => service.resolveDeathsSuffered(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 3 }],
-    expectedTitle: 'Coaches by deaths suffered',
   },
   {
     describeName: 'resolveTrophiesWon',
@@ -304,7 +281,6 @@ const factoryCases: FactoryCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 7 },
       { coachId: 2, name: 'Grashnak', count: 1 },
     ],
-    expectedTitle: 'Coaches by trophies won',
   },
 ];
 
@@ -314,7 +290,6 @@ const handWrittenCases: HandWrittenCase[] = [
     method: 'countErasByCoach',
     resolve: (service) => service.resolveErasActive(),
     rows: [{ coachId: 1, name: 'Roze Madder', count: 3 }],
-    expectedTitle: 'Coaches by eras active',
     timeoutMessage: COACH_ERAS_ACTIVE_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
@@ -326,7 +301,6 @@ const handWrittenCases: HandWrittenCase[] = [
       { coachId: 1, name: 'Roze Madder', count: 91 },
       { coachId: 2, name: 'Grashnak', count: 34 },
     ],
-    expectedTitle: 'Coaches by longest time between matches (highest first)',
     timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
@@ -335,7 +309,6 @@ const handWrittenCases: HandWrittenCase[] = [
     resolve: (service) =>
       service.resolveTimeBetweenMatchesAscending(FACT_SCOPE_ALL_TIME),
     rows: [{ coachId: 3, name: 'Skabsquik', count: 6 }],
-    expectedTitle: 'Coaches by longest time between matches (lowest first)',
     timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
   {
@@ -347,30 +320,37 @@ const handWrittenCases: HandWrittenCase[] = [
       { coachId: 2, name: 'Grashnak', count: 7 },
       { coachId: 1, name: 'Roze Madder', count: 30 },
     ],
-    expectedTitle: 'Coaches by average time between matches (lowest first)',
     timeoutMessage: COACH_MATCH_GAP_TOPLIST_TIMEOUT_MESSAGE,
   },
 ];
 
+describe('CoachToplistService factory methods', () => {
+  it('builds exactly the toplists it delegates to', async () => {
+    const { toplist } = await makeService(mock<CoachesQueriesService>());
+    expect([...toplist.options().methods].sort()).toEqual(
+      factoryCases.map(({ method }) => method).sort(),
+    );
+  });
+});
+
 describe.each(factoryCases)(
   'CoachToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle }) => {
+  ({ method, resolve, rows }) => {
     // The resolver-to-LeaderboardService binding is ToplistFactoryService's
     // job, covered by toplist-factory.service.spec.ts. Here the factory is a
     // mock handing back inert resolvers, so these tests assert only what
     // CoachToplistService itself owns: the options it configures and the
     // resolver it delegates each public method to.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const coaches = mock<CoachesQueriesService>();
       const { service, toplist } = await makeService(coaches);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       toplist.resolver(method).mockResolvedValueOnce(canned);
       const result = await resolve(service);
       expect(result).toBe(canned);
       const options = toplist.options();
-      expect(options.titles[method]).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         COACH_BUTTON_CUSTOM_ID_PREFIX,
       );
@@ -407,23 +387,22 @@ describe.each(factoryCases)(
 
 describe.each(handWrittenCases)(
   'CoachToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle, timeoutMessage }) => {
+  ({ method, resolve, rows, timeoutMessage }) => {
     // These resolvers are hand-written on CoachToplistService (they do not fit
     // the factory's (scope, limit) shape), so they still call the mocked
     // LeaderboardService directly.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const coaches = mock<CoachesQueriesService>();
       coaches[method].mockResolvedValue(rows);
       const { service, leaderboard } = await makeService(coaches);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service);
       expect(result).toBe(canned);
       const options = leaderboard.resolveToplist.mock
         .calls[0][0] as unknown as ResolveToplistOptions<CoachRow>;
-      expect(options.title).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         COACH_BUTTON_CUSTOM_ID_PREFIX,
       );

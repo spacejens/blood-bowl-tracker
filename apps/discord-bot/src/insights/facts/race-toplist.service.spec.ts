@@ -52,7 +52,6 @@ interface RaceCase {
   resolve: (service: RaceToplistService, scope: FactScope) => Promise<unknown>;
   rows: RaceRow[];
   eraRows: RaceRow[];
-  expectedTitle: string;
 }
 
 const cases: RaceCase[] = [
@@ -66,7 +65,6 @@ const cases: RaceCase[] = [
       { raceId: 3, name: 'Elf', count: 4 },
     ],
     eraRows: [{ raceId: 1, name: 'Orc', count: 3 }],
-    expectedTitle: 'Races by teams (highest first)',
   },
   {
     describeName: 'resolveTeamsAscending',
@@ -78,7 +76,6 @@ const cases: RaceCase[] = [
       { raceId: 1, name: 'Orc', count: 12 },
     ],
     eraRows: [{ raceId: 4, name: 'Halfling', count: 0 }],
-    expectedTitle: 'Races by teams (lowest first)',
   },
   {
     describeName: 'resolveMatchesPlayed',
@@ -89,7 +86,6 @@ const cases: RaceCase[] = [
       { raceId: 2, name: 'Skaven', count: 18 },
     ],
     eraRows: [{ raceId: 1, name: 'Orc', count: 6 }],
-    expectedTitle: 'Races by matches played',
   },
   {
     describeName: 'resolveMatchesWon',
@@ -100,7 +96,6 @@ const cases: RaceCase[] = [
       { raceId: 2, name: 'Skaven', count: 9 },
     ],
     eraRows: [{ raceId: 1, name: 'Orc', count: 4 }],
-    expectedTitle: 'Races by matches won',
   },
   {
     describeName: 'resolveMatchesLost',
@@ -111,7 +106,6 @@ const cases: RaceCase[] = [
       { raceId: 1, name: 'Orc', count: 6 },
     ],
     eraRows: [{ raceId: 2, name: 'Skaven', count: 2 }],
-    expectedTitle: 'Races by matches lost',
   },
   {
     describeName: 'resolveMatchesDrawn',
@@ -119,31 +113,29 @@ const cases: RaceCase[] = [
     resolve: (service, scope) => service.resolveMatchesDrawn(scope),
     rows: [{ raceId: 3, name: 'Elf', count: 5 }],
     eraRows: [{ raceId: 3, name: 'Elf', count: 1 }],
-    expectedTitle: 'Races by matches drawn',
   },
 ];
 
 describe.each(cases)(
   'RaceToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle, eraRows }) => {
+  ({ method, resolve, rows, eraRows }) => {
     // LeaderboardService.resolveToplist itself (ranking, ties, embed/button
     // rendering) is covered by leaderboard.service.spec.ts. Here `leaderboard`
     // is a mock returning a canned reply, so this test only asserts what
-    // RaceToplistService itself owns: the embed title it configures, and the
+    // RaceToplistService itself owns: the options it configures, and the
     // per-row deepdive entityLink it configures.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const races = mock<RacesQueriesService>();
       races[method].mockResolvedValue(rows);
       const { service, leaderboard } = await makeService(races);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
       const options = leaderboard.resolveToplist.mock
         .calls[0][0] as unknown as ResolveToplistOptions<RaceRow>;
-      expect(options.title).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         RACE_BUTTON_CUSTOM_ID_PREFIX,
       );

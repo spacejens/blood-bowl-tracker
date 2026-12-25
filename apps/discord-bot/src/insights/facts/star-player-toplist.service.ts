@@ -45,7 +45,6 @@ export class StarPlayerToplistService {
    */
   resolveTotalHires(): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<StarPlayerHireCount>({
-      title: 'Star players by times hired',
       fetchRows: (limit) => this.starPlayers.countTotalHires(limit),
       timeoutMessage: STAR_PLAYER_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: STAR_PLAYER_TOPLIST_NO_DATA_MESSAGE,
@@ -59,7 +58,6 @@ export class StarPlayerToplistService {
    */
   resolveDistinctTeamsHired(): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<StarPlayerDistinctTeamsHiredCount>({
-      title: 'Star players by distinct teams hired',
       fetchRows: (limit) => this.starPlayers.countDistinctTeamsHired(limit),
       timeoutMessage: STAR_PLAYER_DISTINCT_TEAMS_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: STAR_PLAYER_DISTINCT_TEAMS_TOPLIST_NO_DATA_MESSAGE,

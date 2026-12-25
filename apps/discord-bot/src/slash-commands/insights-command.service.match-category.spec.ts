@@ -11,6 +11,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 describe('InsightsCommandService — match category scoping', () => {
@@ -92,15 +93,13 @@ describe('InsightsCommandService — match category scoping', () => {
       competitionId: undefined,
       category: 'season_final',
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title: 'Teams by touchdowns scored — Label for season_final',
-          description: '1. 40 grinders — 15',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.team.toplist.touchdowns.scored,
+        'in Label for season_final matches',
+        '1. 40 grinders — 15',
+      ),
+    );
   });
 
   it('scopes a coach toplist that supports no competition but does support a match category', async () => {

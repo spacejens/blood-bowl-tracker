@@ -62,20 +62,19 @@ describe('PositionToplistService.resolvePlayers', () => {
   // LeaderboardService.resolveToplist itself (ranking, ties, embed/button
   // rendering) is covered by leaderboard.service.spec.ts; here it is a mock
   // returning a canned reply, so these tests assert only what
-  // PositionToplistService owns: the title, the messages, the deepdive link
+  // PositionToplistService owns: the messages, the deepdive link
   // and the row format.
-  it('wires the embed title and per-row deepdive button id', async () => {
+  it('wires the per-row deepdive button id', async () => {
     const positions = mock<PositionsQueriesService>();
     positions.countPlayersByPosition.mockResolvedValue(rows);
     const { service, leaderboard } = await makeService(positions);
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
     const result = await service.resolvePlayers(FACT_SCOPE_ALL_TIME);
 
     expect(result).toBe(canned);
     const options = capturedOptions(leaderboard);
-    expect(options.title).toBe('Positions by players');
     expect(options.entityLink?.customIdPrefix).toBe(
       POSITION_BUTTON_CUSTOM_ID_PREFIX,
     );

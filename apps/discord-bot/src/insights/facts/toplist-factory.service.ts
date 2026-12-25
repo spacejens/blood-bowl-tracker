@@ -36,7 +36,8 @@ export interface MakeResolversOptions<
   TMethod extends string,
   TRow extends CountedRow,
 > {
-  titles: Record<TMethod, string>;
+  /** The service methods to build a resolver for, one toplist each. */
+  methods: readonly TMethod[];
   timeoutMessage: string;
   noDataMessage: string;
   entityLink?: EntityLink<TRow>;
@@ -55,10 +56,9 @@ export interface MakeResolversOptions<
 }
 
 /**
- * Builds the thin `/insights` toplist resolvers from a table of
- * method-name -> embed title. Each resolver is the same three lines — run the
- * named count under the shared timeout/no-data handling and title the embed —
- * so the table is the only part worth reading.
+ * Builds the thin `/insights` toplist resolvers from a list of method names.
+ * Each resolver is the same three lines — run the named count under the
+ * shared timeout/no-data handling — so the list is the only part worth reading.
  */
 @Injectable()
 export class ToplistFactoryService {
@@ -75,7 +75,7 @@ export class ToplistFactoryService {
     options: MakeResolversOptions<TMethod, TRow>,
   ): Record<TMethod, ToplistResolver<TService>> {
     const {
-      titles,
+      methods,
       timeoutMessage,
       noDataMessage,
       entityLink,
@@ -83,10 +83,9 @@ export class ToplistFactoryService {
       formatRow,
     } = options;
     const resolvers = {} as Record<TMethod, ToplistResolver<TService>>;
-    for (const method of Object.keys(titles) as TMethod[]) {
+    for (const method of methods) {
       resolvers[method] = (service, scope) => {
         return this.leaderboard.resolveToplist({
-          title: titles[method],
           fetchRows: async (limit) => {
             const rows = await service[method](scope, limit);
             return decorateRows === undefined

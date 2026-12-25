@@ -78,6 +78,7 @@ import { PlayerContextService } from './player-context.service';
 import { RandomInsightsScopeService } from './random-insights-scope.service';
 import { RandomSourceService } from './random-source.service';
 import { TeamContextService } from './team-context.service';
+import { ToplistHeadingService } from './toplist-heading.service';
 
 // game-data and game-data-queries modules the insights and deepdives read through.
 const GAME_DATA_MODULES = [
@@ -120,6 +121,7 @@ const GAME_DATA_MODULES = [
     PlayerKillerInfoFormatterService,
     LeaderboardService,
     ToplistFactoryService,
+    ToplistHeadingService,
     TeamContextService,
     PlayerContextService,
     DateRangeFormatterService,
@@ -173,6 +175,7 @@ const GAME_DATA_MODULES = [
     PlayerKillerInfoFormatterService,
     LeaderboardService,
     ToplistFactoryService,
+    ToplistHeadingService,
     TeamContextService,
     PlayerContextService,
     DateRangeFormatterService,

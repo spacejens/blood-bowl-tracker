@@ -51,8 +51,8 @@ describe('StarPlayerToplistService.resolveTotalHires', () => {
     service = moduleRef.get(StarPlayerToplistService);
   });
 
-  it('wires the embed title and per-row deepdive button id', async () => {
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+  it('wires the per-row deepdive button id', async () => {
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
     const result = await service.resolveTotalHires();
@@ -60,7 +60,6 @@ describe('StarPlayerToplistService.resolveTotalHires', () => {
     expect(result).toBe(canned);
     const options = leaderboard.resolveToplist.mock
       .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerHireCount>;
-    expect(options.title).toBe('Star players by times hired');
     expect(options.entityLink?.customIdPrefix).toBe(
       STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
     );
@@ -125,8 +124,8 @@ describe('StarPlayerToplistService.resolveDistinctTeamsHired', () => {
     service = moduleRef.get(StarPlayerToplistService);
   });
 
-  it('wires the embed title and per-row deepdive button id', async () => {
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+  it('wires the per-row deepdive button id', async () => {
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
     const result = await service.resolveDistinctTeamsHired();
@@ -134,7 +133,6 @@ describe('StarPlayerToplistService.resolveDistinctTeamsHired', () => {
     expect(result).toBe(canned);
     const options = leaderboard.resolveToplist.mock
       .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerDistinctTeamsHiredCount>;
-    expect(options.title).toBe('Star players by distinct teams hired');
     expect(options.entityLink?.customIdPrefix).toBe(
       STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
     );

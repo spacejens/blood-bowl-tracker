@@ -78,14 +78,13 @@ describe('TeamSppInMatchToplistService.resolve', () => {
     service = moduleRef.get(TeamSppInMatchToplistService);
   });
 
-  it('wires the title, messages and deepdive buttons for the team, the opponent and the competition, and returns the leaderboard reply', async () => {
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+  it('wires the messages and deepdive buttons for the team, the opponent and the competition, and returns the leaderboard reply', async () => {
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
     await expect(service.resolve({})).resolves.toBe(canned);
 
     const options = capturedOptions(leaderboard);
-    expect(options.title).toBe('Teams by SPP gained in a single match');
     expect(options.timeoutMessage).toBe(
       TEAM_SPP_IN_MATCH_TOPLIST_TIMEOUT_MESSAGE,
     );

@@ -11,6 +11,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 describe('InsightsCommandService — competition scoping', () => {
@@ -82,16 +83,13 @@ describe('InsightsCommandService — competition scoping', () => {
       eraId: undefined,
       competitionId: 30,
     });
-    expect(result).toEqual({
-      embeds: [
-        {
-          title:
-            'Teams by touchdowns scored — Major Season 24 (2023-10-01 – 2023-10-02)',
-          description: '1. 40 grinders — 15',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.team.toplist.touchdowns.scored,
+        'in Major Season 24 (2023-10-01 – 2023-10-02)',
+        '1. 40 grinders — 15',
+      ),
+    );
   });
 
   it('rejects a competition on a category that does not support it (coach.toplist.competitions.played)', async () => {

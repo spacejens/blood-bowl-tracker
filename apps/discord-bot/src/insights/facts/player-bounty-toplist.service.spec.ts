@@ -31,7 +31,6 @@ type PlayerRow = {
 
 interface Case {
   method: PlayerBountyMethod;
-  title: string;
   resolve: (
     service: PlayerBountyToplistService,
     scope: FactScope,
@@ -41,12 +40,10 @@ interface Case {
 const cases: Case[] = [
   {
     method: 'sumBountiesPlacedByPlayer',
-    title: 'Players by bounty gold placed on them',
     resolve: (service, scope) => service.resolvePlaced(scope),
   },
   {
     method: 'sumBountiesEscapedByPlayer',
-    title: 'Players by bounty gold escaped',
     resolve: (service, scope) => service.resolveEscaped(scope),
   },
 ];
@@ -77,13 +74,12 @@ describe('PlayerBountyToplistService', () => {
 
   describe.each(cases)(
     'PlayerBountyToplistService via $method',
-    ({ method, title, resolve }) => {
-      it('returns the reply of the resolver built for its query, under its title', async () => {
+    ({ method, resolve }) => {
+      it('returns the reply of the resolver built for its query', async () => {
         toplist.resolver(method).mockResolvedValueOnce('reply');
         await expect(resolve(service, FACT_SCOPE_ALL_TIME)).resolves.toBe(
           'reply',
         );
-        expect(toplist.options().titles[method]).toBe(title);
       });
 
       it('hands the bounty queries and the scope to the resolver', async () => {
@@ -98,9 +94,7 @@ describe('PlayerBountyToplistService', () => {
 
   describe('PlayerBountyToplistService toplist options', () => {
     it('builds exactly the two player bounty toplists', () => {
-      expect(Object.keys(toplist.options().titles)).toEqual(
-        cases.map((c) => c.method),
-      );
+      expect(toplist.options().methods).toEqual(cases.map((c) => c.method));
     });
 
     it('uses its own timeout and no-data messages', () => {

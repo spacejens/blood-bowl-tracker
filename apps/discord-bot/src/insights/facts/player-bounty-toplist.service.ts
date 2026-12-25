@@ -56,10 +56,7 @@ export class PlayerBountyToplistService {
       BountyToplistQueriesService,
       PlayerBountyRow
     >({
-      titles: {
-        sumBountiesPlacedByPlayer: 'Players by bounty gold placed on them',
-        sumBountiesEscapedByPlayer: 'Players by bounty gold escaped',
-      },
+      methods: ['sumBountiesPlacedByPlayer', 'sumBountiesEscapedByPlayer'],
       timeoutMessage: PLAYER_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: PLAYER_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.playerLink,

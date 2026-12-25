@@ -34,7 +34,6 @@ type TeamRow = {
 
 interface Case {
   method: TeamBountyMethod;
-  title: string;
   resolve: (
     service: TeamBountyToplistService,
     scope: FactScope,
@@ -44,22 +43,18 @@ interface Case {
 const cases: Case[] = [
   {
     method: 'sumBountiesPostedByTeam',
-    title: 'Teams by bounty gold posted',
     resolve: (service, scope) => service.resolvePosted(scope),
   },
   {
     method: 'sumBountiesPlacedByTeam',
-    title: 'Teams by bounty gold placed on their players',
     resolve: (service, scope) => service.resolvePlaced(scope),
   },
   {
     method: 'sumBountiesClaimedByTeam',
-    title: 'Teams by bounty gold claimed',
     resolve: (service, scope) => service.resolveClaimed(scope),
   },
   {
     method: 'sumBountiesEscapedByTeam',
-    title: 'Teams by bounty gold escaped',
     resolve: (service, scope) => service.resolveEscaped(scope),
   },
 ];
@@ -90,13 +85,12 @@ describe('TeamBountyToplistService', () => {
 
   describe.each(cases)(
     'TeamBountyToplistService via $method',
-    ({ method, title, resolve }) => {
-      it('returns the reply of the resolver built for its query, under its title', async () => {
+    ({ method, resolve }) => {
+      it('returns the reply of the resolver built for its query', async () => {
         toplist.resolver(method).mockResolvedValueOnce('reply');
         await expect(resolve(service, FACT_SCOPE_ALL_TIME)).resolves.toBe(
           'reply',
         );
-        expect(toplist.options().titles[method]).toBe(title);
       });
 
       it('hands the bounty queries and the scope to the resolver', async () => {
@@ -111,9 +105,7 @@ describe('TeamBountyToplistService', () => {
 
   describe('TeamBountyToplistService toplist options', () => {
     it('builds exactly the four team bounty toplists', () => {
-      expect(Object.keys(toplist.options().titles)).toEqual(
-        cases.map((c) => c.method),
-      );
+      expect(toplist.options().methods).toEqual(cases.map((c) => c.method));
     });
 
     it('uses its own timeout and no-data messages', () => {

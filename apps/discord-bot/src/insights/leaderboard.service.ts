@@ -76,7 +76,6 @@ export interface RankedRows<T> {
 }
 
 export interface FormatLeaderboardEmbedOptions<T> {
-  title: string;
   rankedRows: T[];
   noDataMessage: string;
   tieRemainder?: TieRemainder;
@@ -98,7 +97,6 @@ export interface FormatLeaderboardEmbedOptions<T> {
  * result) as a leaderboard embed.
  */
 export interface ResolveToplistOptions<T> {
-  title: string;
   fetchRows: (limit: number) => Promise<T[]>;
   timeoutMessage: string;
   noDataMessage: string;
@@ -113,6 +111,11 @@ export interface ResolveToplistOptions<T> {
   formatRow?: (row: T & { rank: number }) => string;
 }
 
+/**
+ * Ranks toplist rows and renders them as an embed body. The embed carries no
+ * title: a toplist's headline and descriptive sentence are declared on its
+ * fact tree leaf and added by ToplistHeadingService.
+ */
 @Injectable()
 export class LeaderboardService {
   constructor(
@@ -159,7 +162,6 @@ export class LeaderboardService {
   formatLeaderboardEmbed<
     T extends { name: string; count: number; rank: number },
   >({
-    title,
     rankedRows,
     noDataMessage,
     tieRemainder = { type: 'exact', count: 0 },
@@ -169,7 +171,7 @@ export class LeaderboardService {
       `${row.rank}. ${row.name} — ${this.numbers.count(row.count)}`,
   }: FormatLeaderboardEmbedOptions<T>): InteractionReplyOptions {
     if (rankedRows.length === 0) {
-      return { embeds: [{ title, description: noDataMessage }] };
+      return { embeds: [{ description: noDataMessage }] };
     }
     const lines = rankedRows.map(formatRow);
     if (tieRemainder.type === 'approximate') {
@@ -178,7 +180,7 @@ export class LeaderboardService {
       lines.push(`…and ${this.numbers.count(tieRemainder.count)} more tied.`);
     }
     if (entityLink === undefined) {
-      return { embeds: [{ title, description: lines.join('\n') }] };
+      return { embeds: [{ description: lines.join('\n') }] };
     }
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents(
@@ -204,13 +206,12 @@ export class LeaderboardService {
       lines.push(overflowNote);
     }
     return {
-      embeds: [{ title, description: lines.join('\n') }],
+      embeds: [{ description: lines.join('\n') }],
       components,
     };
   }
 
   async resolveToplist<T extends { name: string; count: number }>({
-    title,
     fetchRows,
     timeoutMessage,
     noDataMessage,
@@ -247,7 +248,6 @@ export class LeaderboardService {
         ? { type: 'approximate' }
         : { type: 'exact', count: truncatedCount };
     return this.formatLeaderboardEmbed({
-      title,
       rankedRows: ranked,
       noDataMessage,
       tieRemainder,

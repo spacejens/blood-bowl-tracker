@@ -79,19 +79,18 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
   // LeaderboardService.resolveToplist itself (ranking, ties, embed/button
   // rendering) is covered by leaderboard.service.spec.ts. Here `leaderboard`
   // is a mock returning a canned reply, so this test asserts only what
-  // ExpensiveMistakesToplistService itself owns: the embed title, its
+  // ExpensiveMistakesToplistService itself owns: its
   // gp-suffixed formatRow closure, and its per-row deepdive button id.
-  it('wires the embed title, gp-suffixed formatRow, and per-row deepdive button id', async () => {
+  it('wires the gp-suffixed formatRow and per-row deepdive button id', async () => {
     const statistics = mock<TeamsStatisticsService>();
     statistics.sumExpensiveMistakesByTeam.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
     const result = await service.resolveTotal({});
     expect(result).toBe(canned);
     const options = leaderboard.resolveToplist.mock
       .calls[0][0] as unknown as ResolveToplistOptions<MistakeRow>;
-    expect(options.title).toBe('Teams by money lost to expensive mistakes');
     expect(options.entityLink?.customIdPrefix).toBe(
       TEAM_BUTTON_CUSTOM_ID_PREFIX,
     );
@@ -197,19 +196,18 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
   // rendering, and per-row button dedupe) is covered by
   // leaderboard.service.spec.ts. Here `leaderboard` is a mock returning a
   // canned reply, so this test asserts only what
-  // ExpensiveMistakesToplistService itself owns: the embed title, its
+  // ExpensiveMistakesToplistService itself owns: its
   // gp-and-date formatRow closure, and its per-row deepdive button id.
-  it('wires the embed title, gp-and-date formatRow, and per-row deepdive button id', async () => {
+  it('wires the gp-and-date formatRow and per-row deepdive button id', async () => {
     const statistics = mock<TeamsStatisticsService>();
     statistics.listBiggestExpensiveMistakes.mockResolvedValue([]);
     const { service, leaderboard } = await makeService(statistics);
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
     const result = await service.resolveBiggest({});
     expect(result).toBe(canned);
     const options = leaderboard.resolveToplist.mock
       .calls[0][0] as unknown as ResolveToplistOptions<BiggestMistakeRow>;
-    expect(options.title).toBe('Biggest expensive mistakes');
     expect(options.entityLink?.customIdPrefix).toBe(
       TEAM_BUTTON_CUSTOM_ID_PREFIX,
     );

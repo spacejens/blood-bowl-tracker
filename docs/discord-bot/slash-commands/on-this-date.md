@@ -30,12 +30,13 @@ The reply is private, visible only to whoever ran the command or clicked the
 button that opened it. In a server channel, the reply has a Share publicly
 button that posts it to the channel (see [Slash
 commands](../index.md#slash-commands)). One embed, titled with the named date
-and suffixed with the scope the same way other insight embeds are, carries the
-matches scheduled for the date, the match count, the event breakdown, and the
-list of players who died on the date with who killed them. Every identifiable
-player or team on the scheduled match and death rows gets its own drill-down
-button into [`/deepdive`](deepdive.md), subject to the usual button cap and
-dropdown fallback.
+and followed by the scope the same way
+[other non-toplist insights](insights.md#titles) are, carries the matches
+scheduled for the date, the match count, the event breakdown, and the list of
+players who died on the date with who killed them. Every identifiable player
+or team on the scheduled match and death rows gets its own drill-down button
+into [`/deepdive`](deepdive.md), subject to the usual button cap and dropdown
+fallback.
 
 The scheduled matches come first and take at most 2000 characters, so they
 cannot crowd out the rest; matches that do not fit are counted in a closing

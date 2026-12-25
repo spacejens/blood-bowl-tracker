@@ -106,26 +106,24 @@ export class TeamToplistService {
       TeamsStatisticsService,
       TeamToplistRow
     >({
-      titles: {
-        countTouchdownsScoredByTeam: 'Teams by touchdowns scored',
-        countCompletionsByTeam: 'Teams by completions',
-        countInterceptionsByTeam: 'Teams by interceptions',
-        countDeflectionsByTeam: 'Teams by deflections',
-        countCasualtiesCausedByTeam: 'Teams by casualties inflicted',
-        countSeriousInjuriesCausedByTeam: 'Teams by serious injuries inflicted',
-        countLastingInjuriesCausedByTeam: 'Teams by lasting injuries inflicted',
-        countDeathsCausedByTeam: 'Teams by opponents killed',
-        countFoulsCommittedByTeam: 'Teams by fouls committed',
-        countFoulsSufferedByTeam: 'Teams by fouls suffered',
-        countTimesSentOffByTeam: 'Teams by times sent off',
-        countCasualtiesSufferedByTeam: 'Teams by casualties suffered',
-        countSeriousInjuriesSufferedByTeam:
-          'Teams by serious injuries suffered',
-        countLastingInjuriesSufferedByTeam:
-          'Teams by lasting injuries suffered',
-        countDeathsSufferedByTeam: 'Teams by deaths suffered',
-        countTrophiesByTeam: 'Teams by trophies won',
-      },
+      methods: [
+        'countTouchdownsScoredByTeam',
+        'countCompletionsByTeam',
+        'countInterceptionsByTeam',
+        'countDeflectionsByTeam',
+        'countCasualtiesCausedByTeam',
+        'countSeriousInjuriesCausedByTeam',
+        'countLastingInjuriesCausedByTeam',
+        'countDeathsCausedByTeam',
+        'countFoulsCommittedByTeam',
+        'countFoulsSufferedByTeam',
+        'countTimesSentOffByTeam',
+        'countCasualtiesSufferedByTeam',
+        'countSeriousInjuriesSufferedByTeam',
+        'countLastingInjuriesSufferedByTeam',
+        'countDeathsSufferedByTeam',
+        'countTrophiesByTeam',
+      ],
       timeoutMessage: TEAM_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: TEAM_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
@@ -233,17 +231,14 @@ export class TeamToplistService {
    * era and match category; players total takes league and era; eras active
    * takes none. They stay hand-written rather than widening their public
    * signatures to accept a competitionId they would ignore, and since they
-   * differ only in title and backing count they share this one builder. Same
+   * differ only in backing count they share this one builder. Same
    * precedent as CoachToplistService.resolveGapToplist.
    */
-  private resolveTeamCountToplist(options: {
-    title: string;
-    fetchRows: (limit: number) => Promise<TeamToplistRow[]>;
-  }): Promise<string | InteractionReplyOptions> {
+  private resolveTeamCountToplist(
+    fetchRows: (limit: number) => Promise<TeamToplistRow[]>,
+  ): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<TeamToplistRow>({
-      title: options.title,
-      fetchRows: async (limit) =>
-        this.decorateTeamRows(await options.fetchRows(limit)),
+      fetchRows: async (limit) => this.decorateTeamRows(await fetchRows(limit)),
       timeoutMessage: TEAM_COUNT_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: TEAM_COUNT_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,
@@ -254,57 +249,47 @@ export class TeamToplistService {
   resolveMatchesPlayed(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by matches played',
-      fetchRows: (limit) =>
-        this.statistics.countMatchesPlayedByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countMatchesPlayedByTeam(scope, limit),
+    );
   }
 
   resolveMatchesWon(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by matches won',
-      fetchRows: (limit) => this.statistics.countMatchesWonByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countMatchesWonByTeam(scope, limit),
+    );
   }
 
   resolveMatchesLost(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by matches lost',
-      fetchRows: (limit) =>
-        this.statistics.countMatchesLostByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countMatchesLostByTeam(scope, limit),
+    );
   }
 
   resolveMatchesDrawn(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by matches drawn',
-      fetchRows: (limit) =>
-        this.statistics.countMatchesDrawnByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countMatchesDrawnByTeam(scope, limit),
+    );
   }
 
   resolveCompetitionsPlayed(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by competitions played',
-      fetchRows: (limit) =>
-        this.statistics.countCompetitionsByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countCompetitionsByTeam(scope, limit),
+    );
   }
 
   resolveErasActive(): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by eras active',
-      fetchRows: (limit) => this.statistics.countErasByTeam(limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countErasByTeam(limit),
+    );
   }
 
   /**
@@ -314,15 +299,14 @@ export class TeamToplistService {
   resolvePlayersTotal(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveTeamCountToplist({
-      title: 'Teams by players',
-      fetchRows: (limit) => this.statistics.countPlayersByTeam(scope, limit),
-    });
+    return this.resolveTeamCountToplist((limit) =>
+      this.statistics.countPlayersByTeam(scope, limit),
+    );
   }
 
   /**
    * Every per-match average toplist shares this builder; each differs only
-   * in its measure, its backing `TeamAverageStatisticsService` query and its direction. The
+   * in its backing `TeamAverageStatisticsService` query and its direction. The
    * average is carried as the row's `count` because the leaderboard ranks
    * ties on `count`; the game-data query has already rounded it to two
    * decimals and applied the minimum-matches floor. Hand-written rather than
@@ -330,14 +314,12 @@ export class TeamToplistService {
    * and match category but not competition, and they pass a direction.
    */
   private resolveAverageToplist(options: {
-    measure: string;
     method: TeamAverageMethod;
     scope: FactScope;
     direction: TeamAverageDirection;
   }): Promise<string | InteractionReplyOptions> {
-    const { measure, method, scope, direction } = options;
+    const { method, scope, direction } = options;
     return this.leaderboard.resolveToplist<TeamToplistRow>({
-      title: `Teams by average ${measure} per match (${direction === 'desc' ? 'highest' : 'lowest'} first)`,
       fetchRows: async (limit) =>
         this.decorateTeamRows(
           (await this.averages[method](scope, direction, limit)).map(
@@ -356,7 +338,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns scored',
       method: 'averageTouchdownsScoredByTeam',
       scope,
       direction: 'desc',
@@ -367,7 +348,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns scored',
       method: 'averageTouchdownsScoredByTeam',
       scope,
       direction: 'asc',
@@ -378,7 +358,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns conceded',
       method: 'averageTouchdownsConcededByTeam',
       scope,
       direction: 'desc',
@@ -389,7 +368,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'touchdowns conceded',
       method: 'averageTouchdownsConcededByTeam',
       scope,
       direction: 'asc',
@@ -400,7 +378,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties inflicted',
       method: 'averageCasualtiesCausedByTeam',
       scope,
       direction: 'desc',
@@ -411,7 +388,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties inflicted',
       method: 'averageCasualtiesCausedByTeam',
       scope,
       direction: 'asc',
@@ -422,7 +398,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties suffered',
       method: 'averageCasualtiesSufferedByTeam',
       scope,
       direction: 'desc',
@@ -433,7 +408,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'casualties suffered',
       method: 'averageCasualtiesSufferedByTeam',
       scope,
       direction: 'asc',
@@ -444,7 +418,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries inflicted',
       method: 'averageSeriousInjuriesCausedByTeam',
       scope,
       direction: 'desc',
@@ -455,7 +428,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries inflicted',
       method: 'averageSeriousInjuriesCausedByTeam',
       scope,
       direction: 'asc',
@@ -466,7 +438,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries suffered',
       method: 'averageSeriousInjuriesSufferedByTeam',
       scope,
       direction: 'desc',
@@ -477,7 +448,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'serious injuries suffered',
       method: 'averageSeriousInjuriesSufferedByTeam',
       scope,
       direction: 'asc',
@@ -488,7 +458,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries inflicted',
       method: 'averageLastingInjuriesCausedByTeam',
       scope,
       direction: 'desc',
@@ -499,7 +468,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries inflicted',
       method: 'averageLastingInjuriesCausedByTeam',
       scope,
       direction: 'asc',
@@ -510,7 +478,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries suffered',
       method: 'averageLastingInjuriesSufferedByTeam',
       scope,
       direction: 'desc',
@@ -521,7 +488,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'lasting injuries suffered',
       method: 'averageLastingInjuriesSufferedByTeam',
       scope,
       direction: 'asc',
@@ -532,7 +498,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'opponents killed',
       method: 'averageDeathsCausedByTeam',
       scope,
       direction: 'desc',
@@ -543,7 +508,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'opponents killed',
       method: 'averageDeathsCausedByTeam',
       scope,
       direction: 'asc',
@@ -554,7 +518,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'deaths suffered',
       method: 'averageDeathsSufferedByTeam',
       scope,
       direction: 'desc',
@@ -565,7 +528,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'deaths suffered',
       method: 'averageDeathsSufferedByTeam',
       scope,
       direction: 'asc',
@@ -576,7 +538,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'match events',
       method: 'averageMatchEventsByTeam',
       scope,
       direction: 'desc',
@@ -587,7 +548,6 @@ export class TeamToplistService {
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
     return this.resolveAverageToplist({
-      measure: 'match events',
       method: 'averageMatchEventsByTeam',
       scope,
       direction: 'asc',

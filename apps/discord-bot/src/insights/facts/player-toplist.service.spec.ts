@@ -73,7 +73,6 @@ interface PlayerCase {
   rows: { playerId: number; name: string; count: number }[];
   eraRows: { playerId: number; name: string; count: number }[];
   competitionRows?: { playerId: number; name: string; count: number }[];
-  expectedTitle: string;
 }
 
 const cases: PlayerCase[] = [
@@ -88,7 +87,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 3 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
-    expectedTitle: 'Players by MVP awards',
   },
   {
     describeName: 'resolveTouchdownsScored',
@@ -101,7 +99,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 3 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
-    expectedTitle: 'Players by touchdowns scored',
   },
   {
     describeName: 'resolveCompletions',
@@ -110,7 +107,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Griff Oberwald', count: 6 }],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by completions',
   },
   {
     describeName: 'resolveInterceptions',
@@ -119,7 +115,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Griff Oberwald', count: 5 }],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by interceptions',
   },
   {
     describeName: 'resolveDeflections',
@@ -128,7 +123,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Griff Oberwald', count: 4 }],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by deflections',
   },
   {
     describeName: 'resolveCasualtiesCaused',
@@ -141,7 +135,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Morg n Thorg', count: 3 }],
     competitionRows: [{ playerId: 1, name: 'Morg n Thorg', count: 2 }],
-    expectedTitle: 'Players by casualties inflicted',
   },
   {
     describeName: 'resolveSeriousInjuriesCaused',
@@ -150,7 +143,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Morg n Thorg', count: 3 }],
     eraRows: [{ playerId: 1, name: 'Morg n Thorg', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Morg n Thorg', count: 1 }],
-    expectedTitle: 'Players by serious injuries inflicted',
   },
   {
     describeName: 'resolveDeathsCaused',
@@ -159,7 +151,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Morg n Thorg', count: 2 }],
     eraRows: [{ playerId: 1, name: 'Morg n Thorg', count: 1 }],
     competitionRows: [{ playerId: 1, name: 'Morg n Thorg', count: 1 }],
-    expectedTitle: 'Players by opponents killed',
   },
   {
     describeName: 'resolveFoulsCommitted',
@@ -168,7 +159,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Morg n Thorg', count: 6 }],
     eraRows: [{ playerId: 1, name: 'Morg n Thorg', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Morg n Thorg', count: 1 }],
-    expectedTitle: 'Players by fouls committed',
   },
   {
     describeName: 'resolveTimesSentOff',
@@ -177,7 +167,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Morg n Thorg', count: 5 }],
     eraRows: [{ playerId: 1, name: 'Morg n Thorg', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Morg n Thorg', count: 1 }],
-    expectedTitle: 'Players by times sent off',
   },
   {
     describeName: 'resolveCasualtiesSuffered',
@@ -190,7 +179,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 3 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
-    expectedTitle: 'Players by casualties suffered',
   },
   {
     describeName: 'resolveSeriousInjuriesSuffered',
@@ -199,7 +187,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Griff Oberwald', count: 5 }],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by serious injuries suffered',
   },
   {
     describeName: 'resolveLastingInjuriesSuffered',
@@ -208,7 +195,6 @@ const cases: PlayerCase[] = [
     rows: [{ playerId: 1, name: 'Griff Oberwald', count: 4 }],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by lasting injuries suffered',
   },
   {
     describeName: 'resolveTotalSpp',
@@ -221,7 +207,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 44 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 12 }],
-    expectedTitle: 'Players by total SPP',
   },
   {
     describeName: 'resolveMatchesWithSpp',
@@ -234,7 +219,6 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 12 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 6 }],
-    expectedTitle: 'Players by matches with SPP gained',
   },
   {
     describeName: 'resolveTrophiesWon',
@@ -247,30 +231,37 @@ const cases: PlayerCase[] = [
     ],
     eraRows: [{ playerId: 1, name: 'Griff Oberwald', count: 2 }],
     competitionRows: [{ playerId: 1, name: 'Griff Oberwald', count: 1 }],
-    expectedTitle: 'Players by trophies won',
   },
 ];
 
+describe('PlayerToplistService factory methods', () => {
+  it('builds exactly the toplists it delegates to', async () => {
+    const { toplist } = await makeService(mock<PlayersQueriesService>());
+    expect([...toplist.options().methods].sort()).toEqual(
+      cases.map(({ method }) => method).sort(),
+    );
+  });
+});
+
 describe.each(cases)(
   'PlayerToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle, eraRows, competitionRows }) => {
+  ({ method, resolve, rows, eraRows, competitionRows }) => {
     // The resolver-to-LeaderboardService binding is ToplistFactoryService's
     // job, covered by toplist-factory.service.spec.ts. Here the factory is a
     // mock handing back inert resolvers, so these tests assert only what
-    // PlayerToplistService itself owns: the options it configures (title,
-    // entityLink, messages, decorateRows, formatRow) and the resolver it
+    // PlayerToplistService itself owns: the options it configures
+    // (entityLink, messages, decorateRows, formatRow) and the resolver it
     // delegates each public method to.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const players = mock<PlayersQueriesService>();
       const { service, toplist } = await makeService(players);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       toplist.resolver(method).mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
       const options = toplist.options();
-      expect(options.titles[method]).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         PLAYER_BUTTON_CUSTOM_ID_PREFIX,
       );

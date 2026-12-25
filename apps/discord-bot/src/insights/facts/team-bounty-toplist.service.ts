@@ -59,12 +59,12 @@ export class TeamBountyToplistService {
       BountyToplistQueriesService,
       TeamBountyRow
     >({
-      titles: {
-        sumBountiesPostedByTeam: 'Teams by bounty gold posted',
-        sumBountiesPlacedByTeam: 'Teams by bounty gold placed on their players',
-        sumBountiesClaimedByTeam: 'Teams by bounty gold claimed',
-        sumBountiesEscapedByTeam: 'Teams by bounty gold escaped',
-      },
+      methods: [
+        'sumBountiesPostedByTeam',
+        'sumBountiesPlacedByTeam',
+        'sumBountiesClaimedByTeam',
+        'sumBountiesEscapedByTeam',
+      ],
       timeoutMessage: TEAM_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: TEAM_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.teamLink,

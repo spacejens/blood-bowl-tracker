@@ -39,8 +39,8 @@ type PlayerToplistRow = {
 };
 
 /**
- * Every player toplist is the same resolver over a different count: the table
- * below (count method -> embed title) is the whole of what varies.
+ * Every player toplist is the same resolver over a different count: the
+ * methods list below is the whole of what varies.
  */
 @Injectable()
 export class PlayerToplistService {
@@ -65,27 +65,24 @@ export class PlayerToplistService {
       PlayersQueriesService,
       PlayerToplistRow
     >({
-      titles: {
-        countMvpAwardsByPlayer: 'Players by MVP awards',
-        countTouchdownsScoredByPlayer: 'Players by touchdowns scored',
-        countCompletionsByPlayer: 'Players by completions',
-        countInterceptionsByPlayer: 'Players by interceptions',
-        countDeflectionsByPlayer: 'Players by deflections',
-        countCasualtiesCausedByPlayer: 'Players by casualties inflicted',
-        countSeriousInjuriesCausedByPlayer:
-          'Players by serious injuries inflicted',
-        countDeathsCausedByPlayer: 'Players by opponents killed',
-        countFoulsCommittedByPlayer: 'Players by fouls committed',
-        countTimesSentOffByPlayer: 'Players by times sent off',
-        countCasualtiesSufferedByPlayer: 'Players by casualties suffered',
-        countSeriousInjuriesSufferedByPlayer:
-          'Players by serious injuries suffered',
-        countLastingInjuriesSufferedByPlayer:
-          'Players by lasting injuries suffered',
-        countTrophiesByPlayer: 'Players by trophies won',
-        topPlayersByTotalSpp: 'Players by total SPP',
-        topPlayersByMatchesWithSpp: 'Players by matches with SPP gained',
-      },
+      methods: [
+        'countMvpAwardsByPlayer',
+        'countTouchdownsScoredByPlayer',
+        'countCompletionsByPlayer',
+        'countInterceptionsByPlayer',
+        'countDeflectionsByPlayer',
+        'countCasualtiesCausedByPlayer',
+        'countSeriousInjuriesCausedByPlayer',
+        'countDeathsCausedByPlayer',
+        'countFoulsCommittedByPlayer',
+        'countTimesSentOffByPlayer',
+        'countCasualtiesSufferedByPlayer',
+        'countSeriousInjuriesSufferedByPlayer',
+        'countLastingInjuriesSufferedByPlayer',
+        'countTrophiesByPlayer',
+        'topPlayersByTotalSpp',
+        'topPlayersByMatchesWithSpp',
+      ],
       timeoutMessage: PLAYER_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: PLAYER_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.playerLink,

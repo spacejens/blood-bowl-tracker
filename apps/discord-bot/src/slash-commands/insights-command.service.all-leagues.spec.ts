@@ -12,6 +12,7 @@ import {
   chatInput,
   makeService,
   stubLeafCategory,
+  toplistReply,
 } from './insights-command.service.test-helpers';
 
 describe('InsightsCommandService — the All leagues choice', () => {
@@ -73,7 +74,7 @@ describe('InsightsCommandService — the All leagues choice', () => {
     expect(result).toBe(INSIGHTS_SCOPE_CONFLICT_MESSAGE);
   });
 
-  it('runs the fact unfiltered, marks the scope, and titles it All leagues', async () => {
+  it('runs the fact unfiltered, marks the scope, and titles it across all leagues', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
@@ -91,15 +92,13 @@ describe('InsightsCommandService — the All leagues choice', () => {
         allLeagues: true,
       },
     );
-    expect(result).toEqual({
-      embeds: [
-        {
-          title: 'Coaches by matches played — All leagues',
-          description: '1. Roze Madder — 9',
-        },
-      ],
-      components: [],
-    });
+    expect(result).toEqual(
+      toplistReply(
+        tree.coach.toplist.matches.played,
+        'across all leagues',
+        '1. Roze Madder — 9',
+      ),
+    );
   });
 
   it('carries the all-leagues marker into the fact scope', () => {
