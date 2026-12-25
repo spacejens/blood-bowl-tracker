@@ -1,11 +1,11 @@
 ---
 name: code-hygiene
-description: Use for an on-demand code hygiene pass in the blood-bowl-tracker project — updates the pinned Node version (.nvmrc, Dockerfile base images, and @types/node in lock-step), removes unused dependencies and dead code, fixes dependencies that should be devDependencies, runs a security audit, fixes workspace version mismatches, removes obsolete or risky pnpm overrides and release-age exclusions, checks for circular dependencies, refreshes the TP scraper's browser identification, and fixes lint/formatting, opening a single PR with the results. Ordinary dependency and Docker image updates are handled by Renovate, not this skill.
+description: Use for an on-demand code hygiene pass in the blood-bowl-tracker project — updates the pinned Node version (.nvmrc, Dockerfile base images, and @types/node in lock-step), removes unused dependencies and dead code, fixes dependencies that should be devDependencies, runs a security audit, fixes workspace version mismatches, removes obsolete or risky pnpm overrides and release-age exclusions, checks for circular dependencies, refreshes the TP scraper's browser identification, corrects GitHub Actions version labels, and fixes lint/formatting, opening a single PR with the results. Ordinary dependency and Docker image updates are handled by Renovate, not this skill.
 ---
 
 # code-hygiene
 
-Runs a fixed set of code hygiene checks — Node version updates, unused dependency/dead code removal, dependency placement (dependencies vs. devDependencies), a security audit, workspace version consistency, stale or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, TP scraper browser identification, lint, and format — and opens a single pull request with the results. Unlike `implement`, there is no specification or planning step: the checks and their order are fixed every run.
+Runs a fixed set of code hygiene checks — Node version updates, unused dependency/dead code removal, dependency placement (dependencies vs. devDependencies), a security audit, workspace version consistency, stale or risky `pnpm-workspace.yaml` overrides and release-age exclusions, circular dependency detection, TP scraper browser identification, GitHub Actions version labels, lint, and format — and opens a single pull request with the results. Unlike `implement`, there is no specification or planning step: the checks and their order are fixed every run.
 
 Ordinary npm dependency updates and Docker image tag bumps are **not** part of this skill — Renovate proposes those as its own PRs, configured by `renovate.json5` at the repo root. The one exception is the Node version, which this skill still owns (Task 1) because it has to move `.nvmrc`, every Dockerfile `FROM node:...` line, and every workspace's `@types/node` in lock-step; `renovate.json5` disables Renovate for `node` and `@types/node` so the two systems never conflict.
 
@@ -209,7 +209,25 @@ The TP scraper presents itself to the TP site as a desktop Chrome, and the versi
 3. Set every definition to `Chrome/<N>.0.0.0`, leaving the rest of the string (the macOS platform part and `Safari/537.36`) unchanged, and keeping all definitions on the same major. Replace any Chrome version a doc names with a pointer to the code file.
 4. If every definition already uses `<N>` and no doc named a Chrome version in step 1, this task makes no commit. Otherwise (a code change, a doc correction, or both) run `pnpm verify` and make one commit, e.g. "Update TP scraper user-agent to Chrome <N>". `pnpm verify` cannot check the new string against the live TP site; if TP later answers with a 403, treat it as any other TP block.
 
-### Task 8: Lint
+### Task 8: GitHub Actions version labels
+
+Every action in `.github/workflows/` is pinned as `@<sha> # <label>`, and Renovate reads the label to decide what to track. A label naming a moving tag, such as `# v7`, makes Renovate propose digest-only updates when the tag moves. Those carry no release date, so `renovate/stability-days` stays pending and the PR sits open. A label naming the release, such as `# v7.2.0`, gets dated version updates instead.
+
+1. List the pins:
+   ```bash
+   grep -rhoE "uses: [^ ]+@[0-9a-f]{40}.*" .github/workflows | sort | uniq -c
+   ```
+2. For each distinct action and SHA, list the tags pointing at that SHA. The repository is the first two path segments of the action name (`superfly/flyctl-actions/setup-flyctl` lives in `superfly/flyctl-actions`):
+   ```bash
+   git ls-remote --tags https://github.com/<owner>/<repo> | grep <sha>
+   ```
+   For an annotated tag, the line ending in `^{}` carries the commit SHA; the tag name is what precedes that suffix.
+3. The label must be the matching tag with the most dot-separated parts: `v7.2.0` rather than `v7`, and `1.6` rather than `1` for an action that publishes no third part (between equals such as `1.6` and `v1.6`, keep the form the label uses). Where a label differs or is missing, change the comment in every place that pin appears, leaving the SHA unchanged.
+4. If no tag points at the SHA, or the only matching tags are a bare major such as `v7` or `1`, stop and ask the developer.
+
+If any label changed, run `pnpm verify` and make one commit.
+
+### Task 9: Lint
 
 ```bash
 pnpm lint:fix
@@ -217,7 +235,7 @@ pnpm lint:fix
 
 Run `pnpm verify`. Per this project's existing convention (`CLAUDE.md`), hand-edit only failures `pnpm lint:fix` can't auto-resolve — this is routine mechanical work, not a judgment call, so it is not a stop condition.
 
-### Task 9: Format
+### Task 10: Format
 
 ```bash
 pnpm format:fix
@@ -236,7 +254,8 @@ Any finding a task can't safely auto-fix pauses the run immediately for develope
 - Task 5: an override that is still needed but problematic (see Task 5), or a removal whose audit result can't be interpreted with confidence.
 - Task 6: any circular dependency at all (this check never auto-fixes).
 - Task 7: the stable Chrome version lookup failing.
+- Task 8: an action pin whose SHA has no tag, or only a bare major tag.
 
-Tasks 8 and 9 have no stop condition — remaining lint/format issues after `--fix` are routine hand-edits per this project's existing convention, not judgment calls.
+Tasks 9 and 10 have no stop condition — remaining lint/format issues after `--fix` are routine hand-edits per this project's existing convention, not judgment calls.
 
 When paused, report what was found, what's already committed so far in the run, and wait for developer direction (fix manually, skip this item and continue, or abort the run) before resuming.
