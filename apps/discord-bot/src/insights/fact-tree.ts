@@ -1820,8 +1820,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsMatchCategory: true,
             toplist: {
               headline: 'Top of the food chain',
-              description:
-                'Races ranked by matches won by their teams. A match between two teams of the same race counts for each of them.',
+              description: 'Races ranked by matches won by their teams.',
             },
             resolve: (scope) => deps.raceToplist.resolveMatchesWon(scope),
           },
@@ -1832,8 +1831,7 @@ export function buildFactTree(deps: FactTreeDeps): FactNode {
             supportsMatchCategory: true,
             toplist: {
               headline: 'Born underdogs',
-              description:
-                'Races ranked by matches lost by their teams. A match between two teams of the same race counts for each of them.',
+              description: 'Races ranked by matches lost by their teams.',
             },
             resolve: (scope) => deps.raceToplist.resolveMatchesLost(scope),
           },
