@@ -1,12 +1,12 @@
 import type { DbOrTx } from '@blood-bowl-tracker/db';
 import {
-  and,
   channels,
   discordUsers,
   eq,
   guildMembers,
   guilds,
   interactionTypes,
+  sql,
 } from '@blood-bowl-tracker/db';
 import type { InteractionKind } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
@@ -88,10 +88,7 @@ export class UsageEntityUpsertService {
       tx,
       table: guildMembers,
       idColumn: guildMembers.id,
-      where: and(
-        eq(guildMembers.userId, member.userId),
-        eq(guildMembers.guildId, member.guildId),
-      )!,
+      where: sql`(${eq(guildMembers.userId, member.userId)} and ${eq(guildMembers.guildId, member.guildId)})`,
       values: {
         userId: member.userId,
         guildId: member.guildId,
@@ -131,10 +128,7 @@ export class UsageEntityUpsertService {
       tx,
       table: interactionTypes,
       idColumn: interactionTypes.id,
-      where: and(
-        eq(interactionTypes.kind, type.kind),
-        eq(interactionTypes.name, type.name),
-      )!,
+      where: sql`(${eq(interactionTypes.kind, type.kind)} and ${eq(interactionTypes.name, type.name)})`,
       values: { kind: type.kind, name: type.name },
     });
   }

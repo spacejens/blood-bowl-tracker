@@ -179,6 +179,20 @@ export default tseslint.config(
     },
   },
   {
+    // Tests may assert a value they have just set up; production code handles
+    // its absence.
+    files: ['**/*.ts'],
+    ignores: [
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/*.test-helpers.ts',
+      '{apps,packages,tools}/*/test/**',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
+  {
     files: ['**/*.spec.ts', '**/*.e2e-spec.ts'],
     rules: {
       'max-lines': [

@@ -148,8 +148,10 @@ export class PlayerSppLookupService {
           sql`coalesce(${matchEvents.sppValue}, 0) is distinct from ${expected}`,
         ),
       );
-    // The isNotNull filter above guarantees a non-null actionType at runtime;
-    // the query builder's column type can't express that.
-    return rows.map((row) => ({ ...row, actionType: row.actionType! }));
+    // The isNotNull filter above already excludes a null actionType; the query
+    // builder's column type can't express that.
+    return rows.flatMap(({ actionType, ...row }) =>
+      actionType === null ? [] : [{ ...row, actionType }],
+    );
   }
 }

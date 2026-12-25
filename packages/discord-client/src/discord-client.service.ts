@@ -364,7 +364,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     }));
     // `application` is only null before the client is ready, and this method
     // is always called after `connect()` awaited the `ready` event.
-    await this.client.application!.commands.set(commandData);
+    const { application } = this.client;
+    if (application === null) {
+      throw new Error(
+        'Slash commands can only be registered once the Discord client is ready',
+      );
+    }
+    await application.commands.set(commandData);
   }
 
   /**

@@ -183,8 +183,7 @@ export const noRawMatchesTable: Rule.RuleModule = {
     /** Whether the function body (not its nested functions) calls a filter. */
     const containsFilterCall = (root: ESTree.Node): boolean => {
       const stack: ESTree.Node[] = [root];
-      while (stack.length > 0) {
-        const node = stack.pop()!;
+      for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
         if (isFilterCall(node)) return true;
         for (const key of sourceCode.visitorKeys[node.type] ?? []) {
           const child = (node as unknown as Record<string, unknown>)[key];
@@ -222,11 +221,13 @@ export const noRawMatchesTable: Rule.RuleModule = {
     /** Classifies a reference to the matches table. */
     const checkReference = (node: Rule.Node) => {
       let outer: Rule.Node = node;
-      // A reference is never the Program, so it always has a parent.
-      while (WRAPPER_TYPES.has(outer.parent!.type)) {
-        outer = outer.parent!;
+      let parent = node.parent;
+      while (parent && WRAPPER_TYPES.has(parent.type)) {
+        outer = parent;
+        parent = parent.parent;
       }
-      const parent = outer.parent!;
+      // A reference is never the Program, so it always has a parent.
+      if (!parent) return;
       if (parent.type === 'MemberExpression' && parent.object === outer) {
         return;
       }
