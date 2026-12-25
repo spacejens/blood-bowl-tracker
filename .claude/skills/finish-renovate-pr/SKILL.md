@@ -249,7 +249,7 @@ The main departure from `implement`'s Phase 6. **There is no `main`-sync merge s
    ```
    Ignore its outcome entirely — `{"released": false}` simply means the CLI's own cleanup got there first, which is the normal case, and a non-zero exit here needs no second warning. If the field is absent — missing, or output that will not parse at all — nothing was ever acquired, so skip this extra release.
 
-   Then, either way, print a one-line warning that the review lock could not be taken and **continue anyway, unlocked**: skip every heartbeat and re-acquire call for the rest of Phase 4, and every release call except the one **Opus review** runs after its `handle-pr-reviews` run, which can take the lock itself. A lock that cannot be coordinated costs some extra rate-limit contention, which is the thing this reduces rather than guarantees, and it must never block real work.
+   Then, either way, print a one-line warning that the review lock could not be taken and **continue anyway, unlocked**: skip every heartbeat and re-acquire call for the rest of Phase 4, but keep the release calls in **After the loop** and **Opus review**, because a `handle-pr-reviews` run can take the lock itself. A lock that cannot be coordinated costs some extra rate-limit contention, which is the thing this reduces rather than guarantees, and it must never block real work.
 
    Then capture the push watermark, immediately *before* pushing — the review loop below needs it:
    ```bash
