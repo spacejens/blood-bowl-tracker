@@ -33,7 +33,7 @@ const DISPLAY_DIR = '.github/workflows/';
 
 const WORKFLOW_FILE = /\.ya?ml$/;
 
-/** Outcome of one scan; `problems` is empty when every reference is pinned. */
+/** Outcome of one scan; `problems` is empty when every reference passes. */
 export interface WorkflowLintResult {
   readonly filesChecked: number;
   readonly usesChecked: number;
@@ -42,8 +42,8 @@ export interface WorkflowLintResult {
 
 /**
  * Checks every workflow file directly in the workflows directory and reports
- * each `uses:` reference that is not pinned to an immutable ref, plus each
- * file that does not parse.
+ * each `uses:` reference that is not pinned to an immutable ref or lacks a
+ * version label, plus each file that does not parse.
  */
 @Injectable()
 export class WorkflowLintService {
@@ -87,6 +87,12 @@ export class WorkflowLintService {
             : 'a full 40-character commit SHA';
           problems.push(
             `${label}:${entry.line}: '${entry.uses}' is not pinned to ${expected}`,
+          );
+        } else if (
+          !this.classifier.isVersionLabelled(entry.uses, entry.comment)
+        ) {
+          problems.push(
+            `${label}:${entry.line}: '${entry.uses}' needs its release tag as a trailing comment, such as '# v7.2.0'; a bare major like '# v7' is a moving tag`,
           );
         }
       }

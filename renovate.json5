@@ -2,9 +2,11 @@
   // Full config reference: https://docs.renovatebot.com/configuration-options/
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   // helpers:pinGitHubActionDigests: every action in .github/workflows/ is
-  // pinned to a full commit SHA with its version as a trailing comment
-  // (`@<sha> # v7`); this preset makes Renovate pin any new action the same
-  // way and keep both the SHA and the comment current when it bumps one.
+  // pinned to a full commit SHA with its release tag as a trailing comment
+  // (`@<sha> # v7.2.0`), and Renovate keeps both the SHA and the comment
+  // current when it bumps one. It keeps the precision it finds: an action
+  // added as `@v7` is pinned as `# v7`, which workflow lint rejects, so add
+  // a new action with its full release tag.
   extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
   // Matches pnpm-workspace.yaml's minimumReleaseAge: 1440 (24h) local-install
   // gate, so Renovate never proposes an update pnpm would then refuse to
