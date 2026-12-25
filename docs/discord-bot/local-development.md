@@ -70,8 +70,7 @@ but with the dev application's and dev server's values:
 - `TP_FEED_SOURCE_DISCORD_CHANNEL_ID`, if set at all — same reasoning, a
   channel id from the dev server rather than production. It is optional (see
   [TP notification feed setup](tp-feed-setup.md)), and in practice TP itself
-  only posts into the real production server. Testing
-  the parser locally therefore means posting representative embeds through a
+  only posts into the real production server. Testing the parser locally therefore means posting representative embeds through a
   test webhook (or any other integration that posts as a webhook) into the
   dev server's source channel — an ordinary message you type yourself has no
   `webhookId` and the parser ignores it, the same as it would in production.

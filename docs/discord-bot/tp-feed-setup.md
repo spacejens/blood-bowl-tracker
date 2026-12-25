@@ -29,8 +29,7 @@ Developer Mode), by right-clicking the channel and choosing **Copy Channel
 ID**. The bot needs **View Channel**, **Read Message History** and **Add
 Reactions** on the source channel (the latter two for the ✔️ reaction), and
 **View Channel**, **Send Messages** and **Embed Links** on the debug channel
-(the last for the startup message). The bot must also
-be a member of the guild where TP posts its notifications, which may not be the
+(the last for the startup message). The bot must also be a member of the guild where TP posts its notifications, which may not be the
 same guild as the one its other features (startup/insights messages) operate
 in.
 

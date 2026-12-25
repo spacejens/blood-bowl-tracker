@@ -61,7 +61,8 @@ conflict and is not reported. The deepdive still shows the killed line in
 every case, and the bot logs a conflict as an error. It also posts a bug
 report naming the player's id, name and stored status to the
 [debug channel](../index.md#4-configure-the-application). Each conflict
-(player and stored status) is reported once per bot run. A failed post never affects the deepdive reply.
+(player and stored status) is reported once per bot run. A failed post never
+affects the deepdive reply.
 
 ## Bounty
 

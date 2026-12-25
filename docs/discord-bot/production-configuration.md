@@ -17,9 +17,8 @@ Concretely: `RANDOM_INSIGHTS_DISCORD_CHANNEL_ID` in production points at a
 channel dedicated to the bot's scheduled output for real server members,
 distinct from the maintainer channel named by `DEBUG_DISCORD_CHANNEL_ID` —
 startup messages and other diagnostics are noise that members should not have
-to scroll past. `RANDOM_INSIGHTS_CRON` is likewise
-lower-frequency than the hourly expression in the local template:
-hourly exists for quick feedback while developing, whereas a channel people
+to scroll past. `RANDOM_INSIGHTS_CRON` is likewise lower-frequency than the
+hourly expression in the local template: hourly exists for quick feedback while developing, whereas a channel people
 actually read wants something closer to once a day (`0 8 * * *`). The
 `RANDOM_INSIGHTS_FILTER_*` probabilities deserve the same second look — the
 template's values were chosen for local iteration, not for a live audience.

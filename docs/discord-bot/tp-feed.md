@@ -4,8 +4,8 @@ Blood Bowl leagues that run on [tourplay.net](https://tourplay.net) ("[TP](../gl
 post their own notifications into a Discord channel through TP's Discord
 integration. The bot can watch that channel, parse those notifications, and
 echo a one-line interpretation of each into the bot's debug channel, so a
-maintainer can confirm by eye that they are being read correctly, and import what each
-one is about (see [What is imported](#what-is-imported)).
+maintainer can confirm by eye that they are being read correctly, and import
+what each one is about (see [What is imported](#what-is-imported)).
 
 Every notification the bot fully and successfully handles also gets a ✔️
 reaction in the source channel. A notification the bot recognises but

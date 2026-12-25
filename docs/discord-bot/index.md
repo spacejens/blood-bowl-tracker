@@ -98,9 +98,10 @@ Configuration is supplied through an environment file in the app directory.
      The bot posts every developer-facing message here: a deployment status
      message on every startup, configuration problems, the
      [TP notification feed](tp-feed.md)'s interpretations and failures,
-     notices about blocked or interrupted TP imports, bug reports when a
-     player deepdive finds a killed player whose stored status contradicts
-     the kill, and [poison game events](../game-events/index.md#poison-events).
+     notices that TP has blocked requests and that they have resumed, notices
+     about delayed or interrupted TP imports, bug reports when a player
+     deepdive finds a killed player whose stored status contradicts the kill,
+     and [poison game events](../game-events/index.md#poison-events).
      This is diagnostic output, so it belongs in a maintainer channel. The
      bot needs **View Channel**, **Send Messages** and **Embed Links** there.
    - `STANDBY_STARTUP_MESSAGE_ENABLED` — optional, and enabled by default.
