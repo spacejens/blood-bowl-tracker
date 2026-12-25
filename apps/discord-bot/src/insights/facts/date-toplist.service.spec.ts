@@ -72,19 +72,9 @@ describe('DateToplistFactsService', () => {
     service = moduleRef.get(DateToplistFactsService);
   });
 
-  it('titles the descending toplist and returns what the leaderboard renders', async () => {
+  it('returns what the leaderboard renders', async () => {
     await expect(service.resolveMatchesDescending({})).resolves.toBe(
       'rendered toplist',
-    );
-    expect(capturedOptions().title).toBe(
-      'Dates by matches played (highest first)',
-    );
-  });
-
-  it('titles the ascending toplist', async () => {
-    await service.resolveMatchesAscending({});
-    expect(capturedOptions().title).toBe(
-      'Dates by matches played (lowest first)',
     );
   });
 

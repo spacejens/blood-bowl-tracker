@@ -105,7 +105,6 @@ interface FactoryCase {
   rows: TeamRow[];
   eraRows?: TeamRow[];
   competitionRows?: TeamRow[];
-  expectedTitle: string;
 }
 
 interface HandWrittenCase {
@@ -115,7 +114,6 @@ interface HandWrittenCase {
   rows: TeamRow[];
   eraRows?: TeamRow[];
   competitionRows?: TeamRow[];
-  expectedTitle: string;
 }
 
 const factoryCases: FactoryCase[] = [
@@ -131,7 +129,6 @@ const factoryCases: FactoryCase[] = [
     ],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
-    expectedTitle: 'Teams by touchdowns scored',
   },
   {
     describeName: 'resolveCompletions',
@@ -140,7 +137,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 8 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by completions',
   },
   {
     describeName: 'resolveInterceptions',
@@ -150,7 +146,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 5 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by interceptions',
   },
   {
     describeName: 'resolveDeflections',
@@ -159,7 +154,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 4 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by deflections',
   },
   {
     describeName: 'resolveCasualtiesCaused',
@@ -173,7 +167,6 @@ const factoryCases: FactoryCase[] = [
     ],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
-    expectedTitle: 'Teams by casualties inflicted',
   },
   {
     describeName: 'resolveSeriousInjuriesCaused',
@@ -183,7 +176,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 7 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by serious injuries inflicted',
   },
   {
     describeName: 'resolveLastingInjuriesCaused',
@@ -193,7 +185,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by lasting injuries inflicted',
   },
   {
     describeName: 'resolveDeathsCaused',
@@ -203,7 +194,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 4 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by opponents killed',
   },
   {
     describeName: 'resolveFoulsCommitted',
@@ -213,7 +203,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 13 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by fouls committed',
   },
   {
     describeName: 'resolveFoulsSuffered',
@@ -223,7 +212,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 9 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by fouls suffered',
   },
   {
     describeName: 'resolveTimesSentOff',
@@ -233,7 +221,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 8 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by times sent off',
   },
   {
     describeName: 'resolveCasualtiesSuffered',
@@ -247,7 +234,6 @@ const factoryCases: FactoryCase[] = [
     ],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
-    expectedTitle: 'Teams by casualties suffered',
   },
   {
     describeName: 'resolveSeriousInjuriesSuffered',
@@ -257,7 +243,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 6 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by serious injuries suffered',
   },
   {
     describeName: 'resolveLastingInjuriesSuffered',
@@ -267,7 +252,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 4 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by lasting injuries suffered',
   },
   {
     describeName: 'resolveDeathsSuffered',
@@ -277,7 +261,6 @@ const factoryCases: FactoryCase[] = [
     rows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by deaths suffered',
   },
   {
     describeName: 'resolveTrophiesWon',
@@ -289,7 +272,6 @@ const factoryCases: FactoryCase[] = [
     ],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
     competitionRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by trophies won',
   },
 ];
 
@@ -301,7 +283,6 @@ const handWrittenCases: HandWrittenCase[] = [
       service.resolveMatchesPlayed(scope as FactScope),
     rows: [{ teamId: 1, name: '40 grinders', count: 12 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 5 }],
-    expectedTitle: 'Teams by matches played',
   },
   {
     describeName: 'resolveMatchesWon',
@@ -309,7 +290,6 @@ const handWrittenCases: HandWrittenCase[] = [
     resolve: (service, scope) => service.resolveMatchesWon(scope as FactScope),
     rows: [{ teamId: 1, name: '40 grinders', count: 7 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 3 }],
-    expectedTitle: 'Teams by matches won',
   },
   {
     describeName: 'resolveMatchesLost',
@@ -317,7 +297,6 @@ const handWrittenCases: HandWrittenCase[] = [
     resolve: (service, scope) => service.resolveMatchesLost(scope as FactScope),
     rows: [{ teamId: 2, name: 'Reikland Reavers', count: 9 }],
     eraRows: [{ teamId: 2, name: 'Reikland Reavers', count: 4 }],
-    expectedTitle: 'Teams by matches lost',
   },
   {
     describeName: 'resolveMatchesDrawn',
@@ -326,7 +305,6 @@ const handWrittenCases: HandWrittenCase[] = [
       service.resolveMatchesDrawn(scope as FactScope),
     rows: [{ teamId: 1, name: '40 grinders', count: 2 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 1 }],
-    expectedTitle: 'Teams by matches drawn',
   },
   {
     describeName: 'resolveCompetitionsPlayed',
@@ -335,14 +313,12 @@ const handWrittenCases: HandWrittenCase[] = [
       service.resolveCompetitionsPlayed(scope as FactScope),
     rows: [{ teamId: 1, name: '40 grinders', count: 4 }],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 2 }],
-    expectedTitle: 'Teams by competitions played',
   },
   {
     describeName: 'resolveErasActive',
     method: 'countErasByTeam',
     resolve: (service) => service.resolveErasActive(),
     rows: [{ teamId: 1, name: '40 grinders', count: 3 }],
-    expectedTitle: 'Teams by eras active',
   },
   {
     describeName: 'resolvePlayersTotal',
@@ -354,28 +330,35 @@ const handWrittenCases: HandWrittenCase[] = [
       { teamId: 2, name: 'Reikland Reavers', count: 24 },
     ],
     eraRows: [{ teamId: 1, name: '40 grinders', count: 14 }],
-    expectedTitle: 'Teams by players',
   },
 ];
 
+describe('TeamToplistService factory methods', () => {
+  it('builds exactly the toplists it delegates to', async () => {
+    const { toplist } = await makeService(mock<TeamsStatisticsService>());
+    expect([...toplist.options().methods].sort()).toEqual(
+      factoryCases.map(({ method }) => method).sort(),
+    );
+  });
+});
+
 describe.each(factoryCases)(
   'TeamToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle, competitionRows }) => {
+  ({ method, resolve, rows, competitionRows }) => {
     // The resolver-to-LeaderboardService binding is ToplistFactoryService's
     // job, covered by toplist-factory.service.spec.ts. Here the factory is a
     // mock handing back inert resolvers, so these tests assert only what
     // TeamToplistService itself owns.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const statistics = mock<TeamsStatisticsService>();
       const { service, toplist } = await makeService(statistics);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       toplist.resolver(method).mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
       const options = toplist.options();
-      expect(options.titles[method]).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         TEAM_BUTTON_CUSTOM_ID_PREFIX,
       );
@@ -484,23 +467,22 @@ describe('TeamToplistService row formatting', () => {
 
 describe.each(handWrittenCases)(
   'TeamToplistService.$describeName',
-  ({ method, resolve, rows, expectedTitle, eraRows, competitionRows }) => {
+  ({ method, resolve, rows, eraRows, competitionRows }) => {
     // These seven resolvers take a narrower scope than the factory's table
     // allows, so TeamToplistService still writes them by hand against the
     // mocked LeaderboardService.
-    it('wires the embed title and per-row deepdive button id', async () => {
+    it('wires the per-row deepdive button id', async () => {
       const statistics = mock<TeamsStatisticsService>();
       statistics[method].mockResolvedValue(rows);
       const { service, leaderboard } = await makeService(statistics);
       const canned = {
-        embeds: [{ title: 'canned', description: 'canned' }],
+        embeds: [{ description: 'canned' }],
       };
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
       const options = leaderboard.resolveToplist.mock
         .calls[0][0] as unknown as ResolveToplistOptions<TeamRow>;
-      expect(options.title).toBe(expectedTitle);
       expect(options.entityLink?.customIdPrefix).toBe(
         TEAM_BUTTON_CUSTOM_ID_PREFIX,
       );

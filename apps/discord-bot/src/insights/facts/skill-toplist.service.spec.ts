@@ -24,7 +24,7 @@ describe('SkillToplistService', () => {
   // LeaderboardService.resolveToplist itself (ranking, ties, embed rendering,
   // the timeout fallback) is covered by leaderboard.service.spec.ts. Here it is
   // a mock returning canned values, so these tests assert only what
-  // SkillToplistService owns: the titles, the messages, the absence of a
+  // SkillToplistService owns: the messages, the absence of a
   // deepdive link and row format, and which query each resolver runs.
   let service: SkillToplistService;
   let skills: MockProxy<SkillsQueriesService>;
@@ -49,27 +49,15 @@ describe('SkillToplistService', () => {
   }
 
   it.each([
-    ['resolveAny', 'Skills by players who have them'],
-    [
-      'resolveAdvancementAny',
-      'Skills by players who gained them as an advancement',
-    ],
-    [
-      'resolveAdvancementChosen',
-      'Skills by players who chose them as an advancement',
-    ],
-    [
-      'resolveAdvancementRandom',
-      'Skills by players who had them randomly rolled as an advancement',
-    ],
-  ] as const)('%s titles the embed "%s"', async (method, title) => {
-    const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+    'resolveAny',
+    'resolveAdvancementAny',
+    'resolveAdvancementChosen',
+    'resolveAdvancementRandom',
+  ] as const)('%s returns the leaderboard reply verbatim', async (method) => {
+    const canned = { embeds: [{ description: 'canned' }] };
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
-    const result = await service[method](FACT_SCOPE_ALL_TIME);
-
-    expect(result).toBe(canned);
-    expect(capturedOptions().title).toBe(title);
+    await expect(service[method](FACT_SCOPE_ALL_TIME)).resolves.toBe(canned);
   });
 
   it.each([

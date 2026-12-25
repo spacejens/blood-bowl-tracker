@@ -25,17 +25,15 @@ export class RaceToplistService {
   ) {}
 
   /**
-   * Every race toplist differs only in title and backing count, so they share
+   * Every race toplist differs only in backing count, so they share
    * one builder rather than repeating the same resolveToplist call six times.
    * Same precedent as CoachToplistService.resolveGapToplist.
    */
-  private resolveRaceToplist(options: {
-    title: string;
-    fetchRows: (limit: number) => Promise<RaceTeamCount[]>;
-  }): Promise<string | InteractionReplyOptions> {
+  private resolveRaceToplist(
+    fetchRows: (limit: number) => Promise<RaceTeamCount[]>,
+  ): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<RaceTeamCount>({
-      title: options.title,
-      fetchRows: options.fetchRows,
+      fetchRows,
       timeoutMessage: RACE_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: RACE_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.raceLink,
@@ -45,60 +43,48 @@ export class RaceToplistService {
   resolveTeamsDescending(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by teams (highest first)',
-      fetchRows: (limit) =>
-        this.racesQueries.countTeamsByRaceDescending(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countTeamsByRaceDescending(scope, limit),
+    );
   }
 
   resolveTeamsAscending(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by teams (lowest first)',
-      fetchRows: (limit) =>
-        this.racesQueries.countTeamsByRaceAscending(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countTeamsByRaceAscending(scope, limit),
+    );
   }
 
   resolveMatchesPlayed(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by matches played',
-      fetchRows: (limit) =>
-        this.racesQueries.countMatchesPlayedByRace(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countMatchesPlayedByRace(scope, limit),
+    );
   }
 
   resolveMatchesWon(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by matches won',
-      fetchRows: (limit) =>
-        this.racesQueries.countMatchesWonByRace(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countMatchesWonByRace(scope, limit),
+    );
   }
 
   resolveMatchesLost(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by matches lost',
-      fetchRows: (limit) =>
-        this.racesQueries.countMatchesLostByRace(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countMatchesLostByRace(scope, limit),
+    );
   }
 
   resolveMatchesDrawn(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveRaceToplist({
-      title: 'Races by matches drawn',
-      fetchRows: (limit) =>
-        this.racesQueries.countMatchesDrawnByRace(scope, limit),
-    });
+    return this.resolveRaceToplist((limit) =>
+      this.racesQueries.countMatchesDrawnByRace(scope, limit),
+    );
   }
 }

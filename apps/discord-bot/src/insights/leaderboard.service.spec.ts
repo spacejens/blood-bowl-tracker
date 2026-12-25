@@ -262,7 +262,6 @@ describe('topRanksWithTies', () => {
 describe('formatLeaderboardEmbed', () => {
   it('builds an embed with one line per ranked row', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Coaches by matches',
       rankedRows: [
         { name: 'a', count: 9, rank: 1 },
         { name: 'b', count: 9, rank: 1 },
@@ -273,7 +272,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Coaches by matches',
           description: '1. a — 9\n1. b — 9\n2. c — 4',
         },
       ],
@@ -282,14 +280,12 @@ describe('formatLeaderboardEmbed', () => {
 
   it('uses the supplied no-data message when there are no rows', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Coaches by matches',
       rankedRows: [],
       noDataMessage: 'Nobody has laced up their boots yet.',
     });
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Coaches by matches',
           description: 'Nobody has laced up their boots yet.',
         },
       ],
@@ -298,7 +294,6 @@ describe('formatLeaderboardEmbed', () => {
 
   it('appends a truncation note when rows were cut off by the entry cap', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Teams by eras active',
       rankedRows: [
         { name: 'a', count: 2, rank: 1 },
         { name: 'b', count: 2, rank: 1 },
@@ -309,7 +304,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: '1. a — 2\n1. b — 2\n…and 250 more tied.',
         },
       ],
@@ -318,7 +312,6 @@ describe('formatLeaderboardEmbed', () => {
 
   it('renders an exact tie remainder as a numbered "more tied" line', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Teams by eras active',
       rankedRows: [
         { name: 'a', count: 2, rank: 1 },
         { name: 'b', count: 2, rank: 1 },
@@ -329,7 +322,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: '1. a — 2\n1. b — 2\n…and 7 more tied.',
         },
       ],
@@ -338,7 +330,6 @@ describe('formatLeaderboardEmbed', () => {
 
   it('renders an approximate tie remainder as "lots more tied"', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Teams by eras active',
       rankedRows: [{ name: 'a', count: 2, rank: 1 }],
       noDataMessage: 'No data placeholder',
       tieRemainder: { type: 'approximate' },
@@ -346,7 +337,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: '1. a — 2\n…and lots more tied.',
         },
       ],
@@ -355,19 +345,17 @@ describe('formatLeaderboardEmbed', () => {
 
   it('omits the remainder line for an exact count of zero', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Teams by eras active',
       rankedRows: [{ name: 'a', count: 2, rank: 1 }],
       noDataMessage: 'No data placeholder',
       tieRemainder: { type: 'exact', count: 0 },
     });
     expect(result).toEqual({
-      embeds: [{ title: 'Teams by eras active', description: '1. a — 2' }],
+      embeds: [{ description: '1. a — 2' }],
     });
   });
 
   it('omits components entirely when no entityLink is configured', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Coaches',
       rankedRows: [{ coachId: 7, name: 'Roze Madder', count: 9, rank: 1 }],
       noDataMessage: 'no data',
     });
@@ -384,7 +372,6 @@ describe('formatLeaderboardEmbed', () => {
     });
     const localService = await makeService(components);
     const result = localService.formatLeaderboardEmbed({
-      title: 'Coaches by matches played',
       rankedRows: [
         { coachId: 7, name: 'Roze Madder', count: 9, rank: 1 },
         { coachId: 8, name: 'Grashnak', count: 4, rank: 2 },
@@ -410,7 +397,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Coaches by matches played',
           description: '1. Roze Madder — 9\n2. Grashnak — 4',
         },
       ],
@@ -426,7 +412,6 @@ describe('formatLeaderboardEmbed', () => {
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({
-      title: 'Coaches and teams',
       rankedRows: [
         { coachId: 7, teamId: 70, name: 'Roze', count: 9, rank: 1 },
         { coachId: 8, teamId: 80, name: 'Grash', count: 4, rank: 2 },
@@ -477,7 +462,6 @@ describe('formatLeaderboardEmbed', () => {
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({
-      title: 'Coaches and teams',
       rankedRows: [
         { coachId: 7, teamIds: [70, 71], name: 'Roze', count: 9, rank: 1 },
         { coachId: 8, teamIds: [80], name: 'Grash', count: 4, rank: 2 },
@@ -530,7 +514,6 @@ describe('formatLeaderboardEmbed', () => {
   it('threads extraEntityLinks through resolveToplist to EntityComponentsService', async () => {
     const rows = [{ coachId: 1, teamId: 10, name: 'a', count: 9 }];
     await leaderboardService.resolveToplist({
-      title: 'Coaches by matches',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -568,7 +551,6 @@ describe('formatLeaderboardEmbed', () => {
     });
     const localService = await makeService(components);
     localService.formatLeaderboardEmbed({
-      title: 'Positions by players',
       rankedRows: [
         {
           positionId: 1,
@@ -614,7 +596,6 @@ describe('formatLeaderboardEmbed', () => {
     });
     const localService = await makeService(components);
     const result = localService.formatLeaderboardEmbed({
-      title: 'Coaches',
       rankedRows: [{ coachId: 7, name: 'Roze Madder', count: 9, rank: 1 }],
       noDataMessage: 'no data',
       entityLink: {
@@ -629,7 +610,6 @@ describe('formatLeaderboardEmbed', () => {
 
   it('renders each line via a supplied formatRow', () => {
     const result = leaderboardService.formatLeaderboardEmbed({
-      title: 'Teams by money lost to expensive mistakes',
       rankedRows: [
         { name: 'a', count: 150000, rank: 1 },
         { name: 'b', count: 40000, rank: 2 },
@@ -641,7 +621,6 @@ describe('formatLeaderboardEmbed', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by money lost to expensive mistakes',
           description: '1. a — 150,000 gp\n2. b — 40,000 gp',
         },
       ],
@@ -656,7 +635,6 @@ describe('resolveToplist', () => {
       count: 1,
     }));
     const result = await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -668,7 +646,6 @@ describe('resolveToplist', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: expectedLines.join('\n'),
         },
       ],
@@ -681,7 +658,6 @@ describe('resolveToplist', () => {
       { coachId: 2, name: 'b', count: 4 },
     ];
     await leaderboardService.resolveToplist({
-      title: 'Coaches by matches',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -707,7 +683,6 @@ describe('resolveToplist', () => {
   it('threads formatRow through to the embed lines', async () => {
     const rows = [{ teamId: 1, name: 'a', count: 150000 }];
     const result = await leaderboardService.resolveToplist({
-      title: 'Teams by money lost to expensive mistakes',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -717,7 +692,6 @@ describe('resolveToplist', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by money lost to expensive mistakes',
           description: '1. a — 150,000 gp',
         },
       ],
@@ -731,7 +705,6 @@ describe('resolveToplist', () => {
       count: 1,
     }));
     const result = await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -743,7 +716,6 @@ describe('resolveToplist', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: expectedLines.join('\n'),
         },
       ],
@@ -780,7 +752,6 @@ describe('resolveToplist', () => {
     ];
     expect(rows).toHaveLength(TOPLIST_FETCH_LIMIT); // guard: fetch is saturated
     const result = await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -801,7 +772,6 @@ describe('resolveToplist', () => {
     expect(result).toEqual({
       embeds: [
         {
-          title: 'Teams by eras active',
           description: expectedLines.join('\n'),
         },
       ],
@@ -811,7 +781,6 @@ describe('resolveToplist', () => {
   it('requests exactly TOPLIST_FETCH_LIMIT rows from fetchRows', async () => {
     const fetchRows = vi.fn().mockResolvedValue([{ name: 'a', count: 1 }]);
     await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows,
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -828,7 +797,6 @@ describe('resolveToplist', () => {
       count: 1,
     }));
     const result = (await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -848,7 +816,6 @@ describe('resolveToplist', () => {
       count: i < 4 ? 100 - i : i === TOPLIST_FETCH_LIMIT - 1 ? 4 : 5,
     }));
     const result = (await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => Promise.resolve(rows),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -864,7 +831,6 @@ describe('resolveToplist', () => {
     // covered by database-timeout.service.spec.ts.
     stubDatabaseTimeout(databaseTimeout);
     const result = await leaderboardService.resolveToplist({
-      title: 'Teams by eras active',
       fetchRows: () => new Promise<{ name: string; count: number }[]>(() => {}),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
@@ -876,7 +842,6 @@ describe('resolveToplist', () => {
 describe('formatLeaderboardEmbed number grouping', () => {
   it('groups the count in the default row format', () => {
     const reply = leaderboardService.formatLeaderboardEmbed({
-      title: 'T',
       rankedRows: [{ name: 'Orcs', count: 12345, rank: 1 }],
       noDataMessage: 'none',
     });
@@ -887,7 +852,6 @@ describe('formatLeaderboardEmbed number grouping', () => {
 
   it('groups the exact tie remainder', () => {
     const reply = leaderboardService.formatLeaderboardEmbed({
-      title: 'T',
       rankedRows: [{ name: 'Orcs', count: 1, rank: 1 }],
       noDataMessage: 'none',
       tieRemainder: { type: 'exact', count: 1500 },

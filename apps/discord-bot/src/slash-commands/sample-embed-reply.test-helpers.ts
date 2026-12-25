@@ -11,3 +11,10 @@ export function sampleEmbedReply(
 ): InteractionReplyOptions {
   return { embeds: [{ title, description }], components: [] };
 }
+
+/** A canned toplist reply: untitled, because its fact tree leaf holds the headline. */
+export function sampleToplistReply(
+  description: string,
+): InteractionReplyOptions {
+  return { embeds: [{ description }], components: [] };
+}

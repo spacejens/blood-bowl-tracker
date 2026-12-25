@@ -47,13 +47,12 @@ export class CoachBountyToplistService {
       BountyToplistQueriesService,
       CoachBountyRow
     >({
-      titles: {
-        sumBountiesPostedByCoach: 'Coaches by bounty gold posted',
-        sumBountiesPlacedByCoach:
-          'Coaches by bounty gold placed on their players',
-        sumBountiesClaimedByCoach: 'Coaches by bounty gold claimed',
-        sumBountiesEscapedByCoach: 'Coaches by bounty gold escaped',
-      },
+      methods: [
+        'sumBountiesPostedByCoach',
+        'sumBountiesPlacedByCoach',
+        'sumBountiesClaimedByCoach',
+        'sumBountiesEscapedByCoach',
+      ],
       timeoutMessage: COACH_BOUNTY_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: COACH_BOUNTY_TOPLIST_NO_DATA_MESSAGE,
       entityLink: this.coachLink,

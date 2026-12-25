@@ -52,7 +52,10 @@ import { AutocompleteChoiceLabelService } from './autocomplete-choice-label.serv
 import { stubCoachToplistReplies } from './coach-toplist-replies.test-helpers';
 import { asLeaf, type FactTreeLookup } from './fact-tree-lookup.test-helpers';
 import { InsightsCommandService } from './insights-command.service';
-import { sampleEmbedReply } from './sample-embed-reply.test-helpers';
+import {
+  sampleEmbedReply,
+  sampleToplistReply,
+} from './sample-embed-reply.test-helpers';
 import { SlashCommandRegistryService } from './slash-command-registry.service';
 
 export * from './fact-tree-lookup.test-helpers';
@@ -112,205 +115,169 @@ function makeFactTreeMocks(): FactTreeMocks {
   const coachAverageToplist = mock<CoachAverageToplistService>();
   const teamToplist = mock<TeamToplistService>();
   teamToplist.resolveMatchesPlayed.mockResolvedValue(
-    sampleEmbedReply('Teams by matches played', '1. 40 grinders — 12'),
+    sampleToplistReply('1. 40 grinders — 12'),
   );
   teamToplist.resolveMatchesWon.mockResolvedValue(
-    sampleEmbedReply('Teams by matches won', '1. 40 grinders — 7'),
+    sampleToplistReply('1. 40 grinders — 7'),
   );
   teamToplist.resolveMatchesLost.mockResolvedValue(
-    sampleEmbedReply('Teams by matches lost', '1. 40 grinders — 4'),
+    sampleToplistReply('1. 40 grinders — 4'),
   );
   teamToplist.resolveMatchesDrawn.mockResolvedValue(
-    sampleEmbedReply('Teams by matches drawn', '1. 40 grinders — 1'),
+    sampleToplistReply('1. 40 grinders — 1'),
   );
   teamToplist.resolveCompetitionsPlayed.mockResolvedValue(
-    sampleEmbedReply('Teams by competitions played', '1. 40 grinders — 4'),
+    sampleToplistReply('1. 40 grinders — 4'),
   );
   teamToplist.resolveErasActive.mockResolvedValue(
-    sampleEmbedReply('Teams by eras active', '1. 40 grinders — 3'),
+    sampleToplistReply('1. 40 grinders — 3'),
   );
   teamToplist.resolvePlayersTotal.mockResolvedValue(
-    sampleEmbedReply('Teams by players', '1. 40 grinders — 31'),
+    sampleToplistReply('1. 40 grinders — 31'),
   );
   teamToplist.resolveTouchdownsScored.mockResolvedValue(
-    sampleEmbedReply('Teams by touchdowns scored', '1. 40 grinders — 15'),
+    sampleToplistReply('1. 40 grinders — 15'),
   );
   teamToplist.resolveCompletions.mockResolvedValue(
-    sampleEmbedReply('Teams by completions', '1. 40 grinders — 8'),
+    sampleToplistReply('1. 40 grinders — 8'),
   );
   teamToplist.resolveInterceptions.mockResolvedValue(
-    sampleEmbedReply('Teams by interceptions', '1. 40 grinders — 5'),
+    sampleToplistReply('1. 40 grinders — 5'),
   );
   teamToplist.resolveDeflections.mockResolvedValue(
-    sampleEmbedReply('Teams by deflections', '1. 40 grinders — 4'),
+    sampleToplistReply('1. 40 grinders — 4'),
   );
   teamToplist.resolveCasualtiesCaused.mockResolvedValue(
-    sampleEmbedReply('Teams by casualties inflicted', '1. 40 grinders — 22'),
+    sampleToplistReply('1. 40 grinders — 22'),
   );
   teamToplist.resolveCasualtiesSuffered.mockResolvedValue(
-    sampleEmbedReply('Teams by casualties suffered', '1. 40 grinders — 18'),
+    sampleToplistReply('1. 40 grinders — 18'),
   );
   teamToplist.resolveSeriousInjuriesCaused.mockResolvedValue(
-    sampleEmbedReply(
-      'Teams by serious injuries inflicted',
-      '1. 40 grinders — 7',
-    ),
+    sampleToplistReply('1. 40 grinders — 7'),
   );
   teamToplist.resolveSeriousInjuriesSuffered.mockResolvedValue(
-    sampleEmbedReply(
-      'Teams by serious injuries suffered',
-      '1. 40 grinders — 6',
-    ),
+    sampleToplistReply('1. 40 grinders — 6'),
   );
   teamToplist.resolveLastingInjuriesSuffered.mockResolvedValue(
-    sampleEmbedReply(
-      'Teams by lasting injuries suffered',
-      '1. 40 grinders — 4',
-    ),
+    sampleToplistReply('1. 40 grinders — 4'),
   );
   teamToplist.resolveDeathsCaused.mockResolvedValue(
-    sampleEmbedReply('Teams by deaths inflicted', '1. 40 grinders — 4'),
+    sampleToplistReply('1. 40 grinders — 4'),
   );
   teamToplist.resolveDeathsSuffered.mockResolvedValue(
-    sampleEmbedReply('Teams by deaths suffered', '1. 40 grinders — 2'),
+    sampleToplistReply('1. 40 grinders — 2'),
   );
   teamToplist.resolveFoulsCommitted.mockResolvedValue(
-    sampleEmbedReply('Teams by fouls committed', '1. 40 grinders — 13'),
+    sampleToplistReply('1. 40 grinders — 13'),
   );
   teamToplist.resolveTimesSentOff.mockResolvedValue(
-    sampleEmbedReply('Teams by times sent off', '1. 40 grinders — 8'),
+    sampleToplistReply('1. 40 grinders — 8'),
   );
   teamToplist.resolveTrophiesWon.mockResolvedValue(
-    sampleEmbedReply('Teams by trophies won', '1. 40 grinders — 3'),
+    sampleToplistReply('1. 40 grinders — 3'),
   );
 
   const playerToplist = mock<PlayerToplistService>();
   playerToplist.resolveMvps.mockResolvedValue(
-    sampleEmbedReply('Players by MVP awards', '1. Griff Oberwald — 7'),
+    sampleToplistReply('1. Griff Oberwald — 7'),
   );
   playerToplist.resolveTouchdownsScored.mockResolvedValue(
-    sampleEmbedReply('Players by touchdowns scored', '1. Griff Oberwald — 9'),
+    sampleToplistReply('1. Griff Oberwald — 9'),
   );
   playerToplist.resolveCompletions.mockResolvedValue(
-    sampleEmbedReply('Players by completions', '1. Griff Oberwald — 6'),
+    sampleToplistReply('1. Griff Oberwald — 6'),
   );
   playerToplist.resolveInterceptions.mockResolvedValue(
-    sampleEmbedReply('Players by interceptions', '1. Griff Oberwald — 5'),
+    sampleToplistReply('1. Griff Oberwald — 5'),
   );
   playerToplist.resolveDeflections.mockResolvedValue(
-    sampleEmbedReply('Players by deflections', '1. Griff Oberwald — 4'),
+    sampleToplistReply('1. Griff Oberwald — 4'),
   );
   playerToplist.resolveCasualtiesCaused.mockResolvedValue(
-    sampleEmbedReply('Players by casualties inflicted', '1. Morg n Thorg — 11'),
+    sampleToplistReply('1. Morg n Thorg — 11'),
   );
   playerToplist.resolveCasualtiesSuffered.mockResolvedValue(
-    sampleEmbedReply(
-      'Players by casualties suffered',
-      '1. Griff Oberwald — 12',
-    ),
+    sampleToplistReply('1. Griff Oberwald — 12'),
   );
   playerToplist.resolveSeriousInjuriesCaused.mockResolvedValue(
-    sampleEmbedReply(
-      'Players by serious injuries inflicted',
-      '1. Morg n Thorg — 3',
-    ),
+    sampleToplistReply('1. Morg n Thorg — 3'),
   );
   playerToplist.resolveSeriousInjuriesSuffered.mockResolvedValue(
-    sampleEmbedReply(
-      'Players by serious injuries suffered',
-      '1. Griff Oberwald — 5',
-    ),
+    sampleToplistReply('1. Griff Oberwald — 5'),
   );
   playerToplist.resolveLastingInjuriesSuffered.mockResolvedValue(
-    sampleEmbedReply(
-      'Players by lasting injuries suffered',
-      '1. Griff Oberwald — 4',
-    ),
+    sampleToplistReply('1. Griff Oberwald — 4'),
   );
   playerToplist.resolveDeathsCaused.mockResolvedValue(
-    sampleEmbedReply('Players by deaths inflicted', '1. Morg n Thorg — 2'),
+    sampleToplistReply('1. Morg n Thorg — 2'),
   );
   playerToplist.resolveFoulsCommitted.mockResolvedValue(
-    sampleEmbedReply('Players by fouls committed', '1. Morg n Thorg — 6'),
+    sampleToplistReply('1. Morg n Thorg — 6'),
   );
   playerToplist.resolveTimesSentOff.mockResolvedValue(
-    sampleEmbedReply('Players by times sent off', '1. Morg n Thorg — 5'),
+    sampleToplistReply('1. Morg n Thorg — 5'),
   );
   playerToplist.resolveTotalSpp.mockResolvedValue(
-    sampleEmbedReply('Players by total SPP', '1. Morg n Thorg — 120'),
+    sampleToplistReply('1. Morg n Thorg — 120'),
   );
 
   const raceToplist = mock<RaceToplistService>();
   raceToplist.resolveTeamsDescending.mockResolvedValue(
-    sampleEmbedReply('Races by teams (highest first)', '1. Orc — 12'),
+    sampleToplistReply('1. Orc — 12'),
   );
   raceToplist.resolveTeamsAscending.mockResolvedValue(
-    sampleEmbedReply('Races by teams (lowest first)', '1. Halfling — 0'),
+    sampleToplistReply('1. Halfling — 0'),
   );
   raceToplist.resolveMatchesPlayed.mockResolvedValue(
-    sampleEmbedReply('Races by matches played', '1. Orc — 40'),
+    sampleToplistReply('1. Orc — 40'),
   );
   raceToplist.resolveMatchesWon.mockResolvedValue(
-    sampleEmbedReply('Races by matches won', '1. Orc — 22'),
+    sampleToplistReply('1. Orc — 22'),
   );
   raceToplist.resolveMatchesLost.mockResolvedValue(
-    sampleEmbedReply('Races by matches lost', '1. Orc — 15'),
+    sampleToplistReply('1. Orc — 15'),
   );
   raceToplist.resolveMatchesDrawn.mockResolvedValue(
-    sampleEmbedReply('Races by matches drawn', '1. Orc — 3'),
+    sampleToplistReply('1. Orc — 3'),
   );
 
   const positionToplist = mock<PositionToplistService>();
   positionToplist.resolvePlayers.mockResolvedValue(
-    sampleEmbedReply('Positions by players', '1. Lineman (Orc) — 8'),
+    sampleToplistReply('1. Lineman (Orc) — 8'),
   );
 
   const skillToplist = mock<SkillToplistService>();
   skillToplist.resolveAny.mockResolvedValue(
-    sampleEmbedReply('Skills by players who have them', '1. Block — 40'),
+    sampleToplistReply('1. Block — 40'),
   );
   skillToplist.resolveAdvancementAny.mockResolvedValue(
-    sampleEmbedReply(
-      'Skills by players who gained them as an advancement',
-      '1. Block — 12',
-    ),
+    sampleToplistReply('1. Block — 12'),
   );
   skillToplist.resolveAdvancementChosen.mockResolvedValue(
-    sampleEmbedReply(
-      'Skills by players who chose them as an advancement',
-      '1. Block — 9',
-    ),
+    sampleToplistReply('1. Block — 9'),
   );
   skillToplist.resolveAdvancementRandom.mockResolvedValue(
-    sampleEmbedReply(
-      'Skills by players who had them randomly rolled as an advancement',
-      '1. Block — 3',
-    ),
+    sampleToplistReply('1. Block — 3'),
   );
 
   const playerSppInMatch = mock<PlayerSppInMatchToplistService>();
   playerSppInMatch.resolve.mockResolvedValue(
-    sampleEmbedReply(
-      'Players by SPP gained in a single match',
-      '1. Griff Oberwald — 12 SPP',
-    ),
+    sampleToplistReply('1. Griff Oberwald — 12 SPP'),
   );
   const teamSppInMatch = mock<TeamSppInMatchToplistService>();
   teamSppInMatch.resolve.mockResolvedValue(
-    sampleEmbedReply(
-      'Teams by SPP gained in a single match',
-      '1. Reikland Reavers — 15 SPP',
-    ),
+    sampleToplistReply('1. Reikland Reavers — 15 SPP'),
   );
   const coachBountyToplist = mock<CoachBountyToplistService>();
   const teamBountyToplist = mock<TeamBountyToplistService>();
   const playerBountyToplist = mock<PlayerBountyToplistService>();
   const expensiveMistakes = mock<ExpensiveMistakesToplistService>();
   expensiveMistakes.resolveTotal.mockResolvedValue(
-    sampleEmbedReply('Teams by expensive mistakes', '1. 40 grinders — 150000'),
+    sampleToplistReply('1. 40 grinders — 150000'),
   );
   expensiveMistakes.resolveBiggest.mockResolvedValue(
-    sampleEmbedReply('Biggest expensive mistakes', '1. 40 grinders — 150000'),
+    sampleToplistReply('1. 40 grinders — 150000'),
   );
 
   const erasList = mock<ErasListService>();
@@ -330,7 +297,7 @@ function makeFactTreeMocks(): FactTreeMocks {
 
   const starPlayerToplist = mock<StarPlayerToplistService>();
   starPlayerToplist.resolveTotalHires.mockResolvedValue(
-    sampleEmbedReply('Star players by times hired', '1. Morg n Thorg — 7'),
+    sampleToplistReply('1. Morg n Thorg — 7'),
   );
 
   const starPlayersList = mock<StarPlayersListService>();
@@ -350,16 +317,10 @@ function makeFactTreeMocks(): FactTreeMocks {
 
   const dateToplist = mock<DateToplistFactsService>();
   dateToplist.resolveMatchesDescending.mockResolvedValue(
-    sampleEmbedReply(
-      'Dates by matches played (highest first)',
-      '1. February 29 — 12',
-    ),
+    sampleToplistReply('1. February 29 — 12'),
   );
   dateToplist.resolveMatchesAscending.mockResolvedValue(
-    sampleEmbedReply(
-      'Dates by matches played (lowest first)',
-      '1. February 29 — 1',
-    ),
+    sampleToplistReply('1. February 29 — 1'),
   );
 
   return {

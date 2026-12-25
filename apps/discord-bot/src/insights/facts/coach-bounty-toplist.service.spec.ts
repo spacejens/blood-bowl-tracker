@@ -27,7 +27,6 @@ type CoachRow = { coachId: number; name: string; count: number };
 
 interface Case {
   method: CoachBountyMethod;
-  title: string;
   resolve: (
     service: CoachBountyToplistService,
     scope: FactScope,
@@ -37,22 +36,18 @@ interface Case {
 const cases: Case[] = [
   {
     method: 'sumBountiesPostedByCoach',
-    title: 'Coaches by bounty gold posted',
     resolve: (service, scope) => service.resolvePosted(scope),
   },
   {
     method: 'sumBountiesPlacedByCoach',
-    title: 'Coaches by bounty gold placed on their players',
     resolve: (service, scope) => service.resolvePlaced(scope),
   },
   {
     method: 'sumBountiesClaimedByCoach',
-    title: 'Coaches by bounty gold claimed',
     resolve: (service, scope) => service.resolveClaimed(scope),
   },
   {
     method: 'sumBountiesEscapedByCoach',
-    title: 'Coaches by bounty gold escaped',
     resolve: (service, scope) => service.resolveEscaped(scope),
   },
 ];
@@ -80,13 +75,12 @@ describe('CoachBountyToplistService', () => {
 
   describe.each(cases)(
     'CoachBountyToplistService via $method',
-    ({ method, title, resolve }) => {
-      it('returns the reply of the resolver built for its query, under its title', async () => {
+    ({ method, resolve }) => {
+      it('returns the reply of the resolver built for its query', async () => {
         toplist.resolver(method).mockResolvedValueOnce('reply');
         await expect(resolve(service, FACT_SCOPE_ALL_TIME)).resolves.toBe(
           'reply',
         );
-        expect(toplist.options().titles[method]).toBe(title);
       });
 
       it('hands the bounty queries and the scope to the resolver', async () => {
@@ -101,9 +95,7 @@ describe('CoachBountyToplistService', () => {
 
   describe('CoachBountyToplistService toplist options', () => {
     it('builds exactly the four coach bounty toplists', () => {
-      expect(Object.keys(toplist.options().titles)).toEqual(
-        cases.map((c) => c.method),
-      );
+      expect(toplist.options().methods).toEqual(cases.map((c) => c.method));
     });
 
     it('uses its own timeout and no-data messages', () => {

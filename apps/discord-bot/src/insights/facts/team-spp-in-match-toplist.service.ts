@@ -83,7 +83,6 @@ export class TeamSppInMatchToplistService {
 
   resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<TeamSppInMatchToplistRow>({
-      title: 'Teams by SPP gained in a single match',
       fetchRows: async (limit) =>
         this.decorate(
           await this.teamsQueries.topTeamsBySppInMatch(scope, limit),

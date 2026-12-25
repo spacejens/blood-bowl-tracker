@@ -132,7 +132,7 @@ describe('InsightsCommandService — the default league', () => {
       const resolveSpy = vi.spyOn(leaf, 'resolve');
       stubLeafCategory(factTreeNavigation, leaf);
       factTreeDeps.coachToplist.resolveErasActive.mockResolvedValue({
-        embeds: [{ title: 'Coaches by eras active', description: 'x' }],
+        embeds: [{ description: 'x' }],
       });
       const result = await service.execute(
         chatInput('coach.toplist.eras.active'),

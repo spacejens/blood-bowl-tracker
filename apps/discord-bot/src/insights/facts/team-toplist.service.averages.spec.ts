@@ -48,7 +48,6 @@ interface AverageCase {
     | 'averageMatchEventsByTeam';
   direction: TeamAverageDirection;
   resolve: (service: TeamToplistService, scope: FactScope) => Promise<unknown>;
-  expectedTitle: string;
 }
 
 const cases: AverageCase[] = [
@@ -58,8 +57,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageTouchdownsScoredDescending(scope),
-    expectedTitle:
-      'Teams by average touchdowns scored per match (highest first)',
   },
   {
     resolverName: 'resolveAverageTouchdownsScoredAscending',
@@ -67,8 +64,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageTouchdownsScoredAscending(scope),
-    expectedTitle:
-      'Teams by average touchdowns scored per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageTouchdownsConcededDescending',
@@ -76,8 +71,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageTouchdownsConcededDescending(scope),
-    expectedTitle:
-      'Teams by average touchdowns conceded per match (highest first)',
   },
   {
     resolverName: 'resolveAverageTouchdownsConcededAscending',
@@ -85,8 +78,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageTouchdownsConcededAscending(scope),
-    expectedTitle:
-      'Teams by average touchdowns conceded per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageCasualtiesCausedDescending',
@@ -94,8 +85,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageCasualtiesCausedDescending(scope),
-    expectedTitle:
-      'Teams by average casualties inflicted per match (highest first)',
   },
   {
     resolverName: 'resolveAverageCasualtiesCausedAscending',
@@ -103,8 +92,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageCasualtiesCausedAscending(scope),
-    expectedTitle:
-      'Teams by average casualties inflicted per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageCasualtiesSufferedDescending',
@@ -112,8 +99,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageCasualtiesSufferedDescending(scope),
-    expectedTitle:
-      'Teams by average casualties suffered per match (highest first)',
   },
   {
     resolverName: 'resolveAverageCasualtiesSufferedAscending',
@@ -121,8 +106,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageCasualtiesSufferedAscending(scope),
-    expectedTitle:
-      'Teams by average casualties suffered per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageSeriousInjuriesCausedDescending',
@@ -130,8 +113,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageSeriousInjuriesCausedDescending(scope),
-    expectedTitle:
-      'Teams by average serious injuries inflicted per match (highest first)',
   },
   {
     resolverName: 'resolveAverageSeriousInjuriesCausedAscending',
@@ -139,8 +120,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageSeriousInjuriesCausedAscending(scope),
-    expectedTitle:
-      'Teams by average serious injuries inflicted per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageSeriousInjuriesSufferedDescending',
@@ -148,8 +127,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageSeriousInjuriesSufferedDescending(scope),
-    expectedTitle:
-      'Teams by average serious injuries suffered per match (highest first)',
   },
   {
     resolverName: 'resolveAverageSeriousInjuriesSufferedAscending',
@@ -157,8 +134,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageSeriousInjuriesSufferedAscending(scope),
-    expectedTitle:
-      'Teams by average serious injuries suffered per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageLastingInjuriesCausedDescending',
@@ -166,8 +141,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageLastingInjuriesCausedDescending(scope),
-    expectedTitle:
-      'Teams by average lasting injuries inflicted per match (highest first)',
   },
   {
     resolverName: 'resolveAverageLastingInjuriesCausedAscending',
@@ -175,8 +148,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageLastingInjuriesCausedAscending(scope),
-    expectedTitle:
-      'Teams by average lasting injuries inflicted per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageLastingInjuriesSufferedDescending',
@@ -184,8 +155,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageLastingInjuriesSufferedDescending(scope),
-    expectedTitle:
-      'Teams by average lasting injuries suffered per match (highest first)',
   },
   {
     resolverName: 'resolveAverageLastingInjuriesSufferedAscending',
@@ -193,8 +162,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageLastingInjuriesSufferedAscending(scope),
-    expectedTitle:
-      'Teams by average lasting injuries suffered per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageDeathsCausedDescending',
@@ -202,8 +169,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageDeathsCausedDescending(scope),
-    expectedTitle:
-      'Teams by average opponents killed per match (highest first)',
   },
   {
     resolverName: 'resolveAverageDeathsCausedAscending',
@@ -211,7 +176,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageDeathsCausedAscending(scope),
-    expectedTitle: 'Teams by average opponents killed per match (lowest first)',
   },
   {
     resolverName: 'resolveAverageDeathsSufferedDescending',
@@ -219,7 +183,6 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveAverageDeathsSufferedDescending(scope),
-    expectedTitle: 'Teams by average deaths suffered per match (highest first)',
   },
   {
     resolverName: 'resolveAverageDeathsSufferedAscending',
@@ -227,7 +190,6 @@ const cases: AverageCase[] = [
     direction: 'asc',
     resolve: (service, scope) =>
       service.resolveAverageDeathsSufferedAscending(scope),
-    expectedTitle: 'Teams by average deaths suffered per match (lowest first)',
   },
   {
     resolverName: 'resolveEventfulMatchesDescending',
@@ -235,20 +197,18 @@ const cases: AverageCase[] = [
     direction: 'desc',
     resolve: (service, scope) =>
       service.resolveEventfulMatchesDescending(scope),
-    expectedTitle: 'Teams by average match events per match (highest first)',
   },
   {
     resolverName: 'resolveEventfulMatchesAscending',
     method: 'averageMatchEventsByTeam',
     direction: 'asc',
     resolve: (service, scope) => service.resolveEventfulMatchesAscending(scope),
-    expectedTitle: 'Teams by average match events per match (lowest first)',
   },
 ];
 
 describe.each(cases)(
   'TeamToplistService.$resolverName',
-  ({ method, direction, resolve, expectedTitle }) => {
+  ({ method, direction, resolve }) => {
     let service: TeamToplistService;
     let statistics: MockProxy<TeamsStatisticsService>;
     let averages: MockProxy<TeamAverageStatisticsService>;
@@ -282,13 +242,12 @@ describe.each(cases)(
         .calls[0][0] as unknown as ResolveToplistOptions<TeamRow>;
     }
 
-    it('configures title, messages and the per-row deepdive button, and returns the reply verbatim', async () => {
-      const canned = { embeds: [{ title: 'canned', description: 'canned' }] };
+    it('configures messages and the per-row deepdive button, and returns the reply verbatim', async () => {
+      const canned = { embeds: [{ description: 'canned' }] };
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
 
       await expect(resolve(service, { leagueId: 9 })).resolves.toBe(canned);
       const options = capturedOptions();
-      expect(options.title).toBe(expectedTitle);
       expect(options.timeoutMessage).toBe(TEAM_AVERAGE_TOPLIST_TIMEOUT_MESSAGE);
       expect(options.noDataMessage).toBe(TEAM_AVERAGE_TOPLIST_NO_DATA_MESSAGE);
       expect(options.entityLink?.customIdPrefix).toBe(

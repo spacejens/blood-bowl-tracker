@@ -42,7 +42,6 @@ export class PositionToplistService {
    */
   resolvePlayers(scope: FactScope): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<PositionPlayerCount>({
-      title: 'Positions by players',
       fetchRows: (limit) =>
         this.positionsQueries.countPlayersByPosition(scope, limit),
       timeoutMessage: POSITION_TOPLIST_TIMEOUT_MESSAGE,

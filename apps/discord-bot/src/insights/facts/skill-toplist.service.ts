@@ -16,8 +16,8 @@ import { LeaderboardService } from '../leaderboard.service';
  *
  * Hand-written like RaceToplistService and StarPlayerToplistService rather than
  * assembled through ToplistFactoryService: the four resolvers differ only in
- * title and backing query, which one private helper says more directly than a
- * factory table would.
+ * backing query, which one private helper says more directly than the factory
+ * would.
  *
  * No `entityLink`: skills have no `/deepdive` view to drill into, so there is
  * nothing for a per-row button to open. No `formatRow` either - a skill name
@@ -31,13 +31,11 @@ export class SkillToplistService {
     private readonly leaderboard: LeaderboardService,
   ) {}
 
-  private resolveSkillToplist(options: {
-    title: string;
-    fetchRows: (limit: number) => Promise<SkillPlayerCount[]>;
-  }): Promise<string | InteractionReplyOptions> {
+  private resolveSkillToplist(
+    fetchRows: (limit: number) => Promise<SkillPlayerCount[]>,
+  ): Promise<string | InteractionReplyOptions> {
     return this.leaderboard.resolveToplist<SkillPlayerCount>({
-      title: options.title,
-      fetchRows: options.fetchRows,
+      fetchRows,
       timeoutMessage: SKILL_TOPLIST_TIMEOUT_MESSAGE,
       noDataMessage: SKILL_TOPLIST_NO_DATA_MESSAGE,
     });
@@ -45,11 +43,9 @@ export class SkillToplistService {
 
   /** Every skill a player currently has, starting skills included. */
   resolveAny(scope: FactScope): Promise<string | InteractionReplyOptions> {
-    return this.resolveSkillToplist({
-      title: 'Skills by players who have them',
-      fetchRows: (limit) =>
-        this.skillsQueries.countPlayersBySkillAny(scope, limit),
-    });
+    return this.resolveSkillToplist((limit) =>
+      this.skillsQueries.countPlayersBySkillAny(scope, limit),
+    );
   }
 
   /**
@@ -59,32 +55,26 @@ export class SkillToplistService {
   resolveAdvancementAny(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveSkillToplist({
-      title: 'Skills by players who gained them as an advancement',
-      fetchRows: (limit) =>
-        this.skillsQueries.countPlayersBySkillAdvancement(scope, limit),
-    });
+    return this.resolveSkillToplist((limit) =>
+      this.skillsQueries.countPlayersBySkillAdvancement(scope, limit),
+    );
   }
 
   /** Skills gained as a freely chosen advancement. */
   resolveAdvancementChosen(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveSkillToplist({
-      title: 'Skills by players who chose them as an advancement',
-      fetchRows: (limit) =>
-        this.skillsQueries.countPlayersBySkillChosen(scope, limit),
-    });
+    return this.resolveSkillToplist((limit) =>
+      this.skillsQueries.countPlayersBySkillChosen(scope, limit),
+    );
   }
 
   /** Skills gained as a randomly rolled advancement. */
   resolveAdvancementRandom(
     scope: FactScope,
   ): Promise<string | InteractionReplyOptions> {
-    return this.resolveSkillToplist({
-      title: 'Skills by players who had them randomly rolled as an advancement',
-      fetchRows: (limit) =>
-        this.skillsQueries.countPlayersBySkillRandom(scope, limit),
-    });
+    return this.resolveSkillToplist((limit) =>
+      this.skillsQueries.countPlayersBySkillRandom(scope, limit),
+    );
   }
 }

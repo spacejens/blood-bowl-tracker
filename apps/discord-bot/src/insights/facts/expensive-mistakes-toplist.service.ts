@@ -27,7 +27,7 @@ type BiggestMistakeRow = MistakeRow & {
  * Two hand-written resolvers (rather than the uniform toplist-factory shape)
  * because each needs a different custom `formatRow`: the totals list appends
  * `gp`, and the biggest-events list also appends the match date — and the
- * factory applies a single formatRow across a whole titles table, so the two
+ * factory applies a single formatRow across a whole methods list, so the two
  * cannot share one. Both rank in the application layer via LeaderboardService's
  * resolveToplist/topRanksWithTies.
  */
@@ -68,7 +68,6 @@ export class ExpensiveMistakesToplistService {
     return this.leaderboard.resolveToplist<
       MistakeRow & { contextSuffix?: string }
     >({
-      title: 'Teams by money lost to expensive mistakes',
       fetchRows: async (limit) =>
         this.decorateTeamRows(
           await this.teamStatistics.sumExpensiveMistakesByTeam(scope, limit),
@@ -85,7 +84,6 @@ export class ExpensiveMistakesToplistService {
     return this.leaderboard.resolveToplist<
       BiggestMistakeRow & { contextSuffix?: string }
     >({
-      title: 'Biggest expensive mistakes',
       fetchRows: async (limit) =>
         this.decorateTeamRows(
           await this.teamStatistics.listBiggestExpensiveMistakes(scope, limit),

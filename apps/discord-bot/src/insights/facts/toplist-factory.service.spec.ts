@@ -15,7 +15,7 @@ import { ToplistFactoryService } from './toplist-factory.service';
 /**
  * A stand-in service shape for exercising the factory in isolation. The
  * factory's `TService` type parameter has nothing to infer it from when the
- * titles table is the only argument, so tests pin it explicitly rather than
+ * methods list is the only argument, so tests pin it explicitly rather than
  * relying on inference (the production call sites in player-toplist.service.ts
  * and team-toplist.service.ts do the same).
  */
@@ -47,7 +47,7 @@ describe('ToplistFactoryService', () => {
 
   it('builds one resolver per entry, keyed by the entry name', () => {
     const resolvers = service.makeResolvers<'alpha' | 'beta', StubService>({
-      titles: { alpha: 'A title', beta: 'B title' },
+      methods: ['alpha', 'beta'],
       timeoutMessage: 'timed out',
       noDataMessage: 'no data',
     });
@@ -55,10 +55,10 @@ describe('ToplistFactoryService', () => {
   });
 
   describe('a resolver built from an entry', () => {
-    it('calls leaderboard.resolveToplist with the entry title and messages', async () => {
+    it('calls leaderboard.resolveToplist with the messages', async () => {
       leaderboard.resolveToplist.mockResolvedValue('placeholder reply');
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
       });
@@ -69,7 +69,6 @@ describe('ToplistFactoryService', () => {
       });
       expect(leaderboard.resolveToplist).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'A title',
           timeoutMessage: 'timed out',
           noDataMessage: 'no data',
         }),
@@ -82,7 +81,7 @@ describe('ToplistFactoryService', () => {
         return 'placeholder reply';
       });
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
       });
@@ -100,7 +99,7 @@ describe('ToplistFactoryService', () => {
     it('returns whatever leaderboard.resolveToplist resolves to, verbatim', async () => {
       leaderboard.resolveToplist.mockResolvedValue('no data');
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
       });
@@ -134,7 +133,7 @@ describe('ToplistFactoryService', () => {
         TeamStub,
         { teamId: number; name: string; count: number }
       >({
-        titles: { gamma: 'G title' },
+        methods: ['gamma'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
         entityLink,
@@ -156,7 +155,7 @@ describe('ToplistFactoryService', () => {
         .fn()
         .mockResolvedValue([{ name: 'Griff (decorated)', count: 3 }]);
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
         decorateRows,
@@ -177,7 +176,7 @@ describe('ToplistFactoryService', () => {
       });
       const decorateRows = vi.fn().mockResolvedValue([]);
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
         decorateRows,
@@ -194,7 +193,7 @@ describe('ToplistFactoryService', () => {
         return 'placeholder reply';
       });
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
       });
@@ -211,7 +210,7 @@ describe('ToplistFactoryService', () => {
         rank: number;
       }): string => `${row.rank}! ${row.name}`;
       const resolvers = service.makeResolvers<'alpha', StubService>({
-        titles: { alpha: 'A title' },
+        methods: ['alpha'],
         timeoutMessage: 'timed out',
         noDataMessage: 'no data',
         formatRow,
