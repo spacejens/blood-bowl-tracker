@@ -209,7 +209,7 @@ export class UpsertHandlerService {
    */
   async runBatch<TEntity extends object>(
     conflictErrorClass: (abstract new (...args: never[]) => Error) | undefined,
-    items: Array<() => Promise<{ entity: TEntity; created: boolean }>>,
+    items: (() => Promise<{ entity: TEntity; created: boolean }>)[],
   ): Promise<BatchUpsertItemResult<TEntity>[]> {
     const results: BatchUpsertItemResult<TEntity>[] = [];
     for (const runItem of items) {

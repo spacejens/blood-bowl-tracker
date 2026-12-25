@@ -175,7 +175,7 @@ export class WriteFileService {
   }): string {
     const { target, worktreeRoot, mainRoot, path } = options;
     const stat = lstatSync(target, { throwIfNoEntry: false });
-    if (stat === undefined || !stat.isSymbolicLink()) {
+    if (!stat?.isSymbolicLink()) {
       return target;
     }
 

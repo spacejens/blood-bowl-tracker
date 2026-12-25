@@ -14,7 +14,7 @@ export class GameEventSubscriberLockService {
   async tryLock(tx: DbOrTx, subscriber: string): Promise<boolean> {
     const rows = (await tx.execute(
       sql`select pg_try_advisory_xact_lock(${GAME_EVENT_LOCK_CLASS_ID}, hashtext(${subscriber})) as locked`,
-    )) as unknown as Array<{ locked: boolean }>;
+    )) as unknown as { locked: boolean }[];
     return rows[0]?.locked === true;
   }
 }

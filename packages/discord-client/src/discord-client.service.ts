@@ -228,7 +228,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.errorLog.logError(this.logger, 'Discord client error', error);
     });
     this.client.on('interactionCreate', (interaction) => {
-      this.handleInteraction(interaction).catch((error) => {
+      this.handleInteraction(interaction).catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
           `Unhandled error in ${this.describeInteraction(interaction)}`,
@@ -237,7 +237,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       });
     });
     this.client.on('messageCreate', (message) => {
-      this.handleMessage(message).catch((error) => {
+      this.handleMessage(message).catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
           `Unexpected error dispatching message handlers for message ${message.id} in channel ${message.channelId}`,

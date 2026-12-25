@@ -18,7 +18,7 @@ interface SnapshotTableEntry {
  */
 interface SnapshotFile {
   ddl?: SnapshotTableEntry[];
-  deltas?: Array<{ op: string; row: SnapshotTableEntry }>;
+  deltas?: { op: string; row: SnapshotTableEntry }[];
 }
 
 @Injectable()

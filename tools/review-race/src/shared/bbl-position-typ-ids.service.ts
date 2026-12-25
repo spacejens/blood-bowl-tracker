@@ -30,7 +30,7 @@ export class BblPositionTypIdsService {
       const external = (byPosition.get(position.positionId) ?? []).find(
         (row) => row.systemName === BBL_EXTERNAL_SYSTEM_NAME,
       );
-      if (external === undefined || !external.externalId.includes('-')) {
+      if (!external?.externalId.includes('-')) {
         continue;
       }
       const typId = external.externalId.split('-')[0];

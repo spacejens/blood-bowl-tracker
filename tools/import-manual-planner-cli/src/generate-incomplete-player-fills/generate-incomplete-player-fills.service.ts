@@ -192,7 +192,7 @@ export class GenerateIncompletePlayerFillsService {
   ): LastingInjuryRepairEntry[] {
     return candidates
       .filter(({ context, line, increases }) => {
-        if (context === undefined || context.baseline === undefined) {
+        if (context?.baseline === undefined) {
           return false;
         }
         const { baseline, formats } = context;

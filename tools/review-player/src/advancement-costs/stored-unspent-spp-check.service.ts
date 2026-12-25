@@ -66,7 +66,7 @@ export class StoredUnspentSppCheckService {
     stored: number,
     figure: SourceUnspentSppFigure | undefined,
   ): StoredSourceComparison {
-    if (figure === undefined || figure.unspent === undefined) {
+    if (figure?.unspent === undefined) {
       return 'no_figure';
     }
     if (this.spendComparison.isBblFigureUnderFixedThresholds(model, figure)) {

@@ -48,7 +48,7 @@ export class EraSectionGrouperService {
     const sections: EraSection<T>[] = [];
     for (const row of rows) {
       const current = sections[sections.length - 1];
-      if (current === undefined || current.rows[0].eraId !== row.eraId) {
+      if (current?.rows[0].eraId !== row.eraId) {
         sections.push({
           eraHeading: this.dateRangeFormatter.formatNamed(
             row.eraName,

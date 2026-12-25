@@ -67,7 +67,7 @@ export class TpPowChallengeService {
       return undefined;
     }
     const text = this.decodeHeader(header);
-    if (text === undefined || !text.startsWith(VERSION_PREFIX)) {
+    if (!text?.startsWith(VERSION_PREFIX)) {
       return undefined;
     }
     const parts = text.slice(VERSION_PREFIX.length).split('.');

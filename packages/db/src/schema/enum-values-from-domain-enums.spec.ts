@@ -53,7 +53,7 @@ const isEnumLike = (value: unknown): value is EnumLike => {
 };
 
 /** Every export of packages/db's own index that looks like a drizzle enum. */
-const dbEnums: ReadonlyArray<readonly [string, EnumLike]> = Object.entries(
+const dbEnums: readonly (readonly [string, EnumLike])[] = Object.entries(
   db as Record<string, unknown>,
 )
   .filter((entry): entry is [string, EnumLike] => isEnumLike(entry[1]))
@@ -77,7 +77,7 @@ const NOT_DB_ENUMS: ReadonlySet<string> = new Set([
 ]);
 
 /** Every export of `@blood-bowl-tracker/domain-enums` that is a string array. */
-const domainEnumExports: ReadonlyArray<readonly [string, readonly string[]]> =
+const domainEnumExports: readonly (readonly [string, readonly string[]])[] =
   Object.entries(domainEnums as Record<string, unknown>)
     .filter(
       (entry): entry is [string, readonly string[]] =>
