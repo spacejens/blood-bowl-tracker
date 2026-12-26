@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE } from '../error-messages';
@@ -101,7 +102,7 @@ describe('InsightsCommandService — the default league', () => {
       defaultLeague.resolve.mockResolvedValue(DEFAULT);
       stubLeafCategory(
         factTreeNavigation,
-        asLeaf(tree.coach.toplist.matches.played),
+        asLeaf(tree.coach?.toplist?.matches?.played),
       );
       const result = await service.execute(
         chatInput('coach.toplist.matches.played'),
@@ -117,7 +118,7 @@ describe('InsightsCommandService — the default league', () => {
       });
       expect(result).toEqual(
         toplistReply(
-          tree.coach.toplist.matches.played,
+          tree.coach?.toplist?.matches?.played,
           'in tLoEG',
           '1. Roze Madder — 9',
         ),
@@ -128,7 +129,7 @@ describe('InsightsCommandService — the default league', () => {
       const { service, defaultLeague, factTreeDeps, factTreeNavigation, tree } =
         harness;
       defaultLeague.resolve.mockResolvedValue(DEFAULT);
-      const leaf = asLeaf(tree.coach.toplist.eras.active); // supportsLeague: false
+      const leaf = asLeaf(tree.coach?.toplist?.eras?.active); // supportsLeague: false
       const resolveSpy = vi.spyOn(leaf, 'resolve');
       stubLeafCategory(factTreeNavigation, leaf);
       factTreeDeps.coachToplist.resolveErasActive.mockResolvedValue({
@@ -139,7 +140,9 @@ describe('InsightsCommandService — the default league', () => {
       );
       expect(result).not.toBe(INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE);
       expect(resolveSpy).toHaveBeenCalledWith({ allLeagues: true });
-      expect(resolveSpy.mock.calls[0][0]).not.toHaveProperty('leagueId');
+      expect(defined(resolveSpy.mock.calls[0]?.[0])).not.toHaveProperty(
+        'leagueId',
+      );
     });
 
     it('still refuses an explicitly chosen league on a category that cannot take one', async () => {
@@ -149,7 +152,7 @@ describe('InsightsCommandService — the default league', () => {
       leagues.findById.mockResolvedValue(DEFAULT);
       stubLeafCategory(
         factTreeNavigation,
-        asLeaf(tree.coach.toplist.eras.active),
+        asLeaf(tree.coach?.toplist?.eras?.active),
       );
       const result = await service.execute(
         chatInput('coach.toplist.eras.active', { league: '7' }),
@@ -162,8 +165,8 @@ describe('InsightsCommandService — the default league', () => {
         harness;
       defaultLeague.resolve.mockResolvedValue(DEFAULT);
       factTreeNavigation.collectLeaves.mockReturnValue([
-        asLeaf(tree.coach.toplist.eras.active), // supportsLeague: false
-        asLeaf(tree.coach.toplist.matches.played), // supportsLeague: true
+        asLeaf(tree.coach?.toplist?.eras?.active), // supportsLeague: false
+        asLeaf(tree.coach?.toplist?.matches?.played), // supportsLeague: true
       ]);
       vi.spyOn(Math, 'random').mockReturnValue(0);
       await service.execute(chatInput(null));
@@ -181,7 +184,7 @@ describe('InsightsCommandService — the default league', () => {
       const { service, factTreeNavigation, tree } = harness;
       // A league-incapable leaf that is otherwise scope-aware, built from a
       // real leaf so only the capability flags differ.
-      const realLeaf = asLeaf(tree.coach.toplist.matches.played);
+      const realLeaf = asLeaf(tree.coach?.toplist?.matches?.played);
       const leaf = { ...realLeaf, supportsLeague: false };
       stubLeafCategory(factTreeNavigation, leaf);
       const result = await service.resolveCategory(
@@ -190,7 +193,7 @@ describe('InsightsCommandService — the default league', () => {
       );
       expect(result).toEqual(
         toplistReply(
-          tree.coach.toplist.matches.played,
+          tree.coach?.toplist?.matches?.played,
           'across all leagues',
           '1. Roze Madder — 9',
         ),

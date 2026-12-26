@@ -60,7 +60,7 @@ describe('InsightsCommandService — competition scoping', () => {
     } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.touchdowns.scored),
+      asLeaf(tree.team?.toplist?.touchdowns?.scored),
     );
     competitions.findById.mockResolvedValue({
       id: 30,
@@ -85,7 +85,7 @@ describe('InsightsCommandService — competition scoping', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.touchdowns.scored,
+        tree.team?.toplist?.touchdowns?.scored,
         'in Major Season 24 (2023-10-01 – 2023-10-02)',
         '1. 40 grinders — 15',
       ),
@@ -96,7 +96,7 @@ describe('InsightsCommandService — competition scoping', () => {
     const { service, competitions, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.competitions.played),
+      asLeaf(tree.coach?.toplist?.competitions?.played),
     );
     competitions.findById.mockResolvedValue({
       id: 30,
@@ -114,7 +114,7 @@ describe('InsightsCommandService — competition scoping', () => {
 
   it('rejects a competition on eras.list (not competition-supporting)', async () => {
     const { service, competitions, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras?.list));
     competitions.findById.mockResolvedValue({
       id: 30,
       name: 'Major Season 24',
@@ -141,8 +141,8 @@ describe('InsightsCommandService — competition scoping', () => {
       endDate: '2023-10-02',
     });
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.competitions.played),
-      asLeaf(tree.team.toplist.touchdowns.scored),
+      asLeaf(tree.coach?.toplist?.competitions?.played),
+      asLeaf(tree.team?.toplist?.touchdowns?.scored),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { competition: '30' }));

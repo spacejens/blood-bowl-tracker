@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -23,7 +24,8 @@ function interaction(options: { days?: number }): ChatInputCommandInteraction {
 
 /** The rendered description of a reply that carries an embed. */
 function description(reply: unknown): string {
-  return (reply as { embeds: { description: string }[] }).embeds[0].description;
+  return defined((reply as { embeds: { description: string }[] }).embeds[0])
+    .description;
 }
 
 describe('DebugFilterUsageCommandService', () => {

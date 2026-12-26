@@ -1,6 +1,7 @@
 import type { InteractionEventRow } from '@blood-bowl-tracker/discord-bot-usage';
 import { InteractionEventsQueryService } from '@blood-bowl-tracker/discord-bot-usage';
 import { INTERACTION_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ChatInputCommandInteraction, User } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
@@ -259,11 +260,10 @@ describe('DebugInteractionsCommandService', () => {
         components: { components: { custom_id: string; label: string }[] }[];
       }
     ).components;
-    expect(components[0].components.map((button) => button.custom_id)).toEqual([
-      'debug:retrigger:11',
-      'debug:retrigger:12',
-    ]);
-    expect(components[0].components.map((button) => button.label)).toEqual([
+    expect(components[0]?.components.map((button) => button.custom_id)).toEqual(
+      ['debug:retrigger:11', 'debug:retrigger:12'],
+    );
+    expect(components[0]?.components.map((button) => button.label)).toEqual([
       '1',
       '2',
     ]);
@@ -292,8 +292,9 @@ describe('DebugInteractionsCommandService', () => {
 
     const reply = await service.execute(interaction({}));
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toHaveLength(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -309,7 +310,7 @@ describe('DebugInteractionsCommandService', () => {
     const reply = await service.execute(interaction({}));
 
     expect(
-      (reply as { embeds: { description: string }[] }).embeds[0].description,
+      (reply as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('(race: Orc)');
   });
 
@@ -351,7 +352,7 @@ describe('DebugInteractionsCommandService', () => {
     );
     expect(optionValues.resolveParameters).not.toHaveBeenCalled();
     expect(
-      (reply as { embeds: { description: string }[] }).embeds[0].description,
+      (reply as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('(id: zog)');
   });
 
@@ -382,7 +383,7 @@ describe('DebugInteractionsCommandService', () => {
         eventRow({ outcome: 'failure', errorMessage: 'x'.repeat(errorLength) }),
       ]);
       const reply = await service.execute(interaction({}));
-      return (reply as { embeds: { description: string }[] }).embeds[0]
+      return defined((reply as { embeds: { description: string }[] }).embeds[0])
         .description;
     };
     const baseline = await descriptionFor(100);

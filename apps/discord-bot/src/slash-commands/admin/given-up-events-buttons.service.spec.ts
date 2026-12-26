@@ -63,9 +63,9 @@ describe('GivenUpEventsButtonsService', () => {
     const rows = service.build(ids);
 
     expect(rows.map((row) => row.components.length)).toEqual([5, 5, 5, 5]);
-    expect(rows[1].components[0].label).toBe('Replay 6');
-    expect(rows[2].components[0].label).toBe('Dismiss 1');
-    expect(rows[3].components[4]).toMatchObject({
+    expect(rows[1]?.components[0]?.label).toBe('Replay 6');
+    expect(rows[2]?.components[0]?.label).toBe('Dismiss 1');
+    expect(rows[3]?.components[4]).toMatchObject({
       label: 'Dismiss 10',
       custom_id: `${GIVE_UP_DISMISS_CUSTOM_ID_PREFIX}10`,
     });
@@ -75,7 +75,7 @@ describe('GivenUpEventsButtonsService', () => {
     const rows = service.build([1, 2, 3, 4, 5, 6, 7]);
 
     expect(rows.map((row) => row.components.length)).toEqual([5, 2, 5, 2]);
-    expect(rows[2].components[0].label).toBe('Dismiss 1');
+    expect(rows[2]?.components[0]?.label).toBe('Dismiss 1');
   });
 
   it('builds no rows for no give-ups', () => {

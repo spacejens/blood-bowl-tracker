@@ -26,7 +26,7 @@ describe('InsightsCommandService — toplist headings', () => {
     );
     stubLeafCategory(
       harness.factTreeNavigation,
-      asLeaf(harness.tree.team.toplist.touchdowns.scored),
+      asLeaf(harness.tree.team?.toplist?.touchdowns?.scored),
     );
   });
 
@@ -111,7 +111,7 @@ describe('InsightsCommandService — toplist headings', () => {
     async ({ scope }) => {
       stubLeafCategory(
         harness.factTreeNavigation,
-        asLeaf(harness.tree.coach.toplist.eras.active),
+        asLeaf(harness.tree.coach?.toplist?.eras?.active),
       );
       await expect(
         harness.service.resolveCategory('coach.toplist.eras.active', scope),

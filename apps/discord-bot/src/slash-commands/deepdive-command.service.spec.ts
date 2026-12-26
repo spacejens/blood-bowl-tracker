@@ -1,4 +1,5 @@
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type {
   AutocompleteInteraction,
@@ -216,7 +217,9 @@ describe('DeepdiveCommandService', () => {
   it('registers itself with the registry and both button handlers on init', () => {
     service.onModuleInit();
     expect(registry.register).toHaveBeenCalledTimes(1);
-    const command = registry.register.mock.calls[0][0] as { name: string };
+    const command = defined(registry.register.mock.calls[0]?.[0]) as {
+      name: string;
+    };
     expect(command.name).toBe('deepdive');
     expect(discordClient.registerButtonHandler).toHaveBeenCalledWith(
       ERA_BUTTON_CUSTOM_ID_PREFIX,

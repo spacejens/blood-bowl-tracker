@@ -5,6 +5,7 @@ import {
   TpRateLimitedError,
 } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import {
   TpPageClassifierService,
@@ -213,7 +214,7 @@ describe('ImportTpCommandService', () => {
         type: ApplicationCommandOptionType.String,
       }),
     ]);
-    expect(command.options?.[1]).not.toHaveProperty('required', true);
+    expect(defined(command.options?.[1])).not.toHaveProperty('required', true);
   });
 
   it('classifies the URL against the configured frontend, imports it, and replies with the summary', async () => {
@@ -305,7 +306,7 @@ describe('ImportTpCommandService', () => {
   it("reports the import's progress against the invoking interaction", async () => {
     const invocation = interaction({ url: ROSTER_URL });
     await service.execute(invocation);
-    const [[{ onProgress }]] = dispatch.dispatch.mock.calls;
+    const [{ onProgress }] = defined(dispatch.dispatch.mock.calls[0]);
     const report: TpImportProgress = { stage: 'teams', done: 1, total: 2 };
 
     onProgress?.(report);
@@ -483,7 +484,7 @@ describe('ImportTpCommandService', () => {
   describe('shutdown', () => {
     /** The import registered by the last execute. */
     const registered = (): RunningTpImport =>
-      shutdown.register.mock.calls[0][0];
+      defined(shutdown.register.mock.calls[0]?.[0]);
 
     it('replies that the bot is restarting, importing nothing, once shutdown has begun', async () => {
       shutdown.register.mockReturnValue(undefined);

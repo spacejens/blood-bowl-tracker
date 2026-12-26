@@ -4,6 +4,7 @@ import type {
 } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { LabelledBounty } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type {
   Attachment,
@@ -100,7 +101,7 @@ describe('EditBountyCommandService', () => {
   it('registers /editbounty as an admin command with optional amount, reason and photo', () => {
     service.onModuleInit();
 
-    const definition = registry.register.mock.calls[0][0];
+    const definition = defined(registry.register.mock.calls[0]?.[0]);
     expect(definition).toMatchObject({
       name: 'editbounty',
       restrictedRole: 'admin',
@@ -229,7 +230,7 @@ describe('EditBountyCommandService', () => {
 
       expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
-        bounties.updateDetails.mock.invocationCallOrder[0],
+        defined(bounties.updateDetails.mock.invocationCallOrder[0]),
       );
       expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
     });
@@ -254,7 +255,7 @@ describe('EditBountyCommandService', () => {
 
       expect(lookup.find).toHaveBeenCalledTimes(2);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
-        lookup.find.mock.invocationCallOrder[1],
+        defined(lookup.find.mock.invocationCallOrder[1]),
       );
       expect(announcements.refresh).toHaveBeenCalledTimes(1);
     });

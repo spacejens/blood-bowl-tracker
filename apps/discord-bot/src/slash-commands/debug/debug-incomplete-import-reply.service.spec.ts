@@ -1,5 +1,6 @@
 import type { IncompleteImportTeamRow } from '@blood-bowl-tracker/game-data-queries';
 import { IncompleteImportPlayersService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { InteractionReplyOptions } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
@@ -114,26 +115,31 @@ describe('DebugIncompleteImportReplyService', () => {
   });
 
   it('disables Previous on the first page', async () => {
-    const [previous, next] = rendered(await service.buildReply(1)).components[0]
-      .components;
+    const [previous, next] = defined(
+      rendered(await service.buildReply(1)).components[0],
+    ).components;
 
-    expect(previous.disabled).toBe(true);
-    expect(next.disabled).toBe(false);
+    expect(defined(previous).disabled).toBe(true);
+    expect(defined(next).disabled).toBe(false);
   });
 
   it('disables Next on the last page', async () => {
-    const [previous, next] = rendered(await service.buildReply(3)).components[0]
-      .components;
+    const [previous, next] = defined(
+      rendered(await service.buildReply(3)).components[0],
+    ).components;
 
-    expect(previous.disabled).toBe(false);
-    expect(next.disabled).toBe(true);
+    expect(defined(previous).disabled).toBe(false);
+    expect(defined(next).disabled).toBe(true);
   });
 
   it('disables both buttons when there is a single page', async () => {
     report.buildPages.mockReturnValue(['only page']);
 
-    const [previous, next] = rendered(await service.buildReply(1)).components[0]
-      .components;
+    const [first, second] = defined(
+      rendered(await service.buildReply(1)).components[0],
+    ).components;
+    const previous = defined(first);
+    const next = defined(second);
 
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(true);
@@ -143,14 +149,14 @@ describe('DebugIncompleteImportReplyService', () => {
   it('shows the last page for a page beyond the end', async () => {
     const reply = rendered(await service.buildReply(9));
 
-    expect(reply.embeds[0].description).toBe('page three');
-    expect(reply.embeds[0].footer.text).toBe('Page 3/3');
+    expect(reply.embeds[0]?.description).toBe('page three');
+    expect(reply.embeds[0]?.footer.text).toBe('Page 3/3');
   });
 
   it('shows the first page for a page below 1', async () => {
     const reply = rendered(await service.buildReply(0));
 
-    expect(reply.embeds[0].description).toBe('page one');
-    expect(reply.embeds[0].footer.text).toBe('Page 1/3');
+    expect(reply.embeds[0]?.description).toBe('page one');
+    expect(reply.embeds[0]?.footer.text).toBe('Page 1/3');
   });
 });

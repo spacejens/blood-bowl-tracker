@@ -31,8 +31,8 @@ describe('InsightsCommandService — random pick', () => {
       harness;
     factTreeNavigation.resolvePath.mockReturnValue(asNode(tree.coach));
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.matches.played),
-      asLeaf(tree.coach.toplist.matches.won),
+      asLeaf(tree.coach?.toplist?.matches?.played),
+      asLeaf(tree.coach?.toplist?.matches?.won),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput('coach'));
@@ -50,7 +50,7 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, factTree, tree } =
       harness;
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
       asLeaf(tree.stats),
     ]);
     // Math.random 0.999999 selects the last element of the pool (stats).
@@ -64,7 +64,7 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, factTree, tree } =
       harness;
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
       asLeaf(tree.stats),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0.999999);
@@ -76,7 +76,7 @@ describe('InsightsCommandService — random pick', () => {
   it('keeps leaves that support no scope in the random pool when no scope is given', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.starPlayers.list),
+      asLeaf(tree.starPlayers?.list),
       asLeaf(tree.stats),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -95,7 +95,7 @@ describe('InsightsCommandService — random pick', () => {
     // [stats] and the last element of the filtered pool is stats.
     factTreeNavigation.collectLeaves.mockReturnValue([
       asLeaf(tree.stats),
-      asLeaf(tree.eras.list),
+      asLeaf(tree.eras?.list),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     await service.execute(chatInput(null, { era: '20' }));
@@ -111,8 +111,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.team.toplist.matches.played),
-      asLeaf(tree.team.toplist.eras.active),
+      asLeaf(tree.team?.toplist?.matches?.played),
+      asLeaf(tree.team?.toplist?.eras?.active),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     await service.execute(chatInput(null, { era: '20' }));
@@ -124,8 +124,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.eras.active),
-      asLeaf(tree.race.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.eras?.active),
+      asLeaf(tree.race?.toplist?.matches?.played),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { era: '20' }));
@@ -140,8 +140,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.matches.played),
-      asLeaf(tree.coach.toplist.eras.active),
+      asLeaf(tree.coach?.toplist?.matches?.played),
+      asLeaf(tree.coach?.toplist?.eras?.active),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     await service.execute(chatInput(null, { era: '20' }));
@@ -153,8 +153,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.eras.active),
-      asLeaf(tree.player.toplist.touchdowns.scored),
+      asLeaf(tree.coach?.toplist?.eras?.active),
+      asLeaf(tree.player?.toplist?.touchdowns?.scored),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { era: '20' }));
@@ -171,8 +171,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.eras.active),
-      asLeaf(tree.player.toplist.casualties.caused),
+      asLeaf(tree.coach?.toplist?.eras?.active),
+      asLeaf(tree.player?.toplist?.casualties?.caused),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { era: '20' }));
@@ -185,8 +185,8 @@ describe('InsightsCommandService — random pick', () => {
     const { service, factTreeDeps, factTreeNavigation, eras, tree } = harness;
     eras.findById.mockResolvedValue(ERA);
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.eras.active),
-      asLeaf(tree.team.toplist.injuries.lasting.suffered),
+      asLeaf(tree.coach?.toplist?.eras?.active),
+      asLeaf(tree.team?.toplist?.injuries?.lasting?.suffered),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { era: '20' }));

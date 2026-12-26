@@ -78,7 +78,7 @@ describe('InsightsCommandService — match category scoping', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.touchdowns.scored),
+      asLeaf(tree.team?.toplist?.touchdowns?.scored),
     );
     const result = await service.execute(
       chatInput('team.toplist.touchdowns.scored', {
@@ -95,7 +95,7 @@ describe('InsightsCommandService — match category scoping', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.touchdowns.scored,
+        tree.team?.toplist?.touchdowns?.scored,
         'in Label for season_final matches',
         '1. 40 grinders — 15',
       ),
@@ -106,7 +106,7 @@ describe('InsightsCommandService — match category scoping', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     );
     await service.execute(
       chatInput('coach.toplist.matches.played', {
@@ -125,7 +125,7 @@ describe('InsightsCommandService — match category scoping', () => {
 
   it('rejects a match category on a category that does not support it (coach.toplist.teams)', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.coach.toplist.teams));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.coach?.toplist?.teams));
     const result = await service.execute(
       chatInput('coach.toplist.teams', { matchCategory: 'season_final' }),
     );
@@ -149,11 +149,11 @@ describe('InsightsCommandService — match category scoping', () => {
 
   it('picks only match-category-capable leaves from a branch path', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    factTreeNavigation.resolvePath.mockReturnValue(asNode(tree.coach.toplist));
+    factTreeNavigation.resolvePath.mockReturnValue(asNode(tree.coach?.toplist));
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.teams),
-      asLeaf(tree.coach.toplist.eras.active),
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.teams),
+      asLeaf(tree.coach?.toplist?.eras?.active),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(
@@ -169,10 +169,10 @@ describe('InsightsCommandService — match category scoping', () => {
   it('restricts a random fact to match-category-capable leaves', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.eras.list),
+      asLeaf(tree.eras?.list),
       asLeaf(tree.stats),
-      asLeaf(tree.race.toplist.teams.descending),
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.race?.toplist?.teams?.descending),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput(null, { matchCategory: 'cup_final' }));

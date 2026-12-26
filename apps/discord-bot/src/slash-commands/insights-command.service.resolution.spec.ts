@@ -28,7 +28,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
   it('resolves an exact leaf path to that fact, titled across all leagues when no era is given', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree, factTree } =
       harness;
-    const leaf = asLeaf(tree.coach.toplist.matches.played);
+    const leaf = asLeaf(tree.coach?.toplist?.matches?.played);
     stubLeafCategory(factTreeNavigation, leaf);
     const result = await service.execute(
       chatInput('coach.toplist.matches.played'),
@@ -43,7 +43,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     );
     expect(result).toEqual(
       toplistReply(
-        tree.coach.toplist.matches.played,
+        tree.coach?.toplist?.matches?.played,
         'across all leagues',
         '1. Roze Madder — 9',
       ),
@@ -52,7 +52,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('suffixes eras.list with the league scope when no league is explicitly given', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras?.list));
     const result = await service.execute(chatInput('eras.list'));
     expect(factTreeDeps.erasList.resolve).toHaveBeenCalledWith({
       leagueId: undefined,
@@ -79,7 +79,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('resolves player.toplist.mvps with no era, titled across all leagues', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.player.toplist.mvps));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.player?.toplist?.mvps));
     const result = await service.execute(chatInput('player.toplist.mvps'));
     expect(factTreeDeps.playerToplist.resolveMvps).toHaveBeenCalledWith({
       leagueId: undefined,
@@ -88,7 +88,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.mvps,
+        tree.player?.toplist?.mvps,
         'across all leagues',
         '1. Griff Oberwald — 7',
       ),
@@ -99,7 +99,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -136,7 +136,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('leaves the title of a fact that supports no scope without a scope suffix', async () => {
     const { service, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.starPlayers.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.starPlayers?.list));
     const result = await service.execute(chatInput('starPlayers.list'));
     expect(result).toEqual({
       embeds: [{ title: 'Star players', description: 'sample star players' }],
@@ -175,7 +175,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.player.toplist.completions),
+      asLeaf(tree.player?.toplist?.completions),
     );
     const result = await service.execute(
       chatInput('player.toplist.completions'),
@@ -187,7 +187,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.completions,
+        tree.player?.toplist?.completions,
         'across all leagues',
         '1. Griff Oberwald — 6',
       ),
@@ -196,7 +196,10 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('resolves team.toplist.deflections with no era, titled across all leagues', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.team.toplist.deflections));
+    stubLeafCategory(
+      factTreeNavigation,
+      asLeaf(tree.team?.toplist?.deflections),
+    );
     const result = await service.execute(chatInput('team.toplist.deflections'));
     expect(factTreeDeps.teamToplist.resolveDeflections).toHaveBeenCalledWith({
       leagueId: undefined,
@@ -205,7 +208,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.deflections,
+        tree.team?.toplist?.deflections,
         'across all leagues',
         '1. 40 grinders — 4',
       ),
@@ -214,14 +217,17 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('resolves player.toplist.sent_off with no era, titled across all leagues', async () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.player.toplist.sent_off));
+    stubLeafCategory(
+      factTreeNavigation,
+      asLeaf(tree.player?.toplist?.sent_off),
+    );
     const result = await service.execute(chatInput('player.toplist.sent_off'));
     expect(factTreeDeps.playerToplist.resolveTimesSentOff).toHaveBeenCalledWith(
       { leagueId: undefined, eraId: undefined, competitionId: undefined },
     );
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.sent_off,
+        tree.player?.toplist?.sent_off,
         'across all leagues',
         '1. Morg n Thorg — 5',
       ),
@@ -232,7 +238,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.deaths.suffered),
+      asLeaf(tree.team?.toplist?.deaths?.suffered),
     );
     const result = await service.execute(
       chatInput('team.toplist.deaths.suffered'),
@@ -242,7 +248,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
     );
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.deaths.suffered,
+        tree.team?.toplist?.deaths?.suffered,
         'across all leagues',
         '1. 40 grinders — 2',
       ),
@@ -274,7 +280,7 @@ describe('InsightsCommandService — fact-path resolution', () => {
 
   it('resolveCategory reports a category that does not support an era scope', async () => {
     const { service, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras?.list));
     const result = await service.resolveCategory('eras.list', {
       era: {
         id: 20,
@@ -290,8 +296,8 @@ describe('InsightsCommandService — fact-path resolution', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     factTreeNavigation.resolvePath.mockReturnValue(asNode(tree.coach));
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.matches.won),
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.won),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await service.execute(chatInput('coach'));

@@ -10,6 +10,7 @@ import {
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type {
   Attachment,
@@ -142,7 +143,7 @@ describe('AddBountyCommandService', () => {
   it('registers /addbounty as an admin command with autocompleted player and team', () => {
     service.onModuleInit();
 
-    const definition = registry.register.mock.calls[0][0];
+    const definition = defined(registry.register.mock.calls[0]?.[0]);
     expect(definition).toMatchObject({
       name: 'addbounty',
       restrictedRole: 'admin',
@@ -177,7 +178,10 @@ describe('AddBountyCommandService', () => {
         },
       ],
     });
-    expect(definition.options?.[4]).not.toHaveProperty('required', true);
+    expect(defined(definition.options?.[4])).not.toHaveProperty(
+      'required',
+      true,
+    );
     expect(definition.deferEphemeral).toBe(true);
     expect(definition.deferredMessage).toBe(BOUNTY_ADD_DEFERRED_MESSAGE);
     expect(definition.retriggerDeferredMessage).toBeUndefined();
@@ -282,7 +286,7 @@ describe('AddBountyCommandService', () => {
       expect(bounties.create).toHaveBeenCalled();
       expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
-        bounties.create.mock.invocationCallOrder[0],
+        defined(bounties.create.mock.invocationCallOrder[0]),
       );
     });
 

@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -41,7 +42,9 @@ describe('DebugRetriggerButtonsService', () => {
     const [row] = service.build([11]);
 
     expect(
-      row.components[0].custom_id.startsWith(DEBUG_RETRIGGER_CUSTOM_ID_PREFIX),
+      defined(row).components[0]?.custom_id.startsWith(
+        DEBUG_RETRIGGER_CUSTOM_ID_PREFIX,
+      ),
     ).toBe(true);
   });
 
@@ -52,7 +55,7 @@ describe('DebugRetriggerButtonsService', () => {
 
     expect(rows).toHaveLength(4);
     expect(rows.every((row) => row.components.length === 5)).toBe(true);
-    expect(rows[3].components[4].label).toBe('20');
+    expect(rows[3]?.components[4]?.label).toBe('20');
   });
 
   it('leaves a partial final row partial', () => {

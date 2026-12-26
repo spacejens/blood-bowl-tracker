@@ -1,4 +1,5 @@
 import { CoachesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -43,8 +44,9 @@ describe('AutocompleteChoiceLabelService', () => {
       await expect(service.teamChoices(rows)).resolves.toEqual([
         { name: '40 Thieves (Orc, Skarsnik)', value: '8' },
       ]);
-      const [inputRows, teamIdOf, options] =
-        teamContext.attachSuffixes.mock.calls[0];
+      const [inputRows, teamIdOf, options] = defined(
+        teamContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual(rows);
       expect(teamIdOf(rows[0])).toBe(8);
       expect(options).toEqual({ includeRace: true, includeCoach: true });
@@ -78,8 +80,9 @@ describe('AutocompleteChoiceLabelService', () => {
           value: '9',
         },
       ]);
-      const [inputRows, playerIdOf, options] =
-        playerContext.attachSuffixes.mock.calls[0];
+      const [inputRows, playerIdOf, options] = defined(
+        playerContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual(rows);
       expect(playerIdOf(rows[0])).toBe(9);
       expect(options).toEqual({
@@ -205,9 +208,11 @@ describe('AutocompleteChoiceLabelService', () => {
       dateRangeFormatter.format.mockReturnValue('D');
       const name = 'n'.repeat(93);
 
-      const [choice] = service.datedScopeChoices([
-        { id: 1, name, leagueName: 'L', startDate: 'x', endDate: null },
-      ]);
+      const choice = defined(
+        service.datedScopeChoices([
+          { id: 1, name, leagueName: 'L', startDate: 'x', endDate: null },
+        ])[0],
+      );
 
       expect(choice.name).toBe(`${name} (L, D)`);
       expect(choice.name).toHaveLength(100);
@@ -216,15 +221,17 @@ describe('AutocompleteChoiceLabelService', () => {
     it('cuts an over-long suffix to fit, ending with an ellipsis', () => {
       dateRangeFormatter.format.mockReturnValue('d'.repeat(200));
 
-      const [choice] = service.datedScopeChoices([
-        {
-          id: 1,
-          name: 'BB2020',
-          leagueName: 'Premier League',
-          startDate: 'x',
-          endDate: null,
-        },
-      ]);
+      const choice = defined(
+        service.datedScopeChoices([
+          {
+            id: 1,
+            name: 'BB2020',
+            leagueName: 'Premier League',
+            startDate: 'x',
+            endDate: null,
+          },
+        ])[0],
+      );
 
       expect(choice.name).toHaveLength(100);
       expect(choice.name.startsWith('BB2020 (Premier League, ddd')).toBe(true);
@@ -239,7 +246,7 @@ describe('AutocompleteChoiceLabelService', () => {
         rows.map((row) => ({ ...row, contextSuffix: ' (Orc, Skarsnik)' })),
       );
 
-      const [choice] = await service.teamChoices(rows);
+      const choice = defined((await service.teamChoices(rows))[0]);
 
       expect(choice.name).toBe(name);
     });
@@ -251,7 +258,7 @@ describe('AutocompleteChoiceLabelService', () => {
         rows.map((row) => ({ ...row, contextSuffix: ' (Orc, Skarsnik)' })),
       );
 
-      const [choice] = await service.teamChoices(rows);
+      const choice = defined((await service.teamChoices(rows))[0]);
 
       expect(choice.name).toBe(`${'n'.repeat(99)}…`);
     });
@@ -263,7 +270,7 @@ describe('AutocompleteChoiceLabelService', () => {
         rows.map((row) => ({ ...row, contextSuffix: ' (Orc, 😀😀😀)' })),
       );
 
-      const [choice] = await service.teamChoices(rows);
+      const choice = defined((await service.teamChoices(rows))[0]);
 
       expect(choice.name.length).toBeLessThanOrEqual(100);
       expect(choice.name).toBe(`${'😀'.repeat(49)}…`);

@@ -9,6 +9,7 @@ import {
   GameEventGiveUpService,
   GameEventReplayService,
 } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -203,7 +204,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
         deferredMessage: GIVE_UP_DISMISS_DEFERRED_MESSAGE,
       });
       expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
-        giveUps.resolveBounded.mock.invocationCallOrder[0],
+        defined(giveUps.resolveBounded.mock.invocationCallOrder[0]),
       );
     });
 
@@ -273,7 +274,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
         deferredMessage: GIVE_UP_REPLAY_DEFERRED_MESSAGE,
       });
       expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
-        replays.replay.mock.invocationCallOrder[0],
+        defined(replays.replay.mock.invocationCallOrder[0]),
       );
     });
 

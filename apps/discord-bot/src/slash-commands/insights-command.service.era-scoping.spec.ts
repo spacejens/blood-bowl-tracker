@@ -32,7 +32,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -48,7 +48,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     );
     expect(result).toEqual(
       toplistReply(
-        tree.coach.toplist.matches.played,
+        tree.coach?.toplist?.matches?.played,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. Roze Madder — 9',
       ),
@@ -57,7 +57,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
 
   it('rejects an era on a non-era-supporting category (eras.list)', async () => {
     const { service, eras, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras?.list));
     eras.findById.mockResolvedValue({
       id: 20,
       name: 'BB2020',
@@ -70,43 +70,43 @@ describe('InsightsCommandService — era scoping and rejection', () => {
 
   it.each<{
     factPath: string;
-    selectLeaf: (tree: FactTreeLookup) => FactTreeLookup;
+    selectLeaf: (tree: FactTreeLookup) => FactTreeLookup | undefined;
     selectMock: (deps: FactTreeMocks) => { mock: { calls: unknown[][] } };
     expectedRows: string;
   }>([
     {
       factPath: 'team.toplist.competitions.played',
-      selectLeaf: (t) => t.team.toplist.competitions.played,
+      selectLeaf: (t) => t.team?.toplist?.competitions?.played,
       selectMock: (deps) => deps.teamToplist.resolveCompetitionsPlayed,
       expectedRows: '1. 40 grinders — 4',
     },
     {
       factPath: 'coach.toplist.competitions.played',
-      selectLeaf: (t) => t.coach.toplist.competitions.played,
+      selectLeaf: (t) => t.coach?.toplist?.competitions?.played,
       selectMock: (deps) => deps.coachToplist.resolveCompetitionsPlayed,
       expectedRows: '1. Roze Madder — 5',
     },
     {
       factPath: 'player.toplist.mvps',
-      selectLeaf: (t) => t.player.toplist.mvps,
+      selectLeaf: (t) => t.player?.toplist?.mvps,
       selectMock: (deps) => deps.playerToplist.resolveMvps,
       expectedRows: '1. Griff Oberwald — 7',
     },
     {
       factPath: 'race.toplist.teams.descending',
-      selectLeaf: (t) => t.race.toplist.teams.descending,
+      selectLeaf: (t) => t.race?.toplist?.teams?.descending,
       selectMock: (deps) => deps.raceToplist.resolveTeamsDescending,
       expectedRows: '1. Orc — 12',
     },
     {
       factPath: 'race.toplist.teams.ascending',
-      selectLeaf: (t) => t.race.toplist.teams.ascending,
+      selectLeaf: (t) => t.race?.toplist?.teams?.ascending,
       selectMock: (deps) => deps.raceToplist.resolveTeamsAscending,
       expectedRows: '1. Halfling — 0',
     },
     {
       factPath: 'race.toplist.matches.played',
-      selectLeaf: (t) => t.race.toplist.matches.played,
+      selectLeaf: (t) => t.race?.toplist?.matches?.played,
       selectMock: (deps) => deps.raceToplist.resolveMatchesPlayed,
       expectedRows: '1. Orc — 40',
     },
@@ -137,7 +137,10 @@ describe('InsightsCommandService — era scoping and rejection', () => {
 
   it('rejects an era on team.toplist.eras.active (not era-supporting)', async () => {
     const { service, eras, factTreeNavigation, tree } = harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.team.toplist.eras.active));
+    stubLeafCategory(
+      factTreeNavigation,
+      asLeaf(tree.team?.toplist?.eras?.active),
+    );
     eras.findById.mockResolvedValue({
       id: 20,
       name: 'BB2020',
@@ -154,7 +157,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.eras.active),
+      asLeaf(tree.coach?.toplist?.eras?.active),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -182,7 +185,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.player.toplist.touchdowns.scored),
+      asLeaf(tree.player?.toplist?.touchdowns?.scored),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -202,7 +205,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.touchdowns.scored,
+        tree.player?.toplist?.touchdowns?.scored,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. Griff Oberwald — 9',
       ),
@@ -213,7 +216,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.interceptions),
+      asLeaf(tree.team?.toplist?.interceptions),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -231,7 +234,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.interceptions,
+        tree.team?.toplist?.interceptions,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. 40 grinders — 5',
       ),
@@ -242,7 +245,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.player.toplist.casualties.caused),
+      asLeaf(tree.player?.toplist?.casualties?.caused),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -262,7 +265,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.casualties.caused,
+        tree.player?.toplist?.casualties?.caused,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. Morg n Thorg — 11',
       ),
@@ -273,7 +276,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.injuries.serious.caused),
+      asLeaf(tree.team?.toplist?.injuries?.serious?.caused),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -293,7 +296,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.injuries.serious.caused,
+        tree.team?.toplist?.injuries?.serious?.caused,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. 40 grinders — 7',
       ),
@@ -304,7 +307,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.player.toplist.casualties.suffered),
+      asLeaf(tree.player?.toplist?.casualties?.suffered),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -324,7 +327,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.player.toplist.casualties.suffered,
+        tree.player?.toplist?.casualties?.suffered,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. Griff Oberwald — 12',
       ),
@@ -335,7 +338,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     const { service, factTreeDeps, eras, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.team.toplist.injuries.lasting.suffered),
+      asLeaf(tree.team?.toplist?.injuries?.lasting?.suffered),
     );
     eras.findById.mockResolvedValue({
       id: 20,
@@ -355,7 +358,7 @@ describe('InsightsCommandService — era scoping and rejection', () => {
     });
     expect(result).toEqual(
       toplistReply(
-        tree.team.toplist.injuries.lasting.suffered,
+        tree.team?.toplist?.injuries?.lasting?.suffered,
         'in BB2020 (2020-01-01 – 2023-12-31)',
         '1. 40 grinders — 4',
       ),
