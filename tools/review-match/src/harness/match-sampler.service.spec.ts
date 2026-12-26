@@ -18,6 +18,7 @@ function reviewMatch(
     source,
     matchId,
     externalId: String(1000 + matchId),
+    secondaryExternalId: undefined,
     matchName: `Round ${matchId}`,
     competitionName: 'Season 18',
     playedAt: new Date(playedAt),

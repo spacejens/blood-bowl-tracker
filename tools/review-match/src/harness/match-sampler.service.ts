@@ -112,9 +112,7 @@ export class MatchSamplerService implements ReviewSampler<SampledMatch> {
     if (!existing.selectedFor.includes(reason)) {
       existing.selectedFor.push(reason);
     }
-    if (match.secondaryExternalId !== undefined) {
-      existing.secondaryExternalId ??= match.secondaryExternalId;
-    }
+    existing.secondaryExternalId ??= match.secondaryExternalId;
   }
 
   /** Stable report order: source, then oldest match first, then id. */

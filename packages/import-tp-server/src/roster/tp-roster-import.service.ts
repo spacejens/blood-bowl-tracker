@@ -169,9 +169,9 @@ export class TpRosterImportService {
       roster,
       context,
       errors: teamErrors,
-      ...(legacyTpId !== undefined && { legacyTpId }),
-      ...(aliasTpIds !== undefined && { aliasTpIds }),
-      ...(eraAliasTpIds !== undefined && { eraAliasTpIds }),
+      legacyTpId,
+      aliasTpIds,
+      eraAliasTpIds,
     });
     if (teamEras === undefined) {
       return this.notImported(teamErrors);

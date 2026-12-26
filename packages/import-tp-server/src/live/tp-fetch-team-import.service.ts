@@ -109,8 +109,8 @@ export class TpFetchTeamImportService {
       const fetched = await this.rosterFetch.fetchRoster({
         rosterId,
         errors,
-        ...(session !== undefined && { session }),
-        ...(fetchCache !== undefined && { fetchCache }),
+        session,
+        fetchCache,
       });
       if (fetched === undefined) {
         return this.notImported(errors);
@@ -123,7 +123,7 @@ export class TpFetchTeamImportService {
           : undefined;
       const resolvedEra = await this.eraResolution.resolveEra({
         roster,
-        ...(era !== undefined && { era }),
+        era,
         errors,
       });
       if (resolvedEra === undefined) {
