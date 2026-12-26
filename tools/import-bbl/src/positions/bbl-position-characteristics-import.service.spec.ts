@@ -166,10 +166,10 @@ describe('BblPositionCharacteristicsImportService', () => {
       rulesSetsByName,
     });
 
-    expect(
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0]
-        .entries[0]?.passing,
-    ).toBeNull();
+    const { entries } = defined(
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0],
+    );
+    expect(defined(entries[0]).passing).toBeNull();
   });
 
   it('sends an entry only for the rules sets it can represent, skipping bare-notation ones', async () => {
