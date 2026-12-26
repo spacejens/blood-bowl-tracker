@@ -77,10 +77,10 @@ describe('PlayerLookupService', () => {
     const answers = await service.lookupMany(refs, []);
 
     expect(client.players.lookupBatch).toHaveBeenCalledTimes(2);
-    expect(client.players.lookupBatch.mock.calls[0][0]).toHaveLength(
+    expect(client.players.lookupBatch.mock.calls[0]?.[0]).toHaveLength(
       DEFAULT_BATCH_CHUNK_SIZE,
     );
-    expect(client.players.lookupBatch.mock.calls[1][0]).toEqual([
+    expect(client.players.lookupBatch.mock.calls[1]?.[0]).toEqual([
       ref(String(DEFAULT_BATCH_CHUNK_SIZE)),
     ]);
     expect(answers).toHaveLength(DEFAULT_BATCH_CHUNK_SIZE + 1);

@@ -1,5 +1,6 @@
 import type { UpsertRecordOptions } from '@blood-bowl-tracker/import-shared';
 import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -14,7 +15,7 @@ describe('ImportRunnerService', () => {
 
   /** The options the service handed the mocked recorder on its first call. */
   function recordedOptions(): UpsertRecordOptions<unknown> {
-    return recorder.record.mock.calls[0][0];
+    return defined(recorder.record.mock.calls[0])[0];
   }
 
   beforeEach(async () => {

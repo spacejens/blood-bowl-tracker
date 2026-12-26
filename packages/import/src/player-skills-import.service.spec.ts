@@ -1,6 +1,7 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
 import type { PlayerSkillEntry } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -257,7 +258,7 @@ describe('PlayerSkillsImportService', () => {
     );
 
     await recordUpsertResultOptions(runner, 1).upsert();
-    expect(client.playerSkills.sync.mock.calls[1][0]).toEqual({
+    expect(client.playerSkills.sync.mock.calls[1]?.[0]).toEqual({
       entries: [entry({ source: 'chosen', advancementOrder: 1 })],
     });
   });
@@ -388,7 +389,7 @@ describe('PlayerSkillsImportService', () => {
 
     await recordUpsertResultOptions(runner).upsert();
     expect(client.playerSkills.sync).toHaveBeenCalledTimes(1);
-    const [call] = client.playerSkills.sync.mock.calls;
+    const call = defined(client.playerSkills.sync.mock.calls[0]);
     expect(call[0].entries).toHaveLength(1);
   });
 
@@ -416,7 +417,7 @@ describe('PlayerSkillsImportService', () => {
     );
 
     await recordUpsertResultOptions(runner).upsert();
-    const [call] = client.playerSkills.sync.mock.calls;
+    const call = defined(client.playerSkills.sync.mock.calls[0]);
     expect(call[0].entries).toHaveLength(2);
   });
 

@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 
 import { ConfigErrorMessageService } from './config-error-message.service';
 
@@ -49,5 +49,11 @@ describe('ConfigErrorMessageService', () => {
     });
     const result = schema.safeParse({ a: 1, b: 2 });
     expect(service.format('X', result.error!)).toBe('X.a a must be a string.');
+  });
+
+  it('throws when the error carries no issue', () => {
+    expect(() => service.format('X', new ZodError([]))).toThrow(
+      'A config validation error carries no issue.',
+    );
   });
 });

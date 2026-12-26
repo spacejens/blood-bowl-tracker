@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { MockProxy } from 'vitest-mock-extended';
 
 import type {
@@ -20,7 +21,7 @@ export function recordUpsertOptions(
   runner: MockProxy<ImportRunnerService>,
   call = 0,
 ): RecordUpsertOptions {
-  return runner.recordUpsert.mock.calls[call][0];
+  return defined(runner.recordUpsert.mock.calls[call])[0];
 }
 
 /** As `recordUpsertOptions`, for `ImportRunnerService.recordUpsertResult`. */
@@ -28,5 +29,5 @@ export function recordUpsertResultOptions(
   runner: MockProxy<ImportRunnerService>,
   call = 0,
 ): RecordUpsertResultOptions<unknown> {
-  return runner.recordUpsertResult.mock.calls[call][0];
+  return defined(runner.recordUpsertResult.mock.calls[call])[0];
 }

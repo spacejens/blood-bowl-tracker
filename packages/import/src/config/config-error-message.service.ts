@@ -16,6 +16,11 @@ export class ConfigErrorMessageService {
   /** The first issue of `error`, prefixed with `prefix` and its path. */
   format(prefix: string, error: ZodError): string {
     const issue = error.issues[0];
+    if (issue === undefined) {
+      throw new Error('A config validation error carries no issue.', {
+        cause: error,
+      });
+    }
     const location = issue.path.reduce<string>(
       (accumulated, segment) =>
         typeof segment === 'number'

@@ -92,7 +92,7 @@ export class PlayerLookupService {
       );
     }
     return chunk.map((_ref, index) => {
-      const result = results[index] as PlayerLookupResult | undefined;
+      const result = results[index];
       return result?.found === true
         ? { id: result.id, teamEraId: result.teamEraId, eraId: result.eraId }
         : undefined;

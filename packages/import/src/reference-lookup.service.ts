@@ -82,9 +82,10 @@ export class ReferenceLookupService {
       return new ResolvedReferences();
     }
     const entries: [string, number][] = [];
-    resolved.forEach((id, index) => {
+    unique.forEach((ref, index) => {
+      const id = resolved[index];
       if (id !== undefined) {
-        entries.push([this.keyOf(unique[index]), id]);
+        entries.push([this.keyOf(ref), id]);
       }
     });
     return new ResolvedReferences(entries);

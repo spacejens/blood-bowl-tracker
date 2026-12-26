@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -38,7 +39,7 @@ describe('TrophiesImportService', () => {
 
     await service.upsert(data, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy "Chaos Cup": boom',
     );
@@ -52,7 +53,7 @@ describe('TrophiesImportService', () => {
 
     await service.upsert(data, []);
 
-    await runner.recordUpsertResult.mock.calls[0][0].upsert();
+    await defined(runner.recordUpsertResult.mock.calls[0])[0].upsert();
     expect(client.trophies.upsert).toHaveBeenCalledWith(data);
   });
 
@@ -64,7 +65,7 @@ describe('TrophiesImportService', () => {
       [],
     );
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy "Top Scorer": boom',
     );
@@ -76,11 +77,11 @@ describe('TrophiesImportService', () => {
 
       await expect(service.resolveByName('Season MVP', [])).resolves.toBe(31);
 
-      await runner.recordUpsertResult.mock.calls[0][0].upsert();
+      await defined(runner.recordUpsertResult.mock.calls[0])[0].upsert();
       expect(client.trophies.resolveByName).toHaveBeenCalledWith({
         name: 'Season MVP',
       });
-      expect(runner.recordUpsertResult.mock.calls[0][0].item).toEqual({
+      expect(runner.recordUpsertResult.mock.calls[0]?.[0].item).toEqual({
         trophyName: 'Season MVP',
       });
     });
@@ -99,7 +100,7 @@ describe('TrophiesImportService', () => {
       await expect(
         service.resolveByName('Season MVP', []),
       ).resolves.toBeUndefined();
-      const options = runner.recordUpsertResult.mock.calls[0][0];
+      const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
       expect(options.buildErrorMessage(new Error('boom'))).toBe(
         'Failed to resolve trophy "Season MVP": boom',
       );
@@ -114,7 +115,7 @@ describe('TrophiesImportService', () => {
 
     await service.upsert({ externalIds: [] }, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy "(unnamed)": boom',
     );

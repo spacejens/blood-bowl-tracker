@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -38,7 +39,7 @@ describe('TrophyAwardsImportService', () => {
 
     await service.upsert(data, []);
 
-    await runner.recordUpsertResult.mock.calls[0][0].upsert();
+    await defined(runner.recordUpsertResult.mock.calls[0])[0].upsert();
     expect(client.trophyAwards.upsert).toHaveBeenCalledWith(data);
   });
 
@@ -47,7 +48,7 @@ describe('TrophyAwardsImportService', () => {
 
     await service.upsert(data, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy award (trophy 1, competition 2, team era 3, player 4): boom',
     );
@@ -61,7 +62,7 @@ describe('TrophyAwardsImportService', () => {
 
     await service.upsert({ trophyId: 1, competitionId: 2, playerId: 4 }, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy award (trophy 1, competition 2, team era ' +
         'derived from the player, player 4): boom',
@@ -73,7 +74,7 @@ describe('TrophyAwardsImportService', () => {
 
     await service.upsert({ ...data, playerId: null }, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import trophy award (trophy 1, competition 2, team era 3, no player): boom',
     );

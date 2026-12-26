@@ -22,19 +22,19 @@ describe('optionalIsoDateSchema', () => {
   it('rejects a bad date with the "when present" message', () => {
     const result = optionalIsoDateSchema.safeParse('2020-13-01');
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(message);
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 
   it('rejects a non-string with the "when present" message', () => {
     const result = optionalIsoDateSchema.safeParse(20201128);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(message);
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 
   it('rejects a day no calendar has instead of rolling it over', () => {
     const result = optionalIsoDateSchema.safeParse('2021-02-30');
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(message);
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 });
 
@@ -57,13 +57,17 @@ describe('nonBlankStringSchema', () => {
   it('rejects a blank string with its message tail', () => {
     const result = nonBlankStringSchema.safeParse('   ');
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe('must be a non-empty string.');
+    expect(result.error?.issues[0]?.message).toBe(
+      'must be a non-empty string.',
+    );
   });
 
   it('rejects a non-string with the same message tail', () => {
     const result = nonBlankStringSchema.safeParse(7);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe('must be a non-empty string.');
+    expect(result.error?.issues[0]?.message).toBe(
+      'must be a non-empty string.',
+    );
   });
 });
 
