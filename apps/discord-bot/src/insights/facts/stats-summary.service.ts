@@ -60,104 +60,46 @@ interface StatsSummaryValues {
   matchEvents: number;
 }
 
-/**
- * Result of the all-time view's `Promise.all` count query. Element order must
- * match that array exactly: leagues, externalSystems, rulesSets, races,
- * positions, skills, keywords, coaches, eras, competitions, seasons, cups,
- * competitionGroups, trophies, teams, players, matches, matchEvents.
- */
-type AllTimeCounts = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-];
+/** The counts every view queries for its own scope. */
+interface ScopedCounts {
+  externalSystems: number;
+  races: number;
+  positions: number;
+  skills: number;
+  keywords: number;
+  coaches: number;
+  trophies: number;
+  teams: number;
+  players: number;
+  matches: number;
+  matchEvents: number;
+}
 
-/**
- * Result of the era view's `Promise.all` count query. Element order must match
- * that array exactly: externalSystems, races, positions, skills, keywords,
- * coaches, competitions, seasons, cups, competitionGroups, trophies, teams,
- * players, matches, matchEvents, rulesSetNames.
- */
-type EraCounts = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  string[],
-];
+/** What the views spanning more than one competition count on top. */
+interface CompetitionTrackCounts extends ScopedCounts {
+  competitions: number;
+  seasons: number;
+  cups: number;
+  competitionGroups: number;
+}
 
-/**
- * Result of the competition view's `Promise.all` count query. Element order
- * must match that array exactly: externalSystems, races, positions, skills,
- * keywords, coaches, trophies, teams, players, matches, matchEvents,
- * rulesSetNames.
- */
-type CompetitionCounts = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  string[],
-];
+interface AllTimeCounts extends CompetitionTrackCounts {
+  leagues: number;
+  eras: number;
+  rulesSets: number;
+}
 
-/**
- * Result of the league view's `Promise.all` count query. Element order must
- * match that array exactly: eraCount, externalSystems, races, positions,
- * skills, keywords, coaches, competitions, seasons, cups, competitionGroups,
- * trophies, teams, players, matches, matchEvents, rulesSetNames.
- */
-type LeagueCounts = [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  string[],
-];
+interface EraCounts extends CompetitionTrackCounts {
+  rulesSetNames: string[];
+}
+
+interface LeagueCounts extends EraCounts {
+  eras: number;
+}
+
+interface CompetitionCounts extends ScopedCounts {
+  rulesSetNames: string[];
+}
 
 @Injectable()
 export class StatsSummaryFactsService {
@@ -228,35 +170,7 @@ export class StatsSummaryFactsService {
     return { embeds: [{ title: 'Statistics', description }] };
   }
 
-  private async resolveAllTimeStats(): Promise<
-    string | InteractionReplyOptions
-  > {
-    const counts = await this.databaseTimeout.run<AllTimeCounts | null>(
-      Promise.all([
-        this.leaguesQueries.countAll(),
-        this.externalSystemsQueries.countAll(),
-        this.rulesSetsQueries.countAll(),
-        this.racesQueries.countAll(),
-        this.positionsQueries.countAll(),
-        this.skillsQueries.countAll(),
-        this.keywordsQueries.countAll(),
-        this.coachesQueries.countAll(),
-        this.erasQueries.countAll(),
-        this.competitionsQueries.countAll(),
-        this.competitionsQueries.countByType('season'),
-        this.competitionsQueries.countByType('cup'),
-        this.competitionGroupsQueries.countAll(),
-        this.trophiesQueries.countAll(),
-        this.teamsQueries.countAll(),
-        this.playersQueries.countAll(),
-        this.matchesQueries.countAll(),
-        this.matchesQueries.countMatchEvents(),
-      ]),
-      null,
-    );
-    if (counts === null) {
-      return STATS_SUMMARY_ALL_TIME_TIMEOUT_MESSAGE;
-    }
+  private async queryAllTimeCounts(): Promise<AllTimeCounts> {
     const [
       leagues,
       externalSystems,
@@ -276,11 +190,28 @@ export class StatsSummaryFactsService {
       players,
       matches,
       matchEvents,
-    ] = counts;
-
-    return this.statsSummaryEmbed({
-      leagues: this.numbers.count(leagues),
-      eras: this.numbers.count(eras),
+    ] = await Promise.all([
+      this.leaguesQueries.countAll(),
+      this.externalSystemsQueries.countAll(),
+      this.rulesSetsQueries.countAll(),
+      this.racesQueries.countAll(),
+      this.positionsQueries.countAll(),
+      this.skillsQueries.countAll(),
+      this.keywordsQueries.countAll(),
+      this.coachesQueries.countAll(),
+      this.erasQueries.countAll(),
+      this.competitionsQueries.countAll(),
+      this.competitionsQueries.countByType('season'),
+      this.competitionsQueries.countByType('cup'),
+      this.competitionGroupsQueries.countAll(),
+      this.trophiesQueries.countAll(),
+      this.teamsQueries.countAll(),
+      this.playersQueries.countAll(),
+      this.matchesQueries.countAll(),
+      this.matchesQueries.countMatchEvents(),
+    ]);
+    return {
+      leagues,
       externalSystems,
       rulesSets,
       races,
@@ -288,43 +219,43 @@ export class StatsSummaryFactsService {
       skills,
       keywords,
       coaches,
-      competitions: this.competitionsLine(competitions, seasons, cups),
+      eras,
+      competitions,
+      seasons,
+      cups,
       competitionGroups,
       trophies,
       teams,
       players,
       matches,
       matchEvents,
-    });
+    };
   }
 
-  private async resolveEraStats(
-    eraId: number,
-  ): Promise<string | InteractionReplyOptions> {
-    const counts = await this.databaseTimeout.run<EraCounts | null>(
-      Promise.all([
-        this.externalSystemsQueries.countByEra(eraId),
-        this.racesQueries.countByEra(eraId),
-        this.positionsQueries.countByEra(eraId),
-        this.skillsQueries.countByEra(eraId),
-        this.keywordsQueries.countByEra(eraId),
-        this.coachesQueries.countByEra(eraId),
-        this.competitionsQueries.countByEra(eraId),
-        this.competitionsQueries.countByType('season', eraId),
-        this.competitionsQueries.countByType('cup', eraId),
-        this.competitionGroupsQueries.countByEra(eraId),
-        this.trophiesQueries.countByEra(eraId),
-        this.teamsQueries.countByEra(eraId),
-        this.playersQueries.countByEra(eraId),
-        this.matchesQueries.countByEra(eraId),
-        this.matchesQueries.countMatchEventsByEra(eraId),
-        this.erasQueries.getRulesSetNames(eraId),
-      ]),
+  private async resolveAllTimeStats(): Promise<
+    string | InteractionReplyOptions
+  > {
+    const counts = await this.databaseTimeout.run<AllTimeCounts | null>(
+      this.queryAllTimeCounts(),
       null,
     );
     if (counts === null) {
-      return STATS_SUMMARY_ERA_TIMEOUT_MESSAGE;
+      return STATS_SUMMARY_ALL_TIME_TIMEOUT_MESSAGE;
     }
+
+    return this.statsSummaryEmbed({
+      ...counts,
+      leagues: this.numbers.count(counts.leagues),
+      eras: this.numbers.count(counts.eras),
+      competitions: this.competitionsLine(
+        counts.competitions,
+        counts.seasons,
+        counts.cups,
+      ),
+    });
+  }
+
+  private async queryEraCounts(eraId: number): Promise<EraCounts> {
     const [
       externalSystems,
       races,
@@ -342,26 +273,113 @@ export class StatsSummaryFactsService {
       matches,
       matchEvents,
       rulesSetNames,
-    ] = counts;
-
-    return this.statsSummaryEmbed({
-      leagues: '1',
-      eras: '1',
+    ] = await Promise.all([
+      this.externalSystemsQueries.countByEra(eraId),
+      this.racesQueries.countByEra(eraId),
+      this.positionsQueries.countByEra(eraId),
+      this.skillsQueries.countByEra(eraId),
+      this.keywordsQueries.countByEra(eraId),
+      this.coachesQueries.countByEra(eraId),
+      this.competitionsQueries.countByEra(eraId),
+      this.competitionsQueries.countByType('season', eraId),
+      this.competitionsQueries.countByType('cup', eraId),
+      this.competitionGroupsQueries.countByEra(eraId),
+      this.trophiesQueries.countByEra(eraId),
+      this.teamsQueries.countByEra(eraId),
+      this.playersQueries.countByEra(eraId),
+      this.matchesQueries.countByEra(eraId),
+      this.matchesQueries.countMatchEventsByEra(eraId),
+      this.erasQueries.getRulesSetNames(eraId),
+    ]);
+    return {
       externalSystems,
-      rulesSets: rulesSetNames.length,
       races,
       positions,
       skills,
       keywords,
       coaches,
-      competitions: this.competitionsLine(competitions, seasons, cups),
+      competitions,
+      seasons,
+      cups,
       competitionGroups,
       trophies,
       teams,
       players,
       matches,
       matchEvents,
+      rulesSetNames,
+    };
+  }
+
+  private async resolveEraStats(
+    eraId: number,
+  ): Promise<string | InteractionReplyOptions> {
+    const counts = await this.databaseTimeout.run<EraCounts | null>(
+      this.queryEraCounts(eraId),
+      null,
+    );
+    if (counts === null) {
+      return STATS_SUMMARY_ERA_TIMEOUT_MESSAGE;
+    }
+
+    return this.statsSummaryEmbed({
+      ...counts,
+      leagues: '1',
+      eras: '1',
+      rulesSets: counts.rulesSetNames.length,
+      competitions: this.competitionsLine(
+        counts.competitions,
+        counts.seasons,
+        counts.cups,
+      ),
     });
+  }
+
+  private async queryCompetitionCounts(competition: {
+    id: number;
+    eraId: number;
+  }): Promise<CompetitionCounts> {
+    const [
+      externalSystems,
+      races,
+      positions,
+      skills,
+      keywords,
+      coaches,
+      trophies,
+      teams,
+      players,
+      matches,
+      matchEvents,
+      rulesSetNames,
+    ] = await Promise.all([
+      this.externalSystemsQueries.countByCompetition(competition.id),
+      this.racesQueries.countByCompetition(competition.id),
+      this.positionsQueries.countByCompetition(competition.id),
+      this.skillsQueries.countByCompetition(competition.id),
+      this.keywordsQueries.countByCompetition(competition.id),
+      this.coachesQueries.countByCompetition(competition.id),
+      this.trophiesQueries.countByCompetition(competition.id),
+      this.teamsQueries.countByCompetition(competition.id),
+      this.playersQueries.countByCompetition(competition.id),
+      this.matchesQueries.countByCompetition(competition.id),
+      this.matchesQueries.countMatchEventsByCompetition(competition.id),
+      this.erasQueries.getRulesSetNames(competition.eraId),
+    ]);
+    return {
+      externalSystems,
+      races,
+      positions,
+      skills,
+      keywords,
+      coaches,
+      trophies,
+      teams,
+      players,
+      matches,
+      matchEvents,
+      rulesSetNames,
+    };
   }
 
   private async resolveCompetitionStats(
@@ -372,95 +390,34 @@ export class StatsSummaryFactsService {
       return STATS_SUMMARY_COMPETITION_NOT_FOUND_MESSAGE;
     }
     const counts = await this.databaseTimeout.run<CompetitionCounts | null>(
-      Promise.all([
-        this.externalSystemsQueries.countByCompetition(competitionId),
-        this.racesQueries.countByCompetition(competitionId),
-        this.positionsQueries.countByCompetition(competitionId),
-        this.skillsQueries.countByCompetition(competitionId),
-        this.keywordsQueries.countByCompetition(competitionId),
-        this.coachesQueries.countByCompetition(competitionId),
-        this.trophiesQueries.countByCompetition(competitionId),
-        this.teamsQueries.countByCompetition(competitionId),
-        this.playersQueries.countByCompetition(competitionId),
-        this.matchesQueries.countByCompetition(competitionId),
-        this.matchesQueries.countMatchEventsByCompetition(competitionId),
-        this.erasQueries.getRulesSetNames(competition.eraId),
-      ]),
+      this.queryCompetitionCounts({
+        id: competitionId,
+        eraId: competition.eraId,
+      }),
       null,
     );
     if (counts === null) {
       return STATS_SUMMARY_COMPETITION_TIMEOUT_MESSAGE;
     }
-    const [
-      externalSystems,
-      races,
-      positions,
-      skills,
-      keywords,
-      coaches,
-      trophies,
-      teams,
-      players,
-      matches,
-      matchEvents,
-      rulesSetNames,
-    ] = counts;
 
     const seasons = competition.type === 'season' ? 1 : 0;
     const cups = competition.type === 'cup' ? 1 : 0;
 
     return this.statsSummaryEmbed({
+      ...counts,
       leagues: '1',
       eras: '1',
-      externalSystems,
-      rulesSets: rulesSetNames.length,
-      races,
-      positions,
-      skills,
-      keywords,
-      coaches,
+      rulesSets: counts.rulesSetNames.length,
       competitions: this.competitionsLine(1, seasons, cups),
       // A competition belongs to exactly one group, so this is a literal for
       // the same reason `leagues` and `eras` are above.
       competitionGroups: 1,
-      trophies,
-      teams,
-      players,
-      matches,
-      matchEvents,
     });
   }
 
-  private async resolveLeagueStats(
-    leagueId: number,
-  ): Promise<string | InteractionReplyOptions> {
-    const counts = await this.databaseTimeout.run<LeagueCounts | null>(
-      Promise.all([
-        this.erasQueries.countByLeague(leagueId),
-        this.externalSystemsQueries.countByLeague(leagueId),
-        this.racesQueries.countByLeague(leagueId),
-        this.positionsQueries.countByLeague(leagueId),
-        this.skillsQueries.countByLeague(leagueId),
-        this.keywordsQueries.countByLeague(leagueId),
-        this.coachesQueries.countByLeague(leagueId),
-        this.competitionsQueries.countByLeague(leagueId),
-        this.competitionsQueries.countByType('season', undefined, leagueId),
-        this.competitionsQueries.countByType('cup', undefined, leagueId),
-        this.competitionGroupsQueries.countByLeague(leagueId),
-        this.trophiesQueries.countByLeague(leagueId),
-        this.teamsQueries.countByLeague(leagueId),
-        this.playersQueries.countByLeague(leagueId),
-        this.matchesQueries.countByLeague(leagueId),
-        this.matchesQueries.countMatchEventsByLeague(leagueId),
-        this.erasQueries.getRulesSetNamesByLeague(leagueId),
-      ]),
-      null,
-    );
-    if (counts === null) {
-      return STATS_SUMMARY_LEAGUE_TIMEOUT_MESSAGE;
-    }
+  private async queryLeagueCounts(leagueId: number): Promise<LeagueCounts> {
     const [
-      eraCount,
+      eras,
       externalSystems,
       races,
       positions,
@@ -477,25 +434,67 @@ export class StatsSummaryFactsService {
       matches,
       matchEvents,
       rulesSetNames,
-    ] = counts;
-
-    return this.statsSummaryEmbed({
-      leagues: '1',
-      eras: this.numbers.count(eraCount),
+    ] = await Promise.all([
+      this.erasQueries.countByLeague(leagueId),
+      this.externalSystemsQueries.countByLeague(leagueId),
+      this.racesQueries.countByLeague(leagueId),
+      this.positionsQueries.countByLeague(leagueId),
+      this.skillsQueries.countByLeague(leagueId),
+      this.keywordsQueries.countByLeague(leagueId),
+      this.coachesQueries.countByLeague(leagueId),
+      this.competitionsQueries.countByLeague(leagueId),
+      this.competitionsQueries.countByType('season', undefined, leagueId),
+      this.competitionsQueries.countByType('cup', undefined, leagueId),
+      this.competitionGroupsQueries.countByLeague(leagueId),
+      this.trophiesQueries.countByLeague(leagueId),
+      this.teamsQueries.countByLeague(leagueId),
+      this.playersQueries.countByLeague(leagueId),
+      this.matchesQueries.countByLeague(leagueId),
+      this.matchesQueries.countMatchEventsByLeague(leagueId),
+      this.erasQueries.getRulesSetNamesByLeague(leagueId),
+    ]);
+    return {
+      eras,
       externalSystems,
-      rulesSets: rulesSetNames.length,
       races,
       positions,
       skills,
       keywords,
       coaches,
-      competitions: this.competitionsLine(competitions, seasons, cups),
+      competitions,
+      seasons,
+      cups,
       competitionGroups,
       trophies,
       teams,
       players,
       matches,
       matchEvents,
+      rulesSetNames,
+    };
+  }
+
+  private async resolveLeagueStats(
+    leagueId: number,
+  ): Promise<string | InteractionReplyOptions> {
+    const counts = await this.databaseTimeout.run<LeagueCounts | null>(
+      this.queryLeagueCounts(leagueId),
+      null,
+    );
+    if (counts === null) {
+      return STATS_SUMMARY_LEAGUE_TIMEOUT_MESSAGE;
+    }
+
+    return this.statsSummaryEmbed({
+      ...counts,
+      leagues: '1',
+      eras: this.numbers.count(counts.eras),
+      rulesSets: counts.rulesSetNames.length,
+      competitions: this.competitionsLine(
+        counts.competitions,
+        counts.seasons,
+        counts.cups,
+      ),
     });
   }
 }

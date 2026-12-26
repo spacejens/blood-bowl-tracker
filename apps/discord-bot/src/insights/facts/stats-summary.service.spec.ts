@@ -150,7 +150,7 @@ function makeAllTimeService(
   return makeService({
     leagues: { countAll: vi.fn().mockResolvedValue(3) },
     externalSystems: { countAll: vi.fn().mockResolvedValue(2) },
-    rulesSets: { countAll: vi.fn().mockResolvedValue(2) },
+    rulesSets: { countAll: vi.fn().mockResolvedValue(5) },
     races: { countAll: vi.fn().mockResolvedValue(24) },
     positions: { countAll: vi.fn().mockResolvedValue(120) },
     skills: { countAll: vi.fn().mockResolvedValue(412) },
@@ -187,7 +187,7 @@ describe('StatsSummaryFactsService.resolve', () => {
             'Leagues: 3',
             'Eras: 15',
             'External systems: 2',
-            'Rules sets: 2',
+            'Rules sets: 5',
             'Races: 24',
             'Positions: 120',
             'Skills: 412',
@@ -246,7 +246,7 @@ function makeEraService(
 ): Promise<StatsSummaryFactsService> {
   return makeService({
     leagues: { countAll: vi.fn() },
-    externalSystems: { countByEra: vi.fn().mockResolvedValue(2) },
+    externalSystems: { countByEra: vi.fn().mockResolvedValue(7) },
     rulesSets: { countAll: vi.fn() },
     races: { countByEra: vi.fn().mockResolvedValue(10) },
     positions: { countByEra: vi.fn().mockResolvedValue(50) },
@@ -255,13 +255,13 @@ function makeEraService(
     coaches: { countByEra: vi.fn().mockResolvedValue(6) },
     eras: { getRulesSetNames: vi.fn().mockResolvedValue(['BB2020', 'BB2016']) },
     competitionsQueries: {
-      countByEra: vi.fn().mockResolvedValue(5),
+      countByEra: vi.fn().mockResolvedValue(14),
       countByType: vi.fn((t: string) =>
-        Promise.resolve(t === 'season' ? 3 : 2),
+        Promise.resolve(t === 'season' ? 9 : 5),
       ),
     },
-    competitionGroupsQueries: { countByEra: vi.fn().mockResolvedValue(3) },
-    trophies: { countByEra: vi.fn().mockResolvedValue(12) },
+    competitionGroupsQueries: { countByEra: vi.fn().mockResolvedValue(4) },
+    trophies: { countByEra: vi.fn().mockResolvedValue(13) },
     teams: { countByEra: vi.fn().mockResolvedValue(12) },
     players: { countByEra: vi.fn().mockResolvedValue(140) },
     matches: {
@@ -284,16 +284,16 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
           description: [
             'Leagues: 1',
             'Eras: 1',
-            'External systems: 2',
+            'External systems: 7',
             'Rules sets: 2',
             'Races: 10',
             'Positions: 50',
             'Skills: 37',
             'Keywords: 31',
             'Coaches: 6',
-            'Competitions: 5 (3 seasons, 2 cups)',
-            'Competition groups: 3',
-            'Trophies: 12',
+            'Competitions: 14 (9 seasons, 5 cups)',
+            'Competition groups: 4',
+            'Trophies: 13',
             'Teams: 12',
             'Players: 140',
             'Matches: 30',
@@ -511,7 +511,7 @@ function makeLeagueService(
 ): Promise<StatsSummaryFactsService> {
   return makeService({
     leagues: { countAll: vi.fn() },
-    externalSystems: { countByLeague: vi.fn().mockResolvedValue(3) },
+    externalSystems: { countByLeague: vi.fn().mockResolvedValue(7) },
     rulesSets: { countAll: vi.fn() },
     races: { countByLeague: vi.fn().mockResolvedValue(18) },
     positions: { countByLeague: vi.fn().mockResolvedValue(90) },
@@ -552,7 +552,7 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
           description: [
             'Leagues: 1',
             'Eras: 4',
-            'External systems: 3',
+            'External systems: 7',
             'Rules sets: 2',
             'Races: 18',
             'Positions: 90',
