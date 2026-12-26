@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -99,7 +100,7 @@ describe('LeaguesService', () => {
       await service.upsert({ name: 'Test League', externalIds });
 
       expect(chains).toHaveLength(3);
-      expect(firstCallArg(chains[2].values)).toEqual([
+      expect(firstCallArg(defined(chains[2]).values)).toEqual([
         { leagueId: 1, externalSystemId: 2, externalId: 'Test League' },
       ]);
     });

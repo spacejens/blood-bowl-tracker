@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -56,7 +57,7 @@ describe('PositionRulesSetKeywordsService', () => {
       const result = await service.sync({ entries: [entry] });
 
       expect(result).toEqual({ positionRulesSetKeywordIds: [90] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { positionRulesSetId: 50, keywordId: 3 },
       ]);
       expect(db.transaction).toHaveBeenCalledTimes(1);
@@ -73,7 +74,7 @@ describe('PositionRulesSetKeywordsService', () => {
 
       await service.sync({ entries: [entry] });
 
-      const anchorWhereCondition = firstCallArg(db.chains[0].where);
+      const anchorWhereCondition = firstCallArg(defined(db.chains[0]).where);
       expect(extractJoinColumns(anchorWhereCondition)).toEqual([
         'position_rules_sets.rules_set_id',
         'position_rules_sets.position_id',
@@ -159,9 +160,9 @@ describe('PositionRulesSetKeywordsService', () => {
         entries: [entry, { ...entry, keywordId: 4 }],
       });
 
-      expect(extractFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        3, 4,
-      ]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([3, 4]);
     });
 
     it('rejects the same triple twice in one batch', async () => {
@@ -234,7 +235,7 @@ describe('PositionRulesSetKeywordsService', () => {
 
       await service.listByPosition(1);
 
-      const orderBy = db.chains[0].orderBy.mock.calls[0];
+      const orderBy = defined(db.chains[0]?.orderBy.mock.calls[0]);
       expect(orderBy).toHaveLength(3);
       expect(extractJoinColumns(orderBy[0])).toEqual(['rules_sets.name']);
       expect(extractJoinColumns(orderBy[1])).toEqual(['keywords.kind']);

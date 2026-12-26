@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -42,9 +43,9 @@ describe('TeamsService lookups', () => {
 
       await service.findTeamEraId(7, 40);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        7, 40,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([7, 40]);
     });
   });
 
@@ -70,9 +71,9 @@ describe('TeamsService lookups', () => {
       await service.findExternalIds([7, 8], 1);
 
       expect(chains).toHaveLength(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        1, 7, 8,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([1, 7, 8]);
     });
 
     it('queries nothing for no teams', async () => {

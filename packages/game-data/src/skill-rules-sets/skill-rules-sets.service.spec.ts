@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -47,7 +48,7 @@ describe('SkillRulesSetsService', () => {
       const result = await service.sync({ entries: [blockInBb2020] });
 
       expect(result).toEqual({ skillRulesSetIds: [31] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { skillId: 7, rulesSetId: 4, category: 'general', isElite: false },
       ]);
       expect(db.transaction).toHaveBeenCalled();
@@ -69,7 +70,7 @@ describe('SkillRulesSetsService', () => {
       });
 
       expect(result).toEqual({ skillRulesSetIds: [31] });
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         category: 'devious',
         isElite: false,
       });
@@ -81,7 +82,7 @@ describe('SkillRulesSetsService', () => {
 
       await service.sync({ entries: [{ ...blockInBb2020, isElite: true }] });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { skillId: 7, rulesSetId: 4, category: 'general', isElite: true },
       ]);
     });
@@ -97,7 +98,7 @@ describe('SkillRulesSetsService', () => {
 
       await service.sync({ entries: [{ ...blockInBb2020, isElite: true }] });
 
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         category: 'general',
         isElite: true,
       });
@@ -189,15 +190,15 @@ describe('SkillRulesSetsService', () => {
         ],
       });
 
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        7, 8,
-      ]);
-      expect(extractFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        4, 5,
-      ]);
-      expect(extractFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        4, 5,
-      ]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([7, 8]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([4, 5]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([4, 5]);
     });
   });
 
@@ -211,7 +212,9 @@ describe('SkillRulesSetsService', () => {
       await expect(service.listBySkill(7)).resolves.toEqual([
         { rulesSetId: 4, rulesSetName: 'BB2020', category: 'general' },
       ]);
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(7);
     });
 
     it('returns an empty list for a skill no rules set has', async () => {
@@ -253,7 +256,9 @@ describe('SkillRulesSetsService', () => {
       await expect(service.listByRulesSet(4)).resolves.toEqual([
         { skillId: 7, skillName: 'Block', category: 'general' },
       ]);
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(4);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(4);
     });
 
     it('returns an empty list for a rules set with no skills recorded', async () => {

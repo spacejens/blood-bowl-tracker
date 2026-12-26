@@ -10,6 +10,7 @@ import {
   BIG_GUY_KEYWORD_NAME,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -141,7 +142,7 @@ describe('PlayerFillStateService', () => {
     );
 
     expect((await service.load(9))?.isBigGuyPosition).toBe(true);
-    const where = firstCallArg(db.chains[4].where);
+    const where = firstCallArg(defined(db.chains[4]).where);
     expect(extractJoinColumns(where)).toEqual([
       'position_rules_sets.position_id',
       'era_rules_sets.era_id',
@@ -174,7 +175,9 @@ describe('PlayerFillStateService', () => {
 
     await service.load(9);
 
-    expect(extractJoinColumns(firstCallArg(db.chains[2].where))).toEqual([
+    expect(
+      extractJoinColumns(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual([
       'players.id',
       'players.move',
       'players.strength',
@@ -191,7 +194,7 @@ describe('PlayerFillStateService', () => {
 
     await service.load(9);
 
-    const where = firstCallArg(db.chains[1].where);
+    const where = firstCallArg(defined(db.chains[1]).where);
     expect(extractJoinColumns(where)).toEqual([
       'players_external_ids.player_id',
       'external_systems.name',

@@ -16,6 +16,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -124,7 +125,9 @@ describe('MaxCountTrophyRuleService', () => {
       tieCutoff: 4,
     });
 
-    const values = extractAllFilterValues(firstCallArg(db.chains[0].where));
+    const values = extractAllFilterValues(
+      firstCallArg(defined(db.chains[0]).where),
+    );
     expect(values).toContain('foul');
     expect(values).toContain('casualty');
     expect(values).toContain('death');
@@ -145,7 +148,10 @@ describe('MaxCountTrophyRuleService', () => {
     });
 
     expect(
-      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(db.chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
   });
 
@@ -160,7 +166,7 @@ describe('MaxCountTrophyRuleService', () => {
       tieCutoff: 4,
     });
 
-    expect(db.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(db.chains[0]?.limit).toHaveBeenCalledWith(5);
   });
 
   it('narrows the candidate pool to a rule’s eligible positions', async () => {
@@ -178,7 +184,7 @@ describe('MaxCountTrophyRuleService', () => {
     });
 
     expect(positionFilter.build).toHaveBeenCalledWith([21, 22]);
-    const where = firstCallArg(db.chains[0].where);
+    const where = firstCallArg(defined(db.chains[0]).where);
     expect(extractAllFilterValues(where)).toEqual(
       expect.arrayContaining([21, 22]),
     );
@@ -197,7 +203,9 @@ describe('MaxCountTrophyRuleService', () => {
     });
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'false',
+    );
   });
 
   it('joins the acting player and team for an acting rule', async () => {

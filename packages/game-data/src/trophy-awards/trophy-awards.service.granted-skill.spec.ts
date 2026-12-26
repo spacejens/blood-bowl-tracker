@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -82,8 +83,10 @@ describe('TrophyAwardsService.upsert granted skill', () => {
     await expect(
       service.upsert({ ...playerAward, grantedSkillId: 11 }),
     ).resolves.toEqual({ trophyAward: awardWithSkill, created: true });
-    expect(extractFilterValues(firstCallArg(db.chains[3].where))).toBe(11);
-    expect(db.chains[4].values).toHaveBeenCalledWith({
+    expect(extractFilterValues(firstCallArg(defined(db.chains[3]).where))).toBe(
+      11,
+    );
+    expect(db.chains[4]?.values).toHaveBeenCalledWith({
       trophyId: 1,
       competitionId: 2,
       teamEraId: 3,
@@ -118,7 +121,9 @@ describe('TrophyAwardsService.upsert granted skill', () => {
     expect(playerSkills.markTrophyGranted).toHaveBeenCalledWith(4, 11);
     expect(
       playerSkills.markTrophyGranted.mock.invocationCallOrder[0],
-    ).toBeLessThan(unspent.refreshFixedThreshold.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      defined(unspent.refreshFixedThreshold.mock.invocationCallOrder[0]),
+    );
   });
 
   it('marks the granted skill when it is overlaid onto a recorded award', async () => {
@@ -169,8 +174,8 @@ describe('TrophyAwardsService.upsert granted skill', () => {
     const [unmark] = playerSkills.unmarkTrophyGranted.mock.invocationCallOrder;
     const [mark] = playerSkills.markTrophyGranted.mock.invocationCallOrder;
     const [reprice] = unspent.refreshFixedThreshold.mock.invocationCallOrder;
-    expect(unmark).toBeLessThan(mark);
-    expect(mark).toBeLessThan(reprice);
+    expect(unmark).toBeLessThan(defined(mark));
+    expect(mark).toBeLessThan(defined(reprice));
   });
 
   it('unmarks the old skill, marks nothing, then re-prices when the skill is cleared', async () => {
@@ -189,7 +194,9 @@ describe('TrophyAwardsService.upsert granted skill', () => {
     expect(playerSkills.markTrophyGranted).not.toHaveBeenCalled();
     expect(
       playerSkills.unmarkTrophyGranted.mock.invocationCallOrder[0],
-    ).toBeLessThan(unspent.refreshFixedThreshold.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      defined(unspent.refreshFixedThreshold.mock.invocationCallOrder[0]),
+    );
   });
 
   it('unmarks nothing when the award had no skill before', async () => {
@@ -261,8 +268,10 @@ describe('TrophyAwardsService.upsert granted skill', () => {
       service.upsert({ ...playerAward, grantedSkillId: 11 }),
     ).resolves.toEqual({ trophyAward: awardWithSkill, created: false });
     expect(db.db.update).toHaveBeenCalledWith(trophyAwards);
-    expect(db.chains[6].set).toHaveBeenCalledWith({ grantedSkillId: 11 });
-    expect(extractFilterValues(firstCallArg(db.chains[6].where))).toBe(10);
+    expect(db.chains[6]?.set).toHaveBeenCalledWith({ grantedSkillId: 11 });
+    expect(extractFilterValues(firstCallArg(defined(db.chains[6]).where))).toBe(
+      10,
+    );
     expect(unspent.refreshFixedThreshold).toHaveBeenCalledWith([4]);
   });
 
@@ -350,7 +359,7 @@ describe('TrophyAwardsService.upsert granted skill', () => {
       service.upsert({ ...playerAward, grantedSkillId: null }),
     ).resolves.toEqual({ trophyAward: awardWithoutSkill, created: false });
     // null needs no skill lookup, so the update is the sixth query.
-    expect(db.chains[5].set).toHaveBeenCalledWith({ grantedSkillId: null });
+    expect(db.chains[5]?.set).toHaveBeenCalledWith({ grantedSkillId: null });
     expect(unspent.refreshFixedThreshold).toHaveBeenCalledWith([4]);
   });
 

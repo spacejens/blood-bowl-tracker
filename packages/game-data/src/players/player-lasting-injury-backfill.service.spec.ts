@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -134,10 +135,10 @@ describe('PlayerLastingInjuryBackfillService', () => {
     // Queries 0-1 are the current/accumulated reads; 2 is the in-transaction
     // row lock, 3 the in-transaction already-backfilled recheck, and 4-5 are
     // the two UPDATEs.
-    expect(firstCallArg(db.chains[4].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[4]).set)).toMatchObject({
       strengthReductionCount: 1,
     });
-    expect(firstCallArg(db.chains[5].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[5]).set)).toMatchObject({
       strengthReductionCount: 0,
     });
   });
@@ -157,10 +158,10 @@ describe('PlayerLastingInjuryBackfillService', () => {
     // Queries 4 and 5 are the two UPDATEs, in order (0-1 are the
     // current/accumulated reads outside the transaction; 2-3 are the
     // in-transaction row lock and already-backfilled recheck).
-    expect(firstCallArg(db.chains[4].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[4]).set)).toMatchObject({
       nigglingInjuryCount: 2,
     });
-    expect(firstCallArg(db.chains[5].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[5]).set)).toMatchObject({
       nigglingInjuryCount: 0,
     });
   });
@@ -179,7 +180,7 @@ describe('PlayerLastingInjuryBackfillService', () => {
 
     await service.syncLastingInjuryHistory({ playerIds: [7] });
 
-    expect(firstCallArg(db.chains[4].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[4]).set)).toMatchObject({
       moveReductionCount: 1,
       strengthReductionCount: 2,
       agilityReductionCount: 3,
@@ -200,10 +201,10 @@ describe('PlayerLastingInjuryBackfillService', () => {
 
     await service.syncLastingInjuryHistory({ playerIds: [7] });
 
-    expect(firstCallArg(db.chains[4].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[4]).set)).toMatchObject({
       missNextGame: false,
     });
-    expect(firstCallArg(db.chains[5].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[5]).set)).toMatchObject({
       missNextGame: false,
     });
   });
@@ -213,15 +214,15 @@ describe('PlayerLastingInjuryBackfillService', () => {
 
     await service.syncLastingInjuryHistory({ playerIds: [7] });
 
-    expect(db.chains[0].from).toHaveBeenCalledWith(players);
-    expect(db.chains[1].from).toHaveBeenCalledWith(matchEvents);
-    expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual(
-      expect.arrayContaining([7, 'niggling_injury']),
-    );
+    expect(db.chains[0]?.from).toHaveBeenCalledWith(players);
+    expect(db.chains[1]?.from).toHaveBeenCalledWith(matchEvents);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toEqual(expect.arrayContaining([7, 'niggling_injury']));
     // miss_next_game clears after exactly one game, so including it would
     // flag nearly every player who has ever been hurt.
     expect(
-      extractAllFilterValues(firstCallArg(db.chains[1].where)),
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
     ).not.toContain('miss_next_game');
   });
 
@@ -277,16 +278,16 @@ describe('PlayerLastingInjuryBackfillService', () => {
     // 8's, never interleaved or reordered, since the versioning() trigger
     // relies on each pair being adjacent.
     expect(db.chains).toHaveLength(10);
-    expect(firstCallArg(db.chains[4].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[4]).set)).toMatchObject({
       nigglingInjuryCount: 1,
     });
-    expect(firstCallArg(db.chains[5].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[5]).set)).toMatchObject({
       nigglingInjuryCount: 0,
     });
-    expect(firstCallArg(db.chains[8].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[8]).set)).toMatchObject({
       armourReductionCount: 1,
     });
-    expect(firstCallArg(db.chains[9].set)).toMatchObject({
+    expect(firstCallArg(defined(db.chains[9]).set)).toMatchObject({
       armourReductionCount: 0,
     });
   });
@@ -334,19 +335,19 @@ describe('PlayerLastingInjuryBackfillService', () => {
     await service.syncLastingInjuryHistory({ playerIds: [7] });
 
     // Query 2 is the in-transaction row lock.
-    expect(db.chains[2].from).toHaveBeenCalledWith(players);
-    expect(db.chains[2].for).toHaveBeenCalledWith('update');
-    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-      7,
-    ]);
+    expect(db.chains[2]?.from).toHaveBeenCalledWith(players);
+    expect(db.chains[2]?.for).toHaveBeenCalledWith('update');
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual([7]);
 
     // mockDb's transaction() hands the callback the same mock db as `tx`, so
     // without this the lock+recheck could be moved to run before
     // this.db.transaction(...) opens -- reopening the race -- and this test
     // would still pass. Comparing call order against when the transaction
     // itself was invoked catches that.
-    expect(db.chains[2].from.mock.invocationCallOrder[0]).toBeGreaterThan(
-      db.transaction.mock.invocationCallOrder[0],
+    expect(db.chains[2]?.from.mock.invocationCallOrder[0]).toBeGreaterThan(
+      defined(db.transaction.mock.invocationCallOrder[0]),
     );
   });
 
@@ -387,12 +388,12 @@ describe('PlayerLastingInjuryBackfillService', () => {
     ).resolves.toEqual({ backfilledPlayerIds: [7, 8] });
 
     // Player 7 is processed first: its lock is query 2, player 8's is query 6.
-    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-      7,
-    ]);
-    expect(extractAllFilterValues(firstCallArg(db.chains[6].where))).toEqual([
-      8,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual([7]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[6]).where)),
+    ).toEqual([8]);
   });
 
   it('scopes the recheck and both updates to the player being backfilled', async () => {
@@ -405,14 +406,14 @@ describe('PlayerLastingInjuryBackfillService', () => {
 
     await service.syncLastingInjuryHistory({ playerIds: [7] });
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toContain(
-      7,
-    );
-    expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-      7,
-    ]);
-    expect(extractAllFilterValues(firstCallArg(db.chains[5].where))).toEqual([
-      7,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[3]).where)),
+    ).toContain(7);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+    ).toEqual([7]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[5]).where)),
+    ).toEqual([7]);
   });
 });

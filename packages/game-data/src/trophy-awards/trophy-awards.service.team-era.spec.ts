@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -70,8 +71,8 @@ describe('TrophyAwardsService.upsert team era derivation', () => {
 
     expect(result).toEqual({ trophyAward: awardRow, created: true });
     // The third query is the player lookup, filtered on the award's player.
-    expect(extractFilterValues(firstCallArg(chains[2].where))).toBe(4);
-    expect(chains[3].values).toHaveBeenCalledWith({
+    expect(extractFilterValues(firstCallArg(defined(chains[2]).where))).toBe(4);
+    expect(chains[3]?.values).toHaveBeenCalledWith({
       trophyId: 1,
       competitionId: 2,
       teamEraId: 3,
@@ -98,8 +99,8 @@ describe('TrophyAwardsService.upsert team era derivation', () => {
     // but a stated team era is more authoritative than a derived one, so 9 is
     // what the row carries rather than the player's own 3.
     expect(chains).toHaveLength(4);
-    expect(extractFilterValues(firstCallArg(chains[2].where))).toBe(4);
-    expect(chains[3].values).toHaveBeenCalledWith({
+    expect(extractFilterValues(firstCallArg(defined(chains[2]).where))).toBe(4);
+    expect(chains[3]?.values).toHaveBeenCalledWith({
       trophyId: 1,
       competitionId: 2,
       teamEraId: 9,

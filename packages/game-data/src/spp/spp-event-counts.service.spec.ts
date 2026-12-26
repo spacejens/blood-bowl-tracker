@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -119,7 +120,9 @@ describe('SppEventCountsService', () => {
 
     await service.importedCountsForPlayers([1, 1, 2]);
 
-    const filtered = extractAllFilterValues(firstCallArg(db.chains[0].where));
+    const filtered = extractAllFilterValues(
+      firstCallArg(defined(db.chains[0]).where),
+    );
     expect(filtered).toContain(1);
     expect(filtered).toContain(2);
   });

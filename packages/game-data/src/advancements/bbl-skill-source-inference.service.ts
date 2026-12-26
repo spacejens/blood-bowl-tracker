@@ -136,6 +136,7 @@ export class BblSkillSourceInferenceService {
       });
     }
     const settled = new Map<number, SettledSource>();
+    // No fitting source, or two, settle nothing.
     for (const [skillId, sources] of possible) {
       if (sources.size > 1) {
         continue;

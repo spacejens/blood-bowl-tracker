@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -43,10 +44,9 @@ describe('PlayerAdvancementReadsService', () => {
     const service = await makeService(db);
 
     expect(await service.listStoredAdvancements(1)).toEqual([row]);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1, false]);
   });
 
   describe('resolveFreeExtras', () => {
@@ -78,17 +78,14 @@ describe('PlayerAdvancementReadsService', () => {
         { ...gained(7), isFreeExtra: true },
         gained(8),
       ]);
-      expect(db.chains[0].from).toHaveBeenCalledWith(skills);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        7,
-        8,
-        'Hatred',
-        'Loner',
-      ]);
-      expect(db.chains[1].from).toHaveBeenCalledWith(trophyAwards);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1, 7, 8,
-      ]);
+      expect(db.chains[0]?.from).toHaveBeenCalledWith(skills);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([7, 8, 'Hatred', 'Loner']);
+      expect(db.chains[1]?.from).toHaveBeenCalledWith(trophyAwards);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1, 7, 8]);
     });
 
     it("leaves a skill another player's award grants unflagged", async () => {

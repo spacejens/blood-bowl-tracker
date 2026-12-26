@@ -9,6 +9,7 @@ import {
   rulesSets,
 } from '@blood-bowl-tracker/db';
 import { DrizzleQueryError } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MissingRequiredFieldError } from './missing-required-field-error';
@@ -480,7 +481,7 @@ describe('upsertByExternalIds', () => {
       );
       // ...and it runs after the external-id insert, not before it.
       expect(insertValues.mock.invocationCallOrder[1]).toBeLessThan(
-        afterUpsert.mock.invocationCallOrder[0],
+        defined(afterUpsert.mock.invocationCallOrder[0]),
       );
     });
 

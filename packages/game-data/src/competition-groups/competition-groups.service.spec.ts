@@ -1,5 +1,6 @@
 import { competitionGroups, DB } from '@blood-bowl-tracker/db';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -55,7 +56,7 @@ describe('CompetitionGroupsService', () => {
     });
 
     expect(result).toEqual({ competitionGroup: updated, created: false });
-    expect(db.chains[1].set).toHaveBeenCalledWith({
+    expect(db.chains[1]?.set).toHaveBeenCalledWith({
       name: 'Chaos Cup',
       leagueId: 3,
       namePattern: '^Chaos Cup$',
@@ -71,13 +72,13 @@ describe('CompetitionGroupsService', () => {
       const { service, db } = await makeService(rows);
 
       await expect(service.listWithNamePatterns()).resolves.toEqual(rows);
-      expect(db.chains[0].from).toHaveBeenCalledWith(competitionGroups);
+      expect(db.chains[0]?.from).toHaveBeenCalledWith(competitionGroups);
       expect(
         Object.keys(
           firstCallArg(db.db.select) as Record<string, unknown>,
         ).sort(),
       ).toEqual(['id', 'name', 'namePattern']);
-      expect(db.chains[0].where).not.toHaveBeenCalled();
+      expect(defined(db.chains[0]).where).not.toHaveBeenCalled();
     });
   });
 
@@ -115,7 +116,7 @@ describe('CompetitionGroupsService', () => {
     const { service, db } = await makeService(rows);
 
     await expect(service.listAllForApi()).resolves.toEqual(rows);
-    expect(db.chains[0].from).toHaveBeenCalledWith(competitionGroups);
+    expect(db.chains[0]?.from).toHaveBeenCalledWith(competitionGroups);
     expect(
       Object.keys(firstCallArg(db.db.select) as Record<string, unknown>).sort(),
     ).toEqual(['createdAt', 'id', 'leagueId', 'name']);

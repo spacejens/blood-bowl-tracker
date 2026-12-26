@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -304,14 +305,14 @@ describe('SppForcedRateService', () => {
 
     await service.forcedRateSumsForPlayers([1, 1, 2]);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1, 2,
-    ]);
-    expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toContain(
-      2,
-    );
-    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-      'BB2020',
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1, 2]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toContain(2);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual(['BB2020']);
   });
 });

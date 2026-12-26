@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -283,7 +284,9 @@ describe('PlayerAdvancementSyncPlannerService', () => {
         [],
         [],
       );
-      expect(writes.inserts[0]?.values).not.toHaveProperty('orderConfirmed');
+      expect(defined(writes.inserts[0]).values).not.toHaveProperty(
+        'orderConfirmed',
+      );
       expect(writes.inserts[0]?.values).toMatchObject({
         advancementOrder: 2,
         isFreeExtra: true,
@@ -646,7 +649,7 @@ describe('PlayerAdvancementSyncPlannerService', () => {
         [],
       );
 
-      expect(writes.inserts[0].values.advancementOrder).toBeNull();
+      expect(defined(writes.inserts[0]).values.advancementOrder).toBeNull();
     });
 
     it('leaves a stored order alone when the entry names none, free or paid', () => {

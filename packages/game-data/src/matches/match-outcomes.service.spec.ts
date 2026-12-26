@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -93,7 +94,7 @@ describe('MatchOutcomesService', () => {
       tieBreaks: [{ matchId: 1, winnerTeamEraId: 102 }],
     });
 
-    const call = resolver.resolve.mock.calls[0][0];
+    const call = defined(resolver.resolve.mock.calls[0]?.[0]);
     expect(call.overrides.get(1)).toBeNull();
     expect(call.overrides.has(1)).toBe(true);
     expect(call.tieBreaks.get(1)).toBe(102);
@@ -112,7 +113,7 @@ describe('MatchOutcomesService', () => {
     // one update for match team 11 (0 -> 2); none for 12 (already 0).
     const updates = chains.slice(3);
     expect(updates).toHaveLength(1);
-    expect(updates[0].set).toHaveBeenCalledWith({ score: 2 });
+    expect(updates[0]?.set).toHaveBeenCalledWith({ score: 2 });
   });
 
   it('writes a resolved winner and reports it', async () => {
@@ -196,7 +197,7 @@ describe('MatchOutcomesService', () => {
       tieBreaks: [],
     });
 
-    expect(resolver.resolve.mock.calls[0][0].matches).toEqual([
+    expect(resolver.resolve.mock.calls[0]?.[0].matches).toEqual([
       {
         matchId: 1,
         category: 'normal',

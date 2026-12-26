@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -146,7 +147,7 @@ describe('PositionRulesSetsService', () => {
       const result = await service.sync({ entries: [bb2020Entry] });
 
       expect(result).toEqual({ positionRulesSetIds: [21] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           positionId: 3,
           rulesSetId: 4,
@@ -167,7 +168,7 @@ describe('PositionRulesSetsService', () => {
       const result = await service.sync({ entries: [crpEntry] });
 
       expect(result).toEqual({ positionRulesSetIds: [22] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           positionId: 3,
           rulesSetId: 5,
@@ -271,9 +272,9 @@ describe('PositionRulesSetsService', () => {
         entries: [bb2020Entry, { ...bb2020Entry, positionId: 7 }],
       });
 
-      expect(extractFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        3, 7,
-      ]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([3, 7]);
     });
 
     it('validates the whole batch before any write, even when the bad entry is last', async () => {
@@ -310,7 +311,7 @@ describe('PositionRulesSetsService', () => {
       });
 
       expect(result).toEqual({ positionRulesSetIds: [30, 21] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           positionId: 7,
           rulesSetId: 4,
@@ -321,7 +322,7 @@ describe('PositionRulesSetsService', () => {
           armour: 9,
         },
       ]);
-      expect(firstCallArg(db.chains[4].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[4]).set)).toEqual({
         move: 7,
         strength: 3,
         agility: 3,
@@ -348,7 +349,7 @@ describe('PositionRulesSetsService', () => {
 
       expect(result).toEqual({ positionRulesSetIds: [21] });
       expect(db.chains).toHaveLength(4);
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         move: 7,
         strength: 3,
         agility: 3,
@@ -383,7 +384,9 @@ describe('PositionRulesSetsService', () => {
       // filter, not a single-element array — matches the established
       // convention across this package's specs (e.g. players.service.spec.ts,
       // coaches.service.spec.ts), which all assert `.toBe(<value>)` here.
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(1);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(1);
     });
 
     it('returns an empty array when the position has no characteristics rows', async () => {
@@ -404,14 +407,14 @@ describe('PositionRulesSetsService', () => {
       // asc") rather than the column name; extractJoinColumns is what recovers
       // which column the aggregate is over. Together these two assertions
       // verify ordering by the earliest (min) era start date.
-      expect(sqlText(firstCallArg(db.chains[0].orderBy, 0, 0))).toContain(
-        'min(',
-      );
       expect(
-        extractJoinColumns(firstCallArg(db.chains[0].orderBy, 0, 0)),
+        sqlText(firstCallArg(defined(db.chains[0]).orderBy, 0, 0)),
+      ).toContain('min(');
+      expect(
+        extractJoinColumns(firstCallArg(defined(db.chains[0]).orderBy, 0, 0)),
       ).toEqual(['eras.start_date']);
       expect(
-        extractJoinColumns(firstCallArg(db.chains[0].orderBy, 0, 1)),
+        extractJoinColumns(firstCallArg(defined(db.chains[0]).orderBy, 0, 1)),
       ).toEqual(['rules_sets.name']);
     });
   });
@@ -465,11 +468,15 @@ describe('PositionRulesSetsService', () => {
 
       await service.findCharacteristicsContext(3, 7);
 
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
       expect(
-        extractAllFilterValues(firstCallArg(db.chains[0].leftJoin, 0, 1)),
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(7);
+      expect(
+        extractAllFilterValues(
+          firstCallArg(defined(db.chains[0]).leftJoin, 0, 1),
+        ),
       ).toContain(3);
-      expect(firstCallArg(db.chains[0].limit)).toBe(1);
+      expect(firstCallArg(defined(db.chains[0]).limit)).toBe(1);
     });
 
     it('prefers a position match over a higher-id era rules set without one', async () => {
@@ -480,11 +487,11 @@ describe('PositionRulesSetsService', () => {
 
       await service.findCharacteristicsContext(3, 7);
 
-      expect(sqlText(firstCallArg(db.chains[0].orderBy, 0, 0))).toContain(
-        'is null',
-      );
       expect(
-        extractJoinColumns(firstCallArg(db.chains[0].orderBy, 0, 1)),
+        sqlText(firstCallArg(defined(db.chains[0]).orderBy, 0, 0)),
+      ).toContain('is null');
+      expect(
+        extractJoinColumns(firstCallArg(defined(db.chains[0]).orderBy, 0, 1)),
       ).toEqual(['era_rules_sets.id']);
     });
 

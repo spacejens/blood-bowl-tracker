@@ -4,6 +4,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { SkillValidationError } from '../shared/skill-validation-error';
@@ -63,7 +64,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
 
     expect(result).toEqual({ playerSkillIds: [90, 91] });
     expect(db.db.insert).toHaveBeenCalledWith(playerAdvancements);
-    expect(firstCallArg(db.chains[2].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
       {
         playerId: 1,
         source: 'characteristic',
@@ -113,7 +114,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
     });
 
     expect(result).toEqual({ playerSkillIds: [90] });
-    expect(firstCallArg(db.chains[2].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
       {
         playerId: 1,
         source: 'characteristic',
@@ -134,7 +135,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
     });
 
     expect(result).toEqual({ playerSkillIds: [90] });
-    expect(db.chains[1].from).toHaveBeenCalledWith(playerAdvancements);
+    expect(db.chains[1]?.from).toHaveBeenCalledWith(playerAdvancements);
     expect(db.transaction).not.toHaveBeenCalled();
   });
 
@@ -148,10 +149,10 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
     });
 
     expect(result).toEqual({ playerSkillIds: [] });
-    expect(firstCallArg(db.chains[2].set)).toEqual({ removed: true });
-    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-      70,
-    ]);
+    expect(firstCallArg(defined(db.chains[2]).set)).toEqual({ removed: true });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual([70]);
     expect(db.db.update).toHaveBeenLastCalledWith(players);
   });
 
@@ -165,7 +166,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
     });
 
     expect(result).toEqual({ playerSkillIds: [70] });
-    expect(firstCallArg(db.chains[2].set)).toEqual({
+    expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
       removed: false,
       advancementOrder: 4,
     });
@@ -206,7 +207,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
       characteristicPlayerIds: [1],
     });
 
-    expect(firstCallArg(db.chains[4].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[4]).values)).toEqual([
       {
         playerId: 1,
         source: 'characteristic',
@@ -230,7 +231,7 @@ describe('PlayerSkillsService.sync characteristic increases', () => {
       characteristicPlayerIds: [1],
     });
 
-    expect(firstCallArg(db.chains[2].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
       {
         playerId: 1,
         source: 'characteristic',
@@ -330,7 +331,7 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       ],
     });
 
-    expect(firstCallArg(db.chains[3].set)).toEqual({
+    expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
       advancementOrder: 5,
       orderConfirmed: true,
     });
@@ -356,7 +357,9 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       ],
     });
 
-    expect(firstCallArg(db.chains[3].set)).toEqual({ advancementOrder: 5 });
+    expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+      advancementOrder: 5,
+    });
   });
 
   it('clears the confirmation along with the order of a skill now starting', async () => {
@@ -371,7 +374,7 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       entries: [{ playerId: 1, skillId: 7, source: 'starting' }],
     });
 
-    expect(firstCallArg(db.chains[3].set)).toEqual({
+    expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
       source: 'starting',
       advancementOrder: null,
       orderConfirmed: false,
@@ -399,7 +402,7 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       ],
     });
 
-    expect(firstCallArg(db.chains[3].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
       {
         playerId: 1,
         skillId: 7,
@@ -460,8 +463,8 @@ describe('PlayerSkillsService.sync confirmed skill orders', () => {
       characteristicPlayerIds: [1, 2],
     });
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1, 2,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1, 2]);
   });
 });

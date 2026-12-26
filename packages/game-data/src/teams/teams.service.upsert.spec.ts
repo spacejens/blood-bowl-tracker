@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB, teamEras, teams } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -69,7 +70,7 @@ describe('TeamsService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].values)).toEqual({
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({
       name: '40 grinders',
       raceId: 5,
       coachId: 9,
@@ -121,7 +122,7 @@ describe('TeamsService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[2].values)).toEqual([
+    expect(firstCallArg(defined(chains[2]).values)).toEqual([
       { teamId: 1, externalSystemId: 2, externalId: '40 grinders' },
     ]);
   });
@@ -141,7 +142,9 @@ describe('TeamsService', () => {
     const result = await service.upsert(baseData);
 
     expect(chains).toHaveLength(5);
-    expect(firstCallArg(chains[4].values)).toEqual([{ teamId: 1, eraId: 20 }]);
+    expect(firstCallArg(defined(chains[4]).values)).toEqual([
+      { teamId: 1, eraId: 20 },
+    ]);
     expect(result.team.eras).toEqual([{ id: 100, eraId: 20 }]);
   });
 
@@ -191,7 +194,9 @@ describe('TeamsService', () => {
       externalIds: [{ externalSystemId: 1, externalId: '40g' }],
     });
 
-    expect(firstCallArg(chains[1].set)).toEqual({ name: '40 Grinders II' });
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({
+      name: '40 Grinders II',
+    });
   });
 
   it('leaves the name out of an update that does not ask to rename', async () => {
@@ -205,7 +210,10 @@ describe('TeamsService', () => {
 
     await service.upsert({ ...baseData, name: 'Raw Source Name' });
 
-    expect(firstCallArg(chains[1].set)).toEqual({ raceId: 5, coachId: 9 });
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({
+      raceId: 5,
+      coachId: 9,
+    });
   });
 
   it('renames on update when the payload asks to', async () => {
@@ -223,7 +231,7 @@ describe('TeamsService', () => {
       renameExisting: true,
     });
 
-    expect(firstCallArg(chains[1].set)).toEqual({
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({
       name: '40 Grinders II',
       raceId: 5,
       coachId: 9,

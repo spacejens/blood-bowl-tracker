@@ -146,7 +146,7 @@ describe('AdvancementOrderSpendCheckService', () => {
 
         const result = await service.storedWithFreeExtras([1, 2, 3]);
 
-        expect(db.chains[0].from).toHaveBeenCalledWith(playerAdvancements);
+        expect(db.chains[0]?.from).toHaveBeenCalledWith(playerAdvancements);
         expect(result).toEqual(
           new Map([
             [

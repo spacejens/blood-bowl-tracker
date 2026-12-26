@@ -97,7 +97,7 @@ describe('ConfirmedAdvancementOrderRecheckService', () => {
     spendCheck.reportedSpend.mockReturnValue({ kind: 'unknown' });
 
     expect(await service.recheck([1])).toEqual([]);
-    expect(db.chains[0].from).toHaveBeenCalledWith(players);
+    expect(db.chains[0]?.from).toHaveBeenCalledWith(players);
     expect(spendCheck.reportedSpend).toHaveBeenCalledWith(
       expect.objectContaining({ sppTotal: 20, unspentSpp: null }),
     );

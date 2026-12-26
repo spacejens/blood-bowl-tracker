@@ -246,8 +246,8 @@ export class PlayerLastingInjuryBackfillService {
    * a prior backfill: any version whose lasting-injury columns are not all at
    * their default. Follows the same query shape as
    * `HealedInjuryStratificationService.anyInjuryInHistory` — this codebase's
-   * other `playersHistory` consumer — including its bracket-access pattern
-   * for the mirrored columns (see that file for why).
+   * other `playersHistory` consumer — including its `historyColumn` lookup
+   * of the mirrored columns (see that file for why).
    *
    * `playersHistory`'s generated column map types its columns as the generic
    * `AnyPgColumnBuilder`, so the selected `id` column type-checks but comes
@@ -274,14 +274,23 @@ export class PlayerLastingInjuryBackfillService {
   /** Any one of the seven lasting-injury columns away from its default. */
   private anyInjuryInHistory(): SQL {
     return or(
-      eq(playersHistory[players.missNextGame.name], true),
-      gt(playersHistory[players.nigglingInjuryCount.name], 0),
-      gt(playersHistory[players.moveReductionCount.name], 0),
-      gt(playersHistory[players.strengthReductionCount.name], 0),
-      gt(playersHistory[players.agilityReductionCount.name], 0),
-      gt(playersHistory[players.passingReductionCount.name], 0),
-      gt(playersHistory[players.armourReductionCount.name], 0),
+      eq(this.historyColumn(players.missNextGame.name), true),
+      gt(this.historyColumn(players.nigglingInjuryCount.name), 0),
+      gt(this.historyColumn(players.moveReductionCount.name), 0),
+      gt(this.historyColumn(players.strengthReductionCount.name), 0),
+      gt(this.historyColumn(players.agilityReductionCount.name), 0),
+      gt(this.historyColumn(players.passingReductionCount.name), 0),
+      gt(this.historyColumn(players.armourReductionCount.name), 0),
     ) as SQL;
+  }
+
+  /** The mirrored column of `players_history` with this SQL name. */
+  private historyColumn(sqlName: string): (typeof playersHistory)[string] {
+    const column = playersHistory[sqlName];
+    if (column === undefined) {
+      throw new Error(`players_history has no column "${sqlName}".`);
+    }
+    return column;
   }
 
   /** The row's own values, minus its id — what the second UPDATE writes back. */

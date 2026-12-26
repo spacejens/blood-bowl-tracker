@@ -1,6 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import { rulesSetExternalIds } from '@blood-bowl-tracker/db';
 import { extractAllFilterValues } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it, vi } from 'vitest';
 
 import { resolveExistingByExternalIds } from './resolve-existing-by-external-ids';
@@ -107,7 +108,7 @@ describe('resolveExistingByExternalIds', () => {
       ],
     });
 
-    expect(extractAllFilterValues(where.mock.calls[0][0])).toEqual([
+    expect(extractAllFilterValues(defined(where.mock.calls[0]?.[0]))).toEqual([
       1,
       'a',
       2,

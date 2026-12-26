@@ -15,6 +15,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -66,11 +67,10 @@ describe('PlannedMatchesService', () => {
         { matchId: 7, externalIds: ['gone'] },
       ]);
       expect(db.update).toHaveBeenCalledWith(matches);
-      expect(chains[1].set).toHaveBeenCalledWith({ removed: true });
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        7,
-        storedBefore,
-      ]);
+      expect(chains[1]?.set).toHaveBeenCalledWith({ removed: true });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+      ).toEqual([7, storedBefore]);
     });
 
     it("considers only the competition's upcoming matches stored before the cutoff under the system", async () => {
@@ -78,9 +78,9 @@ describe('PlannedMatchesService', () => {
 
       await remove();
 
-      expect(chains[0].from).toHaveBeenCalledWith(matches);
-      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchExternalIds);
-      const where = firstCallArg(chains[0].where);
+      expect(chains[0]?.from).toHaveBeenCalledWith(matches);
+      expect(chains[0]?.innerJoin.mock.calls[0]?.[0]).toBe(matchExternalIds);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(containsCondition(where, isUpcoming(matches))).toBe(true);
       expect(extractJoinColumns(where)).toEqual(
         expect.arrayContaining([
@@ -98,7 +98,10 @@ describe('PlannedMatchesService', () => {
       // The match was played or changed between the two queries.
       await expect(remove()).resolves.toEqual([]);
       expect(
-        containsCondition(firstCallArg(chains[1].where), isUpcoming(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[1]).where),
+          isUpcoming(matches),
+        ),
       ).toBe(true);
     });
 
@@ -120,7 +123,7 @@ describe('PlannedMatchesService', () => {
       await expect(replace([31, 32])).resolves.toEqual({ applied: true });
       expect(transaction).toHaveBeenCalledTimes(1);
       expect(db.insert).toHaveBeenCalledWith(matchTeams);
-      expect(chains[2].values).toHaveBeenCalledWith([
+      expect(chains[2]?.values).toHaveBeenCalledWith([
         { matchId: 7, teamEraId: 31 },
         { matchId: 7, teamEraId: 32 },
       ]);
@@ -139,10 +142,10 @@ describe('PlannedMatchesService', () => {
       await expect(replace([33, 31])).resolves.toEqual({ applied: true });
       expect(chains).toHaveLength(4);
       expect(db.update).toHaveBeenCalledWith(matchTeams);
-      expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
-        101,
-      ]);
+      expect(chains[2]?.set).toHaveBeenCalledWith({ teamEraId: 33 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
+      ).toEqual([101]);
       expect(db.insert).not.toHaveBeenCalled();
     });
 
@@ -158,14 +161,14 @@ describe('PlannedMatchesService', () => {
       await replace([33, 34]);
 
       expect(chains).toHaveLength(5);
-      expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
-        100,
-      ]);
-      expect(chains[3].set).toHaveBeenCalledWith({ teamEraId: 34 });
-      expect(extractAllFilterValues(firstCallArg(chains[3].where))).toEqual([
-        101,
-      ]);
+      expect(chains[2]?.set).toHaveBeenCalledWith({ teamEraId: 33 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
+      ).toEqual([100]);
+      expect(chains[3]?.set).toHaveBeenCalledWith({ teamEraId: 34 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[3]).where)),
+      ).toEqual([101]);
     });
 
     it('replaces the stale team and inserts the missing one', async () => {
@@ -173,8 +176,8 @@ describe('PlannedMatchesService', () => {
 
       await replace([33, 34]);
 
-      expect(chains[2].set).toHaveBeenCalledWith({ teamEraId: 33 });
-      expect(chains[3].values).toHaveBeenCalledWith([
+      expect(chains[2]?.set).toHaveBeenCalledWith({ teamEraId: 33 });
+      expect(chains[3]?.values).toHaveBeenCalledWith([
         { matchId: 7, teamEraId: 34 },
       ]);
     });
@@ -185,12 +188,12 @@ describe('PlannedMatchesService', () => {
       await replace([31, 32]);
 
       expect(db.update).toHaveBeenCalledWith(matches);
-      expect(chains[3].set).toHaveBeenCalledWith({
+      expect(chains[3]?.set).toHaveBeenCalledWith({
         updatedAt: expect.anything() as unknown,
       });
-      expect(extractAllFilterValues(firstCallArg(chains[3].where))).toEqual([
-        7,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[3]).where)),
+      ).toEqual([7]);
     });
 
     it('writes nothing when the teams are unchanged', async () => {
@@ -212,9 +215,12 @@ describe('PlannedMatchesService', () => {
       await expect(replace([33, 34])).resolves.toEqual({ applied: false });
       expect(chains).toHaveLength(1);
       expect(
-        containsCondition(firstCallArg(chains[0].where), isUnplayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isUnplayed(matches),
+        ),
       ).toBe(true);
-      expect(chains[0].for).toHaveBeenCalledWith('update');
+      expect(chains[0]?.for).toHaveBeenCalledWith('update');
     });
 
     it('fails, writing nothing, for a match with surplus teams', async () => {

@@ -7,6 +7,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -155,7 +156,7 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, externalIds });
 
       expect(chains).toHaveLength(3);
-      expect(firstCallArg(chains[2].values)).toEqual([
+      expect(firstCallArg(defined(chains[2]).values)).toEqual([
         { playerId: 1, externalSystemId: 2, externalId: 'Griff Oberwald' },
       ]);
     });
@@ -171,7 +172,7 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '12345' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         name: 'Griff Oberwald II',
         unspentSpp: null,
       });
@@ -180,7 +181,7 @@ describe('PlayersService', () => {
     it('clears the stored unspent SPP on insert', async () => {
       const { chains } = await build([], [fakePlayer]);
       await service.upsert({ ...base, externalIds });
-      expect(firstCallArg(chains[1].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
         unspentSpp: null,
       });
     });
@@ -191,7 +192,9 @@ describe('PlayersService', () => {
         [fakePlayer],
       );
       await service.upsert({ ...base, externalIds });
-      expect(firstCallArg(chains[1].set)).toMatchObject({ unspentSpp: null });
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+        unspentSpp: null,
+      });
     });
 
     it('writes sppTotal through to the entity columns', async () => {
@@ -200,7 +203,9 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, sppTotal: 176, externalIds });
 
       // chains[1] is the insert; its .values() carries the entity columns.
-      expect(firstCallArg(chains[1].values)).toMatchObject({ sppTotal: 176 });
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+        sppTotal: 176,
+      });
     });
 
     it('leaves sppTotal undefined in the columns when the caller omits it', async () => {
@@ -209,7 +214,8 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, externalIds });
 
       expect(
-        (firstCallArg(chains[1].values) as { sppTotal?: number }).sppTotal,
+        (firstCallArg(defined(chains[1]).values) as { sppTotal?: number })
+          .sppTotal,
       ).toBeUndefined();
     });
 
@@ -219,7 +225,9 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, sppTotal: null, externalIds });
 
       // chains[1] is the insert; null survives the undefined-key stripping.
-      expect(firstCallArg(chains[1].values)).toMatchObject({ sppTotal: null });
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+        sppTotal: null,
+      });
     });
 
     it('writes a null sppTotal through to the updated columns', async () => {
@@ -234,7 +242,7 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '12345' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         name: 'Griff Oberwald',
         sppTotal: null,
         unspentSpp: null,
@@ -247,7 +255,7 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, status: 'retired', externalIds });
 
       // chains[1] is the insert; its .values() carries the entity columns.
-      expect(firstCallArg(chains[1].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
         status: 'retired',
       });
     });
@@ -258,7 +266,7 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, externalIds });
 
       expect(
-        (firstCallArg(chains[1].values) as { status?: string }).status,
+        (firstCallArg(defined(chains[1]).values) as { status?: string }).status,
       ).toBeUndefined();
     });
 
@@ -270,7 +278,7 @@ describe('PlayersService', () => {
 
       await service.upsert({ ...base, isJourneyman: true, externalIds });
 
-      expect(firstCallArg(chains[1].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
         isJourneyman: true,
       });
     });
@@ -281,7 +289,7 @@ describe('PlayersService', () => {
 
       await service.upsert({ ...base, isJourneyman: false, externalIds });
 
-      expect(firstCallArg(chains[2].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[2]).values)).toMatchObject({
         isJourneyman: false,
       });
     });
@@ -291,7 +299,9 @@ describe('PlayersService', () => {
 
       await service.upsert({ ...base, externalIds });
 
-      expect(firstCallArg(chains[1].values)).not.toHaveProperty('isJourneyman');
+      expect(firstCallArg(defined(chains[1]).values)).not.toHaveProperty(
+        'isJourneyman',
+      );
     });
 
     it('ensures the starting Loner when the player is a journeyman after the write', async () => {
@@ -379,13 +389,10 @@ describe('PlayersService', () => {
 
       await service.upsert({ ...base, isJourneyman: false, externalIds });
 
-      expect(chains[0].from).toHaveBeenCalledWith(players);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        1,
-        '12345',
-        2,
-        'Griff Oberwald',
-      ]);
+      expect(chains[0]?.from).toHaveBeenCalledWith(players);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([1, '12345', 2, 'Griff Oberwald']);
     });
 
     it('writes a null status through to the updated columns', async () => {
@@ -402,7 +409,7 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '12345' }],
       });
 
-      expect(firstCallArg(chains[2].set)).toEqual({
+      expect(firstCallArg(defined(chains[2]).set)).toEqual({
         name: 'Griff Oberwald',
         status: null,
         unspentSpp: null,
@@ -434,7 +441,9 @@ describe('PlayersService', () => {
       expect(characteristicsValidation.validate).toHaveBeenCalledWith(
         expect.objectContaining({ rulesSetId: 4 }),
       );
-      expect(firstCallArg(chains[1].values)).toMatchObject(characteristics);
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject(
+        characteristics,
+      );
     });
 
     it('writes a null passing after validation passes', async () => {
@@ -449,7 +458,9 @@ describe('PlayersService', () => {
         externalIds,
       });
 
-      expect(firstCallArg(chains[1].values)).toMatchObject({ passing: null });
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+        passing: null,
+      });
     });
 
     it('leaves the characteristic columns untouched when the caller omits them', async () => {
@@ -461,7 +472,10 @@ describe('PlayersService', () => {
       await service.upsert({ ...base, externalIds });
 
       expect(chains).toHaveLength(3);
-      const values = firstCallArg(chains[1].values) as Record<string, unknown>;
+      const values = firstCallArg(defined(chains[1]).values) as Record<
+        string,
+        unknown
+      >;
       expect(values.move).toBeUndefined();
       expect(values.passing).toBeUndefined();
     });
@@ -632,7 +646,7 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: 'pid-7' }],
       });
 
-      expect(firstCallArg(chains[1].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
         missNextGame: true,
         nigglingInjuryCount: 2,
         moveReductionCount: 1,
@@ -655,7 +669,10 @@ describe('PlayersService', () => {
         externalIds: [{ externalSystemId: 1, externalId: 'pid-7' }],
       });
 
-      const values = firstCallArg(chains[1].values) as Record<string, unknown>;
+      const values = firstCallArg(defined(chains[1]).values) as Record<
+        string,
+        unknown
+      >;
       expect(values.missNextGame).toBeUndefined();
       expect(values.nigglingInjuryCount).toBeUndefined();
       expect(values.armourReductionCount).toBeUndefined();
@@ -681,13 +698,15 @@ describe('PlayersService', () => {
         2,
       );
       expect(db.select).toHaveBeenCalled();
-      expect(chains[0].for).toHaveBeenCalledWith('update');
+      expect(chains[0]?.for).toHaveBeenCalledWith('update');
       expect(db.update).toHaveBeenCalledWith(players);
-      expect(firstCallArg(chains[1].set)).toEqual({ status: 'retired' });
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        7, 8,
-      ]);
-      const where = firstCallArg(chains[0].where);
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
+        status: 'retired',
+      });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+      ).toEqual([7, 8]);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([
         10,
         'dead',
@@ -727,7 +746,7 @@ describe('PlayersService', () => {
     it('only considers numeric lineUps ids, never a star hire id', async () => {
       const { chains } = await build([]);
       await service.retireAbsentExternalPlayers(options);
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(sqlText(where)).toContain(`( ~ '^[0-9]+$')`);
     });
 
@@ -739,7 +758,7 @@ describe('PlayersService', () => {
           presentExternalIds: [],
         }),
       ).resolves.toBe(0);
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([10, 'dead', 5]);
       expect(sqlText(where).toLowerCase()).not.toContain('not exists');
     });

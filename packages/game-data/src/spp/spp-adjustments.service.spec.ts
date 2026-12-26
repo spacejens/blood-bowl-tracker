@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -138,9 +139,9 @@ describe('SppAdjustmentsService.syncScrapedAdjustments', () => {
 
     expect(result).toEqual({ updatedPlayerIds: [1, 2] });
     expect(h.db.chains).toHaveLength(1);
-    expect(extractAllFilterValues(firstCallArg(h.db.chains[0].where))).toEqual([
-      1, 2,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(h.db.chains[0]).where)),
+    ).toEqual([1, 2]);
   });
 
   it('keeps the last entry for a repeated player id', async () => {
@@ -805,7 +806,7 @@ describe('SppAdjustmentsService skill sources', () => {
     );
     expect(
       h.skillSources.inferSources.mock.invocationCallOrder[0],
-    ).toBeLessThan(h.unspent.decide.mock.invocationCallOrder[0]);
+    ).toBeLessThan(defined(h.unspent.decide.mock.invocationCallOrder[0]));
   });
 
   it('does not infer skill sources in the TP sync', async () => {

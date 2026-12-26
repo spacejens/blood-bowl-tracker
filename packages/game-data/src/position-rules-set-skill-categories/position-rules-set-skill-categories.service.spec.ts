@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -133,9 +134,9 @@ describe('PositionRulesSetSkillCategoriesService', () => {
 
       await service.sync({ entries: [entry(['general'], [])] });
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        2, 1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([2, 1]);
     });
 
     it('inserts every new category and returns ids in entry order, primary first', async () => {
@@ -157,7 +158,7 @@ describe('PositionRulesSetSkillCategoriesService', () => {
       expect(result).toEqual({
         positionRulesSetSkillCategoryIds: [70, 71, 72],
       });
-      expect(firstCallArg(db.chains[2].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
         { positionRulesSetId: 50, skillCategory: 'general', access: 'primary' },
         {
           positionRulesSetId: 50,
@@ -203,7 +204,7 @@ describe('PositionRulesSetSkillCategoriesService', () => {
       const result = await service.sync({ entries: [entry(['agility'], [])] });
 
       expect(result).toEqual({ positionRulesSetSkillCategoryIds: [71] });
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         access: 'primary',
         removed: false,
       });
@@ -223,7 +224,7 @@ describe('PositionRulesSetSkillCategoriesService', () => {
       const result = await service.sync({ entries: [entry(['general'], [])] });
 
       expect(result).toEqual({ positionRulesSetSkillCategoryIds: [70] });
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         access: 'secondary',
         removed: true,
       });
@@ -246,7 +247,7 @@ describe('PositionRulesSetSkillCategoriesService', () => {
 
       await service.sync({ entries: [entry([], ['strength'])] });
 
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         access: 'secondary',
         removed: false,
       });
@@ -286,11 +287,11 @@ describe('PositionRulesSetSkillCategoriesService', () => {
 
       await service.sync({ entries: [entry([], [])] });
 
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         access: 'primary',
         removed: true,
       });
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         access: 'secondary',
         removed: true,
       });
@@ -339,19 +340,19 @@ describe('PositionRulesSetSkillCategoriesService', () => {
       expect(result).toEqual({
         positionRulesSetSkillCategoryIds: [70, 80, 81],
       });
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        50, 60,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([50, 60]);
       // Only position 1's dropped strength is flagged; position 3's strength
       // row, the same category under the other anchor, is not written.
       expect(db.chains).toHaveLength(3);
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         access: 'secondary',
         removed: true,
       });
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        72,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([72]);
     });
 
     it('throws when the insert returns no row for a new category', async () => {

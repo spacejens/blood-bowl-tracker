@@ -9,6 +9,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -31,13 +32,10 @@ describe('PlayerSkillsService', () => {
 
       await service.markTrophyGranted(1, 7);
 
-      expect(db.chains[1].from).toHaveBeenCalledWith(playerAdvancements);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1,
-        7,
-        false,
-        'starting',
-      ]);
+      expect(db.chains[1]?.from).toHaveBeenCalledWith(playerAdvancements);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1, 7, false, 'starting']);
     });
 
     it('never selects a starting row', async () => {
@@ -47,7 +45,7 @@ describe('PlayerSkillsService', () => {
       await service.markTrophyGranted(1, 7);
 
       expect(
-        extractAllFilterValues(firstCallArg(db.chains[1].where)),
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
       ).toContain('starting');
     });
 
@@ -73,13 +71,13 @@ describe('PlayerSkillsService', () => {
 
       expect(db.transaction).toHaveBeenCalledTimes(1);
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         isFreeExtra: true,
         orderConfirmed: false,
       });
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        31,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([31]);
     });
 
     it('closes no slot when the marked row had no confirmed order', async () => {
@@ -129,9 +127,9 @@ describe('PlayerSkillsService', () => {
 
       await service.markTrophyGranted(1, 7);
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        31, 32, 33,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([31, 32, 33]);
       expect(paidSlots.close).toHaveBeenCalledTimes(1);
       expect(paidSlots.close).toHaveBeenCalledWith(db.db, {
         playerId: 1,
@@ -168,12 +166,12 @@ describe('PlayerSkillsService', () => {
       await service.unmarkTrophyGranted(1, 7);
 
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
-      expect(firstCallArg(db.chains[2].set)).toEqual({ isFreeExtra: false });
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        1,
-        7,
-        true,
-      ]);
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
+        isFreeExtra: false,
+      });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([1, 7, true]);
     });
 
     it("looks for another of the player's awards that still grants the skill", async () => {
@@ -182,10 +180,10 @@ describe('PlayerSkillsService', () => {
 
       await service.unmarkTrophyGranted(1, 7);
 
-      expect(db.chains[1].from).toHaveBeenCalledWith(trophyAwards);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1, 7,
-      ]);
+      expect(db.chains[1]?.from).toHaveBeenCalledWith(trophyAwards);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1, 7]);
     });
 
     it('does not unmark a skill another award of the player still grants', async () => {
@@ -244,7 +242,7 @@ describe('PlayerSkillsService', () => {
       const result = await service.sync({ entries: [entry] });
 
       expect(result).toEqual({ playerSkillIds: [51] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           playerId: 1,
           skillId: 7,
@@ -254,7 +252,7 @@ describe('PlayerSkillsService', () => {
         },
       ]);
       expect(db.transaction).toHaveBeenCalled();
-      const clear = db.chains[db.chains.length - 1];
+      const clear = defined(db.chains.at(-1));
       expect(db.db.update).toHaveBeenLastCalledWith(players);
       expect(firstCallArg(clear.set)).toEqual({ unspentSpp: null });
       expect(extractAllFilterValues(firstCallArg(clear.where))).toContain(1);
@@ -305,7 +303,7 @@ describe('PlayerSkillsService', () => {
       });
 
       expect(result).toEqual({ playerSkillIds: [51] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           playerId: 1,
           skillId: 7,
@@ -410,8 +408,10 @@ describe('PlayerSkillsService', () => {
 
       expect(result).toEqual({ playerSkillIds: [51] });
       expect(db.transaction).toHaveBeenCalled();
-      expect(firstCallArg(db.chains[3].set)).toEqual({ source: 'chosen' });
-      const clear = db.chains[db.chains.length - 1];
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+        source: 'chosen',
+      });
+      const clear = defined(db.chains.at(-1));
       expect(db.db.update).toHaveBeenLastCalledWith(players);
       expect(firstCallArg(clear.set)).toEqual({ unspentSpp: null });
       expect(extractAllFilterValues(firstCallArg(clear.where))).toContain(1);
@@ -470,7 +470,9 @@ describe('PlayerSkillsService', () => {
         entries: [{ ...entry, source: 'advancement', advancementOrder: 3 }],
       });
 
-      expect(firstCallArg(db.chains[3].set)).toEqual({ advancementOrder: 3 });
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+        advancementOrder: 3,
+      });
     });
 
     it.each([
@@ -499,7 +501,9 @@ describe('PlayerSkillsService', () => {
 
         await service.sync({ entries: [{ ...entry, source: incoming }] });
 
-        expect(firstCallArg(db.chains[3].set)).toEqual({ source: incoming });
+        expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+          source: incoming,
+        });
       },
     );
 
@@ -526,7 +530,7 @@ describe('PlayerSkillsService', () => {
 
       expect(result).toEqual({ playerSkillIds: [51] });
       expect(db.transaction).toHaveBeenCalled();
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         source: 'starting',
         advancementOrder: null,
       });
@@ -555,7 +559,9 @@ describe('PlayerSkillsService', () => {
 
       expect(result).toEqual({ playerSkillIds: [51] });
       expect(db.transaction).toHaveBeenCalled();
-      expect(firstCallArg(db.chains[3].set)).toEqual({ advancementOrder: 5 });
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+        advancementOrder: 5,
+      });
     });
 
     it('leaves advancementOrder alone when the entry says nothing about it', async () => {
@@ -594,16 +600,18 @@ describe('PlayerSkillsService', () => {
 
       await service.sync({ entries: [entry] });
 
-      expect(firstCallArg(db.chains[0].leftJoin)).toBe(trophyAwards);
+      expect(firstCallArg(defined(db.chains[0]).leftJoin)).toBe(trophyAwards);
       expect(
-        extractJoinColumns(firstCallArg(db.chains[0].leftJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(defined(db.chains[0]).leftJoin, 0, 1)),
       ).toEqual([
         'trophy_awards.player_id',
         'players.id',
         'trophy_awards.granted_skill_id',
       ]);
       expect(
-        extractAllFilterValues(firstCallArg(db.chains[0].leftJoin, 0, 1)),
+        extractAllFilterValues(
+          firstCallArg(defined(db.chains[0]).leftJoin, 0, 1),
+        ),
       ).toEqual([]);
     });
 
@@ -620,7 +628,7 @@ describe('PlayerSkillsService', () => {
         entries: [{ ...entry, source: 'chosen', isFreeExtra: true }],
       });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         {
           playerId: 1,
           skillId: 7,
@@ -643,7 +651,7 @@ describe('PlayerSkillsService', () => {
 
       await service.sync({ entries: [{ ...entry, source: 'advancement' }] });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.objectContaining({ isFreeExtra: true }),
       ]);
     });
@@ -678,11 +686,11 @@ describe('PlayerSkillsService', () => {
         ],
       });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.not.objectContaining({ orderConfirmed: true }),
         expect.objectContaining({ advancementOrder: 1, orderConfirmed: true }),
       ]);
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.objectContaining({ advancementOrder: 1, isFreeExtra: true }),
         expect.anything(),
       ]);
@@ -702,7 +710,7 @@ describe('PlayerSkillsService', () => {
 
       await service.sync({ entries: [{ ...entry, source: 'advancement' }] });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.not.objectContaining({ isFreeExtra: true }),
       ]);
     });
@@ -731,7 +739,7 @@ describe('PlayerSkillsService', () => {
         ],
       });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.objectContaining({ attributeValue: 'Orc', isFreeExtra: true }),
         expect.objectContaining({ attributeValue: 'Elf', isFreeExtra: true }),
       ]);
@@ -750,7 +758,7 @@ describe('PlayerSkillsService', () => {
         entries: [{ ...entry, source: 'starting', attributeValue: 'Dwarf' }],
       });
 
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         expect.not.objectContaining({ isFreeExtra: true }),
       ]);
     });
@@ -785,8 +793,10 @@ describe('PlayerSkillsService', () => {
       });
 
       expect(result).toEqual({ playerSkillIds: [51] });
-      expect(firstCallArg(db.chains[3].set)).toEqual({ isFreeExtra: true });
-      const clear = db.chains[db.chains.length - 1];
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
+        isFreeExtra: true,
+      });
+      const clear = defined(db.chains.at(-1));
       expect(firstCallArg(clear.set)).toEqual({ unspentSpp: null });
     });
 
@@ -876,7 +886,7 @@ describe('PlayerSkillsService', () => {
       await expect(service.listByPlayer(1, 3)).resolves.toEqual([
         { ...eliteRow },
       ]);
-      expect(db.chains[0].orderBy).toHaveBeenCalled();
+      expect(db.chains[0]?.orderBy).toHaveBeenCalled();
     });
 
     it("leaves out removed rows, such as a recruited journeyman's retired starting Loner", async () => {
@@ -885,10 +895,9 @@ describe('PlayerSkillsService', () => {
 
       await service.listByPlayer(1, 3);
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1,
-        false,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, false]);
     });
 
     it('reports the stored order confirmation', async () => {
@@ -934,7 +943,9 @@ describe('PlayerSkillsService', () => {
       await service.listByPlayer(1, 3);
 
       expect(
-        extractAllFilterValues(firstCallArg(db.chains[0].leftJoin, 0, 1)),
+        extractAllFilterValues(
+          firstCallArg(defined(db.chains[0]).leftJoin, 0, 1),
+        ),
       ).toContain(3);
     });
 

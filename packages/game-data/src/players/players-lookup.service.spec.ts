@@ -106,7 +106,7 @@ describe('PlayersService.lookupBatch', () => {
     ]);
 
     expect(chains).toHaveLength(1);
-    expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+    expect(chains[0]?.innerJoin).toHaveBeenCalledTimes(2);
   });
 
   it('returns an empty array without querying for an empty request', async () => {

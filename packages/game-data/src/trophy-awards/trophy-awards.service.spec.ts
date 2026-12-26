@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -141,7 +142,7 @@ describe('TrophyAwardsService', () => {
     // discards leaves a history row whose deferred FK has nothing to point at.
     // A plain insert that fails on the unique constraint rolls the whole
     // statement back instead, trigger writes included.
-    expect(chains[2].onConflictDoNothing).not.toHaveBeenCalled();
+    expect(defined(chains[2]).onConflictDoNothing).not.toHaveBeenCalled();
   });
 
   it('inserts all four natural-key ids, including a null playerId', async () => {
@@ -151,7 +152,7 @@ describe('TrophyAwardsService', () => {
 
     await service.upsert(teamAward);
 
-    expect(chains[2].values).toHaveBeenCalledWith({
+    expect(chains[2]?.values).toHaveBeenCalledWith({
       trophyId: 1,
       competitionId: 2,
       teamEraId: 3,
@@ -177,7 +178,9 @@ describe('TrophyAwardsService', () => {
     expect(chains).toHaveLength(4);
     // The fallback lookup must filter on IS NULL for a team award, not a
     // literal playerId equality - otherwise it would never match.
-    expect(sqlText(firstCallArg(chains[3].where))).toContain('is null');
+    expect(sqlText(firstCallArg(defined(chains[3]).where))).toContain(
+      'is null',
+    );
   });
 
   it('returns the existing row when a player award hits the unique constraint', async () => {
@@ -194,9 +197,9 @@ describe('TrophyAwardsService', () => {
     expect(result).toEqual({ trophyAward: playerAwardRow, created: false });
     // The fallback lookup must filter on the player id itself, not IS NULL -
     // otherwise a re-imported player award could return the wrong row.
-    expect(extractAllFilterValues(firstCallArg(chains[4].where))).toEqual([
-      1, 2, 3, 4,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[4]).where)),
+    ).toEqual([1, 2, 3, 4]);
   });
 
   it('propagates an insert failure that is not a unique violation', async () => {
@@ -374,7 +377,7 @@ describe('TrophyAwardsService', () => {
     const result = await service.upsert({ ...baseAward, playerId: 11 });
 
     expect(result).toEqual({ trophyAward: fakeAward, created: true });
-    expect(chains[3].values).toHaveBeenCalled();
+    expect(chains[3]?.values).toHaveBeenCalled();
   });
 
   it('rejects an award when a league-scoped trophy belongs to another league', async () => {

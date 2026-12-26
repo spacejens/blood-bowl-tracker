@@ -3,6 +3,7 @@ import {
   extractJoinColumns,
   firstCallArg,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -56,7 +57,7 @@ describe('UnspentSppService loading', () => {
 
     await service.modelledForPlayers([1, 1]);
 
-    expect(filterValues(db.chains[0].where)).toEqual([1]);
+    expect(filterValues(defined(db.chains[0]).where)).toEqual([1]);
   });
 
   it('loads a whole batch in one query per table, filtered by the batch', async () => {
@@ -75,20 +76,19 @@ describe('UnspentSppService loading', () => {
 
     expect([...results.keys()]).toEqual([1, 2]);
     expect(db.chains).toHaveLength(6);
-    expect(filterValues(db.chains[0].where)).toEqual([1, 2]);
-    expect(filterValues(db.chains[1].where)).toEqual([ERA, 21]);
-    expect(filterValues(db.chains[2].where)).toEqual([1, 2, false]);
-    expect(extractJoinColumns(firstCallArg(db.chains[2].where))).toEqual([
-      'player_advancements.player_id',
-      'player_advancements.removed',
-    ]);
-    expect(filterValues(db.chains[3].where)).toEqual(
+    expect(filterValues(defined(db.chains[0]).where)).toEqual([1, 2]);
+    expect(filterValues(defined(db.chains[1]).where)).toEqual([ERA, 21]);
+    expect(filterValues(defined(db.chains[2]).where)).toEqual([1, 2, false]);
+    expect(
+      extractJoinColumns(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual(['player_advancements.player_id', 'player_advancements.removed']);
+    expect(filterValues(defined(db.chains[3]).where)).toEqual(
       expect.arrayContaining([101, CRP]),
     );
-    expect(filterValues(db.chains[4].where)).toEqual(
+    expect(filterValues(defined(db.chains[4]).where)).toEqual(
       expect.arrayContaining([POSITION, 11, CRP, false]),
     );
-    expect(filterValues(db.chains[5].where)).toEqual(
+    expect(filterValues(defined(db.chains[5]).where)).toEqual(
       expect.arrayContaining([CRP, 30, 31]),
     );
   });
@@ -123,10 +123,10 @@ describe('UnspentSppService loading', () => {
       advancementsGained: 2,
       unspentMin: 0,
     });
-    expect(filterValues(db.chains[3].where)).toEqual(
+    expect(filterValues(defined(db.chains[3]).where)).toEqual(
       expect.arrayContaining([101, CRP]),
     );
-    expect(filterValues(db.chains[3].where)).not.toContain(null);
+    expect(filterValues(defined(db.chains[3]).where)).not.toContain(null);
   });
 
   it('leaves out advancement rows flagged removed', async () => {
@@ -135,10 +135,10 @@ describe('UnspentSppService loading', () => {
 
     await service.modelledForPlayers([1]);
 
-    expect(extractJoinColumns(firstCallArg(db.chains[2].where))).toEqual(
-      expect.arrayContaining(['player_advancements.removed']),
-    );
-    expect(filterValues(db.chains[2].where)).toContain(false);
+    expect(
+      extractJoinColumns(firstCallArg(defined(db.chains[2]).where)),
+    ).toEqual(expect.arrayContaining(['player_advancements.removed']));
+    expect(filterValues(defined(db.chains[2]).where)).toContain(false);
   });
 
   it('works each player out on their own', async () => {

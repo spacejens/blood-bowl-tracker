@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -25,9 +26,9 @@ describe('SppTotalsService', () => {
     const total = await service.totalForPlayer(9);
 
     expect(total).toBe(17);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
-      9,
-    );
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toContain(9);
   });
 
   it('returns 0 when the player has no SPP-bearing events', async () => {
@@ -91,8 +92,8 @@ describe('SppTotalsService.totalsForPlayers', () => {
 
     await service.totalsForPlayers([1, 1, 2]);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1, 2,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1, 2]);
   });
 });

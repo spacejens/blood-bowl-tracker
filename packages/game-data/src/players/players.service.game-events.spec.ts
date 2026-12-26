@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -64,7 +65,7 @@ describe('PlayersService game events', () => {
 
     await service.upsert({ ...base, status: 'dead', externalIds });
 
-    expect(chains[1].for).toHaveBeenCalledWith('update');
+    expect(chains[1]?.for).toHaveBeenCalledWith('update');
     expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
       { playerId: 1, from: 'active', to: 'dead' },
       expect.anything(),
@@ -91,7 +92,7 @@ describe('PlayersService game events', () => {
     await service.upsert({ ...base, externalIds });
 
     expect(chains).toHaveLength(2);
-    expect(chains[1].for).not.toHaveBeenCalled();
+    expect(defined(chains[1]).for).not.toHaveBeenCalled();
     expect(statusEvents.publishIfChanged).not.toHaveBeenCalled();
   });
 

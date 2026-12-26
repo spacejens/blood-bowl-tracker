@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -50,15 +51,15 @@ describe('SppAwardValuesService', () => {
         ],
       });
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1, 2,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        7,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        1, 2,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, 2]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([7]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([1, 2]);
     });
 
     it('skips the race lookup when every value is a baseline', async () => {
@@ -73,9 +74,9 @@ describe('SppAwardValuesService', () => {
       });
 
       expect(db.chains).toHaveLength(3);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1]);
     });
 
     it('bulk-inserts rows with no existing match and returns their ids', async () => {
@@ -93,11 +94,11 @@ describe('SppAwardValuesService', () => {
 
       expect(result).toEqual({ sppAwardValueIds: [11, 12] });
       expect(db.chains).toHaveLength(4);
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { rulesSetId: 1, raceId: null, actionType: 'touchdown', sppValue: 3 },
         { rulesSetId: 1, raceId: 7, actionType: 'touchdown', sppValue: 2 },
       ]);
-      expect(db.chains[3].onConflictDoUpdate).not.toHaveBeenCalled();
+      expect(defined(db.chains[3]).onConflictDoUpdate).not.toHaveBeenCalled();
     });
 
     it('updates matched rows by id instead of inserting them', async () => {
@@ -125,14 +126,14 @@ describe('SppAwardValuesService', () => {
       expect(result).toEqual({ sppAwardValueIds: [11, 12] });
       // References, lookup, two updates, and no insert statement at all.
       expect(db.chains).toHaveLength(5);
-      expect(firstCallArg(db.chains[3].set)).toEqual({ sppValue: 4 });
-      expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toEqual([
-        11,
-      ]);
-      expect(firstCallArg(db.chains[4].set)).toEqual({ sppValue: 5 });
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        12,
-      ]);
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({ sppValue: 4 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[3]).where)),
+      ).toEqual([11]);
+      expect(firstCallArg(defined(db.chains[4]).set)).toEqual({ sppValue: 5 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([12]);
     });
 
     it('matches a baseline row on its null raceId rather than treating it as new', async () => {
@@ -151,7 +152,7 @@ describe('SppAwardValuesService', () => {
 
       expect(result).toEqual({ sppAwardValueIds: [11] });
       expect(db.chains).toHaveLength(3);
-      expect(firstCallArg(db.chains[2].set)).toEqual({ sppValue: 4 });
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({ sppValue: 4 });
     });
 
     it('splits a mixed batch into one insert and one update', async () => {
@@ -175,12 +176,12 @@ describe('SppAwardValuesService', () => {
       });
 
       expect(result).toEqual({ sppAwardValueIds: [12, 11] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { rulesSetId: 1, raceId: 7, actionType: 'touchdown', sppValue: 2 },
       ]);
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        11,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([11]);
     });
 
     it('does not match a row from a different rules set or action type', async () => {
@@ -204,7 +205,7 @@ describe('SppAwardValuesService', () => {
 
       expect(result).toEqual({ sppAwardValueIds: [13] });
       expect(db.chains).toHaveLength(3);
-      expect(firstCallArg(db.chains[2].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
         { rulesSetId: 1, raceId: null, actionType: 'touchdown', sppValue: 3 },
       ]);
     });
@@ -372,7 +373,7 @@ describe('SppAwardValuesService', () => {
 
       expect(value).toBe(3);
       expect(
-        extractAllFilterValues(firstCallArg(db.chains[0].where)),
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
       ).toContain(9);
     });
 

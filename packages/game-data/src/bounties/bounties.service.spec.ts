@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,13 +78,13 @@ describe('BountiesService', () => {
       expect(chains).toHaveLength(3);
       expect(db.insert).toHaveBeenCalledWith(bounties);
       expect(db.insert).toHaveBeenCalledWith(bountyExternalIds);
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         playerId: 2,
         payingTeamEraId: 3,
         amount: 50000,
         reason: 'Killed our thrower',
       });
-      expect(firstCallArg(chains[2].values)).toEqual([
+      expect(firstCallArg(defined(chains[2]).values)).toEqual([
         { bountyId: 7, externalSystemId: 1, externalId: 'bounty-1' },
       ]);
     });
@@ -95,7 +96,7 @@ describe('BountiesService', () => {
       await expect(
         service.upsert({ ...newBounty, payingTeamEraId: null }),
       ).resolves.toEqual({ bounty: payerless, created: true });
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         playerId: 2,
         payingTeamEraId: null,
         amount: 50000,
@@ -115,7 +116,7 @@ describe('BountiesService', () => {
       await service.upsert(withoutPayer);
 
       expect(db.insert).toHaveBeenCalledWith(bounties);
-      const inserted = firstCallArg(chains[1].values) as {
+      const inserted = firstCallArg(defined(chains[1]).values) as {
         payingTeamEraId?: number | null;
       };
       expect(inserted.payingTeamEraId ?? null).toBeNull();
@@ -138,7 +139,7 @@ describe('BountiesService', () => {
         ],
       });
 
-      expect(firstCallArg(chains[2].values)).toEqual([
+      expect(firstCallArg(defined(chains[2]).values)).toEqual([
         { bountyId: 7, externalSystemId: 1, externalId: 'bounty-1' },
         { bountyId: 7, externalSystemId: 2, externalId: 'bounty-1' },
       ]);
@@ -158,7 +159,7 @@ describe('BountiesService', () => {
 
       expect(result.created).toBe(false);
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         announcementMessageId: '123',
       });
     });
@@ -171,7 +172,7 @@ describe('BountiesService', () => {
 
       await service.upsert({ announcementMessageId: null, externalIds });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         announcementMessageId: null,
       });
     });
@@ -190,7 +191,7 @@ describe('BountiesService', () => {
         externalIds,
       });
 
-      const set = firstCallArg(chains[1].set);
+      const set = firstCallArg(defined(chains[1]).set);
       expect(set).toEqual({
         outcome: 'claimed',
         settledAt,
@@ -281,7 +282,7 @@ describe('BountiesService', () => {
       expect(chains).toHaveLength(1);
       expect(db.insert).toHaveBeenCalledWith(bounties);
       expect(db.insert).not.toHaveBeenCalledWith(bountyExternalIds);
-      expect(firstCallArg(chains[0].values)).toEqual({
+      expect(firstCallArg(defined(chains[0]).values)).toEqual({
         playerId: 2,
         payingTeamEraId: 3,
         amount: 50000,
@@ -312,10 +313,10 @@ describe('BountiesService', () => {
         updated,
       );
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[0].set)).toEqual({ amount: 75000 });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([7, 'active']),
-      );
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({ amount: 75000 });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([7, 'active']));
     });
 
     it('updates the reason alone', async () => {
@@ -323,7 +324,7 @@ describe('BountiesService', () => {
 
       await service.updateDetails(7, { reason: 'New' });
 
-      expect(firstCallArg(chains[0].set)).toEqual({ reason: 'New' });
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({ reason: 'New' });
     });
 
     it('throws BountyNotFoundError when no bounty has that id', async () => {
@@ -360,13 +361,13 @@ describe('BountiesService', () => {
       const { chains } = await build([removed]);
 
       await expect(service.remove(7)).resolves.toBe(removed);
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         outcome: 'removed',
         settledAt: new Date('2026-12-11T10:00:00Z'),
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([7, 'active']),
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([7, 'active']));
     });
 
     it('throws BountyNotFoundError when no bounty has that id', async () => {
@@ -389,12 +390,12 @@ describe('BountiesService', () => {
       await service.setAnnouncementMessageId(2, '111');
 
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         announcementMessageId: '111',
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([2, 'active']),
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([2, 'active']));
     });
 
     it('fails when the player has no active bounty to carry the message id', async () => {
@@ -413,10 +414,12 @@ describe('BountiesService', () => {
       await service.clearAnnouncementMessageId(2, '111');
 
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         announcementMessageId: null,
       });
-      const filters = extractAllFilterValues(firstCallArg(chains[0].where));
+      const filters = extractAllFilterValues(
+        firstCallArg(defined(chains[0]).where),
+      );
       expect(filters).toEqual(expect.arrayContaining([2, '111']));
       expect(filters).not.toContain('active');
     });
@@ -442,16 +445,16 @@ describe('BountiesService', () => {
 
       expect(chains).toHaveLength(1);
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         outcome: 'escaped_retired',
         settledAt,
         claimingTeamEraId: null,
         claimingPlayerId: null,
         claimingMatchId: null,
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([2, 'active', 'killed']),
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([2, 'active', 'killed']));
     });
 
     it('writes the claim columns of a claimed settlement', async () => {
@@ -465,7 +468,7 @@ describe('BountiesService', () => {
         settledAt,
       });
 
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         outcome: 'claimed',
         settledAt,
         claimingTeamEraId: 5,
@@ -485,7 +488,7 @@ describe('BountiesService', () => {
         settledAt,
       });
 
-      expect(firstCallArg(chains[0].set)).toEqual({
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
         outcome: 'claimed',
         settledAt,
         claimingTeamEraId: 5,
@@ -547,10 +550,12 @@ describe('BountiesService', () => {
       await service.setSettlementMessageId([1, 2], 'm');
 
       expect(db.update).toHaveBeenCalledWith(bounties);
-      expect(firstCallArg(chains[0].set)).toEqual({ settlementMessageId: 'm' });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([1, 2]),
-      );
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
+        settlementMessageId: 'm',
+      });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([1, 2]));
     });
 
     it('does not query when no bounty is listed', async () => {

@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -80,7 +81,9 @@ describe('PlayerCharacteristicsValidationService', () => {
     ).resolves.toBeUndefined();
 
     expect(dbMock.chains).toHaveLength(1);
-    expect(extractFilterValues(firstCallArg(dbMock.chains[0].where))).toBe(20);
+    expect(
+      extractFilterValues(firstCallArg(defined(dbMock.chains[0]).where)),
+    ).toBe(20);
     expect(Object.keys(firstCallArg(dbMock.db.select, 0, 0) as object)).toEqual(
       expect.arrayContaining([
         'moveFormat',
@@ -143,6 +146,6 @@ describe('PlayerCharacteristicsValidationService', () => {
 
     await service.validate({ ...fullLine, externalIds });
 
-    expect(dbMock.chains[0].from).toHaveBeenCalledWith(rulesSets);
+    expect(dbMock.chains[0]?.from).toHaveBeenCalledWith(rulesSets);
   });
 });
