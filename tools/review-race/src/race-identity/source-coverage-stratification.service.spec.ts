@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -89,10 +90,11 @@ describe('SourceCoverageStratificationService', () => {
     ]);
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('bbl');
     // Verify the bound param includes the external system id in the leftJoin condition
-    const joinCall = dbResult.chains[0].leftJoin.mock.calls[0][1] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const joinCall = defined(chain.leftJoin.mock.calls[0])[1] as SQL;
     const rendered = new PgDialect().sqlToQuery(joinCall);
     expect(rendered.params).toContain(7);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
@@ -110,10 +112,11 @@ describe('SourceCoverageStratificationService', () => {
 
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('tp');
     // Verify the bound param includes the external system id in the leftJoin condition
-    const joinCall = dbResult.chains[0].leftJoin.mock.calls[0][1] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const joinCall = defined(chain.leftJoin.mock.calls[0])[1] as SQL;
     const rendered = new PgDialect().sqlToQuery(joinCall);
     expect(rendered.params).toContain(9);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
@@ -228,7 +231,9 @@ describe('SourceCoverageStratificationService', () => {
       source: 'manual',
     });
 
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(
+      dbResult.chains[0]?.orderBy.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 

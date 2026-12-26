@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -55,11 +56,12 @@ describe('StarPlayerKeywordsStratificationService', () => {
       source: 'tp',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('is null');
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
+    expect(chain.leftJoin).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(3);
     const params = new PgDialect().sqlToQuery(where).params;
     expect(params).toContain('BB2025');
     expect(params).toContain(true);

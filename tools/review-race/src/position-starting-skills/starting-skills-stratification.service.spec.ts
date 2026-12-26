@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -62,7 +63,8 @@ describe('StartingSkillsStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const query = new PgDialect().sqlToQuery(where);
     const rendered = query.sql;
     expect(rendered).toContain('array_agg');
@@ -70,9 +72,9 @@ describe('StartingSkillsStratificationService', () => {
     expect(rendered).toContain('is_star_player');
     expect(rendered).toContain('other_position_rules_sets');
     expect(query.params).toEqual([false]);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
+    expect(chain.limit).toHaveBeenCalledWith(3);
   });
 
   it('issues a left-join is-null query for starting-skill-not-in-rules-set', async () => {
@@ -85,15 +87,16 @@ describe('StartingSkillsStratificationService', () => {
       source: 'tp',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const query = new PgDialect().sqlToQuery(where);
     const rendered = query.sql;
     expect(query.params).toEqual([false]);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
     expect(rendered.toLowerCase()).toContain('is null');
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(chain.leftJoin).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('rejects an unknown stratum id with the shared message', async () => {

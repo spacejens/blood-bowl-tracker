@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^12.0.0",
+    "@blood-bowl-tracker/test-support": "workspace:*",
     "@swc/core": "^1.15.47",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.0.0",

@@ -2,6 +2,7 @@ import {
   HtmlService,
   ReportWriterService,
 } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -54,7 +55,7 @@ describe('ReviewService', () => {
 
     await service.run();
 
-    expect(builder.build.mock.calls[0][0].items.map((e) => e.item)).toEqual([
+    expect(builder.build.mock.calls[0]?.[0].items.map((e) => e.item)).toEqual([
       star,
     ]);
   });
@@ -78,8 +79,8 @@ describe('ReviewService', () => {
 
     await service.run();
 
-    const panels = builder.build.mock.calls[0][0].items[0].panels;
-    expect(panels[0].rawHtml).toContain('Rendering failed: boom');
-    expect(panels[0].importedHtml).toBe('<p>imported</p>');
+    const panel = defined(builder.build.mock.calls[0]?.[0].items[0]?.panels[0]);
+    expect(panel.rawHtml).toContain('Rendering failed: boom');
+    expect(panel.importedHtml).toBe('<p>imported</p>');
   });
 });

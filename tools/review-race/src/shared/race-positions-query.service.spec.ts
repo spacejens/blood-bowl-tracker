@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -39,7 +40,9 @@ describe('RacePositionsQueryService', () => {
 
     await service.erasFor(7);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const { params } = new PgDialect().sqlToQuery(condition);
     expect(params).toEqual([7]);
   });
@@ -64,7 +67,9 @@ describe('RacePositionsQueryService', () => {
 
     await service.positionsFor(7);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const { sql: renderedSql, params } = new PgDialect().sqlToQuery(condition);
     const rendered = renderedSql.toLowerCase();
     expect(rendered).toContain('is_star_player');
@@ -112,7 +117,9 @@ describe('RacePositionsQueryService', () => {
 
     await service.rulesSetEraIds(7);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const { params } = new PgDialect().sqlToQuery(condition);
     expect(params).toEqual([7]);
   });

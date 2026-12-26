@@ -5,6 +5,7 @@ import {
   CharacteristicFormatService,
   HtmlService,
 } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -104,7 +105,7 @@ describe('PositionCharacteristicsDbRendererService', () => {
 
     const html = await service.render(race);
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(where).params).toEqual([1]);
     expect(html).toContain(
       '<thead><tr><th>Position</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',

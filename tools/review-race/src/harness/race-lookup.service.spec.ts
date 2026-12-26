@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -72,7 +73,7 @@ describe('RaceLookupService', () => {
 
     await service.findByExternalIds('manual', ['Orc', 'DWARF']);
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0])[0] as SQL;
     const query = new PgDialect().sqlToQuery(where);
     expect(query.sql).toBe('lower("game_data"."races"."name") in ($1, $2)');
     expect(query.params).toEqual(['orc', 'dwarf']);

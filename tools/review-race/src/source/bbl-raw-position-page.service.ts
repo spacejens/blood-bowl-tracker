@@ -177,8 +177,8 @@ export class BblRawPositionPageService {
   }
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */
-  private value(text: string): string | undefined {
-    return /^\d+\+?$/.test(text) ? text : undefined;
+  private value(text: string | undefined): string | undefined {
+    return text !== undefined && /^\d+\+?$/.test(text) ? text : undefined;
   }
 
   private text(raw: string): string {

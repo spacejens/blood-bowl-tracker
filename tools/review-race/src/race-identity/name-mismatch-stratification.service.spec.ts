@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -285,7 +286,9 @@ describe('NameMismatchStratificationService', () => {
       source: 'bbl',
     });
 
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(
+      dbResult.chains[0]?.orderBy.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
