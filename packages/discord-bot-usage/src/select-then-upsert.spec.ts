@@ -30,7 +30,7 @@ describe('selectThenUpsert', () => {
     expect(id).toBe(7);
     expect(db.chains).toHaveLength(2);
     const chain = defined(db.chains[1]);
-    expect(chain.values?.mock.calls[0]?.[0]).toEqual({
+    expect(chain.values.mock.calls[0]?.[0]).toEqual({
       discordId: 'g1',
       name: 'The Pitch',
     });
@@ -67,7 +67,7 @@ describe('selectThenUpsert', () => {
     expect(id).toBe(7);
     expect(db.chains).toHaveLength(2);
     const chain = defined(db.chains[1]);
-    expect(chain.set?.mock.calls[0]?.[0]).toEqual({
+    expect(chain.set.mock.calls[0]?.[0]).toEqual({
       discordId: 'g1',
       name: 'Renamed',
     });
