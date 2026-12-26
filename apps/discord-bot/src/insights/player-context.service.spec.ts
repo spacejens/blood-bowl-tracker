@@ -46,7 +46,7 @@ describe('PlayerContextService', () => {
       (row) => row.playerId,
       ALL,
     );
-    expect(decorated[0].contextSuffix).toBe(
+    expect(decorated[0]?.contextSuffix).toBe(
       ' (Blitzer, Reikland Reavers, Human, First era, Roze Madder)',
     );
   });
@@ -60,7 +60,7 @@ describe('PlayerContextService', () => {
       (row) => row.playerId,
       { ...ALL, includeEra: false },
     );
-    expect(decorated[0].contextSuffix).toBe(
+    expect(decorated[0]?.contextSuffix).toBe(
       ' (Blitzer, Reikland Reavers, Human, Roze Madder)',
     );
   });
@@ -80,7 +80,7 @@ describe('PlayerContextService', () => {
         includeCoach: false,
       },
     );
-    expect(decorated[0].contextSuffix).toBe(' (Blitzer, First era)');
+    expect(decorated[0]?.contextSuffix).toBe(' (Blitzer, First era)');
   });
 
   it('produces an empty suffix when nothing is requested', async () => {
@@ -98,7 +98,7 @@ describe('PlayerContextService', () => {
         includeCoach: false,
       },
     );
-    expect(decorated[0].contextSuffix).toBe('');
+    expect(decorated[0]?.contextSuffix).toBe('');
   });
 
   it('preserves every original row property and its order', async () => {
@@ -180,6 +180,6 @@ describe('PlayerContextService', () => {
       (row) => row.playerId,
       ALL,
     );
-    expect(decorated[0].contextSuffix).toBe('');
+    expect(decorated[0]?.contextSuffix).toBe('');
   });
 });

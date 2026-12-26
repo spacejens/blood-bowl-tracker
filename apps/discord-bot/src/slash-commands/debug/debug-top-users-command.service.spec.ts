@@ -1,6 +1,7 @@
 import type { TopUserRow } from '@blood-bowl-tracker/discord-bot-usage';
 import { InteractionEventsQueryService } from '@blood-bowl-tracker/discord-bot-usage';
 import { INTERACTION_KINDS } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -43,7 +44,8 @@ function interaction(options: {
 
 /** The rendered description of a reply that carries an embed. */
 function description(reply: unknown): string {
-  return (reply as { embeds: { description: string }[] }).embeds[0].description;
+  return defined((reply as { embeds: { description: string }[] }).embeds[0])
+    .description;
 }
 
 describe('DebugTopUsersCommandService', () => {

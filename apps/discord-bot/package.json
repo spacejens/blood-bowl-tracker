@@ -49,6 +49,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@blood-bowl-tracker/test-support": "workspace:*",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.0",

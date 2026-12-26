@@ -16,7 +16,11 @@ export class FactTreeNavigationService {
         return undefined;
       }
       const children: Partial<Record<string, FactNode>> = current;
-      const next = children[segment];
+      // The path is typed by the user, so inherited names such as
+      // `constructor` must not match.
+      const next = Object.hasOwn(children, segment)
+        ? children[segment]
+        : undefined;
       if (next === undefined) {
         return undefined;
       }
@@ -33,16 +37,17 @@ export class FactTreeNavigationService {
   }
 
   nextSegmentCompletions(tree: FactNode, partialPath: string): string[] {
-    const segments = partialPath.split('.');
-    const partialLast = segments[segments.length - 1];
-    const parentSegments = segments.slice(0, -1);
-    const parentPath = parentSegments.join('.');
+    // Everything up to and including the last dot is already chosen; what
+    // follows it is still being typed. Without a dot, that is all of it.
+    const lastStart = partialPath.lastIndexOf('.') + 1;
+    const prefix = partialPath.slice(0, lastStart);
+    const partialLast = partialPath.slice(lastStart);
+    const parentPath = prefix.slice(0, -1);
     const parent =
       parentPath.length === 0 ? tree : this.resolvePath(tree, parentPath);
     if (parent === undefined || this.isLeaf(parent)) {
       return [];
     }
-    const prefix = parentSegments.length === 0 ? '' : `${parentPath}.`;
     return Object.keys(parent)
       .filter((key) => key.startsWith(partialLast))
       .map((key) => `${prefix}${key}`);

@@ -2,6 +2,7 @@ import type {
   PlayerDetail,
   PlayerKillerInfo,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -46,7 +47,7 @@ async function resolveStatus(options: {
     embeds: { description: string }[];
   };
   return {
-    description: result.embeds[0].description,
+    description: defined(result.embeds[0]).description,
     statusConflicts,
     errorLog,
   };

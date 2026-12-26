@@ -10,6 +10,7 @@ import {
   PlayersQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -202,7 +203,7 @@ describe('BountyAnnouncementService', () => {
       bounties.clearAnnouncementMessageId,
       channelMessages.postMessage,
       bounties.setAnnouncementMessageId,
-    ].map((fn) => fn.mock.invocationCallOrder[0]);
+    ].map((fn) => defined(fn.mock.invocationCallOrder[0]));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
@@ -420,7 +421,9 @@ describe('BountyAnnouncementService', () => {
       });
       expect(
         channelMessages.readPhoto.mock.invocationCallOrder[0],
-      ).toBeLessThan(channelMessages.deleteMessage.mock.invocationCallOrder[0]);
+      ).toBeLessThan(
+        defined(channelMessages.deleteMessage.mock.invocationCallOrder[0]),
+      );
     });
 
     it('posts without a photo when the old message is gone or has none', async () => {

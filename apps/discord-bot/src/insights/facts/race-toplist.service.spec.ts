@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { RacesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -134,12 +135,14 @@ describe.each(cases)(
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
-      const options = leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<RaceRow>;
+      const options = defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<RaceRow>;
       expect(options.entityLink?.customIdPrefix).toBe(
         RACE_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].raceId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.raceId);
     });
 
     it('passes the era id through to the query', async () => {

@@ -352,9 +352,9 @@ export class OnThisDateService {
    * render — see `getTopKilledPlayers`'s doc comment for why killer
    * resolution is split out from the fetch.
    */
-  async getKillersForVictims(
-    victims: OnThisDateVictim[],
-  ): Promise<OnThisDateKilledPlayer[]> {
+  async getKillersForVictims<T extends OnThisDateVictim>(
+    victims: T[],
+  ): Promise<(T & OnThisDateKilledPlayer)[]> {
     return Promise.all(
       victims.map(async (victim) => ({
         ...victim,

@@ -31,7 +31,7 @@ describe('InsightsCommandService — league scoping and rejection', () => {
       harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     );
     leagues.findById.mockResolvedValue({ id: 5, name: 'GBBL' });
     const result = await service.execute(
@@ -42,7 +42,7 @@ describe('InsightsCommandService — league scoping and rejection', () => {
     );
     expect(result).toEqual(
       toplistReply(
-        tree.coach.toplist.matches.played,
+        tree.coach?.toplist?.matches?.played,
         'in GBBL',
         '1. Roze Madder — 9',
       ),
@@ -52,7 +52,7 @@ describe('InsightsCommandService — league scoping and rejection', () => {
   it('scopes eras.list to the league and names it in the title', async () => {
     const { service, factTreeDeps, factTreeNavigation, leagues, tree } =
       harness;
-    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras.list));
+    stubLeafCategory(factTreeNavigation, asLeaf(tree.eras?.list));
     leagues.findById.mockResolvedValue({ id: 5, name: 'GBBL' });
     const result = await service.execute(
       chatInput('eras.list', { league: '5' }),
@@ -85,8 +85,8 @@ describe('InsightsCommandService — league scoping and rejection', () => {
     } = harness;
     leagues.findById.mockResolvedValue({ id: 5, name: 'GBBL' });
     factTreeNavigation.collectLeaves.mockReturnValue([
-      asLeaf(tree.coach.toplist.eras.active), // supportsLeague: false
-      asLeaf(tree.coach.toplist.matches.played), // supportsLeague: true
+      asLeaf(tree.coach?.toplist?.eras?.active), // supportsLeague: false
+      asLeaf(tree.coach?.toplist?.matches?.played), // supportsLeague: true
     ]);
     vi.spyOn(Math, 'random').mockReturnValue(0); // deterministic pick
     await service.execute(chatInput(null, { league: '5' }));
@@ -101,7 +101,7 @@ describe('InsightsCommandService — league scoping and rejection', () => {
     const { service, factTreeNavigation, leagues, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.eras.active),
+      asLeaf(tree.coach?.toplist?.eras?.active),
     );
     leagues.findById.mockResolvedValue({ id: 5, name: 'GBBL' });
     const result = await service.execute(

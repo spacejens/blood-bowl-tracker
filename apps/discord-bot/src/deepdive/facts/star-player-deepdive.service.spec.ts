@@ -10,6 +10,7 @@ import {
 } from '@blood-bowl-tracker/game-data';
 import type { StarPlayerHire } from '@blood-bowl-tracker/game-data-queries';
 import { StarPlayersService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -369,9 +370,12 @@ describe('StarPlayerDeepdiveService', () => {
 
     const result = await service.resolve(20);
 
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
-    const hireLines = description.split('\n\n')[1].split('\n').slice(1);
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
+    const hireLines = defined(description.split('\n\n')[1])
+      .split('\n')
+      .slice(1);
     expect(hireLines[0]).toContain('Reikland Reavers');
   });
 
@@ -389,7 +393,7 @@ describe('StarPlayerDeepdiveService', () => {
     const result = await service.resolve(20);
 
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toBe(
       [
         STUB_STAT_LINE,
@@ -424,8 +428,9 @@ describe('StarPlayerDeepdiveService', () => {
 
     const result = await service.resolve(20);
 
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -453,7 +458,7 @@ describe('StarPlayerDeepdiveService', () => {
     const result = await service.resolve(20);
 
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toBe(
       [
         DEEPDIVE_STAR_PLAYER_NO_CHARACTERISTICS_MESSAGE,
@@ -480,7 +485,7 @@ describe('StarPlayerDeepdiveService', () => {
     const result = await service.resolve(20);
 
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain(DEEPDIVE_STAR_PLAYER_NO_CHARACTERISTICS_MESSAGE);
     expect(positionRulesSetSkills.listByPosition).not.toHaveBeenCalled();
   });
@@ -499,9 +504,10 @@ describe('StarPlayerDeepdiveService', () => {
       ]),
     });
 
-    const description = (
-      (await service.resolve(20)) as { embeds: { description: string }[] }
-    ).embeds[0].description;
+    const description = defined(
+      ((await service.resolve(20)) as { embeds: { description: string }[] })
+        .embeds[0],
+    ).description;
 
     expect(description).toContain('BB2025 keywords: Goblin');
     expect(description.indexOf(STUB_STAT_LINE)).toBeLessThan(
@@ -547,7 +553,7 @@ describe('StarPlayerDeepdiveService', () => {
 
     expect(positionRulesSets.listByPosition).toHaveBeenCalledWith(20);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toBe(
       [
         'BB2016: MA 7 ST 4 AG 4 AV 8',
@@ -582,7 +588,7 @@ describe('StarPlayerDeepdiveService', () => {
     expect(positionRulesSetSkills.listByPosition).toHaveBeenCalledWith(20);
     expect(statLine.formatLines).toHaveBeenCalledWith([bb2016, bb2020], skills);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain(STUB_STAT_LINE);
   });
 
@@ -591,12 +597,13 @@ describe('StarPlayerDeepdiveService', () => {
       const { service } = await makeService({
         stars: makeStars({
           star: griff,
-          hires: [{ ...hires[1], teamName }],
+          hires: [{ ...defined(hires[1]), teamName }],
         }),
       });
-      return (
-        (await service.resolve(20)) as { embeds: { description: string }[] }
-      ).embeds[0].description;
+      return defined(
+        ((await service.resolve(20)) as { embeds: { description: string }[] })
+          .embeds[0],
+      ).description;
     }
     const baselineLength = (await descriptionWithTeamName('T')).length;
     const exactFit = 'T'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);

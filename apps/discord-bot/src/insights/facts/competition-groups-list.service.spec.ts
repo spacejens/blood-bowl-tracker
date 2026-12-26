@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { CompetitionGroupsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -152,7 +153,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'Ogretoberfest (Premier): 1 competition',
     );
   });
@@ -164,7 +165,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'Big (Premier): 1,234 competitions',
     );
   });
@@ -176,7 +177,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'New Cup (Premier): 0 competitions',
     );
   });
@@ -192,7 +193,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       [
         // A League groups first, alphabetical by group name within it
         'A Cup (A League): 0 competitions',
@@ -278,7 +279,7 @@ describe('CompetitionGroupsListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'Chaos Cup (Premier): 3 competitions\n…and 3 more without a link.',
     );
   });
@@ -313,7 +314,7 @@ describe('CompetitionGroupsListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -340,7 +341,7 @@ describe('CompetitionGroupsListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.endsWith(`\n${overflowNote}`)).toBe(true);
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
   });

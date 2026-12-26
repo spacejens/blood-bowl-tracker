@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -291,7 +292,7 @@ describe('TeamDeepdiveService buttons', () => {
     await service.resolve(1);
 
     expect(
-      entityComponents.buildEntityComponents.mock.calls[0][0],
+      entityComponents.buildEntityComponents.mock.calls[0]?.[0],
     ).toContainEqual({
       customIdPrefix: STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
       entityId: '61',
@@ -342,7 +343,7 @@ describe('TeamDeepdiveService buttons', () => {
     await service.resolve(1);
 
     expect(
-      entityComponents.buildEntityComponents.mock.calls[0][0],
+      entityComponents.buildEntityComponents.mock.calls[0]?.[0],
     ).toContainEqual({
       customIdPrefix: STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
       entityId: '61',
@@ -442,7 +443,7 @@ describe('TeamDeepdiveService buttons', () => {
           embeds: { description: string }[];
         };
 
-        expect(result.embeds[0].description.split('\n')).toContain(
+        expect(result.embeds[0]?.description.split('\n')).toContain(
           'Season 4 Minor (MVP)',
         );
         expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
@@ -480,7 +481,7 @@ describe('TeamDeepdiveService buttons', () => {
       const result = (await service.resolve(1)) as {
         embeds: { description: string }[];
       };
-      const lines = result.embeds[0].description.split('\n');
+      const lines = defined(result.embeds[0]).description.split('\n');
 
       expect(lines).toContain('Season 4 Minor (MVP): Grombrindal');
       expect(lines).toContain('1. Griff — 20');

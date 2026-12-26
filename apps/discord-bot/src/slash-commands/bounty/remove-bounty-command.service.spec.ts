@@ -1,6 +1,7 @@
 import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
 import { BountiesService } from '@blood-bowl-tracker/game-data';
 import type { LabelledBounty } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type {
   ChatInputCommandInteraction,
@@ -79,7 +80,7 @@ describe('RemoveBountyCommandService', () => {
   it('registers /removebounty as an admin command with an autocompleted bounty', () => {
     service.onModuleInit();
 
-    const definition = registry.register.mock.calls[0][0];
+    const definition = defined(registry.register.mock.calls[0]?.[0]);
     expect(definition).toMatchObject({
       name: 'removebounty',
       restrictedRole: 'admin',

@@ -78,7 +78,7 @@ describe('InsightsCommandService — the All leagues choice', () => {
     const { service, factTreeDeps, factTreeNavigation, tree } = harness;
     stubLeafCategory(
       factTreeNavigation,
-      asLeaf(tree.coach.toplist.matches.played),
+      asLeaf(tree.coach?.toplist?.matches?.played),
     );
     const result = await service.execute(
       chatInput('coach.toplist.matches.played', { league: 'all' }),
@@ -94,7 +94,7 @@ describe('InsightsCommandService — the All leagues choice', () => {
     );
     expect(result).toEqual(
       toplistReply(
-        tree.coach.toplist.matches.played,
+        tree.coach?.toplist?.matches?.played,
         'across all leagues',
         '1. Roze Madder — 9',
       ),

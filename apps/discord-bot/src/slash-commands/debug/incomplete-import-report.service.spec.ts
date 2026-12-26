@@ -1,4 +1,5 @@
 import type { IncompleteImportTeamRow } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -74,10 +75,12 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('counts a team listed in several eras once in the team total', () => {
-    const [page] = service.buildPages([
-      skarsnik,
-      row({ teamEraId: 3, eraName: 'Season 4', incompletePlayerCount: 1 }),
-    ]);
+    const page = defined(
+      service.buildPages([
+        skarsnik,
+        row({ teamEraId: 3, eraName: 'Season 4', incompletePlayerCount: 1 }),
+      ])[0],
+    );
 
     expect(page.split('\n')[0]).toBe(
       'Incomplete players: 4 · Teams: 1 · Coaches: 1',
@@ -85,7 +88,9 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('groups thousands in the header and the incomplete counts', () => {
-    const [page] = service.buildPages([row({ incompletePlayerCount: 1234 })]);
+    const page = defined(
+      service.buildPages([row({ incompletePlayerCount: 1234 })])[0],
+    );
 
     expect(page.split('\n')).toEqual([
       'Incomplete players: 1,234 · Teams: 1 · Coaches: 1',
@@ -96,17 +101,19 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('orders coaches by total incomplete players, most first', () => {
-    const [page] = service.buildPages([
-      skarsnik,
-      { ...roze, incompletePlayerCount: 1 },
-      {
-        ...roze,
-        teamEraId: 4,
-        teamId: 21,
-        teamName: 'Iron Hammers',
-        incompletePlayerCount: 4,
-      },
-    ]);
+    const page = defined(
+      service.buildPages([
+        skarsnik,
+        { ...roze, incompletePlayerCount: 1 },
+        {
+          ...roze,
+          teamEraId: 4,
+          teamId: 21,
+          teamName: 'Iron Hammers',
+          incompletePlayerCount: 4,
+        },
+      ])[0],
+    );
 
     expect(coachHeadingsOf(page)).toEqual([
       'Roze Madder — 5 incomplete',
@@ -115,10 +122,12 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('orders coaches with equal totals by name', () => {
-    const [page] = service.buildPages([
-      row({ coachId: 1, coachName: 'Zed', teamId: 1, teamEraId: 1 }),
-      row({ coachId: 2, coachName: 'Amy', teamId: 2, teamEraId: 2 }),
-    ]);
+    const page = defined(
+      service.buildPages([
+        row({ coachId: 1, coachName: 'Zed', teamId: 1, teamEraId: 1 }),
+        row({ coachId: 2, coachName: 'Amy', teamId: 2, teamEraId: 2 }),
+      ])[0],
+    );
 
     expect(coachHeadingsOf(page)).toEqual([
       'Amy — 3 incomplete',
@@ -127,26 +136,28 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('orders teams within a coach by incomplete count, most first, then by name', () => {
-    const [page] = service.buildPages([
-      row({
-        teamEraId: 5,
-        teamId: 11,
-        teamName: 'B Team',
-        incompletePlayerCount: 1,
-      }),
-      row({
-        teamEraId: 6,
-        teamId: 12,
-        teamName: 'A Team',
-        incompletePlayerCount: 1,
-      }),
-      row({
-        teamEraId: 7,
-        teamId: 13,
-        teamName: 'C Team',
-        incompletePlayerCount: 5,
-      }),
-    ]);
+    const page = defined(
+      service.buildPages([
+        row({
+          teamEraId: 5,
+          teamId: 11,
+          teamName: 'B Team',
+          incompletePlayerCount: 1,
+        }),
+        row({
+          teamEraId: 6,
+          teamId: 12,
+          teamName: 'A Team',
+          incompletePlayerCount: 1,
+        }),
+        row({
+          teamEraId: 7,
+          teamId: 13,
+          teamName: 'C Team',
+          incompletePlayerCount: 5,
+        }),
+      ])[0],
+    );
 
     expect(teamLinesOf(page).map((line) => line.split(' (')[0])).toEqual([
       '• C Team',
@@ -156,10 +167,12 @@ describe('IncompleteImportReportService', () => {
   });
 
   it('orders the same team in several eras by era name', () => {
-    const [page] = service.buildPages([
-      row({ teamEraId: 1, eraName: 'Season 4', incompletePlayerCount: 1 }),
-      row({ teamEraId: 2, eraName: 'Season 2', incompletePlayerCount: 1 }),
-    ]);
+    const page = defined(
+      service.buildPages([
+        row({ teamEraId: 1, eraName: 'Season 4', incompletePlayerCount: 1 }),
+        row({ teamEraId: 2, eraName: 'Season 2', incompletePlayerCount: 1 }),
+      ])[0],
+    );
 
     expect(teamLinesOf(page)).toEqual([
       '• Orc Raiders (Orc, Season 2) — 1 incomplete',

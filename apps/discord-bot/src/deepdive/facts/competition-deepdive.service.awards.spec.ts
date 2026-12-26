@@ -1,4 +1,5 @@
 import type { CompetitionTrophyAward } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -41,7 +42,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
     const result = (await service.resolve(1)) as unknown as Reply;
 
-    expect(result.embeds[0].description.split('\n').at(-1)).toBe(
+    expect(result.embeds[0]?.description.split('\n').at(-1)).toBe(
       '…and 4 more without a link.',
     );
   });
@@ -63,7 +64,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
     const result = (await service.resolve(1)) as unknown as Reply;
 
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('Season Gold: Gouged Eye');
     expect(lines).toContain('Most Valuable Player: Griff Oberwald');
   });
@@ -91,11 +92,13 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
     const result = (await service.resolve(1)) as unknown as Reply;
 
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Most Valuable Player: Reikland Reavers',
     );
     expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toContainEqual({
       customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
       entityId: '9',
@@ -128,11 +131,13 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
       const result = (await service.resolve(1)) as unknown as Reply;
 
-      expect(result.embeds[0].description.split('\n')).toContain(
+      expect(result.embeds[0]?.description.split('\n')).toContain(
         'Most Valuable Player: Griff Oberwald',
       );
       expect(playerRowButton.buildPlayerRowButton).not.toHaveBeenCalled();
-      const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+      const [entries] = defined(
+        entityComponents.buildEntityComponents.mock.calls[0],
+      );
       expect(entries).toContainEqual({
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '9',
@@ -161,7 +166,9 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
     await service.resolve(1);
 
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(
       entries.filter(
         (entry) => entry.customIdPrefix === TROPHY_BUTTON_CUSTOM_ID_PREFIX,

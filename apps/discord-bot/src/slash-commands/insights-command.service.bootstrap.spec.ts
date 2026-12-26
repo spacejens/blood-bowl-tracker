@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MakeServiceResult } from './insights-command.service.test-helpers';
@@ -64,7 +65,9 @@ describe('InsightsCommandService — bootstrap and autocomplete', () => {
     const { service, registry } = harness;
     service.onModuleInit();
     expect(registry.register).toHaveBeenCalledTimes(1);
-    const command = registry.register.mock.calls[0][0] as { name: string };
+    const command = defined(registry.register.mock.calls[0]?.[0]) as {
+      name: string;
+    };
     expect(command.name).toBe('insights');
   });
 

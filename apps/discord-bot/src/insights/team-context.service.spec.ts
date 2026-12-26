@@ -30,7 +30,7 @@ describe('TeamContextService', () => {
       (row) => row.teamId,
       { includeRace: true, includeCoach: true },
     );
-    expect(decorated[0].contextSuffix).toBe(' (Orc, Skarsnik)');
+    expect(decorated[0]?.contextSuffix).toBe(' (Orc, Skarsnik)');
   });
 
   it('appends only the race when the coach is not requested', async () => {
@@ -42,7 +42,7 @@ describe('TeamContextService', () => {
       (row) => row.teamId,
       { includeRace: true, includeCoach: false },
     );
-    expect(decorated[0].contextSuffix).toBe(' (Orc)');
+    expect(decorated[0]?.contextSuffix).toBe(' (Orc)');
   });
 
   it('appends only the coach when the race is not requested', async () => {
@@ -54,7 +54,7 @@ describe('TeamContextService', () => {
       (row) => row.teamId,
       { includeRace: false, includeCoach: true },
     );
-    expect(decorated[0].contextSuffix).toBe(' (Skarsnik)');
+    expect(decorated[0]?.contextSuffix).toBe(' (Skarsnik)');
   });
 
   it('preserves every original row property and its order', async () => {
@@ -123,6 +123,6 @@ describe('TeamContextService', () => {
       (row) => row.teamId,
       { includeRace: true, includeCoach: true },
     );
-    expect(decorated[0].contextSuffix).toBe('');
+    expect(decorated[0]?.contextSuffix).toBe('');
   });
 });

@@ -5,16 +5,17 @@ import type { FactTreeNavigationService } from '../insights/fact-tree-navigation
 
 /**
  * A fact tree node typed for plain property access in specs
- * (`tree.coach.toplist.matches.played`): every segment yields another
- * `FactTreeLookup`, so a spec can pick a node without parsing a path. Use
- * `asLeaf` or `asNode` to get the real node type back.
+ * (`tree.coach?.toplist?.matches?.played`): a segment yields another
+ * `FactTreeLookup`, or `undefined` for one the tree does not have, so a spec can
+ * pick a node without parsing a path. Use `asLeaf` or `asNode` to get the real
+ * node type back; both reject a missing node.
  */
 export interface FactTreeLookup {
-  readonly [segment: string]: FactTreeLookup;
+  readonly [segment: string]: FactTreeLookup | undefined;
 }
 
 /** A leaf reached through `FactTreeLookup` property access, as the `FactLeaf` it is. */
-export function asLeaf(node: FactTreeLookup): FactLeaf {
+export function asLeaf(node: FactTreeLookup | undefined): FactLeaf {
   const candidate = node as unknown as Partial<FactLeaf> | undefined;
   if (typeof candidate?.resolve !== 'function') {
     throw new Error('asLeaf: the selected fact tree node is not a leaf');
@@ -23,8 +24,12 @@ export function asLeaf(node: FactTreeLookup): FactLeaf {
 }
 
 /** A branch reached through `FactTreeLookup` property access, as the `FactNode` it is. */
-export function asNode(node: FactTreeLookup): FactNode {
-  return node;
+export function asNode(node: FactTreeLookup | undefined): FactNode {
+  const candidate = node as FactNode | undefined;
+  if (candidate === undefined) {
+    throw new Error('asNode: the fact tree has no such node');
+  }
+  return candidate;
 }
 
 /**

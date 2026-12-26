@@ -1,4 +1,5 @@
 import type { CommandReplyOptions } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { APIEmbedField } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -35,7 +36,7 @@ const BOUNTY = {
 function fieldValues(reply: CommandReplyOptions): Record<string, string> {
   const { embeds } = reply as { embeds: { fields: APIEmbedField[] }[] };
   return Object.fromEntries(
-    embeds[0].fields.map((field) => [field.name, field.value]),
+    defined(embeds[0]).fields.map((field) => [field.name, field.value]),
   );
 }
 
@@ -151,14 +152,16 @@ describe('BountyReplyService', () => {
     'adds no note to any confirmation when the announcement outcome is %s',
     (announcement) => {
       expect(
-        service.added(BOUNTY, announcement).embeds?.[0],
+        defined(service.added(BOUNTY, announcement).embeds?.[0]),
       ).not.toHaveProperty('footer');
       expect(
-        service.edited({ before: BOUNTY, after: BOUNTY, announcement })
-          .embeds?.[0],
+        defined(
+          service.edited({ before: BOUNTY, after: BOUNTY, announcement })
+            .embeds?.[0],
+        ),
       ).not.toHaveProperty('footer');
       expect(
-        service.removed(BOUNTY, announcement).embeds?.[0],
+        defined(service.removed(BOUNTY, announcement).embeds?.[0]),
       ).not.toHaveProperty('footer');
     },
   );

@@ -1,5 +1,6 @@
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { CoachesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -354,7 +355,8 @@ describe.each(factoryCases)(
       expect(options.entityLink?.customIdPrefix).toBe(
         COACH_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].coachId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.coachId);
     });
 
     it('delegates to the factory resolver for its own count method, with the coaches service and scope', async () => {
@@ -401,12 +403,14 @@ describe.each(handWrittenCases)(
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service);
       expect(result).toBe(canned);
-      const options = leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<CoachRow>;
+      const options = defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<CoachRow>;
       expect(options.entityLink?.customIdPrefix).toBe(
         COACH_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].coachId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.coachId);
     });
 
     it('binds fetchRows to a call passing the fetch limit', async () => {
@@ -514,8 +518,9 @@ describe('CoachToplistService time-between-matches rendering', () => {
     numbers.counted.mockReturnValue('91 days');
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
     await service.resolveTimeBetweenMatchesDescending(FACT_SCOPE_ALL_TIME);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<CoachRow>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<CoachRow>;
     expect(
       options.formatRow?.({
         coachId: 1,
@@ -534,8 +539,9 @@ describe('CoachToplistService time-between-matches rendering', () => {
     numbers.counted.mockReturnValue('1 day');
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
     await service.resolveAverageTimeBetweenMatches(FACT_SCOPE_ALL_TIME);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<CoachRow>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<CoachRow>;
     expect(
       options.formatRow?.({
         coachId: 3,

@@ -5,6 +5,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -130,7 +131,9 @@ describe('DebugRetriggerHandlerService', () => {
     service.onModuleInit();
     events.findById.mockResolvedValue(undefined);
 
-    const [, callback] = discordClient.registerButtonHandler.mock.calls[0];
+    const [, callback] = defined(
+      discordClient.registerButtonHandler.mock.calls[0],
+    );
     expect(await callback(click('11'))).toEqual({
       content: DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
       flags: MessageFlags.Ephemeral,
@@ -157,7 +160,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(await service.handle(click('11'))).toBe('the answer');
     expect(registry.findByName).toHaveBeenCalledWith('insights');
-    const synthetic = execute.mock.calls[0][0] as {
+    const synthetic = defined(execute.mock.calls[0]?.[0]) as {
       options: { getString: (name: string) => string | null };
     };
     expect(synthetic.options.getString('race')).toBe('17');
@@ -181,7 +184,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     await service.handle(click('11'));
 
-    const synthetic = execute.mock.calls[0][0] as {
+    const synthetic = defined(execute.mock.calls[0]?.[0]) as {
       options: { getUser: (name: string) => { id: string } | null };
     };
     expect(synthetic.options.getUser('user')).toEqual({ id: '999888777' });
@@ -204,7 +207,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     await service.handle(click('11'));
 
-    const synthetic = execute.mock.calls[0][0] as {
+    const synthetic = defined(execute.mock.calls[0]?.[0]) as {
       options: { getAttachment: (name: string) => unknown };
     };
     expect(synthetic.options.getAttachment('photo')).toBeNull();
@@ -229,7 +232,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(commandDeferral.defer).toHaveBeenCalledWith(interaction, definition);
     expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
-      execute.mock.invocationCallOrder[0],
+      defined(execute.mock.invocationCallOrder[0]),
     );
   });
 
@@ -309,7 +312,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     expect(await service.handle(click('11'))).toBe('coach embed');
     expect(discordClient.findButtonHandler).toHaveBeenCalledWith('coach:42');
-    expect(handler.mock.calls[0][0]).toEqual({
+    expect(handler.mock.calls[0]?.[0]).toEqual({
       customId: 'coach:42',
       member: null,
     });
@@ -358,7 +361,7 @@ describe('DebugRetriggerHandlerService', () => {
     expect(discordClient.findSelectMenuHandler).toHaveBeenCalledWith(
       'coach:menu:0',
     );
-    expect(handler.mock.calls[0][0]).toEqual({
+    expect(handler.mock.calls[0]?.[0]).toEqual({
       customId: 'coach:menu:0',
       values: ['7', '9'],
       member: null,
@@ -378,7 +381,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     await service.handle(click('11'));
 
-    expect(handler.mock.calls[0][0]).toEqual({
+    expect(handler.mock.calls[0]?.[0]).toEqual({
       customId: 'coach:menu:0',
       values: [],
       member: null,
@@ -402,7 +405,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     await service.handle(click('11'));
 
-    expect(handler.mock.calls[0][0]).toEqual({
+    expect(handler.mock.calls[0]?.[0]).toEqual({
       customId: 'coach:menu:0',
       values: ['7', ''],
       member: null,
@@ -670,7 +673,7 @@ describe('DebugRetriggerHandlerService', () => {
 
     await service.handle(click('11', member));
 
-    expect(handler.mock.calls[0][0]).toEqual({
+    expect(handler.mock.calls[0]?.[0]).toEqual({
       customId: 'coach:42',
       member,
     });

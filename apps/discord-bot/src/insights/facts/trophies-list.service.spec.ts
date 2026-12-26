@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { TrophiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -372,7 +373,7 @@ describe('TrophiesListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'Chaos Cup (Chaos Cup)\n…and 3 more without a link.',
     );
   });
@@ -428,7 +429,7 @@ describe('TrophiesListService.resolve', () => {
     ]);
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toBe(
       [
         // sort order outranks scope name: Chaos Cup's scope sorts first
@@ -464,7 +465,7 @@ describe('TrophiesListService.resolve', () => {
     ]);
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toBe(['Alpha (Major Season)', 'Zeta (Major Season)'].join('\n'));
   });
 
@@ -487,7 +488,7 @@ describe('TrophiesListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -514,7 +515,7 @@ describe('TrophiesListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.endsWith(`\n${overflowNote}`)).toBe(true);
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
   });
@@ -545,8 +546,9 @@ describe('TrophiesListService.resolve', () => {
 
     const reply = await service.resolve(FACT_SCOPE_ALL_TIME);
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Legendary Player (Chaos League)');
     expect(description).toContain('Major Gold (Major Season)');
     // "Chaos League" sorts before "Major Season", so the league-scoped row

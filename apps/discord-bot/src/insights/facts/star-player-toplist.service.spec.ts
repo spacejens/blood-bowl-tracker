@@ -3,6 +3,7 @@ import type {
   StarPlayerHireCount,
 } from '@blood-bowl-tracker/game-data-queries';
 import { StarPlayersService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -58,12 +59,14 @@ describe('StarPlayerToplistService.resolveTotalHires', () => {
     const result = await service.resolveTotalHires();
 
     expect(result).toBe(canned);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerHireCount>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<StarPlayerHireCount>;
     expect(options.entityLink?.customIdPrefix).toBe(
       STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
     );
-    expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].positionId);
+    const row = defined(rows[0]);
+    expect(options.entityLink?.entityId(row)).toBe(row.positionId);
   });
 
   it('fetches the star hire counts with whatever limit the leaderboard requests', async () => {
@@ -83,8 +86,9 @@ describe('StarPlayerToplistService.resolveTotalHires', () => {
 
     await service.resolveTotalHires();
 
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerHireCount>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<StarPlayerHireCount>;
     expect(options.formatRow).toBeUndefined();
   });
 
@@ -131,14 +135,14 @@ describe('StarPlayerToplistService.resolveDistinctTeamsHired', () => {
     const result = await service.resolveDistinctTeamsHired();
 
     expect(result).toBe(canned);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerDistinctTeamsHiredCount>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<StarPlayerDistinctTeamsHiredCount>;
     expect(options.entityLink?.customIdPrefix).toBe(
       STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
     );
-    expect(options.entityLink?.entityId(distinctTeamRows[0])).toBe(
-      distinctTeamRows[0].positionId,
-    );
+    const row = defined(distinctTeamRows[0]);
+    expect(options.entityLink?.entityId(row)).toBe(row.positionId);
   });
 
   it('fetches the distinct-team counts with whatever limit the leaderboard requests', async () => {
@@ -161,8 +165,9 @@ describe('StarPlayerToplistService.resolveDistinctTeamsHired', () => {
 
     await service.resolveDistinctTeamsHired();
 
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<StarPlayerDistinctTeamsHiredCount>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<StarPlayerDistinctTeamsHiredCount>;
     expect(options.formatRow).toBeUndefined();
   });
 

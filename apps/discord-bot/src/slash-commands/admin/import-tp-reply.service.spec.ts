@@ -3,6 +3,7 @@ import type {
   TpOfficialTeamsImportResult,
 } from '@blood-bowl-tracker/api-contract';
 import type { TpFetchTeamImportResult } from '@blood-bowl-tracker/import-tp-server';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -34,8 +35,9 @@ const team = (players: number): TpFetchTeamImportResult => ({
 
 /** The reply's single embed. */
 function embed(reply: unknown): { title: string; description: string } {
-  return (reply as { embeds: { title: string; description: string }[] })
-    .embeds[0];
+  return defined(
+    (reply as { embeds: { title: string; description: string }[] }).embeds[0],
+  );
 }
 
 describe('ImportTpReplyService', () => {

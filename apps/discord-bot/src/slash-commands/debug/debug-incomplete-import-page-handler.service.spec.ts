@@ -3,6 +3,7 @@ import {
   DiscordClientService,
   MemberRoleAccessService,
 } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction, InteractionReplyOptions } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -74,7 +75,9 @@ describe('DebugIncompleteImportPageHandlerService', () => {
   it('routes the registered handler to handle', async () => {
     const { service, discordClient, reply } = await makeService(undefined);
     service.onModuleInit();
-    const handler = discordClient.registerButtonHandler.mock.calls[0][1];
+    const handler = defined(
+      discordClient.registerButtonHandler.mock.calls[0]?.[1],
+    );
 
     await expect(handler(click('2'))).resolves.toBe(page);
     expect(reply.buildReply).toHaveBeenCalledWith(2);

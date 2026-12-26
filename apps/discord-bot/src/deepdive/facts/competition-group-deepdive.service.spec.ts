@@ -3,6 +3,7 @@ import {
   CompetitionsQueriesService,
   TrophiesQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -311,11 +312,11 @@ describe('CompetitionGroupDeepdiveService', () => {
       eraSectionGrouper: cannedEraSectionGrouper([
         {
           eraHeading: 'BB2020 (2020-01-01 – 2023-12-31)',
-          rows: [COMPETITIONS[0]],
+          rows: [defined(COMPETITIONS[0])],
         },
         {
           eraHeading: 'BB2020 v2 (2024-01-01 – present)',
-          rows: [COMPETITIONS[1]],
+          rows: [defined(COMPETITIONS[1])],
         },
       ]),
     });
@@ -324,7 +325,7 @@ describe('CompetitionGroupDeepdiveService', () => {
 
     expect(eraSectionGrouper.group).toHaveBeenCalledWith(COMPETITIONS);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description
+      (result as { embeds: { description: string }[] }).embeds[0]?.description
         .split('\n')
         .slice(-5),
     ).toEqual([
@@ -390,7 +391,7 @@ describe('CompetitionGroupDeepdiveService', () => {
         components[0] as {
           components: { custom_id: string; emoji: unknown }[];
         }
-      ).components[0].emoji,
+      ).components[0]?.emoji,
     ).toEqual({
       name: entityComponents.getEmojiForPrefix(
         COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
@@ -416,7 +417,7 @@ describe('CompetitionGroupDeepdiveService', () => {
     const result = await service.resolve(4);
 
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('…and 3 more without a link.');
   });
 
@@ -442,8 +443,9 @@ describe('CompetitionGroupDeepdiveService', () => {
 
     const reply = await service.resolve(1);
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Major Gold');
     expect(description).toContain('Legendary Player');
     expect(description.indexOf('Major Gold')).toBeLessThan(
@@ -478,8 +480,9 @@ describe('CompetitionGroupDeepdiveService', () => {
 
     const reply = await service.resolve(1);
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     const positions = [
       'Major Gold',
       'Major Silver',

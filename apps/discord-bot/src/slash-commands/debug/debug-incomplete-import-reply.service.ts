@@ -45,18 +45,20 @@ export class DebugIncompleteImportReplyService {
   async buildReply(page: number): Promise<InteractionReplyOptions> {
     const rows = await this.players.findTeamsWithIncompletePlayers();
     const pages = this.report.buildPages(rows);
-    if (pages.length === 0) {
+    const current = Math.min(Math.max(page, 1), pages.length);
+    const description = pages.at(current - 1);
+    // Only when the report has no pages: `current` is a page number otherwise.
+    if (description === undefined) {
       return {
         content: DEBUG_INCOMPLETE_IMPORT_NO_RESULTS_MESSAGE,
         flags: MessageFlags.Ephemeral,
       };
     }
-    const current = Math.min(Math.max(page, 1), pages.length);
     return {
       embeds: [
         {
           title: TITLE,
-          description: pages[current - 1],
+          description,
           footer: { text: `Page ${current}/${pages.length}` },
         },
       ],

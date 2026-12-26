@@ -15,6 +15,7 @@ import {
   TpFetchOfficialTeamsImportService,
   TpFetchTeamImportService,
 } from '@blood-bowl-tracker/import-tp-server';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -268,7 +269,8 @@ describe('TpImportDispatchService', () => {
     await service.dispatch({ page: { ...page, acceptUnplayed: true } });
     await service.dispatch({ page });
 
-    const [[accepting], [refusing]] = matchImport.importMatch.mock.calls;
+    const [accepting] = defined(matchImport.importMatch.mock.calls[0]);
+    const [refusing] = defined(matchImport.importMatch.mock.calls[1]);
     expect(accepting.acceptUnplayed).toBe(true);
     expect(refusing.acceptUnplayed).toBeUndefined();
   });

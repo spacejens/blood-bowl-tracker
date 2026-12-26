@@ -1,5 +1,6 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { TpPageClassifierService } from '@blood-bowl-tracker/tp-paths';
 import { Logger } from '@nestjs/common';
@@ -77,7 +78,7 @@ describe('TpFeedImportService at shutdown', () => {
 
   /** The import registered by the n-th job to start. */
   const registered = (index = 0): RunningTpImport =>
-    shutdown.register.mock.calls[index][0];
+    defined(shutdown.register.mock.calls[index]?.[0]);
 
   beforeEach(async () => {
     const config = mock<DiscordBotConfigService>();

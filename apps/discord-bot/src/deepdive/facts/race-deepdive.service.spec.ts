@@ -1,5 +1,6 @@
 import type { RacePosition } from '@blood-bowl-tracker/game-data-queries';
 import { RacesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -213,7 +214,7 @@ describe('RaceDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')[0]).toBe(
+    expect(result.embeds[0]?.description.split('\n')[0]).toBe(
       'Eras: None recorded',
     );
   });
@@ -280,7 +281,7 @@ describe('RaceDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 4 more tied.');
   });
 
@@ -303,7 +304,7 @@ describe('RaceDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 6 more without a link.');
   });
 
@@ -415,10 +416,12 @@ describe('RaceDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('1. Gouged Eye (Skarsnik) — 1,234');
     expect(lines).toContain('1. Da Deff Skwad (Grashnak) — 12');
-    const [rows, teamIdOf, options] = teamContext.attachSuffixes.mock.calls[0];
+    const [rows, teamIdOf, options] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(teamIdOf(rows[0])).toBe(9);
     expect(options).toEqual({ includeRace: false, includeCoach: true });
   });
@@ -436,7 +439,7 @@ describe('RaceDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain(DEEPDIVE_RACE_NO_TEAMS_MESSAGE);
   });
 
@@ -518,9 +521,9 @@ describe('RaceDeepdiveService', () => {
     expect(JSON.stringify(result)).toContain(
       'BB2016 (2016-01-01 – 2019-12-31) positions:\\nBlitzer\\nLineman\\n\\nBB2020 (2020-01-01 – present) positions:\\nLineman',
     );
-    const lines = (
-      result as { embeds: { description: string }[] }
-    ).embeds[0].description.split('\n');
+    const lines = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description.split('\n');
     expect(lines.slice(0, 3)).toEqual([
       'Eras: None recorded',
       '',
@@ -596,8 +599,9 @@ describe('RaceDeepdiveService', () => {
 
     const result = await service.resolve(1);
 
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -611,9 +615,10 @@ describe('RaceDeepdiveService', () => {
         }),
         leaderboard: passthroughLeaderboard(),
       });
-      return (
-        (await service.resolve(1)) as { embeds: { description: string }[] }
-      ).embeds[0].description;
+      return defined(
+        ((await service.resolve(1)) as { embeds: { description: string }[] })
+          .embeds[0],
+      ).description;
     }
     const baselineLength = (await descriptionWithEraName('E')).length;
     const exactFit = 'E'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);

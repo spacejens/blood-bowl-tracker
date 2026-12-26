@@ -1,4 +1,5 @@
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -34,7 +35,9 @@ describe('SlashCommandRegistryService', () => {
     });
     await registry.flush();
     expect(discordClient.registerCommands).toHaveBeenCalledTimes(1);
-    const commands = discordClient.registerCommands.mock.calls[0][0] as {
+    const commands = defined(
+      discordClient.registerCommands.mock.calls[0]?.[0],
+    ) as {
       name: string;
     }[];
     expect(commands.map((c) => c.name)).toEqual(['insights', 'deepdive']);

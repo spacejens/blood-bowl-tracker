@@ -47,22 +47,25 @@ export class DateButtonIdService {
     | { monthDay: MonthDay; scopeToken: DateButtonScopeToken | undefined }
     | undefined {
     const segments = idPart.split(':');
-    if (segments.length > 3) {
+    const date = segments.at(0);
+    const kind = segments.at(1);
+    const value = segments.at(2);
+    if (date === undefined || segments.length > 3) {
       return undefined;
     }
-    const monthDay = this.monthDay.parse(segments[0]);
+    const monthDay = this.monthDay.parse(date);
     if (monthDay === undefined) {
       return undefined;
     }
-    if (segments.length === 1) {
+    if (kind === undefined) {
       return { monthDay, scopeToken: undefined };
     }
-    if (segments.length === 2) {
-      return segments[1] === 'all'
+    if (value === undefined) {
+      return kind === 'all'
         ? { monthDay, scopeToken: { kind: 'all' } }
         : undefined;
     }
-    const scopeToken = this.decodeScope(segments[1], segments[2]);
+    const scopeToken = this.decodeScope(kind, value);
     return scopeToken === undefined ? undefined : { monthDay, scopeToken };
   }
 

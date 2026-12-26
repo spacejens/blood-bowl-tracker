@@ -597,6 +597,10 @@ export class InsightsCommandService implements OnModuleInit {
   }
 
   private pickRandom(leaves: FactLeaf[]): FactLeaf {
-    return leaves[Math.floor(Math.random() * leaves.length)];
+    const picked = leaves.at(Math.floor(Math.random() * leaves.length));
+    if (picked === undefined) {
+      throw new Error('No fact supports the requested scope');
+    }
+    return picked;
   }
 }

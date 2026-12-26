@@ -17,8 +17,11 @@ export interface BountyLine {
  */
 export const MAX_BOUNTY_TEXT_LENGTH = 3500;
 
+/** The length reasons are cut to when nothing longer fits. */
+const SHORTEST_REASON_LENGTH = 125;
+
 /** The lengths reasons are cut to, in turn, until every bounty line fits. */
-const REASON_LENGTHS = [1000, 500, 250, 125];
+const REASON_LENGTHS = [1000, 500, 250, SHORTEST_REASON_LENGTH];
 
 /**
  * The bounty lines and total that bounty messages share.
@@ -62,10 +65,7 @@ export class BountyLinesService {
         return text;
       }
     }
-    const lines = this.lines(
-      bounties,
-      REASON_LENGTHS[REASON_LENGTHS.length - 1],
-    );
+    const lines = this.lines(bounties, SHORTEST_REASON_LENGTH);
     let kept = lines.length - 1;
     while (kept > 0 && this.collapsed(lines, kept).length > budget) {
       kept -= 1;

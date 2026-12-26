@@ -7,6 +7,7 @@ import {
   OnThisDateScheduledMatchesService,
   OnThisDateService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { InteractionReplyOptions } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -444,8 +445,9 @@ describe('OnThisDateFactsService.resolve', () => {
     );
     await service.resolve({ monthDay: MONTH_DAY, scope: {} });
     expect(leaderboard.topRanksWithTies).toHaveBeenCalledTimes(1);
-    const [consideredRows, topEntries] =
-      leaderboard.topRanksWithTies.mock.calls[0];
+    const [consideredRows, topEntries] = defined(
+      leaderboard.topRanksWithTies.mock.calls[0],
+    );
     expect(consideredRows).toHaveLength(20);
     for (const row of consideredRows as { count: number; sppTotal: number }[]) {
       expect(row.count).toBe(row.sppTotal);

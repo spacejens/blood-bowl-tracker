@@ -1,5 +1,6 @@
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
 import type { CronJob } from 'cron';
@@ -53,14 +54,14 @@ describe('RandomInsightsSchedulerService', () => {
 
   /** The job handed to the mocked registry by start(). */
   function registeredJob(): CronJob {
-    return registry.addCronJob.mock.calls[0][1];
+    return defined(registry.addCronJob.mock.calls[0]?.[1]);
   }
 
   it('registers and starts a cron job built from the configured expression', () => {
     service.start();
 
     expect(registry.addCronJob).toHaveBeenCalledTimes(1);
-    expect(registry.addCronJob.mock.calls[0][0]).toBe('random-insights');
+    expect(registry.addCronJob.mock.calls[0]?.[0]).toBe('random-insights');
     const job = registeredJob();
     expect(job.isActive).toBe(true);
     expect(job.cronTime.source).toBe('0 * * * *');

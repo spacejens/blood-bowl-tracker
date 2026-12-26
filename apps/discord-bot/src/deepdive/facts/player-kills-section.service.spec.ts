@@ -1,4 +1,5 @@
 import type { PlayerKillEntry } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -325,7 +326,7 @@ describe('PlayerKillsSectionService', () => {
     }
 
     it('keeps a row that exactly fills the budget and drops one that is a character over', () => {
-      const rowLength = build([namedVictim]).lines[2].length;
+      const rowLength = defined(build([namedVictim]).lines[2]).length;
       const largestOtherLength =
         MAX_DESCRIPTION_LENGTH -
         HEADING_LENGTH -

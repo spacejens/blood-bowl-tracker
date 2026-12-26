@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { ErasQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -484,7 +485,7 @@ describe('ErasListService.resolve', () => {
     const result = (await service.resolve(FACT_SCOPE_ALL_TIME)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'First (tLoEG): 2015-01-01 – present\n…and 3 more without a link.',
     );
   });
@@ -516,7 +517,7 @@ describe('ErasListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -542,7 +543,7 @@ describe('ErasListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.endsWith(`\n${overflowNote}`)).toBe(true);
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
   });

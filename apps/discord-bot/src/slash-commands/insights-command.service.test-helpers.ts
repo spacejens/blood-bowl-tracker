@@ -440,7 +440,7 @@ export async function makeService(): Promise<MakeServiceResult> {
  * insights-command.service.toplist-heading.spec.ts.
  */
 export function toplistReply(
-  node: FactTreeLookup,
+  node: FactTreeLookup | undefined,
   scopePhrase: string,
   rows: string,
 ): InteractionReplyOptions {

@@ -1,5 +1,6 @@
 import type { PlayerSppInMatchRow } from '@blood-bowl-tracker/game-data-queries';
 import { PlayersQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -49,8 +50,9 @@ const griffRow: PlayerSppInMatchRow = {
 function capturedOptions(
   leaderboard: MockProxy<LeaderboardService>,
 ): ResolveToplistOptions<DecoratedRow> {
-  return leaderboard.resolveToplist.mock
-    .calls[0][0] as unknown as ResolveToplistOptions<DecoratedRow>;
+  return defined(
+    leaderboard.resolveToplist.mock.calls[0]?.[0],
+  ) as unknown as ResolveToplistOptions<DecoratedRow>;
 }
 
 describe('PlayerSppInMatchToplistService.resolve', () => {
@@ -177,6 +179,20 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(fetched).toEqual([]);
   });
 
+  it('rejects when a row has no looked-up suffix', async () => {
+    playersQueries.topPlayersBySppInMatch.mockResolvedValue([griffRow]);
+    playerContext.attachSuffixes.mockResolvedValue([]);
+    teamContext.attachSuffixes.mockResolvedValue([]);
+    leaderboard.resolveToplist.mockImplementation(async (options) => {
+      await options.fetchRows(TOPLIST_FETCH_LIMIT);
+      return 'canned';
+    });
+
+    await expect(service.resolve({})).rejects.toThrow(
+      'No context suffix was looked up for row 0',
+    );
+  });
+
   it('decorates the player team and every opposing team with race and coach', async () => {
     const mergedRow: PlayerSppInMatchRow = {
       ...griffRow,
@@ -212,10 +228,12 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     await service.resolve({});
 
     expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(2);
-    const [ownRows, ownTeamIdOf, ownOptions] =
-      teamContext.attachSuffixes.mock.calls[0];
-    const [opponentRows, opponentTeamIdOf, opponentOptions] =
-      teamContext.attachSuffixes.mock.calls[1];
+    const [ownRows, ownTeamIdOf, ownOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
+    const [opponentRows, opponentTeamIdOf, opponentOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[1],
+    );
     expect(ownRows).toEqual([griffRow, mergedRow]);
     expect(ownTeamIdOf(griffRow)).toBe(10);
     expect(opponentRows).toEqual([
@@ -227,8 +245,9 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(ownOptions).toEqual({ includeRace: true, includeCoach: true });
     expect(opponentOptions).toEqual({ includeRace: true, includeCoach: true });
     expect(playerContext.attachSuffixes).toHaveBeenCalledTimes(1);
-    const [positionRows, playerIdOf, positionOptions] =
-      playerContext.attachSuffixes.mock.calls[0];
+    const [positionRows, playerIdOf, positionOptions] = defined(
+      playerContext.attachSuffixes.mock.calls[0],
+    );
     expect(positionRows).toEqual([griffRow, mergedRow]);
     expect(playerIdOf(griffRow)).toBe(1);
     expect(positionOptions).toEqual({

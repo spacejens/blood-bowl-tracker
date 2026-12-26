@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { PlayersQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -265,7 +266,8 @@ describe.each(cases)(
       expect(options.entityLink?.customIdPrefix).toBe(
         PLAYER_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].playerId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.playerId);
     });
 
     it('passes the era scope through to the factory resolver', async () => {
@@ -312,10 +314,12 @@ describe.each(cases)(
         .options()
         .decorateRows?.(rows, FACT_SCOPE_ALL_TIME);
       expect(playerContext.attachSuffixes).toHaveBeenCalledTimes(1);
-      const [inputRows, playerIdOf, contextOptions] =
-        playerContext.attachSuffixes.mock.calls[0];
+      const [inputRows, playerIdOf, contextOptions] = defined(
+        playerContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual(rows);
-      expect(playerIdOf(rows[0])).toBe(rows[0].playerId);
+      const row = defined(rows[0]);
+      expect(playerIdOf(row)).toBe(row.playerId);
       expect(contextOptions).toEqual({
         includePosition: true,
         includeTeam: true,
@@ -336,7 +340,9 @@ describe.each(cases)(
       );
       const { toplist } = await makeService(players, playerContext);
       await toplist.options().decorateRows?.(eraRows, { eraId: 20 });
-      const [, , contextOptions] = playerContext.attachSuffixes.mock.calls[0];
+      const [, , contextOptions] = defined(
+        playerContext.attachSuffixes.mock.calls[0],
+      );
       expect(contextOptions).toEqual({
         includePosition: true,
         includeTeam: true,
@@ -349,33 +355,34 @@ describe.each(cases)(
     it('renders each row with its context suffix between the name and the count', async () => {
       const players = mock<PlayersQueriesService>();
       const { toplist } = await makeService(players);
+      const row = defined(rows[0]);
       expect(
         toplist.options().formatRow?.({
-          ...rows[0],
+          ...row,
           contextSuffix: ' (Blitzer, Reikland Reavers, Human, Roze Madder)',
           rank: 3,
         }),
       ).toBe(
-        `3. ${rows[0].name} (Blitzer, Reikland Reavers, Human, Roze Madder) — ${rows[0].count}`,
+        `3. ${row.name} (Blitzer, Reikland Reavers, Human, Roze Madder) — ${row.count}`,
       );
     });
 
     it('renders a row whose context was never attached as just the name and count', async () => {
       const players = mock<PlayersQueriesService>();
       const { toplist } = await makeService(players);
-      expect(toplist.options().formatRow?.({ ...rows[0], rank: 1 })).toBe(
-        `1. ${rows[0].name} — ${rows[0].count}`,
+      const row = defined(rows[0]);
+      expect(toplist.options().formatRow?.({ ...row, rank: 1 })).toBe(
+        `1. ${row.name} — ${row.count}`,
       );
     });
 
     it('renders a row with no known context without stray parentheses', async () => {
       const players = mock<PlayersQueriesService>();
       const { toplist } = await makeService(players);
+      const row = defined(rows[0]);
       expect(
-        toplist
-          .options()
-          .formatRow?.({ ...rows[0], contextSuffix: '', rank: 1 }),
-      ).toBe(`1. ${rows[0].name} — ${rows[0].count}`);
+        toplist.options().formatRow?.({ ...row, contextSuffix: '', rank: 1 }),
+      ).toBe(`1. ${row.name} — ${row.count}`);
     });
   },
 );
@@ -383,13 +390,14 @@ describe.each(cases)(
 describe('PlayerToplistService row formatting', () => {
   it('groups the count with thousands separators', async () => {
     const { toplist } = await makeService(mock<PlayersQueriesService>());
+    const row = defined(defined(cases[0]).rows[0]);
     expect(
       toplist.options().formatRow?.({
-        ...cases[0].rows[0],
+        ...row,
         count: 1234,
         contextSuffix: '',
         rank: 1,
       }),
-    ).toBe(`1. ${cases[0].rows[0].name} — 1,234`);
+    ).toBe(`1. ${row.name} — 1,234`);
   });
 });

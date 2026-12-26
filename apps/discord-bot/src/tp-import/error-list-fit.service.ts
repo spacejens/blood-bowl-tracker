@@ -24,26 +24,14 @@ export class ErrorListFitService {
   constructor(private readonly numbers: NumberFormatterService) {}
 
   fit(lines: string[], budget: number): string[] {
-    if (lines.length === 0) {
+    const first = lines.at(0);
+    if (first === undefined || this.joinedLength(lines) <= budget) {
       return lines;
     }
-    // joinedLengths[k] is the length of the first k lines joined by '\n'.
-    const joinedLengths = [0];
-    lines.forEach((line, index) => {
-      joinedLengths.push(
-        joinedLengths[index] + line.length + (index > 0 ? 1 : 0),
-      );
-    });
-    if (joinedLengths[lines.length] <= budget) {
-      return lines;
+    const kept = this.keptWithNote(lines, budget);
+    if (kept > 0) {
+      return [...lines.slice(0, kept), this.omittedNote(lines.length - kept)];
     }
-    for (let kept = lines.length - 1; kept >= 1; kept--) {
-      const note = this.omittedNote(lines.length - kept);
-      if (joinedLengths[kept] + 1 + note.length <= budget) {
-        return [...lines.slice(0, kept), note];
-      }
-    }
-    const [first] = lines;
     if (lines.length > 1) {
       const note = this.omittedNote(lines.length - 1);
       // Room for the first line's stub and its `…`, once the note and the
@@ -58,6 +46,33 @@ export class ErrorListFitService {
         ? first
         : `${first.slice(0, Math.max(budget - 1, 0))}…`,
     ];
+  }
+
+  /** The length of `lines` joined by '\n'. */
+  private joinedLength(lines: string[]): number {
+    return lines.reduce((sum, line) => sum + line.length, lines.length - 1);
+  }
+
+  /**
+   * How many leading lines fit in `budget` together with the note counting
+   * the rest; 0 when not even one does. The last line is never counted: the
+   * caller has already found that all of them together do not fit.
+   */
+  private keptWithNote(lines: string[], budget: number): number {
+    let kept = 0;
+    let length = 0;
+    for (const [index, line] of lines.slice(0, -1).entries()) {
+      // Each line is followed by a newline, joining it to the next or the note.
+      length += line.length + 1;
+      if (length > budget) {
+        break;
+      }
+      const note = this.omittedNote(lines.length - index - 1);
+      if (length + note.length <= budget) {
+        kept = index + 1;
+      }
+    }
+    return kept;
   }
 
   private omittedNote(omitted: number): string {

@@ -1,5 +1,6 @@
 import type { DateMatchCount } from '@blood-bowl-tracker/game-data-queries';
 import { DateToplistService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -37,8 +38,9 @@ describe('DateToplistFactsService', () => {
 
   /** The options the service handed LeaderboardService on the last call. */
   function capturedOptions(): ResolveToplistOptions<DateRow> {
-    return leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<DateRow>;
+    return defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<DateRow>;
   }
 
   beforeEach(async () => {

@@ -131,8 +131,8 @@ describe('DebugInteractionRowFormatterService', () => {
     ]);
 
     const lines = description.split('\n');
-    expect(lines[0].startsWith('1. ')).toBe(true);
-    expect(lines[1].startsWith('2. ')).toBe(true);
+    expect(lines[0]?.startsWith('1. ')).toBe(true);
+    expect(lines[1]?.startsWith('2. ')).toBe(true);
   });
 
   it('puts one row per line, in the order given', () => {

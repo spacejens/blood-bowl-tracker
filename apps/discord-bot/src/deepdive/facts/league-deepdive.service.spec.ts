@@ -3,6 +3,7 @@ import {
   LeaguesQueriesService,
   TrophiesQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
@@ -136,8 +137,9 @@ describe('LeagueDeepdiveService', () => {
     expect(reply).toMatchObject({
       embeds: [{ title: '🏛️ tLoEG' }],
     });
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toBe(
       'Trophies:\nLegendary Player\n\nCompetition groups:\nMajor Season\nChaos Cup',
     );
@@ -244,8 +246,9 @@ describe('LeagueDeepdiveService', () => {
     const reply = await service.resolve(7);
 
     expect(reply).toMatchObject({ components });
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toBe(
       'Trophies:\nLegendary Player\n\nCompetition groups:\nMajor Season\n…and 3 more without a link.',
     );
@@ -267,8 +270,9 @@ describe('LeagueDeepdiveService', () => {
 
     const reply = await service.resolve(7);
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain(DEEPDIVE_LEAGUE_NO_TROPHIES_MESSAGE);
     expect(description).toContain(
       DEEPDIVE_LEAGUE_NO_COMPETITION_GROUPS_MESSAGE,

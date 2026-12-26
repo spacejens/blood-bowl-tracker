@@ -1,5 +1,6 @@
 import type { CoachHonor } from '@blood-bowl-tracker/game-data-queries';
 import { TrophyAwardsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -175,14 +176,16 @@ describe('CoachTrophiesSectionService', () => {
 
     await service.build(7);
 
-    const [teamRows, teamIdOf, teamOptions] =
-      teamContext.attachSuffixes.mock.calls[0];
+    const [teamRows, teamIdOf, teamOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(teamRows).toEqual([teamHonor]);
     expect(teamIdOf(teamHonor)).toBe(11);
     expect(teamOptions).toEqual({ includeRace: true, includeCoach: false });
 
-    const [playerRows, playerIdOf, playerOptions] =
-      playerContext.attachSuffixes.mock.calls[0];
+    const [playerRows, playerIdOf, playerOptions] = defined(
+      playerContext.attachSuffixes.mock.calls[0],
+    );
     expect(playerRows).toEqual([playerHonor]);
     expect(playerIdOf(playerHonor)).toBe(40);
     expect(playerOptions).toEqual({

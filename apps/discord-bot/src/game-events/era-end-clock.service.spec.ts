@@ -2,6 +2,7 @@ import { EraEndEventsService } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
@@ -55,8 +56,8 @@ describe('EraEndClockService', () => {
     service.start();
 
     expect(registry.addCronJob).toHaveBeenCalledTimes(1);
-    expect(registry.addCronJob.mock.calls[0][0]).toBe(ERA_END_CLOCK_JOB_NAME);
-    const job = registry.addCronJob.mock.calls[0][1];
+    expect(registry.addCronJob.mock.calls[0]?.[0]).toBe(ERA_END_CLOCK_JOB_NAME);
+    const job = defined(registry.addCronJob.mock.calls[0]?.[1]);
     expect(job.isActive).toBe(true);
     expect(job.cronTime.source).toBe(ERA_END_CLOCK_CRON);
     expect(job.cronTime.timeZone).toBe('UTC');
