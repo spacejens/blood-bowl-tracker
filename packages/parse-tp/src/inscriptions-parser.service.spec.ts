@@ -97,8 +97,8 @@ describe('InscriptionsParserService', () => {
     });
 
     expect(result).toHaveLength(2);
-    expect(result[0].id).toBe('dup');
-    expect(result[1].id).toBe('dup');
+    expect(result[0]?.id).toBe('dup');
+    expect(result[1]?.id).toBe('dup');
   });
 
   it('returns an empty array for an empty inscriptions object', () => {

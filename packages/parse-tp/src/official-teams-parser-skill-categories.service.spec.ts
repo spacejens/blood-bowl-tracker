@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -60,27 +61,29 @@ describe('OfficialTeamsParserService skill categories', () => {
   });
 
   it('decodes skillNormal as primary and skillDouble as secondary', () => {
-    const [race] = parser.parse(
-      response([{ skillNormal: 2, skillDouble: 17 }]),
+    const race = defined(
+      parser.parse(response([{ skillNormal: 2, skillDouble: 17 }]))[0],
     );
 
-    expect(race.positions[0].skillCategories).toEqual({
+    const position = defined(race.positions[0]);
+    expect(position.skillCategories).toEqual({
       primary: ['general'],
       secondary: ['agility', 'strength'],
     });
-    expect(race.positions[0].skillCategoriesError).toBeUndefined();
+    expect(position.skillCategoriesError).toBeUndefined();
   });
 
   it('treats absent masks on a star player as no categories', () => {
-    const [race] = parser.parse(
-      response([{ skillNormal: 2, skillDouble: 17 }], {}),
+    const race = defined(
+      parser.parse(response([{ skillNormal: 2, skillDouble: 17 }], {}))[0],
     );
 
-    expect(race.positions[1]).toMatchObject({
+    const position = defined(race.positions[1]);
+    expect(position).toMatchObject({
       isStarPlayer: true,
       skillCategories: { primary: [], secondary: [] },
     });
-    expect(race.positions[1].skillCategoriesError).toBeUndefined();
+    expect(position.skillCategoriesError).toBeUndefined();
   });
 
   it.each(['skillNormal', 'skillDouble'])(
@@ -109,9 +112,11 @@ describe('OfficialTeamsParserService skill categories', () => {
   );
 
   it('keeps a zero primary mask with a non-zero secondary one', () => {
-    const [race] = parser.parse(response([{ skillNormal: 0, skillDouble: 1 }]));
+    const race = defined(
+      parser.parse(response([{ skillNormal: 0, skillDouble: 1 }]))[0],
+    );
 
-    expect(race.positions[0].skillCategories).toEqual({
+    expect(race.positions[0]?.skillCategories).toEqual({
       primary: [],
       secondary: ['agility'],
     });
@@ -147,33 +152,37 @@ describe('OfficialTeamsParserService skill categories', () => {
   });
 
   it('flags only a position whose category is both primary and secondary', () => {
-    const [race] = parser.parse(
-      response([
-        { skillNormal: 3, skillDouble: 2 | 16 },
-        { skillNormal: 2, skillDouble: 1 },
-      ]),
+    const race = defined(
+      parser.parse(
+        response([
+          { skillNormal: 3, skillDouble: 2 | 16 },
+          { skillNormal: 2, skillDouble: 1 },
+        ]),
+      )[0],
     );
 
-    expect(race.positions[0].skillCategories).toEqual({
+    const firstPosition = defined(race.positions[0]);
+    expect(firstPosition.skillCategories).toEqual({
       primary: [],
       secondary: [],
     });
-    expect(race.positions[0].skillCategoriesError).toBe(
+    expect(firstPosition.skillCategoriesError).toBe(
       'Human / Human Lineman: skill category general is listed as both primary and secondary',
     );
-    expect(race.positions[1].skillCategories).toEqual({
+    const secondPosition = defined(race.positions[1]);
+    expect(secondPosition.skillCategories).toEqual({
       primary: ['general'],
       secondary: ['agility'],
     });
-    expect(race.positions[1].skillCategoriesError).toBeUndefined();
+    expect(secondPosition.skillCategoriesError).toBeUndefined();
   });
 
   it('names every category listed as both primary and secondary', () => {
-    const [race] = parser.parse(
-      response([{ skillNormal: 1 | 2, skillDouble: 1 | 2 }]),
+    const race = defined(
+      parser.parse(response([{ skillNormal: 1 | 2, skillDouble: 1 | 2 }]))[0],
     );
 
-    expect(race.positions[0].skillCategoriesError).toBe(
+    expect(race.positions[0]?.skillCategoriesError).toBe(
       'Human / Human Lineman: skill categories agility, general are listed as both primary and secondary',
     );
   });
