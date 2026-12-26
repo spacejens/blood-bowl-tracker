@@ -21,7 +21,7 @@ import { Test } from '@nestjs/testing';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import type { ContractRouter } from './contract-router.types';
+import type { ImplementedContractRouter } from './contract-router.types';
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
 import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
@@ -55,7 +55,7 @@ export interface RouterHarnessMocks {
 }
 
 export interface RouterHarness {
-  router: ContractRouter<typeof contract>;
+  router: ImplementedContractRouter<typeof contract>;
   factory: RpcRouterFactoryService;
   mocks: RouterHarnessMocks;
 }

@@ -8,7 +8,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
-import type { ContractRouter } from './contract-router.types';
+import type { ImplementedContractRouter } from './contract-router.types';
 
 /**
  * The coarse TP import procedures, one per TP source kind. Each reports
@@ -28,7 +28,7 @@ export class TpRoutesService {
   // tpRosters.import: a coarse TP import, not an upsert of one entity. Every
   // failure is reported in the result's ImportResults, so it declares no
   // contract error and is not routed through the upsert handler.
-  tpRosters(): ContractRouter<typeof contract.tpRosters> {
+  tpRosters(): ImplementedContractRouter<typeof contract.tpRosters> {
     return {
       import: implement(contract.tpRosters.import).handler(({ input }) =>
         this.tpRosterImport.importRawRoster({
@@ -47,7 +47,7 @@ export class TpRoutesService {
   // tpMatches.import: a coarse TP import, like tpRosters.import. Every failure
   // is reported in the result's ImportResults, so it declares no contract
   // error and is not routed through the upsert handler.
-  tpMatches(): ContractRouter<typeof contract.tpMatches> {
+  tpMatches(): ImplementedContractRouter<typeof contract.tpMatches> {
     return {
       import: implement(contract.tpMatches.import).handler(({ input }) =>
         this.tpMatchImport.importRawMatch({
@@ -66,7 +66,7 @@ export class TpRoutesService {
   // contract error and is not routed through the upsert handler. Only the
   // contract's stages are returned: the core's competitionCreated flag and
   // competitionId are for the live import alone.
-  tpCompetitions(): ContractRouter<typeof contract.tpCompetitions> {
+  tpCompetitions(): ImplementedContractRouter<typeof contract.tpCompetitions> {
     return {
       import: implement(contract.tpCompetitions.import).handler(
         async ({ input }) => {
@@ -81,7 +81,9 @@ export class TpRoutesService {
   // tpOfficialTeams.import: a coarse TP import, like tpRosters.import. Every
   // failure is reported in the result's per-stage ImportResults, so it
   // declares no contract error and is not routed through the upsert handler.
-  tpOfficialTeams(): ContractRouter<typeof contract.tpOfficialTeams> {
+  tpOfficialTeams(): ImplementedContractRouter<
+    typeof contract.tpOfficialTeams
+  > {
     return {
       import: implement(contract.tpOfficialTeams.import).handler(({ input }) =>
         this.tpOfficialTeamsImport.importOfficialTeams(input),

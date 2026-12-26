@@ -6,7 +6,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
-import type { ContractRouter } from './contract-router.types';
+import type { ImplementedContractRouter } from './contract-router.types';
 
 /**
  * Hand-written match and competition-group procedures that sit beside the
@@ -26,7 +26,7 @@ export class MatchRoutesService {
   // cannot be determined comes back in `unresolvedMatchIds` for the caller to
   // report, rather than as a thrown error.
   matchResolveOutcomes(): Pick<
-    ContractRouter<typeof contract.matches>,
+    ImplementedContractRouter<typeof contract.matches>,
     'resolveOutcomes'
   > {
     return {
@@ -41,7 +41,7 @@ export class MatchRoutesService {
   // contract's CompetitionGroupSchema fields in the query, so the
   // history-tracking columns the contract does not carry are never read here.
   competitionGroupsList(): Pick<
-    ContractRouter<typeof contract.competitionGroups>,
+    ImplementedContractRouter<typeof contract.competitionGroups>,
     'list'
   > {
     return {

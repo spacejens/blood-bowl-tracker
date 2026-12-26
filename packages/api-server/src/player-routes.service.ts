@@ -10,7 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
-import type { ContractRouter } from './contract-router.types';
+import type { ImplementedContractRouter } from './contract-router.types';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
@@ -42,7 +42,7 @@ export class PlayerRoutesService {
   // injury healed before the run, reading match_events the importer has already
   // written. It delegates straight through, like the two SPP adjustment syncs.
   playerSppAdjustment(): Pick<
-    ContractRouter<typeof contract.players>,
+    ImplementedContractRouter<typeof contract.players>,
     | 'syncScrapedSppAdjustments'
     | 'syncReportedSppAdjustments'
     | 'syncLastingInjuryHistory'
@@ -74,7 +74,7 @@ export class PlayerRoutesService {
   // and `CharacteristicFormatMismatchError` for characteristics no rules set
   // of the player's era allows) to BAD_REQUEST.
   playerFill(): Pick<
-    ContractRouter<typeof contract.players>,
+    ImplementedContractRouter<typeof contract.players>,
     'fillIncomplete' | 'recordLastingReductions'
   > {
     return {
@@ -99,7 +99,7 @@ export class PlayerRoutesService {
   // so it delegates straight through with nothing to translate: a miss is a
   // normal answer, not an error.
   playerLookupBatch(): Pick<
-    ContractRouter<typeof contract.players>,
+    ImplementedContractRouter<typeof contract.players>,
     'lookupBatch'
   > {
     return {
@@ -120,7 +120,7 @@ export class PlayerRoutesService {
   // `list` delegates to `listByPlayer`, whose rows also carry the skill's name
   // and its category and elite flag under the requested rules set; the
   // contract's output schema strips those and keeps the stored free-extra flag.
-  playerSkills(): ContractRouter<typeof contract.playerSkills> {
+  playerSkills(): ImplementedContractRouter<typeof contract.playerSkills> {
     return {
       sync: implement(contract.playerSkills.sync).handler(({ input, errors }) =>
         this.upsertHandler.runSync(errors, () =>
