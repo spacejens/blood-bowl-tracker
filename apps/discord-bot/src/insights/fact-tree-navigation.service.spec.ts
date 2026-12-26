@@ -81,6 +81,15 @@ describe('FactTreeNavigationService', () => {
       expect(service.resolvePath(tree, 'coach.nope.matches')).toBeUndefined();
     });
 
+    it.each([
+      'constructor',
+      '__proto__',
+      'coach.toString',
+      '__proto__.__proto__',
+    ])('returns undefined for the inherited name in %s', (path) => {
+      expect(service.resolvePath(tree, path)).toBeUndefined();
+    });
+
     it('returns the whole tree for an empty path', () => {
       expect(service.resolvePath(tree, '')).toBe(tree);
     });
@@ -132,6 +141,12 @@ describe('FactTreeNavigationService', () => {
 
     it('returns nothing when the parent path is unknown', () => {
       expect(service.nextSegmentCompletions(tree, 'nope.deeper')).toEqual([]);
+    });
+
+    it('returns nothing when the parent path names inherited properties', () => {
+      expect(
+        service.nextSegmentCompletions(tree, '__proto__.__proto__.'),
+      ).toEqual([]);
     });
 
     it('returns nothing when the parent path is a leaf', () => {

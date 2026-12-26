@@ -16,7 +16,11 @@ export class FactTreeNavigationService {
         return undefined;
       }
       const children: Partial<Record<string, FactNode>> = current;
-      const next = children[segment];
+      // The path is typed by the user, so inherited names such as
+      // `constructor` must not match.
+      const next = Object.hasOwn(children, segment)
+        ? children[segment]
+        : undefined;
       if (next === undefined) {
         return undefined;
       }
