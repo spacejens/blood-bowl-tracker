@@ -2,6 +2,7 @@ import {
   HtmlService,
   ReportWriterService,
 } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -67,7 +68,8 @@ describe('ReviewService', () => {
 
     expect(resultLookup.findByMatchIds).toHaveBeenCalledTimes(1);
     expect(resultLookup.findByMatchIds).toHaveBeenCalledWith([match.matchId]);
-    expect(builder.build.mock.calls[0][0].items[0].item).toEqual({
+    const [built] = defined(builder.build.mock.calls[0]);
+    expect(built.items[0]?.item).toEqual({
       ...match,
       result: { teams: [], winningMatchTeamId: null },
     });
@@ -76,10 +78,10 @@ describe('ReviewService', () => {
   it('leaves the result undefined for a match with no result rows', async () => {
     await service.run();
 
-    expect(builder.build.mock.calls[0][0].items[0].item.result).toBeUndefined();
-    expect(builder.build.mock.calls[0][0].items[0].item).not.toHaveProperty(
-      'result',
-    );
+    const [built] = defined(builder.build.mock.calls[0]);
+    const { item } = defined(built.items[0]);
+    expect(item.result).toBeUndefined();
+    expect(item).not.toHaveProperty('result');
   });
 
   it('runs the shared review loop end to end', async () => {

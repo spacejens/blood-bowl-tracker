@@ -18,10 +18,13 @@ export class MatchExternalIdsAggregateService {
    * numeric order, so a merged BBL match gets its numerically lower id first,
    * matching the importer's own choice of primary id. Casting to a number
    * instead would fail the whole query on a UUID.
+   *
+   * A group always has at least one id, because callers inner join
+   * `match_external_ids`.
    */
-  orderedIds(): SQL<string[]> {
+  orderedIds(): SQL<[string, ...string[]]> {
     return sql<
-      string[]
+      [string, ...string[]]
     >`array_agg(${matchExternalIds.externalId} order by ${matchExternalIds.externalId} ~ '^[0-9]+$', length(${matchExternalIds.externalId}), ${matchExternalIds.externalId})`;
   }
 }

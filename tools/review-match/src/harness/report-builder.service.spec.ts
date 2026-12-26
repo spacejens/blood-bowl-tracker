@@ -1,4 +1,5 @@
 import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -41,7 +42,7 @@ const report: ReviewReport = {
 function reportWith(overrides: Partial<ReviewedMatch>): ReviewReport {
   return {
     ...report,
-    items: [{ ...report.items[0], item: { ...match, ...overrides } }],
+    items: [{ ...defined(report.items[0]), item: { ...match, ...overrides } }],
   };
 }
 
@@ -101,9 +102,11 @@ describe('ReportBuilderService', () => {
   });
 
   it('counts several matches with the plural noun', () => {
+    const reviewed = defined(report.items[0]);
+
     const html = service.build({
       ...report,
-      items: [report.items[0], report.items[0]],
+      items: [reviewed, reviewed],
     });
 
     expect(html).toContain('2 matches.');

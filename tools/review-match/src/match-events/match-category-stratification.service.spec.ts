@@ -15,6 +15,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MATCH_CATEGORIES } from '@blood-bowl-tracker/domain-enums';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -158,7 +159,7 @@ describe('MatchCategoryStratificationService', () => {
           },
         ]);
 
-        expect(dbResult.chains[0].where).toHaveBeenCalledWith(
+        expect(dbResult.chains[0]?.where).toHaveBeenCalledWith(
           and(isPlayed(matches), eq(matches.category, category)),
         );
       },
@@ -174,8 +175,8 @@ describe('MatchCategoryStratificationService', () => {
         limit: 3,
       });
 
-      expect(result.externalId).toBe('1830');
-      expect(result.secondaryExternalId).toBe('1831');
+      expect(result?.externalId).toBe('1830');
+      expect(result?.secondaryExternalId).toBe('1831');
     });
 
     it('groups by the match, not the external id, so a merged match yields one row', async () => {
@@ -195,7 +196,7 @@ describe('MatchCategoryStratificationService', () => {
       // id via an aggregate, asserted by the query shape itself) keeps it to
       // one row, the same guard MatchEventStratificationService and
       // MergedMatchStratificationService both apply.
-      expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
+      expect(dbResult.chains[0]?.groupBy).toHaveBeenCalledWith(
         matches.id,
         matches.name,
         competitions.name,
@@ -214,7 +215,7 @@ describe('MatchCategoryStratificationService', () => {
         limit: 5,
       });
 
-      expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+      expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
     });
 
     it('returns an empty list when no match satisfies the stratum', async () => {
@@ -271,7 +272,7 @@ describe('MatchCategoryStratificationService', () => {
 
     expect(
       containsCondition(
-        firstCallArg(dbResult.chains[0].where),
+        firstCallArg(defined(dbResult.chains[0]).where),
         isPlayed(matches),
       ),
     ).toBe(true);

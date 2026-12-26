@@ -40,8 +40,9 @@ export class BblMatchEventsRawRendererService {
    * so the union can be compared against the single imported panel.
    */
   async render(externalIds: string[]): Promise<string> {
-    if (externalIds.length === 1) {
-      return this.renderPage(externalIds[0]);
+    const [onlyId, ...otherIds] = externalIds;
+    if (onlyId !== undefined && otherIds.length === 0) {
+      return this.renderPage(onlyId);
     }
     const parts: string[] = [];
     for (const externalId of externalIds) {
