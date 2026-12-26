@@ -100,7 +100,7 @@ describe('RulesSetsProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.toExternalIds).toHaveBeenCalledWith(
-      data.rulesSets[0]?.externalIds,
+      defined(data.rulesSets[0]).externalIds,
       ctx.systemIds,
     );
     expect(rulesSets.upsert).toHaveBeenCalledWith(

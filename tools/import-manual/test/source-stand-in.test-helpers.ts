@@ -144,13 +144,13 @@ async function writeCharacteristics(
     .orderBy(rulesSets.id)
     .limit(1);
   const rulesSet = defined(rulesSetRow);
-  const [skillLinkRow] = await db
+  const [firstSkillRow] = await db
     .select({ skillId: skillRulesSets.skillId })
     .from(skillRulesSets)
     .where(eq(skillRulesSets.rulesSetId, rulesSet.id))
     .orderBy(skillRulesSets.skillId)
     .limit(1);
-  const skillRow = defined(skillLinkRow);
+  const skillRow = defined(firstSkillRow);
   const position = await client.positions.upsert({
     name: 'Stand-in Lineman',
     isStarPlayer: false,
