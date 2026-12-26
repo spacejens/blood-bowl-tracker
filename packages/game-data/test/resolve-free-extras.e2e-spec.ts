@@ -127,7 +127,7 @@ async function seed(db: Db): Promise<Fixtures> {
     competitionId: competition.id,
     teamEraId: teamEra.id,
     playerId,
-    grantedSkillId: skillIds.Tentacles,
+    grantedSkillId: defined(skillIds.Tentacles),
   });
   return { playerId, otherPlayerId: defined(otherPlayer).id, skillIds };
 }
@@ -165,7 +165,7 @@ describe('Resolving free extras before a sync (real Postgres)', () => {
   ): PlayerSkillEntry {
     return {
       playerId: fixtures.playerId,
-      skillId: fixtures.skillIds[skill],
+      skillId: defined(fixtures.skillIds[skill]),
       source: 'chosen',
       advancementOrder: 1,
       ...overrides,

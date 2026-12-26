@@ -272,11 +272,13 @@ async function seed(db: Db): Promise<SeededPlayers> {
     names: string[],
     source: PlayerSkillSource = 'advancement',
   ) =>
-    db
-      .insert(playerAdvancements)
-      .values(
-        names.map((name) => ({ playerId, skillId: skill[name], source })),
-      );
+    db.insert(playerAdvancements).values(
+      names.map((name) => ({
+        playerId,
+        skillId: defined(skill[name]),
+        source,
+      })),
+    );
 
   // CRP: a starting skill, a gained skill and a strength increase. A removed
   // increase row is no longer reported, so it is not an advancement.
@@ -335,7 +337,7 @@ async function seed(db: Db): Promise<SeededPlayers> {
   await gained(trophyGranted, ['Dodge']);
   await db.insert(playerAdvancements).values({
     playerId: trophyGranted,
-    skillId: skill.Tentacles,
+    skillId: defined(skill.Tentacles),
     source: 'advancement',
     isFreeExtra: true,
   });
@@ -380,7 +382,7 @@ async function seed(db: Db): Promise<SeededPlayers> {
     competitionId: competition.id,
     teamEraId: fixedTeamEra,
     playerId: trophyGranted,
-    grantedSkillId: skill.Tentacles,
+    grantedSkillId: defined(skill.Tentacles),
   });
   // A trophy that grants no skill leaves its player's figures alone.
   await db.insert(trophyAwards).values({
@@ -418,7 +420,7 @@ async function seed(db: Db): Promise<SeededPlayers> {
     competitionId: competition.id,
     teamEraId: fixedTeamEra,
     playerId: outsider,
-    grantedSkillId: skill.Tentacles,
+    grantedSkillId: defined(skill.Tentacles),
   });
 
   return {
