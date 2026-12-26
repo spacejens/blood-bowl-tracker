@@ -203,8 +203,6 @@ export default tseslint.config(
     // arguments. A hand-written copy of such a type would be long, hard to
     // read and coupled to library internals, so inference states it instead.
     files: [
-      'packages/api-contract/src/upsert-procedure.ts',
-      'packages/api-contract/src/batch-upsert-procedure.ts',
       'packages/db/src/schema/history.ts',
       'packages/db/src/schema/external-ids-table.ts',
     ],
