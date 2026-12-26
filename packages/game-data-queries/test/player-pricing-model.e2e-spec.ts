@@ -25,7 +25,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { PlayerPricingModelService } from '../src/advancements/player-pricing-model.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** One player per scenario, each in an era of its own. */
 interface SeededPlayers {
@@ -34,11 +34,6 @@ interface SeededPlayers {
   mixed: number;
   abstaining: number;
   noCosts: number;
-}
-
-async function insertOne<T>(rows: Promise<T[]>): Promise<T> {
-  const [row] = await rows;
-  return row;
 }
 
 /** One rules set's cost rows of one kind, numbered from 1. */

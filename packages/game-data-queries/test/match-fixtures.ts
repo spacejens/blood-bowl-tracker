@@ -19,6 +19,8 @@ import type {
   MatchCategory,
 } from '@blood-bowl-tracker/domain-enums';
 
+import { insertOne } from './e2e-database';
+
 /* Seed helpers shared by the per-match average e2e specs. */
 
 export interface LeagueFixture {
@@ -64,36 +66,44 @@ export async function seedLeague(
   db: Db,
   suffix: string,
 ): Promise<LeagueFixture> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: `League ${suffix}` })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({
-      name: `Era ${suffix}`,
-      leagueId: league.id,
-      startDate: '2020-01-01',
-    })
-    .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: `Season ${suffix}`,
-      leagueId: league.id,
-      namePattern: `^Season ${suffix}\\s*\\d+$`,
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: `Season ${suffix} 1`,
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-02-01',
-    })
-    .returning();
+  const league = await insertOne(
+    db
+      .insert(leagues)
+      .values({ name: `League ${suffix}` })
+      .returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: `Era ${suffix}`,
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: `Season ${suffix}`,
+        leagueId: league.id,
+        namePattern: `^Season ${suffix}\\s*\\d+$`,
+      })
+      .returning(),
+  );
+  const competition = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: `Season ${suffix} 1`,
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-02-01',
+      })
+      .returning(),
+  );
   return {
     leagueId: league.id,
     eraId: era.id,
@@ -103,7 +113,9 @@ export async function seedLeague(
 
 /** A coach; returns the coach id. */
 export async function seedCoach(db: Db, name: string): Promise<number> {
-  const [coach] = await db.insert(coaches).values({ name }).returning();
+  const coach = await insertOne(
+    db.insert(coaches).values({ name }).returning(),
+  );
   return coach.id;
 }
 
@@ -116,15 +128,19 @@ export async function seedTeam(
   name: string,
   coachId?: number,
 ): Promise<number> {
-  const [race] = await db
-    .insert(races)
-    .values({ name: `${name} Race` })
-    .returning();
+  const race = await insertOne(
+    db
+      .insert(races)
+      .values({ name: `${name} Race` })
+      .returning(),
+  );
   const teamCoachId = coachId ?? (await seedCoach(db, `${name} Coach`));
-  const [team] = await db
-    .insert(teams)
-    .values({ name, raceId: race.id, coachId: teamCoachId })
-    .returning();
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name, raceId: race.id, coachId: teamCoachId })
+      .returning(),
+  );
   return team.id;
 }
 
@@ -134,10 +150,9 @@ export async function joinEra(
   teamId: number,
   eraId: number,
 ): Promise<number> {
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId, eraId })
-    .returning();
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId, eraId }).returning(),
+  );
   return teamEra.id;
 }
 
@@ -147,21 +162,25 @@ export async function playMatches(
   options: PlayMatchesOptions,
 ): Promise<void> {
   for (let i = 0; i < options.count; i += 1) {
-    const [match] = await db
-      .insert(matches)
-      .values({
-        competitionId: options.competitionId,
-        playedAt: new Date(Date.UTC(2020, 2, 1 + i, 12)),
-        name: `Match ${i + 1}`,
-        category: options.category ?? 'normal',
-      })
-      .returning();
+    const match = await insertOne(
+      db
+        .insert(matches)
+        .values({
+          competitionId: options.competitionId,
+          playedAt: new Date(Date.UTC(2020, 2, 1 + i, 12)),
+          name: `Match ${i + 1}`,
+          category: options.category ?? 'normal',
+        })
+        .returning(),
+    );
     const matchTeamIds: number[] = [];
     for (const { teamEraId, score } of options.sides) {
-      const [matchTeam] = await db
-        .insert(matchTeams)
-        .values({ matchId: match.id, teamEraId, score })
-        .returning();
+      const matchTeam = await insertOne(
+        db
+          .insert(matchTeams)
+          .values({ matchId: match.id, teamEraId, score })
+          .returning(),
+      );
       matchTeamIds.push(matchTeam.id);
     }
     const events = options.sides.flatMap(({ events: sideEvents = [] }, index) =>
@@ -199,15 +218,17 @@ export async function planMatch(
   db: Db,
   options: PlanMatchOptions,
 ): Promise<number> {
-  const [match] = await db
-    .insert(matches)
-    .values({
-      competitionId: options.competitionId,
-      scheduledAt: options.scheduledAt ?? null,
-      name: 'Upcoming',
-      category: 'normal',
-    })
-    .returning();
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({
+        competitionId: options.competitionId,
+        scheduledAt: options.scheduledAt ?? null,
+        name: 'Upcoming',
+        category: 'normal',
+      })
+      .returning(),
+  );
   await db.insert(matchTeams).values(
     options.teamEraIds.map((teamEraId) => ({
       matchId: match.id,

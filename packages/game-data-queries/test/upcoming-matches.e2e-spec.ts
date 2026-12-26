@@ -13,6 +13,7 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -23,7 +24,7 @@ import { RacesQueriesService } from '../src/races/races-queries.service';
 import { LikePatternService } from '../src/shared/like-pattern.service';
 import { MatchOutcomeCountsService } from '../src/shared/match-outcome-counts.service';
 import { PerMatchAverageSqlService } from '../src/shared/per-match-average-sql.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { LeagueFixture } from './match-fixtures';
 import {
   joinEra,
@@ -95,7 +96,7 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
       .where(eq(matchTeams.matchId, upcomingMatchId));
     await db.insert(matchEvents).values({
       matchId: upcomingMatchId,
-      actingMatchTeamId: upcomingSide.id,
+      actingMatchTeamId: defined(upcomingSide).id,
       eventType: 'weather',
     });
   });
@@ -186,16 +187,18 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
       .select()
       .from(competitions)
       .where(eq(competitions.id, league.competitionId));
-    const [upcomingOnly] = await db
-      .insert(competitions)
-      .values({
-        name: 'Upcoming only',
-        type: 'season',
-        eraId: league.eraId,
-        competitionGroupId: existing.competitionGroupId,
-        startDate: '2020-03-01',
-      })
-      .returning();
+    const upcomingOnly = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Upcoming only',
+          type: 'season',
+          eraId: league.eraId,
+          competitionGroupId: defined(existing).competitionGroupId,
+          startDate: '2020-03-01',
+        })
+        .returning(),
+    );
     await planMatch(db, {
       competitionId: upcomingOnly.id,
       teamEraIds: [home, away],

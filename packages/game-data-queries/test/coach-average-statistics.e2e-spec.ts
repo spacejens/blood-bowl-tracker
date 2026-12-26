@@ -8,6 +8,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -615,11 +616,12 @@ describe('CoachAverageStatisticsService (real Postgres)', () => {
     });
 
     async function topAverage(scope: FactScope): Promise<number> {
-      const [top] = await service.averageCasualtiesCausedByCoach(
+      const rows = await service.averageCasualtiesCausedByCoach(
         scope,
         'desc',
         1,
       );
+      const top = defined(rows[0]);
       expect(top.name).toBe('P Coach');
       return top.average;
     }

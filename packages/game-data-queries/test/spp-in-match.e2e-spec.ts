@@ -14,11 +14,12 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { SppInMatchService } from '../src/spp/spp-in-match.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import { joinEra, seedLeague, seedTeam } from './match-fixtures';
 
 interface ScoringSide {
@@ -36,20 +37,24 @@ interface PlayMatchOptions {
 
 /** One two-sided match whose events carry an acting player and an SPP value. */
 async function playMatch(db: Db, options: PlayMatchOptions): Promise<void> {
-  const [match] = await db
-    .insert(matches)
-    .values({
-      competitionId: options.competitionId,
-      playedAt: new Date(Date.UTC(2020, 2, options.day, 12)),
-      name: `Match ${options.day}`,
-      category: 'normal',
-    })
-    .returning();
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({
+        competitionId: options.competitionId,
+        playedAt: new Date(Date.UTC(2020, 2, options.day, 12)),
+        name: `Match ${options.day}`,
+        category: 'normal',
+      })
+      .returning(),
+  );
   for (const side of options.sides) {
-    const [matchTeam] = await db
-      .insert(matchTeams)
-      .values({ matchId: match.id, teamEraId: side.teamEraId, score: 0 })
-      .returning();
+    const matchTeam = await insertOne(
+      db
+        .insert(matchTeams)
+        .values({ matchId: match.id, teamEraId: side.teamEraId, score: 0 })
+        .returning(),
+    );
     if (side.events.length > 0) {
       await db.insert(matchEvents).values(
         side.events.map((event) => ({
@@ -68,15 +73,17 @@ async function seedPlayer(
   db: Db,
   values: { name: string; teamEraId: number; positionId: number },
 ): Promise<number> {
-  const [player] = await db.insert(players).values(values).returning();
+  const player = await insertOne(db.insert(players).values(values).returning());
   return player.id;
 }
 
 async function seedPosition(db: Db, isStarPlayer: boolean): Promise<number> {
-  const [position] = await db
-    .insert(positions)
-    .values({ name: isStarPlayer ? 'Star' : 'Lineman', isStarPlayer })
-    .returning();
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: isStarPlayer ? 'Star' : 'Lineman', isStarPlayer })
+      .returning(),
+  );
   return position.id;
 }
 
@@ -244,7 +251,7 @@ describe('SppInMatchService (real Postgres)', () => {
 
     const rows = await service.topPlayersBySppInMatch({ eraId: two.eraId }, 21);
     expect(rows.map((row) => row.name)).toEqual([`Scorer ${two.eraId}`]);
-    expect(rows[0].eraName).toBe('Era Two');
+    expect(rows[0]?.eraName).toBe('Era Two');
   });
 
   it("labels the match with its competition's era, not the acting team's era", async () => {
@@ -454,14 +461,16 @@ describe('SppInMatchService (real Postgres)', () => {
         players.push(playerId);
         sides.push({ teamEraId, events: [] });
       }
+      const firstSide = defined(sides[0]);
+      const griff = defined(players[0]);
       const rookie = await seedPlayer(db, {
         name: 'Rookie',
-        teamEraId: sides[0].teamEraId,
+        teamEraId: firstSide.teamEraId,
         positionId: lineman,
       });
-      sides[0].events = [
-        { playerId: players[0], sppValue: 3 },
-        { playerId: players[0], sppValue: 4 },
+      firstSide.events = [
+        { playerId: griff, sppValue: 3 },
+        { playerId: griff, sppValue: 4 },
         { playerId: rookie, sppValue: 2 },
       ];
       await playMatch(db, {
@@ -469,7 +478,7 @@ describe('SppInMatchService (real Postgres)', () => {
         day: 1,
         sides,
       });
-      return { griff: players[0], rookie, teamIds };
+      return { griff, rookie, teamIds };
     }
 
     it('lists one team row with every other side as an opponent and the SPP counted once', async () => {
@@ -478,9 +487,9 @@ describe('SppInMatchService (real Postgres)', () => {
       const rows = await service.topTeamsBySppInMatch({}, 21);
 
       expect(rows).toHaveLength(1);
-      expect(rows[0].teamId).toBe(teamIds[0]);
-      expect(rows[0].count).toBe(9);
-      expect(rows[0].opponents).toEqual([
+      expect(rows[0]?.teamId).toBe(defined(teamIds[0]));
+      expect(rows[0]?.count).toBe(9);
+      expect(rows[0]?.opponents).toEqual([
         { teamId: teamIds[1], teamName: 'Orcs' },
         { teamId: teamIds[2], teamName: 'Elves' },
         { teamId: teamIds[3], teamName: 'Dwarfs' },
@@ -562,7 +571,7 @@ describe('SppInMatchService (real Postgres)', () => {
 
     const rows = await service.topTeamsBySppInMatch({ eraId: two.eraId }, 21);
     expect(rows.map((row) => row.teamName)).toEqual([`Home ${two.eraId}`]);
-    expect(rows[0].eraName).toBe('Era Two');
+    expect(rows[0]?.eraName).toBe('Era Two');
   });
 
   describe('players by matches with SPP gained', () => {

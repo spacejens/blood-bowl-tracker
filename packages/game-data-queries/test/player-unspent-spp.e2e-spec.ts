@@ -19,13 +19,14 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AdvancementsQueriesModule } from '../src/advancements/advancements-queries.module';
 import { PlayerUnspentSppService } from '../src/advancements/player-unspent-spp.service';
 import { makeDbModule } from './db-module';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import { joinEra, seedLeague, seedTeam } from './match-fixtures';
 
 const BB2020_COSTS: [AdvancementKind, number[]][] = [
@@ -44,10 +45,9 @@ const BB2020_COSTS: [AdvancementKind, number[]][] = [
 async function seed(db: Db): Promise<{ typed: number; star: number }> {
   const { eraId } = await seedLeague(db, 'A');
   const teamEraId = await joinEra(db, await seedTeam(db, 'Team'), eraId);
-  const [bb2020] = await db
-    .insert(rulesSets)
-    .values({ name: 'BB2020' })
-    .returning();
+  const bb2020 = await insertOne(
+    db.insert(rulesSets).values({ name: 'BB2020' }).returning(),
+  );
   await db.insert(eraRulesSets).values({ eraId, rulesSetId: bb2020.id });
   await db.insert(advancementCosts).values(
     BB2020_COSTS.flatMap(([advancementKind, sppCosts]) =>
@@ -64,8 +64,12 @@ async function seed(db: Db): Promise<{ typed: number; star: number }> {
     .values([{ name: 'Block' }, { name: 'Mighty Blow' }])
     .returning();
   await db.insert(skillRulesSets).values([
-    { skillId: block.id, rulesSetId: bb2020.id, category: 'general' },
-    { skillId: mightyBlow.id, rulesSetId: bb2020.id, category: 'strength' },
+    { skillId: defined(block).id, rulesSetId: bb2020.id, category: 'general' },
+    {
+      skillId: defined(mightyBlow).id,
+      rulesSetId: bb2020.id,
+      category: 'strength',
+    },
   ]);
   const [lineman, starPosition] = await db
     .insert(positions)
@@ -74,18 +78,20 @@ async function seed(db: Db): Promise<{ typed: number; star: number }> {
       { name: 'Griff Oberwald', isStarPlayer: true },
     ])
     .returning();
-  const [linemanBb2020] = await db
-    .insert(positionRulesSets)
-    .values({
-      positionId: lineman.id,
-      rulesSetId: bb2020.id,
-      move: 6,
-      strength: 3,
-      agility: 3,
-      passing: 4,
-      armour: 9,
-    })
-    .returning();
+  const linemanBb2020 = await insertOne(
+    db
+      .insert(positionRulesSets)
+      .values({
+        positionId: defined(lineman).id,
+        rulesSetId: bb2020.id,
+        move: 6,
+        strength: 3,
+        agility: 3,
+        passing: 4,
+        armour: 9,
+      })
+      .returning(),
+  );
   await db.insert(positionRulesSetSkillCategories).values({
     positionRulesSetId: linemanBb2020.id,
     skillCategory: 'general',
@@ -94,18 +100,28 @@ async function seed(db: Db): Promise<{ typed: number; star: number }> {
   const [typed, star] = await db
     .insert(players)
     .values([
-      { name: 'Typed', teamEraId, positionId: lineman.id, sppTotal: 30 },
-      { name: 'Star', teamEraId, positionId: starPosition.id, sppTotal: 100 },
+      {
+        name: 'Typed',
+        teamEraId,
+        positionId: defined(lineman).id,
+        sppTotal: 30,
+      },
+      {
+        name: 'Star',
+        teamEraId,
+        positionId: defined(starPosition).id,
+        sppTotal: 100,
+      },
     ])
     .returning();
   await db.insert(playerAdvancements).values(
     [block, mightyBlow].map((skill) => ({
-      playerId: typed.id,
-      skillId: skill.id,
+      playerId: defined(typed).id,
+      skillId: defined(skill).id,
       source: 'chosen' as const,
     })),
   );
-  return { typed: typed.id, star: star.id };
+  return { typed: defined(typed).id, star: defined(star).id };
 }
 
 describe('PlayerUnspentSppService (real Postgres)', () => {
