@@ -762,13 +762,13 @@ describe('TpFeedParserService failures', () => {
       ['url', ({ url: _url, ...embed }) => embed],
     ])(
       'warns and reports unrecognized when its %s is missing',
-      (field, remove) => {
+      (field, breakEmbed) => {
         const message = matchScheduledMessage();
 
         expect(
           service.parse({
             ...message,
-            embed: remove({ ...message.embed }),
+            embed: breakEmbed({ ...message.embed }),
           }),
         ).toEqual({ status: 'unrecognized' });
         expect(warn).toHaveBeenCalledWith(

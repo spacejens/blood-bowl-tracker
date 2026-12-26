@@ -658,6 +658,23 @@ describe('MatchEventCorrelationService', () => {
           consequenceSourceBblId: '89',
         },
       ]);
+      expect(events[0]).not.toHaveProperty('consequencePid');
+    });
+
+    it('leaves the acting player out of a merged event when the source names none', () => {
+      const combined = service.combineOccurrences(
+        makeEvents({
+          actions: [{ actionType: 'badly_hurt', side: 'home', pid: undefined }],
+          consequences: [
+            { consequenceType: 'badly_hurt', side: 'away', pid: 'v1' },
+          ],
+        }),
+      );
+
+      const events = service.correlateEvents(combined);
+
+      expect(events).toHaveLength(1);
+      expect(events[0]).not.toHaveProperty('actingPid');
     });
 
     it('merges a stat_reduction_pa consequence with its serious_injury causer action', () => {

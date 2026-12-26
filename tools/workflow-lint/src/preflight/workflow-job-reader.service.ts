@@ -3,7 +3,11 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 
 /** One step of a workflow job; a field absent or not a string has no value. */
-export type WorkflowStep = Readonly<z.infer<typeof StepSchema>>;
+export type WorkflowStep = Readonly<Omit<ParsedStep, 'env'>> & {
+  readonly env: Readonly<ParsedStep['env']>;
+};
+
+type ParsedStep = z.infer<typeof StepSchema>;
 
 /** One workflow job: the GitHub environment it runs in, and its steps. */
 export interface WorkflowJob {

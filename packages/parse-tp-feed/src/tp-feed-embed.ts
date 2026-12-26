@@ -1,4 +1,7 @@
-/** One embed field, as far as this package reads it. */
+/**
+ * One embed field, as far as this package reads it. `value` also accepts
+ * `undefined`, for the reason given on {@link TpFeedEmbedLike}.
+ */
 export interface TpFeedEmbedFieldLike {
   readonly name: string;
   readonly value?: string | undefined;

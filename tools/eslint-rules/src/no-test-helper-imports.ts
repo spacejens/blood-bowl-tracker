@@ -64,6 +64,7 @@ export const noTestHelperImports: Rule.RuleModule = {
     if (TEST_FILE.test(context.filename)) {
       return {};
     }
+    // ESTree's own `source` may be left out, `null` or `undefined`.
     function check(
       node: Rule.Node & { source?: { value?: unknown } | null | undefined },
     ) {

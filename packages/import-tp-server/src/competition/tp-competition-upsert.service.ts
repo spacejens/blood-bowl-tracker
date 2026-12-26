@@ -78,7 +78,7 @@ export interface UpsertTpCompetitionOptions {
   overlayExisting?: boolean;
   /**
    * Whether the competition is finished: TP has published its awards.
-   * Undefined means unknown, e.g. the awards fetch failed, which is not the
+   * Left out means unknown, e.g. the awards fetch failed, which is not the
    * same as unfinished. Only a finished competition's `endDate` is written
    * from dates, as the latest of its played dates and any stored end date;
    * with no new played dates there is nothing to derive it from and it is
@@ -89,7 +89,7 @@ export interface UpsertTpCompetitionOptions {
    * reset or written. The start date and type still derive from match dates
    * in every case.
    */
-  finished?: boolean | undefined;
+  finished?: boolean;
   errors: ImportError[];
 }
 

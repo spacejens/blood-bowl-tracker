@@ -200,7 +200,10 @@ function sixMatchSeasonInvertedGrouping(): TpBracketMatch[] {
   ];
 }
 
-/** Classifies in a season with 6 playoff places, unless told otherwise. */
+/**
+ * Classifies in a season with 6 playoff places, unless told otherwise. A case
+ * passes `undefined` to replace a default with no value.
+ */
 function classify(
   service: TpMatchCategoryService,
   options: Omit<ClassifyTpMatchOptions, 'playoffPlaces' | 'stagesUncertain'> & {

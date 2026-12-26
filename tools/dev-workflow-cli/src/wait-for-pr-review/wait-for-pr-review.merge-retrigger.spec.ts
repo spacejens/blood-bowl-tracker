@@ -331,7 +331,7 @@ describe('WaitForPrReviewService merge-main retrigger', () => {
 
     const result = await runWait(options());
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       found: false,
       timedOut: true,
       retrigger: { method: 'none' },

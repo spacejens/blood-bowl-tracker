@@ -3,7 +3,7 @@ import { ImportResultService } from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RosterEntry } from '../source/roster-collection.service';
 import { TpTeamKeysService } from './tp-team-keys.service';
@@ -34,6 +34,7 @@ function rosterEntry(
 describe('TpTeamKeysService', () => {
   let service: TpTeamKeysService;
   let errors: ImportError[];
+  let ids: TpIdShapeService;
 
   beforeEach(async () => {
     errors = [];
@@ -46,6 +47,7 @@ describe('TpTeamKeysService', () => {
       ],
     }).compile();
     service = moduleRef.get(TpTeamKeysService);
+    ids = moduleRef.get(TpIdShapeService);
   });
 
   it.each([
@@ -90,6 +92,21 @@ describe('TpTeamKeysService', () => {
         [AWAY_UUID, '230000'],
       ]),
     );
+  });
+
+  it('leaves the old id out of a match side that names none', () => {
+    const read = vi.spyOn(ids, 'legacyIdsByUuid');
+
+    service.legacyIdsByUuid({
+      rosters: [],
+      errors,
+      matches: [{ homeTeamTpId: '163386', awayTeamTpId: '1' }],
+    });
+
+    expect(read.mock.calls[0][0]).toStrictEqual([
+      { id: '163386' },
+      { id: '1' },
+    ]);
   });
 
   it('maps nothing for numeric-only data', () => {
