@@ -1,5 +1,43 @@
-import { oc } from '@orpc/contract';
+import {
+  type ContractProcedureBuilderWithInputOutput,
+  oc,
+} from '@orpc/contract';
 import { z } from 'zod';
+
+// The declared return type below is derived from these values with `typeof`,
+// so it follows what the builder passes to zod.
+const successShape = { success: z.literal(true), created: z.boolean() };
+
+const failureSchema = z.object({
+  success: z.literal(false),
+  error: z.string(),
+});
+
+/** One item's result: the upserted entity, or the reason it failed. */
+type BatchUpsertItemResult<TShape extends z.ZodRawShape> =
+  z.ZodDiscriminatedUnion<
+    [
+      z.ZodObject<
+        z.core.util.Extend<TShape, z.core.util.Writeable<typeof successShape>>
+      >,
+      typeof failureSchema,
+    ],
+    'success'
+  >;
+
+/** What oRPC's types use for "no errors declared" and "no metadata". */
+type Empty = Record<never, never>;
+
+/** A batch upsert contract procedure, declaring no errors and no metadata. */
+type BatchUpsertProcedure<
+  TInput extends z.ZodType,
+  TShape extends z.ZodRawShape,
+> = ContractProcedureBuilderWithInputOutput<
+  z.ZodArray<TInput>,
+  z.ZodArray<BatchUpsertItemResult<TShape>>,
+  Empty,
+  Empty
+>;
 
 /**
  * Builds the batch counterpart of {@link upsertProcedure}: an array of the
@@ -22,16 +60,18 @@ import { z } from 'zod';
 export function batchUpsertProcedure<
   TInput extends z.ZodType,
   TShape extends z.ZodRawShape,
->(inputSchema: TInput, entitySchema: z.ZodObject<TShape>) {
-  return oc.input(z.array(inputSchema).min(1)).output(
-    z.array(
-      z.discriminatedUnion('success', [
-        entitySchema.extend({
-          success: z.literal(true),
-          created: z.boolean(),
-        }),
-        z.object({ success: z.literal(false), error: z.string() }),
-      ]),
-    ),
-  );
+>(
+  inputSchema: TInput,
+  entitySchema: z.ZodObject<TShape>,
+): BatchUpsertProcedure<TInput, TShape> {
+  return oc
+    .input(z.array(inputSchema).min(1))
+    .output(
+      z.array(
+        z.discriminatedUnion('success', [
+          entitySchema.extend(successShape),
+          failureSchema,
+        ]),
+      ),
+    );
 }

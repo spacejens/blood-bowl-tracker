@@ -1,5 +1,43 @@
-import { oc } from '@orpc/contract';
+import {
+  type ContractProcedureBuilderWithInputOutput,
+  type ErrorMap,
+  type MergedErrorMap,
+  oc,
+} from '@orpc/contract';
 import { z } from 'zod';
+
+// The declared return types below are derived from these values with `typeof`,
+// so they follow what the builders pass to zod and oRPC.
+const createdShape = { created: z.boolean() };
+
+const upsertErrors = {
+  CONFLICT: { message: 'Conflicting external IDs' },
+  BAD_REQUEST: { message: 'Missing required field(s) for a new entity' },
+};
+
+const badRequestOnlyErrors = {
+  BAD_REQUEST: { message: 'Invalid payload for this entity' },
+};
+
+/** What oRPC's types use for "no errors declared" and "no metadata". */
+type Empty = Record<never, never>;
+
+/** The entity schema extended with the `created` flag. */
+type UpsertOutput<TShape extends z.ZodRawShape> = z.ZodObject<
+  z.core.util.Extend<TShape, z.core.util.Writeable<typeof createdShape>>
+>;
+
+/** An upsert contract procedure declaring the errors in `TErrors`. */
+type UpsertProcedure<
+  TInput extends z.ZodType,
+  TShape extends z.ZodRawShape,
+  TErrors extends ErrorMap,
+> = ContractProcedureBuilderWithInputOutput<
+  TInput,
+  UpsertOutput<TShape>,
+  TErrors,
+  Empty
+>;
 
 /**
  * Builds the standard upsert contract procedure: an input schema, the shared
@@ -11,14 +49,14 @@ import { z } from 'zod';
 export function upsertProcedure<
   TInput extends z.ZodType,
   TShape extends z.ZodRawShape,
->(inputSchema: TInput, entitySchema: z.ZodObject<TShape>) {
+>(
+  inputSchema: TInput,
+  entitySchema: z.ZodObject<TShape>,
+): UpsertProcedure<TInput, TShape, MergedErrorMap<Empty, typeof upsertErrors>> {
   return oc
     .input(inputSchema)
-    .errors({
-      CONFLICT: { message: 'Conflicting external IDs' },
-      BAD_REQUEST: { message: 'Missing required field(s) for a new entity' },
-    })
-    .output(entitySchema.extend({ created: z.boolean() }));
+    .errors(upsertErrors)
+    .output(entitySchema.extend(createdShape));
 }
 
 /**
@@ -30,10 +68,11 @@ export function upsertProcedure<
 export function upsertProcedureWithoutConflict<
   TInput extends z.ZodType,
   TShape extends z.ZodRawShape,
->(inputSchema: TInput, entitySchema: z.ZodObject<TShape>) {
-  return oc
-    .input(inputSchema)
-    .output(entitySchema.extend({ created: z.boolean() }));
+>(
+  inputSchema: TInput,
+  entitySchema: z.ZodObject<TShape>,
+): UpsertProcedure<TInput, TShape, Empty> {
+  return oc.input(inputSchema).output(entitySchema.extend(createdShape));
 }
 
 /**
@@ -50,11 +89,16 @@ export function upsertProcedureWithoutConflict<
 export function upsertProcedureBadRequestOnly<
   TInput extends z.ZodType,
   TShape extends z.ZodRawShape,
->(inputSchema: TInput, entitySchema: z.ZodObject<TShape>) {
+>(
+  inputSchema: TInput,
+  entitySchema: z.ZodObject<TShape>,
+): UpsertProcedure<
+  TInput,
+  TShape,
+  MergedErrorMap<Empty, typeof badRequestOnlyErrors>
+> {
   return oc
     .input(inputSchema)
-    .errors({
-      BAD_REQUEST: { message: 'Invalid payload for this entity' },
-    })
-    .output(entitySchema.extend({ created: z.boolean() }));
+    .errors(badRequestOnlyErrors)
+    .output(entitySchema.extend(createdShape));
 }
