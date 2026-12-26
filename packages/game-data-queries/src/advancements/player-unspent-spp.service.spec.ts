@@ -71,7 +71,17 @@ describe('PlayerUnspentSppService', () => {
   it('passes an unknown result through without settling it', async () => {
     const unknown = { status: 'unknown', reason: 'star_player' } as const;
     unspentSpp.modelledForPlayers.mockResolvedValue(
-      new Map([[1, { result: unknown, storedUnspentSpp: 10, nextCosts: [] }]]),
+      new Map([
+        [
+          1,
+          {
+            pricingModel: undefined,
+            result: unknown,
+            storedUnspentSpp: 10,
+            nextCosts: [],
+          },
+        ],
+      ]),
     );
 
     expect(await service.forPlayer(1)).toEqual(unknown);

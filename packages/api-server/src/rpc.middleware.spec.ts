@@ -23,7 +23,9 @@ type RpcHandlerMock = Mock<
 // constructor mock, installed fresh in beforeEach, so mock.calls[0] is always
 // this test's own construction.
 const rpc = vi.hoisted(() => {
-  const state: { current?: RpcHandlerMock } = {};
+  const state: { current: RpcHandlerMock | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): RpcHandlerMock => {

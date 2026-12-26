@@ -73,12 +73,14 @@ export class WaitForPrReviewArgsService {
         `${WAIT_FOR_PR_REVIEW_USAGE} (--thread-replies-only cannot be combined with --trigger-after)`,
       );
     }
+    const timeoutMs = this.readIntFlag(flags, 'timeout-ms', 0);
+    const intervalMs = this.readIntFlag(flags, 'interval-ms', MIN_INTERVAL_MS);
     return {
       prNumber,
       developerLogin,
       sinceEpochSeconds,
-      timeoutMs: this.readIntFlag(flags, 'timeout-ms', 0),
-      intervalMs: this.readIntFlag(flags, 'interval-ms', MIN_INTERVAL_MS),
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
+      ...(intervalMs === undefined ? {} : { intervalMs }),
       ...(excludeReviewId === undefined ? {} : { excludeReviewId }),
       ...(excludeCommentId === undefined ? {} : { excludeCommentId }),
       ...(excludeCommentUpdateFailureId === undefined

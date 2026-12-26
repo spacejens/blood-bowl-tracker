@@ -27,6 +27,7 @@ function input(
     discordChannelId: 'c1',
     channelName: 'general',
     outcome: 'success',
+    errorMessage: undefined,
     parameters: [],
     ...overrides,
   };
@@ -184,7 +185,10 @@ describe('UsageTrackingService', () => {
 
     await service.recordInteraction(
       input({
-        parameters: [{ key: 'category', value: 'matches' }, { key: 'empty' }],
+        parameters: [
+          { key: 'category', value: 'matches' },
+          { key: 'empty', value: undefined },
+        ],
       }),
     );
 

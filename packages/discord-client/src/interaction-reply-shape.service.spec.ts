@@ -254,21 +254,23 @@ describe('InteractionReplyShapeService', () => {
     it("ignores the reply's channel version", () => {
       expect(
         service.toEditReply({ content: 'detail', channelReply: 'generic' }, DM),
-      ).toEqual({
-        content: 'detail',
-        embeds: undefined,
-        components: undefined,
-      });
+      ).toEqual({ content: 'detail' });
     });
 
     it('clears earlier text when the reply has none', () => {
       const embeds = [{ title: 'Done' }];
 
-      expect(service.toEditReply({ embeds, flags: 64 }, DM)).toEqual({
-        content: null,
-        embeds,
-        components: undefined,
-      });
+      const body = service.toEditReply({ embeds, flags: 64 }, DM);
+
+      expect(body).toEqual({ content: null, embeds });
+      expect(body).not.toHaveProperty('components');
+    });
+
+    it('leaves embeds and components out of an edit of a reply without them', () => {
+      const body = service.toEditReply({ content: 'x' }, DM);
+
+      expect(body).not.toHaveProperty('embeds');
+      expect(body).not.toHaveProperty('components');
     });
 
     it('turns plain text into a body carrying the share button in a guild', () => {
@@ -299,7 +301,7 @@ describe('InteractionReplyShapeService', () => {
       const components = [ROW, ROW, ROW, ROW, ROW];
       expect(
         service.toEditReply({ content: 'x', components }, inGuild()),
-      ).toEqual({ content: 'x', embeds: undefined, components });
+      ).toEqual({ content: 'x', components });
     });
 
     it('leaves the button off the edit answering a share click', () => {
@@ -308,18 +310,20 @@ describe('InteractionReplyShapeService', () => {
           { content: 'Orc facts', components: [ROW] },
           inGuild({ customId: SHARE_BUTTON_CUSTOM_ID }),
         ),
-      ).toEqual({ content: 'Orc facts', embeds: undefined, components: [ROW] });
+      ).toEqual({ content: 'Orc facts', components: [ROW] });
     });
   });
 
   describe('toChannelMessage', () => {
     it('mentions the invoking user ahead of plain text, allowing only that mention', () => {
-      expect(service.toChannelMessage('the answer', 'u1')).toEqual({
+      const message = service.toChannelMessage('the answer', 'u1');
+
+      expect(message).toEqual({
         content: '<@u1> the answer',
-        embeds: undefined,
-        components: undefined,
         allowedMentions: { users: ['u1'] },
       });
+      expect(message).not.toHaveProperty('embeds');
+      expect(message).not.toHaveProperty('components');
     });
 
     it('keeps embeds and components, drops the ephemeral flag, and prefixes the text', () => {
@@ -355,7 +359,6 @@ describe('InteractionReplyShapeService', () => {
       ).toEqual({
         content: '<@u1>',
         embeds,
-        components: undefined,
         allowedMentions: { users: ['u1'] },
       });
     });
@@ -375,7 +378,6 @@ describe('InteractionReplyShapeService', () => {
       expect(service.toChannelMessage({ embeds, flags: 64 }, 'u1')).toEqual({
         content: '<@u1>',
         embeds,
-        components: undefined,
         allowedMentions: { users: ['u1'] },
       });
     });

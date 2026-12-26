@@ -322,8 +322,9 @@ describe('GenerateIncompletePlayerFillsService', () => {
     const result = await service.run({ snapshots: true });
 
     expect(scratch.split).toHaveBeenCalledWith(
-      expect.objectContaining({ repairs: [REPAIR, OTHER], out: undefined }),
+      expect.objectContaining({ repairs: [REPAIR, OTHER] }),
     );
+    expect(scratch.split.mock.calls[0]?.[0]).not.toHaveProperty('out');
     expect(renderer.render).toHaveBeenCalledWith([ENTRY], [REPAIR]);
     expect(result.section).toBe('// file\n');
     expect(writeFile.run).not.toHaveBeenCalled();

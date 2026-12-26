@@ -140,9 +140,9 @@ export class TpCompetitionParticipantsBackfillService {
     for (const rosterId of rosterIds ?? []) {
       const team = await this.teamImport.importTeam({
         rosterId,
-        era,
+        ...(era !== undefined && { era }),
         session,
-        fetchCache,
+        ...(fetchCache !== undefined && { fetchCache }),
       });
       teams.push({ rosterId, ...team });
       onProgress?.({
@@ -209,7 +209,9 @@ export class TpCompetitionParticipantsBackfillService {
         tournamentSlug,
         errors: trophyErrors,
         session,
-        inscriptionTeams: registered.inscriptionTeams,
+        ...(registered.inscriptionTeams !== undefined && {
+          inscriptionTeams: registered.inscriptionTeams,
+        }),
       });
       const awarded =
         awards === undefined

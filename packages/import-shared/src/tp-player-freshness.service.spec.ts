@@ -22,7 +22,7 @@ describe('TpPlayerFreshnessService', () => {
   }>([
     {
       name: 'nothing is known',
-      candidate: { sppTotal: 0 },
+      candidate: { sppTotal: 0, unspentSpp: undefined },
       known: undefined,
       expected: true,
     },
@@ -58,14 +58,14 @@ describe('TpPlayerFreshnessService', () => {
     },
     {
       name: 'totals tie and only the known one has an unspent figure',
-      candidate: { sppTotal: 12 },
+      candidate: { sppTotal: 12, unspentSpp: undefined },
       known: { sppTotal: 12, unspentSpp: 0 },
       expected: true,
     },
     {
       name: 'totals tie and only the candidate has an unspent figure',
       candidate: { sppTotal: 12, unspentSpp: 5 },
-      known: { sppTotal: 12 },
+      known: { sppTotal: 12, unspentSpp: undefined },
       expected: true,
     },
   ])('when $name', ({ candidate, known, expected }) => {

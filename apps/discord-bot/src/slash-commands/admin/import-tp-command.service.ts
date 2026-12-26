@@ -240,7 +240,7 @@ export class ImportTpCommandService implements OnModuleInit {
     try {
       outcome = await this.dispatch.dispatch({
         page: page.kind === 'match' ? { ...page, acceptUnplayed: true } : page,
-        era,
+        ...(era !== undefined && { era }),
         onProgress: (progress) => this.progress.report(interaction, progress),
       });
     } catch (error) {

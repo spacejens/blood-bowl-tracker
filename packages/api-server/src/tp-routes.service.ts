@@ -35,10 +35,18 @@ export class TpRoutesService {
           content: input.roster,
           era: input.era,
           matchEmbeddedPlayers: input.matchEmbeddedPlayers,
-          deferSppTotal: input.deferSppTotal,
-          legacyTpId: input.legacyTpId,
-          aliasTpIds: input.aliasTpIds,
-          eraAliasTpIds: input.eraAliasTpIds,
+          ...(input.deferSppTotal !== undefined && {
+            deferSppTotal: input.deferSppTotal,
+          }),
+          ...(input.legacyTpId !== undefined && {
+            legacyTpId: input.legacyTpId,
+          }),
+          ...(input.aliasTpIds !== undefined && {
+            aliasTpIds: input.aliasTpIds,
+          }),
+          ...(input.eraAliasTpIds !== undefined && {
+            eraAliasTpIds: input.eraAliasTpIds,
+          }),
         }),
       ),
     };

@@ -58,7 +58,7 @@ export class RestoreBackupService {
     return this.tempDir.run('backup-cli-restore-', async (workDir) => {
       const { key, path } = await this.download.run({
         destinationPath: join(workDir, 'backup.dump'),
-        key: request.key,
+        ...(request.key !== undefined && { key: request.key }),
       });
       try {
         await this.wipe.wipe(databaseUrl);

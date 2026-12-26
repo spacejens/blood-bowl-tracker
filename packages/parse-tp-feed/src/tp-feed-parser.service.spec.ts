@@ -282,10 +282,14 @@ describe('TpFeedParserService', () => {
     'parses a match scheduled notification whose description is %j, without a time',
     (description) => {
       const message = matchScheduledMessage();
+      const { description: _description, ...embed } = { ...message.embed };
 
       const result = service.parse({
         ...message,
-        embed: { ...message.embed, description },
+        embed: {
+          ...embed,
+          ...(description !== undefined && { description }),
+        },
       });
 
       expect(result).toMatchObject({

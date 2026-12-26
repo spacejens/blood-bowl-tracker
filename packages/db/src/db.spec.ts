@@ -32,7 +32,9 @@ interface StartupMocks {
 }
 
 const startup = vi.hoisted(() => {
-  const state: { current?: StartupMocks } = {};
+  const state: { current: StartupMocks | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): StartupMocks => {

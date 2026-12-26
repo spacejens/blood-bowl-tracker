@@ -18,6 +18,7 @@ const match: SampledMatch = {
   source: 'bbl',
   matchId: 11,
   externalId: '1830',
+  secondaryExternalId: undefined,
   matchName: 'Round 3',
   competitionName: 'Season 18',
   playedAt: new Date('2021-09-25T18:00:00.000Z'),
@@ -76,6 +77,9 @@ describe('ReviewService', () => {
     await service.run();
 
     expect(builder.build.mock.calls[0][0].items[0].item.result).toBeUndefined();
+    expect(builder.build.mock.calls[0][0].items[0].item).not.toHaveProperty(
+      'result',
+    );
   });
 
   it('runs the shared review loop end to end', async () => {

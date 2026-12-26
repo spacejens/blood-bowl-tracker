@@ -1,29 +1,24 @@
-import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import { ConfigErrorMessageService } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
+import type { z } from 'zod';
 
 import { ImportBblConfigService } from '../config/import-bbl-config.service';
-import { eraConfigSchema, leaguesShellSchema } from './era-config.schema';
+import {
+  type competitionOverrideSchema,
+  eraConfigSchema,
+  leaguesShellSchema,
+} from './era-config.schema';
+
+/** One competition override; see competitionOverrideSchema. */
+export type CompetitionOverride = z.infer<typeof competitionOverrideSchema>;
+
+type ParsedEraConfig = z.infer<typeof eraConfigSchema>;
 
 /**
- * One competition hard-assigned to an era and forced to a type, regardless
- * of match dates. startDate/endDate are only consulted by the competitions
- * import's override path when it finds no match dates to derive a range
- * from; ignored otherwise (an overridden competition that has matches always
- * derives its dates from those instead). endDate is optional; startDate is
- * required only in that no-matches case, so it is optional on the type here
- * -- an override for a competition that does have matches never needs one --
- * but a match-less override with no startDate is skipped at import time with
- * a recorded error.
+ * One era as parsed by eraConfigSchema, which documents its fields, plus
+ * where getEras() found it.
  */
-export interface CompetitionOverride {
-  bblId: string;
-  type: CompetitionType;
-  startDate?: string;
-  endDate?: string;
-}
-
-export interface EraConfig {
+export interface EraConfig extends ParsedEraConfig {
   /**
    * Name of the league this era belongs to, stamped by getEras() from the
    * containing leagues[] entry. Used to name both leagues when an era name
@@ -38,89 +33,6 @@ export interface EraConfig {
    * test fixtures may omit it; getEras() always sets it.
    */
   location?: string;
-  /**
-   * The era's name, which is also how the eras step finds the curated era
-   * (by its Name external id). The era's league, dates and rules sets are the
-   * curated catalog's (batch 001) and are read back from the era upsert.
-   */
-  identity: {
-    name: string;
-  };
-  dates: {
-    /**
-     * When false, this era is excluded from the match-date -> era resolution
-     * scan (bbl-competitions-import), which reads the curated era's dates.
-     * Override lists resolve competitions regardless.
-     */
-    autoAssignByDate: boolean;
-  };
-  players: {
-    /** Required when autoAssignByPlayerId is true; optional otherwise. */
-    firstPlayerId?: number;
-    lastPlayerId?: number;
-    /**
-     * When false, this era is excluded from the pid-range fallback scan
-     * (bbl-players-import). Override lists still pin players to the era.
-     */
-    autoAssignByPlayerId: boolean;
-    /**
-     * Explicit pids assigned to this era regardless of firstPlayerId/
-     * lastPlayerId, for players drafted right at an era boundary whose pid
-     * lands on the "wrong" side of the range split. Checked before the range.
-     */
-    playerIdOverrides?: number[];
-  };
-  competitions?: {
-    /**
-     * Competitions hard-assigned to this era and forced to a type, regardless
-     * of match dates -- for a competition with a genuinely empty match list,
-     * or whose date span would otherwise misclassify its type. Checked
-     * before the match-date scan, so unaffected by autoAssignByDate. A
-     * competition bblId may appear in only one override, in only one era,
-     * across all eras.
-     */
-    overrides?: CompetitionOverride[];
-  };
-  teams?: {
-    /** Team codes whose players are pinned to this era regardless of pid. */
-    teamCodeOverrides?: string[];
-  };
-  matches?: {
-    /**
-     * BBL match-id pairs to merge into one match. Per-pair and cross-era
-     * uniqueness validation lives in MatchMergeConfigService, which flattens
-     * these across all eras — so the entries are carried untyped here.
-     * Optional: an era may carry only categoryOverrides.
-     */
-    merges?: unknown[];
-    /**
-     * Explicit match-category assignments for matches the keyword classifier
-     * cannot recognize (thematic cup finals such as "Bierhallentodball", or
-     * stage-like names it deliberately refuses to guess at). Per-entry shape
-     * and cross-era uniqueness validation lives in
-     * MatchCategoryConfigService, so entries are carried untyped here.
-     */
-    categoryOverrides?: unknown[];
-    /**
-     * Explicit match outcomes for matches whose winner cannot be determined
-     * from scores plus the source's own placement data (or that the source
-     * gets wrong). Per-entry shape and cross-era uniqueness validation lives
-     * in MatchResultConfigService, so entries are carried untyped here.
-     */
-    resultOverrides?: unknown[];
-  };
-  /**
-   * Position availability overrides for this era, for cases where the
-   * zero-players heuristic mis-decides a position's availability. The era is
-   * implied by the containing era block (no eraId field).
-   */
-  positions?: {
-    /** BBL position typId. */
-    positionId: string;
-    /** BBL race bblId. */
-    raceId: string;
-    available: boolean;
-  }[];
 }
 
 @Injectable()
@@ -136,7 +48,7 @@ export class EraConfigService {
    * entry's eras are flattened into one list and stamped with that league's
    * name and the era's location in the file. Each era is seven nested groups:
    * identity, dates, players (all required), and optional competitions,
-   * teams, matches, positions. See EraConfig for field meanings.
+   * teams, matches, positions. See eraConfigSchema for field meanings.
    */
   getEras(): EraConfig[] {
     const leaguesRaw = this.config.get<unknown>('leagues');
@@ -232,7 +144,7 @@ export class EraConfigService {
    * overrides array) rather than a single entry's own shape.
    */
   private assertOverriddenCompetitionsUniqueWithinEra(
-    era: { competitions?: { overrides?: CompetitionOverride[] } },
+    era: Pick<ParsedEraConfig, 'competitions'>,
     location: string,
   ): void {
     const seenInEra = new Set<string>();

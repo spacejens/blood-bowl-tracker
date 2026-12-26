@@ -21,7 +21,7 @@ export interface JourneymanSightingFacts {
    * against, or a line-up whose skills are unknown. Such a sighting makes no
    * claim about a player named Journeyman.
    */
-  lonerListed?: boolean;
+  lonerListed: boolean | undefined;
 }
 
 const JOURNEYMAN_NAME = 'journeyman';

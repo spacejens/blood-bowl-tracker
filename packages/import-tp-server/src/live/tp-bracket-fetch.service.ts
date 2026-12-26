@@ -194,7 +194,9 @@ export class TpBracketFetchService {
           phaseOrder: phase.order,
           homeTeamTpId: fixture.homeTeamTpId,
           awayTeamTpId: fixture.awayTeamTpId,
-          scheduledDate: fixture.scheduledDate,
+          ...(fixture.scheduledDate !== undefined && {
+            scheduledDate: fixture.scheduledDate,
+          }),
         })),
       playedDates: entries.flatMap(
         ({ fixture }) => fixture.playedDate ?? fixture.scheduledDate ?? [],

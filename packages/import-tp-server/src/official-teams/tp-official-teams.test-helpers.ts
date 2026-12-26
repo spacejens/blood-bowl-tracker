@@ -69,6 +69,7 @@ export function positionSlot(
     skills: [],
     keywordCodes: [],
     skillCategories: { primary: [], secondary: [] },
+    skillCategoriesError: undefined,
     ...overrides,
   };
 }

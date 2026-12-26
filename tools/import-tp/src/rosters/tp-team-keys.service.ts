@@ -59,14 +59,18 @@ export class TpTeamKeysService {
     const teams: TpTeamIds[] = rosters.map(({ roster }) => roster);
     for (const match of matches) {
       teams.push(
-        { id: match.homeTeamTpId, legacyId: match.homeTeamLegacyTpId },
-        { id: match.awayTeamTpId, legacyId: match.awayTeamLegacyTpId },
+        this.teamIds(match.homeTeamTpId, match.homeTeamLegacyTpId),
+        this.teamIds(match.awayTeamTpId, match.awayTeamLegacyTpId),
       );
     }
     const byUuid = this.ids.legacyIdsByUuid(teams);
     this.reportSharedOldIds(byUuid, errors);
     this.reportNameClashes({ byUuid, rosters, errors });
     return byUuid;
+  }
+
+  private teamIds(id: string, legacyId: string | undefined): TpTeamIds {
+    return { id, ...(legacyId !== undefined && { legacyId }) };
   }
 
   private reportSharedOldIds(

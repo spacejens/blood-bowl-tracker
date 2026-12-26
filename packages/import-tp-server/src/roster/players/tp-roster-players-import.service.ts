@@ -45,12 +45,12 @@ export interface ImportRosterPlayersOptions {
    * afterwards through `players.syncReportedSppAdjustments`, from the
    * `reportedSppTotal` this import returns.
    */
-  deferSppTotal?: boolean;
+  deferSppTotal: boolean | undefined;
   /**
    * Loner's skillMasterIds, read from the roster JSON. Without them a roster
    * entry's Loner cannot be checked.
    */
-  lonerMasterIds?: ReadonlySet<number>;
+  lonerMasterIds: ReadonlySet<number> | undefined;
   errors: ImportError[];
 }
 
@@ -74,10 +74,10 @@ export interface TpRosterPlayersOutcome {
 }
 
 /** An entry's unspent SPP and the career total reported beside it. */
-interface UnspentSource {
-  starPlayerPoints?: number;
-  totalStarPlayerPoints: number;
-}
+type UnspentSource = Pick<
+  TpMatchEmbeddedPlayer,
+  'starPlayerPoints' | 'totalStarPlayerPoints'
+>;
 
 @Injectable()
 export class TpRosterPlayersImportService {

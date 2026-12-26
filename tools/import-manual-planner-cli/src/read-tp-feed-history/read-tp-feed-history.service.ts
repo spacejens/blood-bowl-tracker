@@ -166,7 +166,9 @@ export class ReadTpFeedHistoryService {
   private async readBackwards(context: RunContext): Promise<void> {
     while (!context.state.reachedStart && this.canFetch(context)) {
       const before = context.state.oldestId ?? undefined;
-      const page = await this.fetchPage(context, { before });
+      const page = await this.fetchPage(context, {
+        ...(before !== undefined && { before }),
+      });
       if (page === undefined) return;
       context.budgetUsed += 1;
       const ids = page.map((message) => message.id);

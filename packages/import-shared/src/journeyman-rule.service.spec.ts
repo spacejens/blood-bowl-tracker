@@ -68,6 +68,7 @@ describe('JourneymanRuleService', () => {
           name: 'Journeyman',
           isBasicPosition: true,
           sighting: 'lineUp',
+          lonerListed: undefined,
         }),
       ).toBeUndefined();
     });
@@ -146,6 +147,7 @@ describe('JourneymanRuleService', () => {
           name: 'Journeyman',
           isBasicPosition: true,
           sighting: 'roster',
+          lonerListed: undefined,
         }),
       ).toBeUndefined();
     });
@@ -156,6 +158,7 @@ describe('JourneymanRuleService', () => {
           name: 'Grim',
           isBasicPosition: true,
           sighting: 'roster',
+          lonerListed: undefined,
         }),
       ).toBe(false);
     });

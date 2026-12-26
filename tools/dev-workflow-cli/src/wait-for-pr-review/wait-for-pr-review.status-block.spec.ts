@@ -196,7 +196,7 @@ describe('WaitForPrReviewService completion verdict in the status block', () => 
 
     const second = await runWait({
       ...OPTIONS,
-      excludeCommentId,
+      ...(excludeCommentId !== undefined && { excludeCommentId }),
       intervalMs: 30_000,
     });
 

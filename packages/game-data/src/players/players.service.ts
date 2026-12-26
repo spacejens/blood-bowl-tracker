@@ -219,18 +219,17 @@ export class PlayersService {
       // Only a payload that says something about the status can change it,
       // so only then is the previous row read and the event considered.
       readPreviousRow: data.status !== undefined,
-      afterUpsert:
-        data.status === undefined
-          ? undefined
-          : (tx, row, previous) =>
-              this.statusEvents.publishIfChanged(
-                {
-                  playerId: row.id,
-                  from: previous?.status ?? null,
-                  to: row.status,
-                },
-                tx,
-              ),
+      ...(data.status !== undefined && {
+        afterUpsert: (tx, row, previous) =>
+          this.statusEvents.publishIfChanged(
+            {
+              playerId: row.id,
+              from: previous?.status ?? null,
+              to: row.status,
+            },
+            tx,
+          ),
+      }),
     });
 
     // Each re-reads the stored marker under a lock on the player's row and

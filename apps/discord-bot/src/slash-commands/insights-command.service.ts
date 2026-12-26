@@ -218,16 +218,16 @@ export class InsightsCommandService implements OnModuleInit {
       };
     }
 
+    const matchCategory = this.resolveMatchCategory(matchCategoryOption);
     return {
       kind: 'ok',
       resolved: {
-        league: leagueResult.kind === 'found' ? leagueResult.value : undefined,
-        era: eraResult.kind === 'found' ? eraResult.value : undefined,
-        competition:
-          competitionResult.kind === 'found'
-            ? competitionResult.value
-            : undefined,
-        matchCategory: this.resolveMatchCategory(matchCategoryOption),
+        ...(leagueResult.kind === 'found' && { league: leagueResult.value }),
+        ...(eraResult.kind === 'found' && { era: eraResult.value }),
+        ...(competitionResult.kind === 'found' && {
+          competition: competitionResult.value,
+        }),
+        ...(matchCategory !== undefined && { matchCategory }),
       },
     };
   }
@@ -443,12 +443,13 @@ export class InsightsCommandService implements OnModuleInit {
 
   /** The `InsightFactScope` a resolved scope corresponds to, for fact leaves. */
   toFactScope(resolved: ResolvedScope): InsightFactScope {
+    const { league, era, competition, matchCategory, allLeagues } = resolved;
     return {
-      leagueId: resolved.league?.id,
-      eraId: resolved.era?.id,
-      competitionId: resolved.competition?.id,
-      category: resolved.matchCategory?.value,
-      allLeagues: resolved.allLeagues,
+      ...(league !== undefined && { leagueId: league.id }),
+      ...(era !== undefined && { eraId: era.id }),
+      ...(competition !== undefined && { competitionId: competition.id }),
+      ...(matchCategory !== undefined && { category: matchCategory.value }),
+      ...(allLeagues !== undefined && { allLeagues }),
     };
   }
 

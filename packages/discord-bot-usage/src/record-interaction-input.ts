@@ -6,8 +6,8 @@ import type {
 /** One command option, or one component value, as recorded against an event. */
 export interface InteractionParameter {
   key: string;
-  /** Absent when the interaction carried the key but no value for it. */
-  value?: string;
+  /** Undefined when the interaction carried the key but no value for it. */
+  value: string | undefined;
 }
 
 /**
@@ -22,15 +22,15 @@ export interface RecordInteractionInput {
   occurredAt: Date;
   discordUserId: string;
   username: string;
-  /** Absent in a DM, which belongs to no guild. */
-  discordGuildId?: string;
-  guildName?: string;
+  /** Undefined in a DM, which belongs to no guild. */
+  discordGuildId: string | undefined;
+  guildName: string | undefined;
   /** The user's per-guild nickname, when they have one. */
-  nickname?: string;
+  nickname: string | undefined;
   discordChannelId: string;
-  channelName?: string;
+  channelName: string | undefined;
   outcome: InteractionOutcome;
   /** Set only when `outcome` is `'failure'`. */
-  errorMessage?: string;
+  errorMessage: string | undefined;
   parameters: InteractionParameter[];
 }

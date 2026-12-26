@@ -111,6 +111,7 @@ describe('TpFetcherService', () => {
         URL_A,
         expect.objectContaining({ method: 'GET' }),
       );
+      expect(fetchMock.mock.calls[0][1]).not.toHaveProperty('body');
       expect(sentHeaders(0)).toEqual({
         accept: 'application/json, text/plain, */*',
         'accept-language': 'en',

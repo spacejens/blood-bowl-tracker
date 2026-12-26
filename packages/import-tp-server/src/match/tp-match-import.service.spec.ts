@@ -17,6 +17,7 @@ import {
   MATCH_DB_ID,
   matchContext,
   tpMatch,
+  unplayedTpMatch,
 } from './tp-match.test-helpers';
 import { TpMatchContextService } from './tp-match-context.service';
 import { TpMatchImportService } from './tp-match-import.service';
@@ -236,9 +237,7 @@ describe('TpMatchImportService', () => {
       participation: one,
     });
     const unplayed: TpMatch = {
-      ...tpMatch(),
-      playedDate: undefined,
-      winner: undefined,
+      ...unplayedTpMatch(),
       scheduledDate: new Date('2027-01-05T19:00:00Z'),
     };
 
@@ -276,11 +275,7 @@ describe('TpMatchImportService', () => {
       message: 'Skipping match x: not in the bracket.',
     };
     matchUpsert.outsideBracketError.mockReturnValue(outside);
-    const unplayed: TpMatch = {
-      ...tpMatch(),
-      playedDate: undefined,
-      winner: undefined,
-    };
+    const unplayed = unplayedTpMatch();
 
     const result = await service.importMatch({
       match: unplayed,
@@ -314,7 +309,7 @@ describe('TpMatchImportService', () => {
     });
 
     const result = await service.importMatch({
-      match: { ...tpMatch(), playedDate: undefined, winner: undefined },
+      match: unplayedTpMatch(),
       bracket,
       playoffPlaces: 6,
       stagesUncertain: true,

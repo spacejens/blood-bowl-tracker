@@ -311,8 +311,8 @@ export class PostReviewQuestionsService {
    */
   private failureMessage(options: {
     readonly mode: 'inline' | 'top-level';
-    readonly error?: unknown;
-    readonly stderr?: string;
+    readonly error: unknown;
+    readonly stderr: string | undefined;
   }): string {
     const trimmedStderr = options.stderr?.trim();
     if (trimmedStderr) {

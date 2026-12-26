@@ -215,7 +215,7 @@ describe('AddBountyCommandService', () => {
       amount: 50000,
       reason: 'Killed our thrower',
     });
-    expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: undefined });
+    expect(announcements.refresh).toHaveBeenCalledWith(2, undefined);
     expect(reply.added).toHaveBeenCalledWith(
       {
         playerName: 'Grim',
@@ -268,9 +268,7 @@ describe('AddBountyCommandService', () => {
 
       expect(reply.error).not.toHaveBeenCalled();
       expect(bounties.create).toHaveBeenCalled();
-      expect(announcements.refresh).toHaveBeenCalledWith(2, {
-        photo: undefined,
-      });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, undefined);
     });
 
     it('puts the first bounty up with its photo', async () => {
@@ -282,7 +280,7 @@ describe('AddBountyCommandService', () => {
 
       expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
       expect(bounties.create).toHaveBeenCalled();
-      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
         bounties.create.mock.invocationCallOrder[0],
       );
@@ -294,15 +292,13 @@ describe('AddBountyCommandService', () => {
       );
 
       expect(photos.download).not.toHaveBeenCalled();
-      expect(announcements.refresh).toHaveBeenCalledWith(2, {
-        photo: undefined,
-      });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, undefined);
     });
 
     it('replaces an announced player’s photo with a new one', async () => {
       await service.execute(interaction({ photo: ATTACHMENT }));
 
-      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
     });
 
     it.each(['photoNotImage', 'photoDownloadFailed'] as const)(

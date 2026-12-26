@@ -355,9 +355,14 @@ export const SPP_CAREER_COUNT_KEYS = [
 ] as const satisfies readonly (keyof SppCareerCounts)[];
 export type UpsertPlayer = z.infer<typeof UpsertPlayerSchema>;
 
-type UpsertPlayerCharacteristicFields = Required<
-  Pick<UpsertPlayer, (typeof PLAYER_CHARACTERISTIC_KEYS)[number] | 'rulesSetId'>
->;
+// Not `Required<Pick<...>>`: each optional schema field also holds `undefined`
+// explicitly, which removing the `?` would keep.
+type UpsertPlayerCharacteristicFields = {
+  [Key in (typeof PLAYER_CHARACTERISTIC_KEYS)[number] | 'rulesSetId']: Exclude<
+    UpsertPlayer[Key],
+    undefined
+  >;
+};
 
 /**
  * The characteristics subset of an `UpsertPlayer` payload, as an importer

@@ -17,6 +17,7 @@ import {
   BATCH_001,
   readFile,
 } from '../src/data-file/curated-data.test-helpers';
+import type { ManualDataFile } from '../src/data-file/manual-data-file.schema';
 
 interface CuratedRef {
   name: string;
@@ -28,7 +29,7 @@ type CuratedKind =
 
 /** A curated entry that must carry a name (a competition's is optional). */
 function named(
-  entry: { name?: string } & Omit<CuratedRef, 'name'>,
+  entry: Pick<ManualDataFile['competitions'][number], 'name' | 'externalIds'>,
 ): CuratedRef {
   if (entry.name === undefined) {
     throw new Error('the picked curated entry has no name');

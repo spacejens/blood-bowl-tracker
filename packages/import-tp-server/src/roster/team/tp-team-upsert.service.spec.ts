@@ -28,6 +28,13 @@ import { TpTeamUpsertService } from './tp-team-upsert.service';
 type TeamUpsertResult = Awaited<ReturnType<TeamsService['upsert']>>;
 type CoachUpsertResult = Awaited<ReturnType<CoachesService['upsert']>>;
 
+/** For a team with no other TP ids than the ones its roster carries. */
+const NO_OTHER_TP_IDS = {
+  legacyTpId: undefined,
+  aliasTpIds: undefined,
+  eraAliasTpIds: undefined,
+};
+
 describe('TpTeamUpsertService', () => {
   let service: TpTeamUpsertService;
   let races: MockProxy<RacesService>;
@@ -76,6 +83,7 @@ describe('TpTeamUpsertService', () => {
 
   const upsert = (rosterOverrides: Partial<TpRoster> = {}) =>
     service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster(rosterOverrides),
       context: rosterContext(),
       errors,
@@ -127,6 +135,7 @@ describe('TpTeamUpsertService', () => {
 
   it("keys a UUID team by the given legacyTpId instead of its image file's old id", async () => {
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: UUID, legacyId: '200' }),
       context: rosterContext(),
       errors,
@@ -138,7 +147,8 @@ describe('TpTeamUpsertService', () => {
 
   it('keys a UUID team by the given legacyTpId when its image file names no old id', async () => {
     await service.upsertTeam({
-      roster: tpRoster({ id: UUID, legacyId: undefined }),
+      ...NO_OTHER_TP_IDS,
+      roster: tpRoster({ id: UUID }),
       context: rosterContext(),
       errors,
       legacyTpId: '220540',
@@ -148,7 +158,7 @@ describe('TpTeamUpsertService', () => {
   });
 
   it('keys a UUID team by its UUID alone when no old id is known', async () => {
-    await expect(upsert({ id: UUID, legacyId: undefined })).resolves.toEqual([
+    await expect(upsert({ id: UUID })).resolves.toEqual([
       { id: 30, eraId: 39 },
       { id: 31, eraId: ERA_ID },
     ]);
@@ -166,6 +176,7 @@ describe('TpTeamUpsertService', () => {
 
   it('keys a numeric-id team by its own id alone even when a legacyTpId is given', async () => {
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: '163386', legacyId: '163999' }),
       context: rosterContext(),
       errors,
@@ -190,6 +201,7 @@ describe('TpTeamUpsertService', () => {
 
   it("adds a numeric-id team's alias TP ids, once each", async () => {
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: '163386', legacyId: '163999' }),
       context: rosterContext(),
       errors,
@@ -202,6 +214,7 @@ describe('TpTeamUpsertService', () => {
   it("adds a UUID team's alias TP ids after its old id, skipping ids already sent", async () => {
     const OTHER_UUID = 'f0000000-0000-4000-8000-000000000000';
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: UUID }),
       context: rosterContext(),
       errors,
@@ -229,6 +242,7 @@ describe('TpTeamUpsertService', () => {
 
   it("sends the era alias TP ids as the team era's ids too", async () => {
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: UUID, legacyId: '220540' }),
       context: rosterContext(),
       errors,
@@ -244,6 +258,7 @@ describe('TpTeamUpsertService', () => {
 
   it("sends each TP id once as the team era's ids when an era alias repeats one", async () => {
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: UUID, legacyId: '220540' }),
       context: rosterContext(),
       errors,
@@ -259,6 +274,7 @@ describe('TpTeamUpsertService', () => {
   it("keeps a team-level alias out of the team era's ids but on the team", async () => {
     const OTHER_ERA_UUID = 'f0000000-0000-4000-8000-000000000000';
     await service.upsertTeam({
+      ...NO_OTHER_TP_IDS,
       roster: tpRoster({ id: UUID, legacyId: '220540' }),
       context: rosterContext(),
       errors,

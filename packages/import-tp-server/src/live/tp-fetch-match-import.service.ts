@@ -207,7 +207,7 @@ export class TpFetchMatchImportService {
           era,
           session: visit,
           fetchCache,
-          acceptUnplayed,
+          ...(acceptUnplayed !== undefined && { acceptUnplayed }),
         });
       if (ready === undefined) {
         return {
@@ -282,7 +282,7 @@ export class TpFetchMatchImportService {
         session: visit,
         competition: upserted,
         fetchCache,
-        onProgress,
+        ...(onProgress !== undefined && { onProgress }),
       });
       const plannedMatches =
         await this.plannedMatches.importPlannedMatches(bracket);
@@ -292,7 +292,7 @@ export class TpFetchMatchImportService {
         session: visit,
         bracket,
         fetchCache,
-        onProgress,
+        ...(onProgress !== undefined && { onProgress }),
       });
       const matchesBackfill = backfilledMatches.result;
       const finished =

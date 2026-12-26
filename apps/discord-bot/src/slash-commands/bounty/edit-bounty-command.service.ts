@@ -127,7 +127,7 @@ export class EditBountyCommandService implements OnModuleInit {
     }
     const announcement = await this.announcements.refresh(
       found.bounty.playerId,
-      { photo: photoResult.photo },
+      photoResult.photo,
     );
     return this.reply.edited({
       before: found.bounty,

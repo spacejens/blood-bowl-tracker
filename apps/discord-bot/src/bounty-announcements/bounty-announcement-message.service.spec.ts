@@ -57,18 +57,26 @@ describe('BountyAnnouncementMessageService', () => {
     service = moduleRef.get(BountyAnnouncementMessageService);
   });
 
+  const announcement = (
+    fields: Partial<BountyAnnouncement>,
+  ): BountyAnnouncement => ({
+    player: PLAYER,
+    bounties: [],
+    photoName: undefined,
+    tpUrls: undefined,
+    ...fields,
+  });
+
   const build = (bounties: ActivePlayerBounty[]) =>
-    service.build({
-      player: PLAYER,
-      bounties,
-    } satisfies BountyAnnouncement);
+    service.build(announcement({ bounties }));
 
   it('puts a Show in TP link under the heading', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      tpUrls: ['https://tp.example/roster/r'],
-    });
+    const body = service.build(
+      announcement({
+        bounties: [bounty({})],
+        tpUrls: ['https://tp.example/roster/r'],
+      }),
+    );
 
     expect(texts(body)[0]).toBe(
       '## Wanted: Grim\nBlitzer, Gouged Eyes\n[Show in TP](https://tp.example/roster/r)',
@@ -76,21 +84,23 @@ describe('BountyAnnouncementMessageService', () => {
   });
 
   it('leaves the link out when the message has no room for it', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      tpUrls: [`https://tp.example/${'a'.repeat(3500)}`],
-    });
+    const body = service.build(
+      announcement({
+        bounties: [bounty({})],
+        tpUrls: [`https://tp.example/${'a'.repeat(3500)}`],
+      }),
+    );
 
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
   });
 
   it('puts every lettered roster link under the heading', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      tpUrls: ['https://tp.example/roster/a', 'https://tp.example/roster/b'],
-    });
+    const body = service.build(
+      announcement({
+        bounties: [bounty({})],
+        tpUrls: ['https://tp.example/roster/a', 'https://tp.example/roster/b'],
+      }),
+    );
 
     expect(texts(body)[0]).toBe(
       '## Wanted: Grim\nBlitzer, Gouged Eyes\n' +
@@ -99,14 +109,15 @@ describe('BountyAnnouncementMessageService', () => {
   });
 
   it('leaves every link out when only some of them would fit', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      tpUrls: [
-        `https://tp.example/${'a'.repeat(1800)}`,
-        `https://tp.example/${'b'.repeat(1800)}`,
-      ],
-    });
+    const body = service.build(
+      announcement({
+        bounties: [bounty({})],
+        tpUrls: [
+          `https://tp.example/${'a'.repeat(1800)}`,
+          `https://tp.example/${'b'.repeat(1800)}`,
+        ],
+      }),
+    );
 
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
   });
@@ -229,11 +240,12 @@ describe('BountyAnnouncementMessageService', () => {
   });
 
   it('shows the photo directly under the heading', () => {
-    const body = service.build({
-      player: PLAYER,
-      bounties: [bounty({})],
-      photoName: 'wanted.png',
-    });
+    const body = service.build(
+      announcement({
+        bounties: [bounty({})],
+        photoName: 'wanted.png',
+      }),
+    );
 
     expect(containerTypes(body)).toEqual([
       ComponentType.TextDisplay,

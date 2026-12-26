@@ -329,6 +329,18 @@ export class CoachesQueriesService {
   }
 
   /**
+   * The scope without its competition: these coach counts are scoped by
+   * league, era or match category only.
+   */
+  private withoutCompetition(scope: FactScope): FactScope {
+    return {
+      ...(scope.leagueId !== undefined && { leagueId: scope.leagueId }),
+      ...(scope.eraId !== undefined && { eraId: scope.eraId }),
+      ...(scope.category !== undefined && { category: scope.category }),
+    };
+  }
+
+  /**
    * The shared shape of every acting-side match-event-backed coach toplist: count events
    * of the given types credited to the acting side, attributed to that
    * team's coach and summed over all of the coach's teams. Deliberately does
@@ -345,11 +357,7 @@ export class CoachesQueriesService {
   ): Promise<{ coachId: number; name: string; count: number }[]> {
     return this.matchEventCounts.countMatchEventsByCoach({
       selector: { role: 'acting', ...events },
-      scope: {
-        leagueId: scope.leagueId,
-        eraId: scope.eraId,
-        category: scope.category,
-      },
+      scope: this.withoutCompetition(scope),
       limit,
     });
   }
@@ -372,11 +380,7 @@ export class CoachesQueriesService {
     limit: number,
   ): Promise<{ coachId: number; name: string; count: number }[]> {
     return this.foulsSufferedCounts.countByCoach(
-      {
-        leagueId: scope.leagueId,
-        eraId: scope.eraId,
-        category: scope.category,
-      },
+      this.withoutCompetition(scope),
       limit,
     );
   }
@@ -491,11 +495,7 @@ export class CoachesQueriesService {
   ): Promise<{ coachId: number; name: string; count: number }[]> {
     return this.matchEventCounts.countMatchEventsByCoach({
       selector: { role: 'consequence', types },
-      scope: {
-        leagueId: scope.leagueId,
-        eraId: scope.eraId,
-        category: scope.category,
-      },
+      scope: this.withoutCompetition(scope),
       limit,
     });
   }

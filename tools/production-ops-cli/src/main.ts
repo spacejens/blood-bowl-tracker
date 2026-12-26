@@ -45,13 +45,13 @@ const FETCH_DISCORD_MESSAGE_USAGE =
   'Usage: node dist/main.js fetch-discord-message ' +
   'https://discord.com/channels/<guild-id>/<channel-id>/<message-id>';
 
-/** Arguments for `start-production-tunnel`; absent for every other subcommand. */
+/** Arguments for `start-production-tunnel`; undefined for every other subcommand. */
 interface StartProductionTunnelInput {
   readonly localPort: number;
   readonly remotePort: number;
 }
 
-/** Arguments for `fetch-recent-discord-messages`; absent otherwise. */
+/** Arguments for `fetch-recent-discord-messages`; undefined otherwise. */
 interface FetchRecentDiscordMessagesInput {
   readonly channelId: string;
   readonly count: number;
@@ -59,11 +59,12 @@ interface FetchRecentDiscordMessagesInput {
 }
 
 interface DispatchArgs {
-  readonly expectedApiBaseUrl?: string;
-  readonly startProductionTunnel?: StartProductionTunnelInput;
-  readonly runProductionQueryStdin?: string;
-  readonly fetchRecentDiscordMessages?: FetchRecentDiscordMessagesInput;
-  readonly discordMessageLink?: string;
+  readonly expectedApiBaseUrl: string | undefined;
+  readonly startProductionTunnel: StartProductionTunnelInput | undefined;
+  readonly runProductionQueryStdin: string | undefined;
+  readonly fetchRecentDiscordMessages:
+    FetchRecentDiscordMessagesInput | undefined;
+  readonly discordMessageLink: string | undefined;
 }
 
 function readExpectedApiBaseUrl(): string {

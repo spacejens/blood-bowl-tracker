@@ -53,10 +53,9 @@ function copy(options: {
     ...base,
     roster: {
       ...base.roster,
-      lastMatchFinishedAt:
-        options.lastMatchFinishedAt === undefined
-          ? undefined
-          : new Date(options.lastMatchFinishedAt),
+      ...(options.lastMatchFinishedAt !== undefined && {
+        lastMatchFinishedAt: new Date(options.lastMatchFinishedAt),
+      }),
     },
     content: options.content,
   };
@@ -386,19 +385,27 @@ describe('TpRosterFilesImportService', () => {
   describe('choosing one copy per era and roster', () => {
     const tiedCopy = (
       competition: string,
-      options: { statesModifiers?: boolean; finishedAt?: number } = {},
+      // A case passes `finishedAt: undefined` for copies with no finish time.
+      options: {
+        statesModifiers?: boolean;
+        finishedAt?: number | undefined;
+      } = {},
     ): RosterEntry => {
       const base = copy({
         era: 'Fourth era',
         competition,
         content: competition,
-        lastMatchFinishedAt: options.finishedAt,
+        ...(options.finishedAt !== undefined && {
+          lastMatchFinishedAt: options.finishedAt,
+        }),
       });
       const none = { MA: 0, ST: 0, AG: 0, PA: 0, AV: 0 };
-      const player = mock<TpRoster['players'][number]>();
-      player.characteristicModifiers = options.statesModifiers
-        ? { increases: none, reductions: none }
-        : undefined;
+      const player: TpRoster['players'][number] = {
+        ...rosterPlayer(),
+        ...(options.statesModifiers && {
+          characteristicModifiers: { increases: none, reductions: none },
+        }),
+      };
       return { ...base, roster: { ...base.roster, players: [player] } };
     };
 

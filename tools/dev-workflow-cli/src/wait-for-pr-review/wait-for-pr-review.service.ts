@@ -179,7 +179,7 @@ export class WaitForPrReviewService {
   ) {}
 
   async run(options: WaitForPrReviewOptions): Promise<WaitForPrReviewResult> {
-    const retrigger: RetriggerState = {};
+    const retrigger: RetriggerState = { report: undefined };
     const result = await this.pollUntilDone(options, retrigger);
     return retrigger.report === undefined
       ? result
@@ -762,7 +762,10 @@ export class WaitForPrReviewService {
     }
     if (merge.conflict === true) {
       return {
-        report: { method: 'none', mergeFailure: merge.failure },
+        report: {
+          method: 'none',
+          ...(merge.failure !== undefined && { mergeFailure: merge.failure }),
+        },
         mergeConflict: true,
       };
     }

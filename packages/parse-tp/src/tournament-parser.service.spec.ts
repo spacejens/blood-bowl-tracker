@@ -170,6 +170,9 @@ describe('TournamentParserService', () => {
 
     it('is absent when the tournament has no main phase', () => {
       expect(placesOf()).toBeUndefined();
+      expect(
+        service.parse({ id: 1, name: 'X', ruleSet: 25 }),
+      ).not.toHaveProperty('playoffPlaces');
       expect(placesOf([phase(2, 6)])).toBeUndefined();
     });
 

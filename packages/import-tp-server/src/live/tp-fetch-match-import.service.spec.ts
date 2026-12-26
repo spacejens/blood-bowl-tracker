@@ -19,6 +19,7 @@ import {
   bracketMatch,
   MATCH_TP_ID,
   tpMatch,
+  unplayedTpMatch,
 } from '../match/tp-match.test-helpers';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpBracketFetchService } from './tp-bracket-fetch.service';
@@ -220,7 +221,7 @@ describe('TpFetchMatchImportService', () => {
     service.importMatch({
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
-      forceMatchBackfill,
+      ...(forceMatchBackfill !== undefined && { forceMatchBackfill }),
     });
 
   it("imports the match's teams, the competition, then the match (with its star player hires), through one session", async () => {
@@ -478,9 +479,7 @@ describe('TpFetchMatchImportService', () => {
 
   describe('an unplayed match', () => {
     const UNPLAYED = {
-      ...tpMatch(),
-      playedDate: undefined,
-      winner: undefined,
+      ...unplayedTpMatch(),
       scheduledDate: new Date('2027-01-05T19:00:00Z'),
     };
     const PLANNED_CORE: TpMatchImportResult = {

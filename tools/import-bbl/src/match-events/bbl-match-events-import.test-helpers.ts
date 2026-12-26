@@ -79,8 +79,12 @@ export function makeEvents(
     awayTeamId: 'awy',
     actions: parts.actions ?? [],
     consequences: parts.consequences ?? [],
-    journeymenCount: parts.journeymenCount,
-    annotationErrors: parts.annotationErrors,
+    ...(parts.journeymenCount !== undefined && {
+      journeymenCount: parts.journeymenCount,
+    }),
+    ...(parts.annotationErrors !== undefined && {
+      annotationErrors: parts.annotationErrors,
+    }),
   };
 }
 

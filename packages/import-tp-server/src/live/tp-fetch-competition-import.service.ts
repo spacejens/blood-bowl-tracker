@@ -211,10 +211,10 @@ export class TpFetchCompetitionImportService {
       const registered = await this.participantsBackfill.importRegisteredTeams({
         tournamentSlug,
         categoryIds: bracket.tournament.categoryIds,
-        era,
+        ...(era !== undefined && { era }),
         session: visit,
         fetchCache,
-        onProgress,
+        ...(onProgress !== undefined && { onProgress }),
       });
       teams.push(...registered.teams);
       const participationErrors = registered.errors;
@@ -248,7 +248,9 @@ export class TpFetchCompetitionImportService {
               tournamentSlug,
               errors: trophyErrors,
               session: visit,
-              inscriptionTeams: registered.inscriptionTeams,
+              ...(registered.inscriptionTeams !== undefined && {
+                inscriptionTeams: registered.inscriptionTeams,
+              }),
             });
 
       const core = await this.competitionImport.importCompetition({
@@ -314,8 +316,8 @@ export class TpFetchCompetitionImportService {
               session: visit,
               bracket,
               fetchCache,
-              onlyMatchIds,
-              onProgress,
+              ...(onlyMatchIds !== undefined && { onlyMatchIds }),
+              ...(onProgress !== undefined && { onProgress }),
             })
           : undefined;
       const matchesBackfill = backfilledMatches?.result;

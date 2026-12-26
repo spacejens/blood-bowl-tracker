@@ -22,16 +22,10 @@ import { BountyAnnouncementMessageService } from './bounty-announcement-message.
  */
 export type BountyAnnouncementOutcome = 'updated' | 'not-configured' | 'failed';
 
-/** What a refresh is given besides the player. */
-export interface BountyRefreshOptions {
-  /** A new photo for the announcement, replacing the current one. */
-  photo?: MessagePhoto;
-}
-
 /** The announcement messages a refresh found and posted, as far as it got. */
 interface AnnouncementMessageIds {
-  previous?: string;
-  posted?: string;
+  previous: string | undefined;
+  posted: string | undefined;
 }
 
 /**
@@ -84,9 +78,10 @@ export class BountyAnnouncementService {
     private readonly tpEligibility: PlayerTpLinkEligibilityService,
   ) {}
 
+  /** `photo` is a new one for the announcement, replacing the current one. */
   refresh(
     playerId: number,
-    options: BountyRefreshOptions = {},
+    photo?: MessagePhoto,
   ): Promise<BountyAnnouncementOutcome> {
     const channelId = this.config.getBountiesDiscordChannelId();
     if (channelId === undefined) {
@@ -96,7 +91,7 @@ export class BountyAnnouncementService {
       this.running.get(playerId) ??
       Promise.resolve<BountyAnnouncementOutcome>('updated');
     const run = previous.then(() =>
-      this.replace({ channelId, playerId, photo: options.photo }),
+      this.replace({ channelId, playerId, photo }),
     );
     this.running.set(playerId, run);
     void run.finally(() => {
@@ -113,7 +108,10 @@ export class BountyAnnouncementService {
     photo: MessagePhoto | undefined;
   }): Promise<BountyAnnouncementOutcome> {
     const { channelId, playerId } = target;
-    const messages: AnnouncementMessageIds = {};
+    const messages: AnnouncementMessageIds = {
+      previous: undefined,
+      posted: undefined,
+    };
     try {
       const [active, current] = await Promise.all([
         this.bountiesQueries.findActiveByPlayer(playerId),
@@ -151,7 +149,7 @@ export class BountyAnnouncementService {
             tpUrls,
           }),
           {
-            photo,
+            ...(photo !== undefined && { photo }),
             title: this.message.postTitle(player.name, player.teamName),
           },
         );

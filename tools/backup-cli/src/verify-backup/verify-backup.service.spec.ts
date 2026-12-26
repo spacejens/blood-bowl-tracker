@@ -89,7 +89,6 @@ describe('VerifyBackupService', () => {
     );
     expect(download.run).toHaveBeenCalledWith({
       destinationPath: DUMP_PATH,
-      key: undefined,
     });
     expect(pgRestore.restore).toHaveBeenCalledWith({
       dumpPath: DUMP_PATH,

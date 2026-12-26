@@ -376,9 +376,7 @@ describe('BountyAnnouncementService', () => {
 
   describe('photos', () => {
     it('posts the first announcement with the photo it is given', async () => {
-      await expect(service.refresh(2, { photo: PHOTO })).resolves.toBe(
-        'updated',
-      );
+      await expect(service.refresh(2, PHOTO)).resolves.toBe('updated');
 
       expect(message.build).toHaveBeenCalledWith({
         player: PLAYER,
@@ -395,7 +393,7 @@ describe('BountyAnnouncementService', () => {
     it('uses a new photo instead of the old announcement’s', async () => {
       bountiesQueries.findAnnouncementMessageId.mockResolvedValue('111');
 
-      await service.refresh(2, { photo: PHOTO });
+      await service.refresh(2, PHOTO);
 
       expect(channelMessages.readPhoto).not.toHaveBeenCalled();
       expect(channelMessages.postMessage).toHaveBeenCalledWith('900', BODY, {

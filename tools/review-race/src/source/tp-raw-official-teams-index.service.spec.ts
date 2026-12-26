@@ -100,7 +100,9 @@ describe('TpRawOfficialTeamsIndexService', () => {
     rulesSet: string,
     body: {
       rosterMasters?: unknown[];
-      starplayerMasters?: unknown[];
+      // An explicit `undefined` replaces the default list, giving a file
+      // without the array.
+      starplayerMasters?: unknown[] | undefined;
     },
     name = FILE_NAME,
   ): void {

@@ -178,7 +178,7 @@ export class GenerateIncompletePlayerFillsService {
       shown: Object.keys(input.snapshots.players),
       evidenceComplete: input.snapshots.unreadable.length === 0,
       runFills: input.entries,
-      out: input.out,
+      ...(input.out !== undefined && { out: input.out }),
     });
   }
 

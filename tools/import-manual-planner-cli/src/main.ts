@@ -33,16 +33,17 @@ const OUT_FLAG = '--out=';
 const FEED_CHANNEL_FLAG = '--feed-channel=';
 const SNAPSHOTS_FLAG = '--snapshots';
 
-/** Arguments for `read-tp-feed-history`; absent otherwise. */
+/** Arguments for `read-tp-feed-history`; undefined otherwise. */
 interface ReadTpFeedHistoryInput {
   readonly channelId: string;
   readonly maxPages?: number;
 }
 
 interface DispatchArgs {
-  readonly generateIncompletePlayerFills?: GenerateIncompletePlayerFillsInput;
-  readonly readTpFeedHistory?: ReadTpFeedHistoryInput;
-  readonly readTpRosterSnapshots?: true;
+  readonly generateIncompletePlayerFills:
+    GenerateIncompletePlayerFillsInput | undefined;
+  readonly readTpFeedHistory: ReadTpFeedHistoryInput | undefined;
+  readonly readTpRosterSnapshots: true | undefined;
 }
 
 /** Each flag at most once, in any order; the channel id must be all digits. */

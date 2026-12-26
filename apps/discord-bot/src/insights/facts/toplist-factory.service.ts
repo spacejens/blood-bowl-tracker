@@ -94,8 +94,8 @@ export class ToplistFactoryService {
           },
           timeoutMessage,
           noDataMessage,
-          entityLink,
-          formatRow,
+          ...(entityLink !== undefined && { entityLink }),
+          ...(formatRow !== undefined && { formatRow }),
         });
       };
     }

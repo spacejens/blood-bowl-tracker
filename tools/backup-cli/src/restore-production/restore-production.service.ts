@@ -121,7 +121,7 @@ export class RestoreProductionService {
       async (workDir): Promise<RestoreProductionResult> => {
         const { key, path } = await this.download.run({
           destinationPath: join(workDir, 'backup.dump'),
-          key: request.key,
+          ...(request.key !== undefined && { key: request.key }),
         });
         const backup = await this.inspection.inspect({
           dumpPath: path,
