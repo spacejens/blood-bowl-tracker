@@ -796,7 +796,7 @@ describe('RosterParserService', () => {
       { rowId: 815435, skillMasterId: 307, isRandom: false, isExtra: true },
       { skillMasterId: 126, isRandom: false, isExtra: false },
     ]);
-    expect(player.skills?.gained[2]).not.toHaveProperty('rowId');
+    expect(defined(player.skills?.gained[2])).not.toHaveProperty('rowId');
   });
 
   it("carries a gained skill's type-3 attribute through unresolved", () => {
