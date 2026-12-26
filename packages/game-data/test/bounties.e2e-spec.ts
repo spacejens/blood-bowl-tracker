@@ -22,6 +22,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -31,7 +32,7 @@ import { BountyNotFoundError } from '../src/bounties/bounty-not-found-error';
 import { BountySettlementService } from '../src/bounties/bounty-settlement.service';
 import { BountySettlementError } from '../src/bounties/bounty-settlement-error';
 import { MissingRequiredFieldError } from '../src/shared/missing-required-field-error';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface BountyFixtures {
   externalSystemId: number;
@@ -48,26 +49,31 @@ interface BountyFixtures {
  * with a killer, plus a match the kill happened in.
  */
 async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
-  const [system] = await db
-    .insert(externalSystems)
-    .values({ name: 'Test System', category: 'imported_data_source' })
-    .returning();
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Test League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Test Era', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Test Coach' })
-    .returning();
-  const [race] = await db
-    .insert(races)
-    .values({ name: 'Test Race' })
-    .returning();
+  const system = await insertOne(
+    db
+      .insert(externalSystems)
+      .values({ name: 'Test System', category: 'imported_data_source' })
+      .returning(),
+  );
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Test League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Test Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'Test Coach' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Test Race' }).returning(),
+  );
   const [targetTeam, payingTeam, claimingTeam] = await db
     .insert(teams)
     .values([
@@ -79,60 +85,72 @@ async function seedBountyFixtures(db: Db): Promise<BountyFixtures> {
   const [targetTeamEra, payingTeamEra, claimingTeamEra] = await db
     .insert(teamEras)
     .values([
-      { teamId: targetTeam.id, eraId: era.id },
-      { teamId: payingTeam.id, eraId: era.id },
-      { teamId: claimingTeam.id, eraId: era.id },
+      { teamId: defined(targetTeam).id, eraId: era.id },
+      { teamId: defined(payingTeam).id, eraId: era.id },
+      { teamId: defined(claimingTeam).id, eraId: era.id },
     ])
     .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'Blitzer', isStarPlayer: false })
-    .returning();
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Blitzer', isStarPlayer: false })
+      .returning(),
+  );
   const [target, killer] = await db
     .insert(players)
     .values([
-      { name: 'Target', teamEraId: targetTeamEra.id, positionId: position.id },
+      {
+        name: 'Target',
+        teamEraId: defined(targetTeamEra).id,
+        positionId: position.id,
+      },
       {
         name: 'Killer',
-        teamEraId: claimingTeamEra.id,
+        teamEraId: defined(claimingTeamEra).id,
         positionId: position.id,
       },
     ])
     .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: 'Major Season',
-      leagueId: league.id,
-      namePattern: '^Major Season\\s*\\d+$',
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: 'Season 1',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-02-01',
-    })
-    .returning();
-  const [match] = await db
-    .insert(matches)
-    .values({
-      competitionId: competition.id,
-      playedAt: new Date('2020-02-10T18:00:00Z'),
-      name: 'Round 1',
-      category: 'normal',
-    })
-    .returning();
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: 'Major Season',
+        leagueId: league.id,
+        namePattern: '^Major Season\\s*\\d+$',
+      })
+      .returning(),
+  );
+  const competition = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Season 1',
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-02-01',
+      })
+      .returning(),
+  );
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({
+        competitionId: competition.id,
+        playedAt: new Date('2020-02-10T18:00:00Z'),
+        name: 'Round 1',
+        category: 'normal',
+      })
+      .returning(),
+  );
 
   return {
     externalSystemId: system.id,
-    targetPlayerId: target.id,
-    payingTeamEraId: payingTeamEra.id,
-    claimingTeamEraId: claimingTeamEra.id,
-    killerPlayerId: killer.id,
+    targetPlayerId: defined(target).id,
+    payingTeamEraId: defined(payingTeamEra).id,
+    claimingTeamEraId: defined(claimingTeamEra).id,
+    killerPlayerId: defined(killer).id,
     matchId: match.id,
   };
 }
@@ -241,7 +259,7 @@ describe('bounties (real Postgres)', () => {
 
       const second = await service.upsert({
         amount: 60000,
-        externalIds: [both[1]],
+        externalIds: [defined(both[1])],
       });
 
       expect(second.created).toBe(false);
@@ -434,10 +452,9 @@ describe('bounties (real Postgres)', () => {
         }),
       ).rejects.toThrow(BountySettlementError);
 
-      const [stored] = await db
-        .select()
-        .from(bounties)
-        .where(eq(bounties.id, bounty.id));
+      const stored = defined(
+        (await db.select().from(bounties).where(eq(bounties.id, bounty.id)))[0],
+      );
       expect(stored.outcome).toBe('active');
     });
 

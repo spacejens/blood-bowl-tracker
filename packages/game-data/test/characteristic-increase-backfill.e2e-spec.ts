@@ -22,9 +22,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 const COUNT_COLUMNS = [
@@ -58,7 +59,7 @@ function backfillStatement(): string {
       `Expected one backfill statement, found ${statements.length}.`,
     );
   }
-  return statements[0];
+  return defined(statements[0]);
 }
 
 async function runBackfill(db: Db): Promise<void> {
@@ -88,25 +89,33 @@ interface Seeded {
 
 /** Players A and B on one team, with no counts and no advancement rows. */
 async function seed(db: Db): Promise<Seeded> {
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'R' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'P', isStarPlayer: false })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'R' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const position = await insertOne(
+    db.insert(positions).values({ name: 'P', isStarPlayer: false }).returning(),
+  );
   const [a, b] = await db
     .insert(players)
     .values([
@@ -114,7 +123,7 @@ async function seed(db: Db): Promise<Seeded> {
       { name: 'B', teamEraId: teamEra.id, positionId: position.id },
     ])
     .returning();
-  return { a: a.id, b: b.id };
+  return { a: defined(a).id, b: defined(b).id };
 }
 
 async function increaseRows(db: Db) {
@@ -271,10 +280,9 @@ describe('move_characteristic_increases_to_advancements backfill (real Postgres)
 
   it('backfills a player who has skill rows but no increase rows', async () => {
     await setCounts(db, ids.a, { move_increase_count: 1 });
-    const [block] = await db
-      .insert(skills)
-      .values({ name: 'Block' })
-      .returning();
+    const block = await insertOne(
+      db.insert(skills).values({ name: 'Block' }).returning(),
+    );
     await db
       .insert(playerAdvancements)
       .values({ playerId: ids.a, skillId: block.id, source: 'advancement' });

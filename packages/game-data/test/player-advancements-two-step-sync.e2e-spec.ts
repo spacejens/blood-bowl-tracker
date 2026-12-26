@@ -20,6 +20,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -27,7 +28,7 @@ import { CharacteristicAdvancementPlannerService } from '../src/player-skills/ch
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
 import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player-advancement-sync-planner.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** One stored row, as the assertions compare it. */
 interface StoredRow {
@@ -65,36 +66,52 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-    const [era] = await db
-      .insert(eras)
-      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-      .returning();
-    const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-    const [race] = await db.insert(races).values({ name: 'R' }).returning();
-    const [team] = await db
-      .insert(teams)
-      .values({ name: 'T', raceId: race.id, coachId: coach.id })
-      .returning();
-    const [teamEra] = await db
-      .insert(teamEras)
-      .values({ teamId: team.id, eraId: era.id })
-      .returning();
-    const [position] = await db
-      .insert(positions)
-      .values({ name: 'P', isStarPlayer: false })
-      .returning();
-    const [player] = await db
-      .insert(players)
-      .values({ name: 'X', teamEraId: teamEra.id, positionId: position.id })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'L' }).returning(),
+    );
+    const era = await insertOne(
+      db
+        .insert(eras)
+        .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+        .returning(),
+    );
+    const coach = await insertOne(
+      db.insert(coaches).values({ name: 'C' }).returning(),
+    );
+    const race = await insertOne(
+      db.insert(races).values({ name: 'R' }).returning(),
+    );
+    const team = await insertOne(
+      db
+        .insert(teams)
+        .values({ name: 'T', raceId: race.id, coachId: coach.id })
+        .returning(),
+    );
+    const teamEra = await insertOne(
+      db
+        .insert(teamEras)
+        .values({ teamId: team.id, eraId: era.id })
+        .returning(),
+    );
+    const position = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'P', isStarPlayer: false })
+        .returning(),
+    );
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({ name: 'X', teamEraId: teamEra.id, positionId: position.id })
+        .returning(),
+    );
     const [block, dodge] = await db
       .insert(skills)
       .values([{ name: 'Block' }, { name: 'Dodge' }])
       .returning();
     playerId = player.id;
-    blockId = block.id;
-    dodgeId = dodge.id;
+    blockId = defined(block).id;
+    dodgeId = defined(dodge).id;
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -150,7 +167,7 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
   }): PlayerSkillEntry[] {
     const { entries, firstIds, numbers } = options;
     return entries.map((entry, index) => {
-      const number = numbers.get(firstIds[index]);
+      const number = numbers.get(defined(firstIds[index]));
       return number === undefined
         ? entry
         : { ...entry, advancementOrder: number, orderConfirmed: true };
@@ -185,8 +202,8 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
     const firstIds = await write(plan);
     // The deduction found the increase was taken first: AG at 2, Dodge at 3.
     const numbers = new Map([
-      [firstIds[0], 3],
-      [firstIds[2], 2],
+      [defined(firstIds[0]), 3],
+      [defined(firstIds[2]), 2],
     ]);
     const secondIds = await write(
       confirmed({ entries: plan, firstIds, numbers }),
@@ -195,24 +212,24 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
     expect(secondIds).toEqual(firstIds);
     const rows = await storedRows();
     expect(rows.filter((row) => row.removed)).toEqual([]);
-    expect(rowById(rows, firstIds[0])).toMatchObject({
+    expect(rowById(rows, defined(firstIds[0]))).toMatchObject({
       skillId: dodgeId,
       advancementOrder: 3,
       orderConfirmed: true,
     });
-    expect(rowById(rows, firstIds[2])).toMatchObject({
+    expect(rowById(rows, defined(firstIds[2]))).toMatchObject({
       characteristic: 'AG',
       advancementOrder: 2,
       orderConfirmed: true,
     });
-    expect(rowById(rows, firstIds[1])).toMatchObject({
+    expect(rowById(rows, defined(firstIds[1]))).toMatchObject({
       characteristic: 'AG',
       advancementOrder: null,
       orderConfirmed: false,
     });
     // Ordered entries pair before unordered ones, so the new AG took over the
     // stored row and the kept one of unknown order got a row of its own.
-    expect(firstIds[2]).toBe(storedAgId);
+    expect(defined(firstIds[2])).toBe(defined(storedAgId));
     expect(rows).toHaveLength(3);
   });
 
@@ -245,9 +262,9 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
 
     // The deduction found the increase was taken first.
     const numbers = new Map([
-      [firstIds[0], 2],
-      [firstIds[1], 3],
-      [firstIds[2], 1],
+      [defined(firstIds[0]), 2],
+      [defined(firstIds[1]), 3],
+      [defined(firstIds[2]), 1],
     ]);
     const secondIds = await write(
       confirmed({ entries: plan, firstIds, numbers }),
@@ -257,17 +274,17 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
     const rows = await storedRows();
     expect(rows).toHaveLength(3);
     expect(rows.filter((row) => row.removed)).toEqual([]);
-    expect(rowById(rows, earlierIds[0])).toMatchObject({
+    expect(rowById(rows, defined(earlierIds[0]))).toMatchObject({
       skillId: blockId,
       advancementOrder: 2,
       orderConfirmed: true,
     });
-    expect(rowById(rows, earlierIds[1])).toMatchObject({
+    expect(rowById(rows, defined(earlierIds[1]))).toMatchObject({
       skillId: dodgeId,
       advancementOrder: 3,
       orderConfirmed: true,
     });
-    expect(rowById(rows, earlierIds[2])).toMatchObject({
+    expect(rowById(rows, defined(earlierIds[2]))).toMatchObject({
       characteristic: 'AG',
       advancementOrder: 1,
       orderConfirmed: true,
@@ -288,27 +305,27 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
     ];
     const firstIds = await write(plan);
     const numbers = new Map([
-      [firstIds[1], 4],
-      [firstIds[3], 3],
+      [defined(firstIds[1]), 4],
+      [defined(firstIds[3]), 3],
     ]);
     const secondIds = await write(
       confirmed({ entries: plan, firstIds, numbers }),
     );
 
     expect(secondIds).toEqual(firstIds);
-    expect(firstIds[2]).toBe(storedAgId);
+    expect(defined(firstIds[2])).toBe(defined(storedAgId));
     const rows = await storedRows();
-    expect(rowById(rows, storedAgId)).toMatchObject({
+    expect(rowById(rows, defined(storedAgId))).toMatchObject({
       characteristic: 'AG',
       advancementOrder: 2,
       orderConfirmed: true,
     });
-    expect(rowById(rows, firstIds[3])).toMatchObject({
+    expect(rowById(rows, defined(firstIds[3]))).toMatchObject({
       characteristic: 'AG',
       advancementOrder: 3,
       orderConfirmed: true,
     });
-    expect(rowById(rows, firstIds[1])).toMatchObject({
+    expect(rowById(rows, defined(firstIds[1]))).toMatchObject({
       skillId: dodgeId,
       advancementOrder: 4,
       orderConfirmed: true,
@@ -328,8 +345,8 @@ describe('PlayerSkillsService two-step live write (real Postgres)', () => {
     ];
     const firstIds = await write(plan);
     const numbers = new Map([
-      [firstIds[1], 4],
-      [firstIds[3], 3],
+      [defined(firstIds[1]), 4],
+      [defined(firstIds[3]), 3],
     ]);
     await write(confirmed({ entries: plan, firstIds, numbers }));
 

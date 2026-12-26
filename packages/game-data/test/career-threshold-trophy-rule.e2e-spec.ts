@@ -28,7 +28,7 @@ import { MatchScopeFilterService } from '../src/shared/match-scope-filter.servic
 import { CareerThresholdTrophyRuleService } from '../src/trophy-awards/threshold-trophy-rule.service';
 import { TrophyRuleEventTypeFilterService } from '../src/trophy-awards/trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from '../src/trophy-awards/trophy-rule-position-filter.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * Which competition a lifetime trophy is recorded against is a question about
@@ -60,98 +60,116 @@ interface SeededMatch {
 
 /** Both competitions, both trophies and one team, inserted in foreign-key order. */
 async function seedLeague(db: Db): Promise<LeagueFixtures> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Career League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({
-      name: 'Career Era',
-      leagueId: league.id,
-      startDate: '2020-01-01',
-    })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Career Coach' })
-    .returning();
-  const [race] = await db
-    .insert(races)
-    .values({ name: 'Career Race' })
-    .returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'Career Team', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({ name: 'Seasons', leagueId: league.id, namePattern: '^Seasons$' })
-    .returning();
-  const [first] = await db
-    .insert(competitions)
-    .values({
-      name: 'Season 1',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-01-01',
-    })
-    .returning();
-  const [second] = await db
-    .insert(competitions)
-    .values({
-      name: 'Season 2',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-02-01',
-    })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'Blitzer', isStarPlayer: false })
-    .returning();
-  const [starPosition] = await db
-    .insert(positions)
-    .values({ name: 'Griff Oberwald', isStarPlayer: true })
-    .returning();
-  const [sppTrophy] = await db
-    .insert(trophies)
-    .values({
-      name: 'Legendary Player',
-      recipientKind: 'player',
-      sortOrder: 2000,
-      competitionGroupId: null,
-      leagueId: league.id,
-      awardRuleKind: 'career_threshold',
-      // A computed award rule kind carries no award procedure, so it is
-      // stated as null, the same way the real upsert path states it.
-      awardProcedure: null,
-      awardRuleRole: 'acting',
-      awardRuleThreshold: SPP_THRESHOLD,
-      awardRuleMeasure: 'spp_sum',
-    })
-    .returning();
-  const [casualtyTrophy] = await db
-    .insert(trophies)
-    .values({
-      name: 'Long Service',
-      recipientKind: 'player',
-      sortOrder: 2000,
-      competitionGroupId: null,
-      leagueId: league.id,
-      awardRuleKind: 'career_threshold',
-      awardProcedure: null,
-      awardRuleRole: 'consequence',
-      awardRuleThreshold: CASUALTY_THRESHOLD,
-      awardRuleMeasure: 'event_count',
-    })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Career League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Career Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'Career Coach' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Career Race' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'Career Team', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: 'Seasons',
+        leagueId: league.id,
+        namePattern: '^Seasons$',
+      })
+      .returning(),
+  );
+  const first = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Season 1',
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const second = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Season 2',
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-02-01',
+      })
+      .returning(),
+  );
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Blitzer', isStarPlayer: false })
+      .returning(),
+  );
+  const starPosition = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Griff Oberwald', isStarPlayer: true })
+      .returning(),
+  );
+  const sppTrophy = await insertOne(
+    db
+      .insert(trophies)
+      .values({
+        name: 'Legendary Player',
+        recipientKind: 'player',
+        sortOrder: 2000,
+        competitionGroupId: null,
+        leagueId: league.id,
+        awardRuleKind: 'career_threshold',
+        // A computed award rule kind carries no award procedure, so it is
+        // stated as null, the same way the real upsert path states it.
+        awardProcedure: null,
+        awardRuleRole: 'acting',
+        awardRuleThreshold: SPP_THRESHOLD,
+        awardRuleMeasure: 'spp_sum',
+      })
+      .returning(),
+  );
+  const casualtyTrophy = await insertOne(
+    db
+      .insert(trophies)
+      .values({
+        name: 'Long Service',
+        recipientKind: 'player',
+        sortOrder: 2000,
+        competitionGroupId: null,
+        leagueId: league.id,
+        awardRuleKind: 'career_threshold',
+        awardProcedure: null,
+        awardRuleRole: 'consequence',
+        awardRuleThreshold: CASUALTY_THRESHOLD,
+        awardRuleMeasure: 'event_count',
+      })
+      .returning(),
+  );
 
   return {
     leagueId: league.id,
@@ -170,16 +188,20 @@ async function addPlayer(
   fixtures: LeagueFixtures,
   overrides: { name: string; sppAdjustment?: number; star?: boolean },
 ): Promise<number> {
-  const [player] = await db
-    .insert(players)
-    .values({
-      name: overrides.name,
-      teamEraId: fixtures.teamEraId,
-      positionId:
-        overrides.star === true ? fixtures.starPositionId : fixtures.positionId,
-      sppAdjustment: overrides.sppAdjustment ?? 0,
-    })
-    .returning();
+  const player = await insertOne(
+    db
+      .insert(players)
+      .values({
+        name: overrides.name,
+        teamEraId: fixtures.teamEraId,
+        positionId:
+          overrides.star === true
+            ? fixtures.starPositionId
+            : fixtures.positionId,
+        sppAdjustment: overrides.sppAdjustment ?? 0,
+      })
+      .returning(),
+  );
   return player.id;
 }
 
@@ -188,19 +210,23 @@ async function addMatch(
   fixtures: LeagueFixtures,
   when: { competitionId: number; playedAt: string | null },
 ): Promise<SeededMatch> {
-  const [match] = await db
-    .insert(matches)
-    .values({
-      competitionId: when.competitionId,
-      playedAt: when.playedAt === null ? null : new Date(when.playedAt),
-      name: `Match ${when.playedAt ?? 'unplayed'}`,
-      category: 'normal',
-    })
-    .returning();
-  const [matchTeam] = await db
-    .insert(matchTeams)
-    .values({ matchId: match.id, teamEraId: fixtures.teamEraId })
-    .returning();
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({
+        competitionId: when.competitionId,
+        playedAt: when.playedAt === null ? null : new Date(when.playedAt),
+        name: `Match ${when.playedAt ?? 'unplayed'}`,
+        category: 'normal',
+      })
+      .returning(),
+  );
+  const matchTeam = await insertOne(
+    db
+      .insert(matchTeams)
+      .values({ matchId: match.id, teamEraId: fixtures.teamEraId })
+      .returning(),
+  );
   return { matchId: match.id, matchTeamId: matchTeam.id };
 }
 

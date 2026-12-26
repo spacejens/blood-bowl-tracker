@@ -16,7 +16,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -96,10 +96,9 @@ describe('add_rules_sets_lasting_injuries_never_heal history backfill (real Post
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [rulesSet] = await db
-      .insert(rulesSets)
-      .values({ name: 'CRP' })
-      .returning();
+    const rulesSet = await insertOne(
+      db.insert(rulesSets).values({ name: 'CRP' }).returning(),
+    );
     id = rulesSet.id;
     await db
       .update(rulesSets)

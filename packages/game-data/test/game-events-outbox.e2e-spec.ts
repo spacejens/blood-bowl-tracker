@@ -20,6 +20,7 @@ import {
   GameEventOriginContextService,
   MissingGameEventOriginError,
 } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { DynamicModule } from '@nestjs/common';
 import { Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -31,7 +32,7 @@ import { MatchEventsModule } from '../src/match-events/match-events.module';
 import { MatchEventsService } from '../src/match-events/match-events.service';
 import { PlayersModule } from '../src/players/players.module';
 import { PlayersService } from '../src/players/players.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { LonerPlayerSeed } from './loner-player.test-helpers';
 import { seedLonerPlayer } from './loner-player.test-helpers';
 
@@ -72,19 +73,20 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
   beforeEach(async () => {
     await resetGameDataTables(db);
     seed = await seedLonerPlayer(db);
-    const [player] = await db
-      .select()
-      .from(players)
-      .where(eq(players.id, seed.playerId));
+    const player = defined(
+      (await db.select().from(players).where(eq(players.id, seed.playerId)))[0],
+    );
     teamEraId = player.teamEraId;
     positionId = player.positionId;
-    const [era] = await db.select().from(eras);
+    const era = defined((await db.select().from(eras))[0]);
     eraId = era.id;
     leagueId = era.leagueId;
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'tourplay.net', category: 'imported_data_source' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'tourplay.net', category: 'imported_data_source' })
+        .returning(),
+    );
     externalSystemId = system.id;
     const moduleRef = await Test.createTestingModule({
       imports: [globalDb(db), PlayersModule, MatchEventsModule, ErasModule],
@@ -105,10 +107,12 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
     externalId: string,
     status: 'active' | 'retired' | null,
   ): Promise<number> {
-    const [player] = await db
-      .insert(players)
-      .values({ name, teamEraId, positionId, status })
-      .returning();
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({ name, teamEraId, positionId, status })
+        .returning(),
+    );
     await db.insert(playerExternalIds).values({
       playerId: player.id,
       externalSystemId,
@@ -120,7 +124,9 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
   const events = () => db.select().from(gameEvents).orderBy(gameEvents.id);
 
   const statusOf = async (playerId: number) =>
-    (await db.select().from(players).where(eq(players.id, playerId)))[0].status;
+    defined(
+      (await db.select().from(players).where(eq(players.id, playerId)))[0],
+    ).status;
 
   describe('player status changes', () => {
     let playerId: number;
@@ -172,29 +178,35 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
   it('writes one player_killed event for a death, and none when it is re-upserted unchanged', async () => {
     const killerId = await addPlayer('Killer', '10', 'active');
     const victimId = await addPlayer('Victim', '11', 'active');
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
-      .returning();
-    const [competition] = await db
-      .insert(competitions)
-      .values({
-        name: 'Cup 1',
-        type: 'cup',
-        eraId,
-        competitionGroupId: group.id,
-        startDate: '2020-01-01',
-      })
-      .returning();
-    const [match] = await db
-      .insert(matches)
-      .values({
-        competitionId: competition.id,
-        playedAt: new Date('2020-01-02'),
-        name: 'Match',
-        category: 'normal',
-      })
-      .returning();
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
+        .returning(),
+    );
+    const competition = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Cup 1',
+          type: 'cup',
+          eraId,
+          competitionGroupId: group.id,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
+    const match = await insertOne(
+      db
+        .insert(matches)
+        .values({
+          competitionId: competition.id,
+          playedAt: new Date('2020-01-02'),
+          name: 'Match',
+          category: 'normal',
+        })
+        .returning(),
+    );
     await db.insert(matchTeams).values({ matchId: match.id, teamEraId });
     const death = () =>
       matchEventsService.upsert({
@@ -230,29 +242,35 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
   it('writes one player_killed event when a stored death gains its victim, and none when repeated', async () => {
     const killerId = await addPlayer('Killer', '12', 'active');
     const victimId = await addPlayer('Victim', '13', 'active');
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
-      .returning();
-    const [competition] = await db
-      .insert(competitions)
-      .values({
-        name: 'Cup 2',
-        type: 'cup',
-        eraId,
-        competitionGroupId: group.id,
-        startDate: '2020-01-01',
-      })
-      .returning();
-    const [match] = await db
-      .insert(matches)
-      .values({
-        competitionId: competition.id,
-        playedAt: new Date('2020-01-02'),
-        name: 'Match',
-        category: 'normal',
-      })
-      .returning();
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
+        .returning(),
+    );
+    const competition = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Cup 2',
+          type: 'cup',
+          eraId,
+          competitionGroupId: group.id,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
+    const match = await insertOne(
+      db
+        .insert(matches)
+        .values({
+          competitionId: competition.id,
+          playedAt: new Date('2020-01-02'),
+          name: 'Match',
+          category: 'normal',
+        })
+        .returning(),
+    );
     await db.insert(matchTeams).values({ matchId: match.id, teamEraId });
     const externalIds = [{ externalSystemId, externalId: 'event-2' }];
 
@@ -296,29 +314,35 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
   it('writes one player_killed event when a stored death gains its killer, and none when repeated', async () => {
     const killerId = await addPlayer('Killer', '14', 'active');
     const victimId = await addPlayer('Victim', '15', 'active');
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
-      .returning();
-    const [competition] = await db
-      .insert(competitions)
-      .values({
-        name: 'Cup 3',
-        type: 'cup',
-        eraId,
-        competitionGroupId: group.id,
-        startDate: '2020-01-01',
-      })
-      .returning();
-    const [match] = await db
-      .insert(matches)
-      .values({
-        competitionId: competition.id,
-        playedAt: new Date('2020-01-02'),
-        name: 'Match',
-        category: 'normal',
-      })
-      .returning();
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({ name: 'Cups', leagueId, namePattern: '^Cup' })
+        .returning(),
+    );
+    const competition = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Cup 3',
+          type: 'cup',
+          eraId,
+          competitionGroupId: group.id,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
+    const match = await insertOne(
+      db
+        .insert(matches)
+        .values({
+          competitionId: competition.id,
+          playedAt: new Date('2020-01-02'),
+          name: 'Match',
+          category: 'normal',
+        })
+        .returning(),
+    );
     await db.insert(matchTeams).values({ matchId: match.id, teamEraId });
     const deathIds = [{ externalSystemId, externalId: 'event-3' }];
     const touchdownIds = [{ externalSystemId, externalId: 'event-4' }];
@@ -432,7 +456,9 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
 
     expect(counts.sort()).toEqual([0, 1]);
     expect(await events()).toHaveLength(1);
-    const [era] = await db.select().from(eras).where(eq(eras.id, eraId));
+    const era = defined(
+      (await db.select().from(eras).where(eq(eras.id, eraId)))[0],
+    );
     expect(era.endEventPublished).toBe(true);
   });
 
@@ -446,7 +472,9 @@ describe('Game event outbox transaction semantics (real Postgres)', () => {
       MissingGameEventOriginError,
     );
 
-    const [era] = await db.select().from(eras).where(eq(eras.id, eraId));
+    const era = defined(
+      (await db.select().from(eras).where(eq(eras.id, eraId)))[0],
+    );
     expect(era.endEventPublished).toBe(false);
     expect(await events()).toEqual([]);
   });

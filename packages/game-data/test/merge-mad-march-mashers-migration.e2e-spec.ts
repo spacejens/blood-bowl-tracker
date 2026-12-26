@@ -24,9 +24,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -77,7 +78,9 @@ async function seed(db: Db): Promise<Seeded> {
       { name: 'TP', category: 'imported_data_source' },
     ])
     .returning();
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
   const [eraOne, eraFour] = await db
     .insert(eras)
     .values([
@@ -85,7 +88,9 @@ async function seed(db: Db): Promise<Seeded> {
       { name: 'Era 4', leagueId: league.id, startDate: '2023-01-01' },
     ])
     .returning();
-  const [race] = await db.insert(races).values({ name: 'R' }).returning();
+  const race = await insertOne(
+    db.insert(races).values({ name: 'R' }).returning(),
+  );
   const [coach, otherCoach] = await db
     .insert(coaches)
     .values([{ name: 'C' }, { name: 'Other' }])
@@ -93,53 +98,61 @@ async function seed(db: Db): Promise<Seeded> {
   const [survivor, duplicate] = await db
     .insert(teams)
     .values([
-      { name: SURVIVOR, raceId: race.id, coachId: coach.id },
-      { name: DUPLICATE, raceId: race.id, coachId: coach.id },
+      { name: SURVIVOR, raceId: race.id, coachId: defined(coach).id },
+      { name: DUPLICATE, raceId: race.id, coachId: defined(coach).id },
     ])
     .returning();
   // History keeps the inserted version and each updated one; the update gives
   // the duplicate a second teams_history row for the delete to remove.
   await db
     .update(teams)
-    .set({ coachId: otherCoach.id })
-    .where(eq(teams.id, duplicate.id));
+    .set({ coachId: defined(otherCoach).id })
+    .where(eq(teams.id, defined(duplicate).id));
   const [survivorEra, duplicateEra] = await db
     .insert(teamEras)
     .values([
-      { teamId: survivor.id, eraId: eraOne.id },
-      { teamId: duplicate.id, eraId: eraFour.id },
+      { teamId: defined(survivor).id, eraId: defined(eraOne).id },
+      { teamId: defined(duplicate).id, eraId: defined(eraFour).id },
     ])
     .returning();
   await db.insert(teamExternalIds).values([
     {
-      teamId: survivor.id,
-      externalSystemId: nameSystem.id,
+      teamId: defined(survivor).id,
+      externalSystemId: defined(nameSystem).id,
       externalId: SURVIVOR,
     },
-    { teamId: survivor.id, externalSystemId: tpSystem.id, externalId: '100' },
     {
-      teamId: duplicate.id,
-      externalSystemId: nameSystem.id,
+      teamId: defined(survivor).id,
+      externalSystemId: defined(tpSystem).id,
+      externalId: '100',
+    },
+    {
+      teamId: defined(duplicate).id,
+      externalSystemId: defined(nameSystem).id,
       externalId: DUPLICATE,
     },
-    { teamId: duplicate.id, externalSystemId: tpSystem.id, externalId: '200' },
+    {
+      teamId: defined(duplicate).id,
+      externalSystemId: defined(tpSystem).id,
+      externalId: '200',
+    },
   ]);
   await db.insert(teamEraExternalIds).values({
-    teamEraId: duplicateEra.id,
-    externalSystemId: tpSystem.id,
+    teamEraId: defined(duplicateEra).id,
+    externalSystemId: defined(tpSystem).id,
     externalId: 'roster-200',
   });
   return {
-    survivorId: survivor.id,
-    duplicateId: duplicate.id,
-    survivorEraId: survivorEra.id,
-    duplicateEraId: duplicateEra.id,
-    sharedEraTargetId: eraFour.id,
-    nameSystemId: nameSystem.id,
-    tpSystemId: tpSystem.id,
+    survivorId: defined(survivor).id,
+    duplicateId: defined(duplicate).id,
+    survivorEraId: defined(survivorEra).id,
+    duplicateEraId: defined(duplicateEra).id,
+    sharedEraTargetId: defined(eraFour).id,
+    nameSystemId: defined(nameSystem).id,
+    tpSystemId: defined(tpSystem).id,
     raceId: race.id,
-    coachId: coach.id,
-    otherCoachId: otherCoach.id,
+    coachId: defined(coach).id,
+    otherCoachId: defined(otherCoach).id,
   };
 }
 
@@ -204,10 +217,14 @@ describe('merge_mad_march_mashers migration (real Postgres)', () => {
   it("moves the duplicate's team era to the survivor", async () => {
     await runMigration(db);
 
-    const [era] = await db
-      .select()
-      .from(teamEras)
-      .where(eq(teamEras.id, ids.duplicateEraId));
+    const era = defined(
+      (
+        await db
+          .select()
+          .from(teamEras)
+          .where(eq(teamEras.id, ids.duplicateEraId))
+      )[0],
+    );
     expect(era.teamId).toBe(ids.survivorId);
   });
 
@@ -289,7 +306,7 @@ describe('merge_mad_march_mashers migration (real Postgres)', () => {
     const idHistory = await db
       .select()
       .from(teamExternalIdsHistory)
-      .where(eq(teamExternalIdsHistory.team_id, ids.duplicateId));
+      .where(eq(defined(teamExternalIdsHistory.team_id), ids.duplicateId));
     expect(idHistory.map((row) => row.external_id).sort()).toEqual(
       ['200', DUPLICATE].sort(),
     );

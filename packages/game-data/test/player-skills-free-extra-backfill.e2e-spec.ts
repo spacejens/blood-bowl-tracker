@@ -28,7 +28,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -67,72 +67,90 @@ async function runBackfill(db: Db): Promise<void> {
  * Hatred, and a hater with two gained Hatred rows and an unawarded Tentacles.
  */
 async function seed(db: Db): Promise<void> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Test League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Test Era', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Test Coach' })
-    .returning();
-  const [race] = await db
-    .insert(races)
-    .values({ name: 'Test Race' })
-    .returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'Test Team', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'Blitzer', isStarPlayer: false })
-    .returning();
-  const [mutant] = await db
-    .insert(players)
-    .values({ name: 'Mutant', teamEraId: teamEra.id, positionId: position.id })
-    .returning();
-  const [hater] = await db
-    .insert(players)
-    .values({ name: 'Hater', teamEraId: teamEra.id, positionId: position.id })
-    .returning();
-  const [hatred] = await db
-    .insert(skills)
-    .values({ name: 'Hatred' })
-    .returning();
-  const [tentacles] = await db
-    .insert(skills)
-    .values({ name: 'Tentacles' })
-    .returning();
-  const [block] = await db.insert(skills).values({ name: 'Block' }).returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: 'Chaos Cup',
-      leagueId: league.id,
-      namePattern: '^Chaos Cup\\s*\\d+$',
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: 'Chaos Cup 1',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-02-01',
-    })
-    .returning();
-  const trophy = async (name: string) =>
-    (
-      await db
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Test League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Test Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'Test Coach' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Test Race' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'Test Team', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Blitzer', isStarPlayer: false })
+      .returning(),
+  );
+  const mutant = await insertOne(
+    db
+      .insert(players)
+      .values({
+        name: 'Mutant',
+        teamEraId: teamEra.id,
+        positionId: position.id,
+      })
+      .returning(),
+  );
+  const hater = await insertOne(
+    db
+      .insert(players)
+      .values({ name: 'Hater', teamEraId: teamEra.id, positionId: position.id })
+      .returning(),
+  );
+  const hatred = await insertOne(
+    db.insert(skills).values({ name: 'Hatred' }).returning(),
+  );
+  const tentacles = await insertOne(
+    db.insert(skills).values({ name: 'Tentacles' }).returning(),
+  );
+  const block = await insertOne(
+    db.insert(skills).values({ name: 'Block' }).returning(),
+  );
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: 'Chaos Cup',
+        leagueId: league.id,
+        namePattern: '^Chaos Cup\\s*\\d+$',
+      })
+      .returning(),
+  );
+  const competition = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Chaos Cup 1',
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-02-01',
+      })
+      .returning(),
+  );
+  const trophy = (name: string) =>
+    insertOne(
+      db
         .insert(trophies)
         .values({
           name,
@@ -143,8 +161,8 @@ async function seed(db: Db): Promise<void> {
           awardRuleKind: 'manual',
           awardProcedure: 'Chosen by the organiser.',
         })
-        .returning()
-    )[0];
+        .returning(),
+    );
   const gods = await trophy('Gudarnas Förkämpe');
   const odd = await trophy('Odd Award');
   await db.insert(trophyAwards).values({

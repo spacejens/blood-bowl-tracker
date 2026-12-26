@@ -14,6 +14,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
 import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -157,10 +158,14 @@ describe('Curated advancement orders are checked against the spend (real Postgre
         orderConfirmed: true,
       },
     ]);
-    const [player] = await db
-      .select({ unspentSpp: players.unspentSpp })
-      .from(players)
-      .where(eq(players.id, seeded.playerId));
+    const player = defined(
+      (
+        await db
+          .select({ unspentSpp: players.unspentSpp })
+          .from(players)
+          .where(eq(players.id, seeded.playerId))
+      )[0],
+    );
     expect(player.unspentSpp).toBe(0);
   });
 
@@ -275,10 +280,14 @@ describe('Curated advancement orders are checked against the spend (real Postgre
           isFreeExtra: false,
         },
       ]);
-      const [player] = await db
-        .select({ unspentSpp: players.unspentSpp })
-        .from(players)
-        .where(eq(players.id, seeded.playerId));
+      const player = defined(
+        (
+          await db
+            .select({ unspentSpp: players.unspentSpp })
+            .from(players)
+            .where(eq(players.id, seeded.playerId))
+        )[0],
+      );
       expect(player.unspentSpp).toBe(0);
     });
 

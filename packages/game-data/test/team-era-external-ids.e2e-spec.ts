@@ -12,11 +12,12 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { TeamsService } from '../src/teams/teams.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** Team-era external ids against real Postgres. */
 
@@ -43,14 +44,15 @@ describe('team-era external ids (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Source', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Fixture League' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Source', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Fixture League' }).returning(),
+    );
     const [eraA, eraB] = await db
       .insert(eras)
       .values([
@@ -58,18 +60,16 @@ describe('team-era external ids (real Postgres)', () => {
         { name: 'Era B', leagueId: league.id, startDate: '2021-01-01' },
       ])
       .returning();
-    const [race] = await db
-      .insert(races)
-      .values({ name: 'Fixture Race' })
-      .returning();
-    const [coach] = await db
-      .insert(coaches)
-      .values({ name: 'Coach' })
-      .returning();
+    const race = await insertOne(
+      db.insert(races).values({ name: 'Fixture Race' }).returning(),
+    );
+    const coach = await insertOne(
+      db.insert(coaches).values({ name: 'Coach' }).returning(),
+    );
     f = {
       systemId: system.id,
-      eraA: eraA.id,
-      eraB: eraB.id,
+      eraA: defined(eraA).id,
+      eraB: defined(eraB).id,
       raceId: race.id,
       coachId: coach.id,
     };
@@ -95,7 +95,7 @@ describe('team-era external ids (real Postgres)', () => {
 
     const rows = await db.select().from(teamEraExternalIds);
     expect(rows.map((r) => [r.teamEraId, r.externalId])).toEqual([
-      [team.eras[0].id, 'roster-a'],
+      [defined(team.eras[0]).id, 'roster-a'],
     ]);
   });
 
@@ -167,7 +167,7 @@ describe('team-era external ids (real Postgres)', () => {
 
     const rows = await db.select().from(teamEraExternalIds);
     expect(rows.map((r) => [r.teamEraId, r.externalId])).toEqual([
-      [team.eras[0].id, 'roster-a'],
+      [defined(team.eras[0]).id, 'roster-a'],
     ]);
   });
 });

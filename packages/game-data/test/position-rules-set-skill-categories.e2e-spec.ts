@@ -15,7 +15,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { PositionRulesSetSkillCategoriesService } from '../src/position-rules-set-skill-categories/position-rules-set-skill-categories.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 type Categories = PositionRulesSetSkillCategoriesEntry['primary'];
 
@@ -35,15 +35,16 @@ describe('PositionRulesSetSkillCategoriesService.sync (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [rulesSet] = await db
-      .insert(rulesSets)
-      .values({ name: 'Test Rules' })
-      .returning();
+    const rulesSet = await insertOne(
+      db.insert(rulesSets).values({ name: 'Test Rules' }).returning(),
+    );
     rulesSetId = rulesSet.id;
-    const [position] = await db
-      .insert(positions)
-      .values({ name: 'Lineman', isStarPlayer: false })
-      .returning();
+    const position = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'Lineman', isStarPlayer: false })
+        .returning(),
+    );
     positionId = position.id;
     await db.insert(positionRulesSets).values({
       positionId,

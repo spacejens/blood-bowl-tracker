@@ -17,6 +17,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,7 +26,7 @@ import {
   CompetitionEnrollmentService,
 } from '../src/competitions/competition-enrollment.service';
 import { CompetitionsService } from '../src/competitions/competitions.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * The enrollment rules against real Postgres: the validator's joins return
@@ -79,14 +80,15 @@ describe('competition enrollment rules (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Source', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Fixture League' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Source', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Fixture League' }).returning(),
+    );
     const [eraA, eraB] = await db
       .insert(eras)
       .values([
@@ -94,18 +96,19 @@ describe('competition enrollment rules (real Postgres)', () => {
         { name: 'Era B', leagueId: league.id, startDate: '2021-01-01' },
       ])
       .returning();
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({
-        name: 'Enrollment Cup',
-        leagueId: league.id,
-        namePattern: '^Enrollment Cup$',
-      })
-      .returning();
-    const [race] = await db
-      .insert(races)
-      .values({ name: 'Fixture Race' })
-      .returning();
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({
+          name: 'Enrollment Cup',
+          leagueId: league.id,
+          namePattern: '^Enrollment Cup$',
+        })
+        .returning(),
+    );
+    const race = await insertOne(
+      db.insert(races).values({ name: 'Fixture Race' }).returning(),
+    );
     const [coachX, coachY] = await db
       .insert(coaches)
       .values([{ name: 'Coach X' }, { name: 'Coach Y' }])
@@ -113,29 +116,29 @@ describe('competition enrollment rules (real Postgres)', () => {
     const [xFirst, xSecond, y] = await db
       .insert(teams)
       .values([
-        { name: 'X First', raceId: race.id, coachId: coachX.id },
-        { name: 'X Second', raceId: race.id, coachId: coachX.id },
-        { name: 'Y Team', raceId: race.id, coachId: coachY.id },
+        { name: 'X First', raceId: race.id, coachId: defined(coachX).id },
+        { name: 'X Second', raceId: race.id, coachId: defined(coachX).id },
+        { name: 'Y Team', raceId: race.id, coachId: defined(coachY).id },
       ])
       .returning();
     const [xFirstInA, xSecondInA, yInA, yInB] = await db
       .insert(teamEras)
       .values([
-        { teamId: xFirst.id, eraId: eraA.id },
-        { teamId: xSecond.id, eraId: eraA.id },
-        { teamId: y.id, eraId: eraA.id },
-        { teamId: y.id, eraId: eraB.id },
+        { teamId: defined(xFirst).id, eraId: defined(eraA).id },
+        { teamId: defined(xSecond).id, eraId: defined(eraA).id },
+        { teamId: defined(y).id, eraId: defined(eraA).id },
+        { teamId: defined(y).id, eraId: defined(eraB).id },
       ])
       .returning();
     f = {
       systemId: system.id,
-      eraA: eraA.id,
-      eraB: eraB.id,
+      eraA: defined(eraA).id,
+      eraB: defined(eraB).id,
       groupId: group.id,
-      xFirstInA: xFirstInA.id,
-      xSecondInA: xSecondInA.id,
-      yInA: yInA.id,
-      yInB: yInB.id,
+      xFirstInA: defined(xFirstInA).id,
+      xSecondInA: defined(xSecondInA).id,
+      yInA: defined(yInA).id,
+      yInB: defined(yInB).id,
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -188,7 +191,7 @@ describe('competition enrollment rules (real Postgres)', () => {
     await expect(service.upsert(payload({ eraId: f.eraB }))).rejects.toThrow(
       'Cannot move competition "Enrollment Cup"',
     );
-    const [stored] = await db.select().from(competitions);
+    const stored = defined((await db.select().from(competitions))[0]);
     expect(stored.eraId).toBe(f.eraA);
   });
 

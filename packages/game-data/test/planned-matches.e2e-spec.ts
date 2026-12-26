@@ -13,6 +13,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -21,7 +22,7 @@ import {
   PlannedMatchesService,
   SurplusMatchTeamsError,
 } from '../src/matches/planned-matches.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { MatchFixtures } from './match-fixtures.test-helpers';
 import { seedMatchFixtures } from './match-fixtures.test-helpers';
 
@@ -92,11 +93,8 @@ describe('Planned matches (real Postgres)', () => {
     });
 
   const stored = async (matchId: number) => {
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, matchId));
-    return row;
+    const rows = await db.select().from(matches).where(eq(matches.id, matchId));
+    return defined(rows[0]);
   };
 
   const links = (matchId: number) =>
@@ -137,14 +135,16 @@ describe('Planned matches (real Postgres)', () => {
     it('leaves a played match and one without an id under the system alone', async () => {
       const played = await plan('played');
       await play('played');
-      const [manual] = await db
-        .insert(matches)
-        .values({
-          competitionId: fixtures.competitionId,
-          name: 'By hand',
-          category: 'normal',
-        })
-        .returning();
+      const manual = await insertOne(
+        db
+          .insert(matches)
+          .values({
+            competitionId: fixtures.competitionId,
+            name: 'By hand',
+            category: 'normal',
+          })
+          .returning(),
+      );
 
       await expect(remove([])).resolves.toEqual([]);
       expect((await stored(played)).removed).toBe(false);
@@ -213,14 +213,15 @@ describe('Planned matches (real Postgres)', () => {
         service.replaceTeams({ matchId: match, teamEraIds: [home, third] }),
       ).resolves.toEqual({ applied: true });
 
+      const replaced = defined(before[1]);
       expect(await links(match)).toEqual([
         before[0],
-        { id: before[1].id, teamEraId: third },
+        { id: replaced.id, teamEraId: third },
       ]);
       const history = await db
         .select()
         .from(matchTeamsHistory)
-        .where(eq(matchTeamsHistory.id, before[1].id));
+        .where(eq(matchTeamsHistory.id, replaced.id));
       expect(history).toHaveLength(2);
     });
 
@@ -242,10 +243,14 @@ describe('Planned matches (real Postgres)', () => {
       const [home] = fixtures.teamEraIds;
       const [third] = fixtures.otherTeamEraIds;
       // The database's clock, which stamps updated_at.
-      const [{ updatedAt: plannedAt }] = await db
-        .select({ updatedAt: matches.updatedAt })
-        .from(matches)
-        .where(eq(matches.id, match));
+      const { updatedAt: plannedAt } = defined(
+        (
+          await db
+            .select({ updatedAt: matches.updatedAt })
+            .from(matches)
+            .where(eq(matches.id, match))
+        )[0],
+      );
       const storedBefore = new Date(plannedAt.getTime() + 1);
       await new Promise((resolve) => setTimeout(resolve, 20));
 

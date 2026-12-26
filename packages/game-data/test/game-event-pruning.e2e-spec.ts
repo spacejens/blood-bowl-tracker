@@ -19,10 +19,11 @@ import {
   GameEventReaderService,
   PRUNE_BATCH_SIZE,
 } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -63,17 +64,19 @@ describe('Game event pruning (real Postgres)', () => {
   async function publish(
     options: { daysAgo?: number; poison?: boolean } = {},
   ): Promise<number> {
-    const [row] = await db
-      .insert(gameEvents)
-      .values({
-        type: 'era_ended',
-        origin: 'tp-import',
-        schemaVersion: 1,
-        payload: { eraId: 1 },
-        occurredAt: new Date(Date.now() - (options.daysAgo ?? 31) * DAY_MS),
-        poisonReportedAt: options.poison === true ? new Date() : null,
-      })
-      .returning({ id: gameEvents.id });
+    const row = await insertOne(
+      db
+        .insert(gameEvents)
+        .values({
+          type: 'era_ended',
+          origin: 'tp-import',
+          schemaVersion: 1,
+          payload: { eraId: 1 },
+          occurredAt: new Date(Date.now() - (options.daysAgo ?? 31) * DAY_MS),
+          poisonReportedAt: options.poison === true ? new Date() : null,
+        })
+        .returning({ id: gameEvents.id }),
+    );
     return row.id;
   }
 
@@ -87,10 +90,14 @@ describe('Game event pruning (real Postgres)', () => {
 
   /** Puts `name`'s cursor on the event `eventId`. */
   async function setCursor(name: string, eventId: number): Promise<void> {
-    const [position] = await db
-      .select({ txId: gameEvents.txId, eventId: gameEvents.id })
-      .from(gameEvents)
-      .where(eq(gameEvents.id, eventId));
+    const position = defined(
+      (
+        await db
+          .select({ txId: gameEvents.txId, eventId: gameEvents.id })
+          .from(gameEvents)
+          .where(eq(gameEvents.id, eventId))
+      )[0],
+    );
     await db.insert(gameEventCursors).values({
       subscriber: name,
       lastTxId: position.txId,
@@ -119,8 +126,8 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('deletes up to the lowest registered cursor, inclusive', async () => {
     const [, e2, e3, e4, e5] = await publishMany(5);
-    await setCursor('a', e4);
-    await setCursor('b', e2);
+    await setCursor('a', defined(e4));
+    await setCursor('b', defined(e2));
 
     expect(await (await makePruner(['a', 'b'])).prune()).toBe(2);
 
@@ -129,8 +136,8 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('ignores the cursor row of a subscriber no longer registered', async () => {
     const [e1, , e3, e4] = await publishMany(4);
-    await setCursor('removed', e1);
-    await setCursor('a', e3);
+    await setCursor('removed', defined(e1));
+    await setCursor('a', defined(e3));
 
     expect(await (await makePruner(['a'])).prune()).toBe(3);
 
@@ -139,7 +146,7 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('deletes nothing while a registered subscriber has no cursor', async () => {
     const [, e2] = await publishMany(3);
-    await setCursor('a', e2);
+    await setCursor('a', defined(e2));
 
     expect(await (await makePruner(['a', 'b'])).prune()).toBe(0);
 
@@ -159,8 +166,8 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('keeps an event with an unresolved give-up', async () => {
     const [e1, , e3, e4] = await publishMany(4);
-    await giveUp(e1, false);
-    await setCursor('a', e3);
+    await giveUp(defined(e1), false);
+    await setCursor('a', defined(e3));
 
     expect(await (await makePruner(['a'])).prune()).toBe(2);
 
@@ -169,8 +176,8 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('deletes a resolved give-up together with its event', async () => {
     const [e1, e2] = await publishMany(2);
-    await giveUp(e1, true);
-    await setCursor('a', e2);
+    await giveUp(defined(e1), true);
+    await setCursor('a', defined(e2));
 
     expect(await (await makePruner(['a'])).prune()).toBe(1);
 
@@ -181,7 +188,7 @@ describe('Game event pruning (real Postgres)', () => {
   it('keeps poison events', async () => {
     const poison = await publish({ poison: true });
     const [, e3] = await publishMany(2);
-    await setCursor('a', e3);
+    await setCursor('a', defined(e3));
 
     expect(await (await makePruner(['a'])).prune()).toBe(1);
 
@@ -190,7 +197,7 @@ describe('Game event pruning (real Postgres)', () => {
 
   it('keeps the newest event below the horizon', async () => {
     const [, e2] = await publishMany(2);
-    await setCursor('a', e2);
+    await setCursor('a', defined(e2));
 
     expect(await (await makePruner(['a'])).prune()).toBe(1);
 
@@ -216,7 +223,7 @@ describe('Game event pruning (real Postgres)', () => {
     try {
       await Promise.race([taken, open]);
       const [a, b] = await publishMany(2);
-      await setCursor('a', b);
+      await setCursor('a', defined(b));
 
       expect(await (await makePruner(['a'])).prune()).toBe(1);
       expect(await remainingIds()).toEqual([z2, a, b]);

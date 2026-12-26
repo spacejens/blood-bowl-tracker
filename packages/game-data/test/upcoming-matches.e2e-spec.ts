@@ -4,13 +4,14 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { MatchOutcomeResolverService } from '../src/matches/match-outcome-resolver.service';
 import { MatchOutcomesService } from '../src/matches/match-outcomes.service';
 import { MatchesService } from '../src/matches/matches.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { MatchFixtures } from './match-fixtures.test-helpers';
 import { seedMatchFixtures } from './match-fixtures.test-helpers';
 
@@ -78,10 +79,9 @@ describe('Upcoming matches (real Postgres)', () => {
 
     expect(created).toBe(false);
     expect(played.id).toBe(planned.id);
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, planned.id));
+    const row = defined(
+      (await db.select().from(matches).where(eq(matches.id, planned.id)))[0],
+    );
     expect(row.playedAt).toEqual(new Date('2027-01-05T21:00:00Z'));
     expect(row.scheduledAt).toBeNull();
   });
@@ -106,10 +106,9 @@ describe('Upcoming matches (real Postgres)', () => {
       teamEraIds: fixtures.teamEraIds,
     });
 
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, played.id));
+    const row = defined(
+      (await db.select().from(matches).where(eq(matches.id, played.id)))[0],
+    );
     expect(row.playedAt).toEqual(new Date('2027-01-05T21:00:00Z'));
     expect(row.scheduledAt).toBeNull();
     expect(row.name).toBe('Round 4b');
@@ -126,10 +125,9 @@ describe('Upcoming matches (real Postgres)', () => {
       teamEraIds: fixtures.teamEraIds,
     });
 
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, planned.id));
+    const row = defined(
+      (await db.select().from(matches).where(eq(matches.id, planned.id)))[0],
+    );
     expect(row.playedAt).toBeNull();
     expect(row.scheduledAt).toEqual(new Date('2027-02-01T19:00:00Z'));
   });
@@ -145,10 +143,9 @@ describe('Upcoming matches (real Postgres)', () => {
       teamEraIds: fixtures.teamEraIds,
     });
 
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, planned.id));
+    const row = defined(
+      (await db.select().from(matches).where(eq(matches.id, planned.id)))[0],
+    );
     expect(row.playedAt).toBeNull();
     expect(row.scheduledAt).toBeNull();
   });
@@ -175,19 +172,25 @@ describe('Upcoming matches (real Postgres)', () => {
 
   it("leaves another competition's planned match out of the list", async () => {
     await plan();
-    const [own] = await db
-      .select()
-      .from(competitions)
-      .where(eq(competitions.id, fixtures.competitionId));
-    const [other] = await db
-      .insert(competitions)
-      .values({
-        name: 'Other Season',
-        type: 'season',
-        eraId: own.eraId,
-        competitionGroupId: own.competitionGroupId,
-      })
-      .returning();
+    const own = defined(
+      (
+        await db
+          .select()
+          .from(competitions)
+          .where(eq(competitions.id, fixtures.competitionId))
+      )[0],
+    );
+    const other = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Other Season',
+          type: 'season',
+          eraId: own.eraId,
+          competitionGroupId: own.competitionGroupId,
+        })
+        .returning(),
+    );
     await service.upsert({
       competitionId: other.id,
       name: 'Round 1',
@@ -231,10 +234,9 @@ describe('Upcoming matches (real Postgres)', () => {
 
     expect(result.resolvedMatchIds).not.toContain(match.id);
     expect(result.unresolvedMatchIds).not.toContain(match.id);
-    const [row] = await db
-      .select()
-      .from(matches)
-      .where(eq(matches.id, match.id));
+    const row = defined(
+      (await db.select().from(matches).where(eq(matches.id, match.id)))[0],
+    );
     expect(row.winningMatchTeamId).toBeNull();
   });
 });

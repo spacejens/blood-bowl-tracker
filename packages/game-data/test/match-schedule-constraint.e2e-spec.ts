@@ -12,7 +12,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * `matches_scheduled_only_when_unplayed` is a single-table CHECK constraint
@@ -33,35 +33,40 @@ describe('matches_scheduled_only_when_unplayed check constraint (real Postgres)'
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Schedule League' })
-      .returning();
-    const [era] = await db
-      .insert(eras)
-      .values({
-        name: 'Schedule Era',
-        leagueId: league.id,
-        startDate: '2020-01-01',
-      })
-      .returning();
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({
-        name: 'Schedule Season',
-        leagueId: league.id,
-        namePattern: '^Schedule Season$',
-      })
-      .returning();
-    const [competition] = await db
-      .insert(competitions)
-      .values({
-        name: 'Schedule Season',
-        type: 'season',
-        eraId: era.id,
-        competitionGroupId: group.id,
-      })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Schedule League' }).returning(),
+    );
+    const era = await insertOne(
+      db
+        .insert(eras)
+        .values({
+          name: 'Schedule Era',
+          leagueId: league.id,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({
+          name: 'Schedule Season',
+          leagueId: league.id,
+          namePattern: '^Schedule Season$',
+        })
+        .returning(),
+    );
+    const competition = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Schedule Season',
+          type: 'season',
+          eraId: era.id,
+          competitionGroupId: group.id,
+        })
+        .returning(),
+    );
     competitionId = competition.id;
   });
 

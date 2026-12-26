@@ -19,6 +19,7 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { PlayerSkillSource } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -26,7 +27,7 @@ import { CharacteristicAdvancementPlannerService } from '../src/player-skills/ch
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
 import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player-advancement-sync-planner.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface Fixtures {
   playerId: number;
@@ -37,25 +38,33 @@ interface Fixtures {
 
 /** Two players on one team and the skills the cases give them. */
 async function seed(db: Db): Promise<Fixtures> {
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'R' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'P', isStarPlayer: false })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'R' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const position = await insertOne(
+    db.insert(positions).values({ name: 'P', isStarPlayer: false }).returning(),
+  );
   const [player, otherPlayer] = await db
     .insert(players)
     .values(
@@ -75,8 +84,8 @@ async function seed(db: Db): Promise<Fixtures> {
     )
     .returning();
   return {
-    playerId: player.id,
-    otherPlayerId: otherPlayer.id,
+    playerId: defined(player).id,
+    otherPlayerId: defined(otherPlayer).id,
     skillIds: Object.fromEntries(skillRows.map((row) => [row.name, row.id])),
   };
 }
@@ -132,7 +141,7 @@ describe('Marking a trophy-granted skill free closes its slot (real Postgres)', 
           ? { source: 'characteristic' as const, characteristic: 'AG' as const }
           : {
               source: row.source ?? ('advancement' as const),
-              skillId: fixtures.skillIds[row.skill],
+              skillId: defined(fixtures.skillIds[row.skill]),
               attributeValue: row.attributeValue ?? null,
             }),
         advancementOrder: row.order,
@@ -162,7 +171,7 @@ describe('Marking a trophy-granted skill free closes its slot (real Postgres)', 
   async function mark(skill: string): Promise<void> {
     await service.markTrophyGranted(
       fixtures.playerId,
-      fixtures.skillIds[skill],
+      defined(fixtures.skillIds[skill]),
     );
   }
 
@@ -355,7 +364,7 @@ describe('Marking a trophy-granted skill free closes its slot (real Postgres)', 
 
     await service.unmarkTrophyGranted(
       fixtures.playerId,
-      fixtures.skillIds['Tentacles'],
+      defined(fixtures.skillIds['Tentacles']),
     );
 
     expect(await states()).toEqual([

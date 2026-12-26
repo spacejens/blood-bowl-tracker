@@ -25,6 +25,7 @@ import {
   GameEventReplayService,
 } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import {
@@ -37,7 +38,7 @@ import {
   vi,
 } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SUBSCRIBER = 'settle';
@@ -110,16 +111,18 @@ describe('Game event replay (real Postgres)', () => {
   async function publish(
     options: { payload?: unknown; daysAgo?: number } = {},
   ): Promise<number> {
-    const [row] = await db
-      .insert(gameEvents)
-      .values({
-        type: 'era_ended',
-        origin: 'tp-import',
-        schemaVersion: 1,
-        payload: options.payload ?? { eraId: 1 },
-        occurredAt: new Date(Date.now() - (options.daysAgo ?? 0) * DAY_MS),
-      })
-      .returning({ id: gameEvents.id });
+    const row = await insertOne(
+      db
+        .insert(gameEvents)
+        .values({
+          type: 'era_ended',
+          origin: 'tp-import',
+          schemaVersion: 1,
+          payload: options.payload ?? { eraId: 1 },
+          occurredAt: new Date(Date.now() - (options.daysAgo ?? 0) * DAY_MS),
+        })
+        .returning({ id: gameEvents.id }),
+    );
     return row.id;
   }
 
@@ -127,19 +130,21 @@ describe('Game event replay (real Postgres)', () => {
     eventId: number,
     name: string = SUBSCRIBER,
   ): Promise<number> {
-    const [row] = await db
-      .insert(gameEventGiveUps)
-      .values({ subscriber: name, eventId, attempts: 5, lastError: 'boom' })
-      .returning({ id: gameEventGiveUps.id });
+    const row = await insertOne(
+      db
+        .insert(gameEventGiveUps)
+        .values({ subscriber: name, eventId, attempts: 5, lastError: 'boom' })
+        .returning({ id: gameEventGiveUps.id }),
+    );
     return row.id;
   }
 
   async function giveUpRow(id: number) {
-    const [row] = await db
+    const rows = await db
       .select()
       .from(gameEventGiveUps)
       .where(eq(gameEventGiveUps.id, id));
-    return row;
+    return defined(rows[0]);
   }
 
   it('replays the event to the subscriber and resolves the give-up as retried', async () => {
@@ -286,7 +291,7 @@ describe('Game event replay (real Postgres)', () => {
         expect(await replay).toMatchObject({ kind: 'replayed' });
         expect((await giveUpRow(id)).resolution).toBe('retried');
         await expect(
-          dismissers[0].resolveBounded(id, 'dismissed'),
+          defined(dismissers[0]).resolveBounded(id, 'dismissed'),
         ).resolves.toEqual({ kind: 'not-open' });
       } finally {
         finish();
@@ -326,10 +331,14 @@ describe('Game event replay (real Postgres)', () => {
     const eventId = await publish({ daysAgo: 31 });
     // Pruning always keeps the newest event, so a newer one is needed.
     const newestId = await publish();
-    const [position] = await db
-      .select({ txId: gameEvents.txId })
-      .from(gameEvents)
-      .where(eq(gameEvents.id, newestId));
+    const position = defined(
+      (
+        await db
+          .select({ txId: gameEvents.txId })
+          .from(gameEvents)
+          .where(eq(gameEvents.id, newestId))
+      )[0],
+    );
     await db.insert(gameEventCursors).values({
       subscriber: SUBSCRIBER,
       lastTxId: position.txId,

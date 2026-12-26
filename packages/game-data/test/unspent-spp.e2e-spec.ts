@@ -33,6 +33,7 @@ import type {
 } from '@blood-bowl-tracker/domain-enums';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
 import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -47,7 +48,7 @@ import { SppAdjustmentsService } from '../src/spp/spp-adjustments.service';
 import { SppForcedRateService } from '../src/spp/spp-forced-rate.service';
 import { SppOngoingEstimateService } from '../src/spp/spp-ongoing-estimate.service';
 import { SppTotalsService } from '../src/spp/spp-totals.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** The players seeded for the batch, one per scenario. */
 interface SeededPlayers {
@@ -81,11 +82,6 @@ const SKILL_NAMES = [
   'Fan Favourite',
   'Tentacles',
 ];
-
-async function insertOne<T>(rows: Promise<T[]>): Promise<T> {
-  const [row] = await rows;
-  return row;
-}
 
 /** One rules set's own cost rows of one kind, numbered from 1. */
 function costRows(
@@ -143,15 +139,31 @@ async function seed(db: Db): Promise<SeededPlayers> {
     skillRows.map((row) => [row.name, row.id]),
   );
   await db.insert(skillRulesSets).values([
-    { skillId: skill.Block, rulesSetId: bb2020.id, category: 'general' },
     {
-      skillId: skill['Mighty Blow'],
+      skillId: defined(skill.Block),
+      rulesSetId: bb2020.id,
+      category: 'general',
+    },
+    {
+      skillId: defined(skill['Mighty Blow']),
       rulesSetId: bb2020.id,
       category: 'strength',
     },
-    { skillId: skill.Sidestep, rulesSetId: bb2020.id, category: 'agility' },
-    { skillId: skill['Jump Up'], rulesSetId: bb2020.id, category: 'agility' },
-    { skillId: skill.Leap, rulesSetId: bb2020.id, category: 'agility' },
+    {
+      skillId: defined(skill.Sidestep),
+      rulesSetId: bb2020.id,
+      category: 'agility',
+    },
+    {
+      skillId: defined(skill['Jump Up']),
+      rulesSetId: bb2020.id,
+      category: 'agility',
+    },
+    {
+      skillId: defined(skill.Leap),
+      rulesSetId: bb2020.id,
+      category: 'agility',
+    },
   ]);
 
   await db.insert(advancementCosts).values([
@@ -169,7 +181,7 @@ async function seed(db: Db): Promise<SeededPlayers> {
       rulesSetId: crp.id,
       advancementNumber: 7,
       advancementKind: 'granted_skill' as const,
-      skillId: skill['Fan Favourite'],
+      skillId: defined(skill['Fan Favourite']),
     })),
   ]);
 
@@ -548,32 +560,47 @@ describe('UnspentSppService.modelledForPlayers (real Postgres)', () => {
     // BB2020: Block as a random or chosen primary, plus one increase. In
     // either order the spend is 22 to 26; with the increase confirmed as
     // advancement 2, Block is advancement 1 and the spend is 23 to 26.
-    const [typed] = await db
-      .select({ teamEraId: players.teamEraId, positionId: players.positionId })
-      .from(players)
-      .where(eq(players.id, seeded.typePriced));
-    const [block] = await db
-      .select({ id: skills.id })
-      .from(skills)
-      .where(eq(skills.name, 'Block'));
-    const [raised] = await db
-      .insert(players)
-      .values({ name: 'Raised', sppTotal: 30, ...typed })
-      .returning();
+    const typed = defined(
+      (
+        await db
+          .select({
+            teamEraId: players.teamEraId,
+            positionId: players.positionId,
+          })
+          .from(players)
+          .where(eq(players.id, seeded.typePriced))
+      )[0],
+    );
+    const block = defined(
+      (
+        await db
+          .select({ id: skills.id })
+          .from(skills)
+          .where(eq(skills.name, 'Block'))
+      )[0],
+    );
+    const raised = await insertOne(
+      db
+        .insert(players)
+        .values({ name: 'Raised', sppTotal: 30, ...typed })
+        .returning(),
+    );
     await db.insert(playerAdvancements).values({
       playerId: raised.id,
       skillId: block.id,
       source: 'advancement',
     });
-    const [increase] = await db
-      .insert(playerAdvancements)
-      .values({
-        playerId: raised.id,
-        source: 'characteristic',
-        characteristic: 'MA',
-        advancementOrder: 2,
-      })
-      .returning();
+    const increase = await insertOne(
+      db
+        .insert(playerAdvancements)
+        .values({
+          playerId: raised.id,
+          source: 'characteristic',
+          characteristic: 'MA',
+          advancementOrder: 2,
+        })
+        .returning(),
+    );
 
     expect((await resultsFor([raised.id])).get(raised.id)).toMatchObject({
       advancementsGained: 2,
@@ -665,10 +692,14 @@ describe('unspent_spp storage (real Postgres)', () => {
   });
 
   async function stored(playerId: number): Promise<number | null> {
-    const [row] = await db
-      .select({ unspentSpp: players.unspentSpp })
-      .from(players)
-      .where(eq(players.id, playerId));
+    const row = defined(
+      (
+        await db
+          .select({ unspentSpp: players.unspentSpp })
+          .from(players)
+          .where(eq(players.id, playerId))
+      )[0],
+    );
     return row.unspentSpp;
   }
 

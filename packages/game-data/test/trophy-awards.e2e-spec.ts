@@ -20,6 +20,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -27,7 +28,7 @@ import { mock } from 'vitest-mock-extended';
 import { UnspentSppDecisionService } from '../src/advancements/unspent-spp-decision.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
 import { TrophyAwardsService } from '../src/trophy-awards/trophy-awards.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface TrophyFixtures {
   competitionId: number;
@@ -44,88 +45,103 @@ interface TrophyFixtures {
  * e2e spec seeds exactly what it needs, inline.
  */
 async function seedTrophyFixtures(db: Db): Promise<TrophyFixtures> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Test League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Test Era', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Test Coach' })
-    .returning();
-  const [race] = await db
-    .insert(races)
-    .values({ name: 'Test Race' })
-    .returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'Test Team', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: 'Major Season',
-      leagueId: league.id,
-      namePattern: '^Major Season\\s*\\d+$',
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: 'Season 1',
-      type: 'season',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-02-01',
-    })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'Blitzer', isStarPlayer: false })
-    .returning();
-  const [player] = await db
-    .insert(players)
-    .values({
-      name: 'Test Player',
-      teamEraId: teamEra.id,
-      positionId: position.id,
-    })
-    .returning();
-  const [playerTrophy] = await db
-    .insert(trophies)
-    .values({
-      name: 'Most Valuable Player',
-      recipientKind: 'player',
-      sortOrder: 2000,
-      competitionGroupId: group.id,
-      leagueId: null,
-      awardRuleKind: 'manual',
-      awardProcedure: 'Voted on by all coaches after the season.',
-    })
-    .returning();
-  const [teamTrophy] = await db
-    .insert(trophies)
-    .values({
-      name: '1st Place',
-      recipientKind: 'team',
-      sortOrder: 1000,
-      competitionGroupId: group.id,
-      leagueId: null,
-      awardRuleKind: 'manual',
-      awardProcedure: 'Taken from the season standings.',
-    })
-    .returning();
-  const [skill] = await db
-    .insert(skills)
-    .values({ name: 'Tentacles' })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Test League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Test Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'Test Coach' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Test Race' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'Test Team', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: 'Major Season',
+        leagueId: league.id,
+        namePattern: '^Major Season\\s*\\d+$',
+      })
+      .returning(),
+  );
+  const competition = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Season 1',
+        type: 'season',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-02-01',
+      })
+      .returning(),
+  );
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Blitzer', isStarPlayer: false })
+      .returning(),
+  );
+  const player = await insertOne(
+    db
+      .insert(players)
+      .values({
+        name: 'Test Player',
+        teamEraId: teamEra.id,
+        positionId: position.id,
+      })
+      .returning(),
+  );
+  const playerTrophy = await insertOne(
+    db
+      .insert(trophies)
+      .values({
+        name: 'Most Valuable Player',
+        recipientKind: 'player',
+        sortOrder: 2000,
+        competitionGroupId: group.id,
+        leagueId: null,
+        awardRuleKind: 'manual',
+        awardProcedure: 'Voted on by all coaches after the season.',
+      })
+      .returning(),
+  );
+  const teamTrophy = await insertOne(
+    db
+      .insert(trophies)
+      .values({
+        name: '1st Place',
+        recipientKind: 'team',
+        sortOrder: 1000,
+        competitionGroupId: group.id,
+        leagueId: null,
+        awardRuleKind: 'manual',
+        awardProcedure: 'Taken from the season standings.',
+      })
+      .returning(),
+  );
+  const skill = await insertOne(
+    db.insert(skills).values({ name: 'Tentacles' }).returning(),
+  );
 
   return {
     competitionId: competition.id,
@@ -215,7 +231,9 @@ describe('TrophyAwardsService.upsert (real Postgres)', () => {
     // point at, failing the re-import's transaction at commit.
     const history = await db.select().from(trophyAwardsHistory);
     expect(history).toHaveLength(1);
-    expect(history[0].id).toBe((await db.select().from(trophyAwards))[0].id);
+    expect(defined(history[0]).id).toBe(
+      defined((await db.select().from(trophyAwards))[0]).id,
+    );
   });
 
   it('dedups a team award, whose playerId is null, via NULLS NOT DISTINCT', async () => {
@@ -254,7 +272,7 @@ describe('TrophyAwardsService.upsert (real Postgres)', () => {
     expect(reimported.trophyAward.grantedSkillId).toBe(fixtures.skillId);
     const rows = await db.select().from(trophyAwards);
     expect(rows).toHaveLength(1);
-    expect(rows[0].grantedSkillId).toBe(fixtures.skillId);
+    expect(rows[0]?.grantedSkillId).toBe(fixtures.skillId);
     // One history version for the insert, one for the overlay update.
     expect(await db.select().from(trophyAwardsHistory)).toHaveLength(2);
   });

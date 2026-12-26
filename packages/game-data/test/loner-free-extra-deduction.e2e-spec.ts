@@ -6,6 +6,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
 import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -89,21 +90,25 @@ describe('A gained Loner is a free extra in the order deduction (real Postgres)'
 
     const numbers = deduction.deduce({
       rulesSets: inputs.get(playerId) ?? [],
-      newRowIds: [blockRow, dodgeRow],
+      newRowIds: [defined(blockRow), defined(dodgeRow)],
       firstNumber: 1,
       spent: LONER_PLAYER_SPENT,
     });
 
     expect(numbers).toEqual(
       new Map([
-        [blockRow, 1],
-        [dodgeRow, 2],
+        [defined(blockRow), 1],
+        [defined(dodgeRow), 2],
       ]),
     );
-    const [loner] = await db
-      .select({ isFreeExtra: playerAdvancements.isFreeExtra })
-      .from(playerAdvancements)
-      .where(eq(playerAdvancements.id, lonerRow));
+    const loner = defined(
+      (
+        await db
+          .select({ isFreeExtra: playerAdvancements.isFreeExtra })
+          .from(playerAdvancements)
+          .where(eq(playerAdvancements.id, defined(lonerRow)))
+      )[0],
+    );
     expect(loner.isFreeExtra).toBe(true);
   });
 });

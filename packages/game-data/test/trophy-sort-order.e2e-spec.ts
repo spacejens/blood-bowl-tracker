@@ -20,7 +20,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { TrophiesService } from '../src/trophies/trophies.service';
 import { TrophyRuleCurationSyncService } from '../src/trophies/trophy-rule-curation-sync.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -60,10 +60,9 @@ describe('trophies.sort_order migration seed (real Postgres)', () => {
   });
 
   it('seeds team trophies with 1000 and player trophies with 2000', async () => {
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Test League' })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Test League' }).returning(),
+    );
     await db.insert(trophies).values([
       {
         name: 'Team Cup',
@@ -142,14 +141,15 @@ describe('trophy sort_order on upsert (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Manual', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Test League' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Manual', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Test League' }).returning(),
+    );
     fixtures = { systemId: system.id, leagueId: league.id };
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -38,7 +38,7 @@ import { PositionsService } from '../src/positions/positions.service';
 import { RacesService } from '../src/races/races.service';
 import { SkillsService } from '../src/skills/skills.service';
 import { TeamsService } from '../src/teams/teams.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * Importers run again and again against a database that is never dropped.
@@ -283,38 +283,41 @@ describe('importer re-runs (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Source', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Fixture League' })
-      .returning();
-    const [era] = await db
-      .insert(eras)
-      .values({
-        name: 'Fixture Era',
-        leagueId: league.id,
-        startDate: '2020-01-01',
-      })
-      .returning();
-    const [group] = await db
-      .insert(competitionGroups)
-      .values({
-        name: 'Chaos Cup',
-        leagueId: league.id,
-        namePattern: '^Chaos Cup(?:\\s*\\d+)?$',
-      })
-      .returning();
-    const [race] = await db
-      .insert(races)
-      .values({ name: 'Fixture Race' })
-      .returning();
-    const [coach] = await db
-      .insert(coaches)
-      .values({ name: 'Fixture Coach' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Source', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Fixture League' }).returning(),
+    );
+    const era = await insertOne(
+      db
+        .insert(eras)
+        .values({
+          name: 'Fixture Era',
+          leagueId: league.id,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
+    const group = await insertOne(
+      db
+        .insert(competitionGroups)
+        .values({
+          name: 'Chaos Cup',
+          leagueId: league.id,
+          namePattern: '^Chaos Cup(?:\\s*\\d+)?$',
+        })
+        .returning(),
+    );
+    const race = await insertOne(
+      db.insert(races).values({ name: 'Fixture Race' }).returning(),
+    );
+    const coach = await insertOne(
+      db.insert(coaches).values({ name: 'Fixture Coach' }).returning(),
+    );
     fixtures = {
       systemId: system.id,
       leagueId: league.id,
