@@ -24,7 +24,8 @@ imported directly by the root `eslint.config.ts` under the `local/` prefix.
   (`const { matches } = schema`). See
   [db](../db/index.md#played-and-upcoming-matches).
 - **`local/no-test-helper-imports`** — production code may not import a
-  `*.test-helpers.ts` module.
+  `*.test-helpers.ts` module or
+  [`@blood-bowl-tracker/test-support`](../test-support/index.md).
 
 ## Development
 

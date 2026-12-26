@@ -47,7 +47,7 @@ describe('ImportResultSchema', () => {
         imported: 0,
         errors: [{ item: 1, message: 'boom', kind }],
       });
-      expect(parsed.errors[0].kind).toBe(kind);
+      expect(parsed.errors[0]?.kind).toBe(kind);
     },
   );
 

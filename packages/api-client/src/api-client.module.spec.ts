@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
@@ -40,7 +41,7 @@ import { ResilientFetchService } from './resilient-fetch.service';
 // mocked only to capture the fetch function the factory hands it.
 const linkFetch = (rpcLink: RpcLinkMock): ApiClientFetch => {
   expect(rpcLink).toHaveBeenCalledTimes(1);
-  return rpcLink.mock.calls[0][0].fetch as ApiClientFetch;
+  return defined(rpcLink.mock.calls[0])[0].fetch as ApiClientFetch;
 };
 
 const expectFetchRoutedThroughService = async (

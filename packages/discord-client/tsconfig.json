@@ -5,6 +5,7 @@
     "removeComments": true,
     "sourceMap": true,
     "incremental": true,
-    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo",
+    "noUncheckedIndexedAccess": true
   }
 }

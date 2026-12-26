@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { ButtonInteraction, RepliableInteraction } from 'discord.js';
@@ -163,11 +164,11 @@ describe('ShareReplyService', () => {
 
       expect(deferUpdate).toHaveBeenCalledTimes(1);
       expect(deferUpdate.mock.invocationCallOrder[0]).toBeLessThan(
-        send.mock.invocationCallOrder[0],
+        defined(send.mock.invocationCallOrder[0]),
       );
       expect(deleteReply).toHaveBeenCalledTimes(1);
       expect(send.mock.invocationCallOrder[0]).toBeLessThan(
-        deleteReply.mock.invocationCallOrder[0],
+        defined(deleteReply.mock.invocationCallOrder[0]),
       );
       expect(result).toBe(ALREADY_ANSWERED_REPLY);
     });
@@ -561,7 +562,10 @@ describe('ShareReplyService', () => {
       const [options] = reply.followUp.mock.calls[0] as [
         { components: { components: { custom_id: string }[] }[] },
       ];
-      return { reply, customId: options.components[0].components[0].custom_id };
+      return {
+        reply,
+        customId: defined(options.components[0]?.components[0]).custom_id,
+      };
     }
 
     it('sends a private follow-up whose button carries a key', async () => {

@@ -5,8 +5,19 @@ import { Injectable } from '@nestjs/common';
 import { ExternalSystemsImportService } from './external-systems-import.service';
 import type { ImportError } from './types';
 
-export type ExternalSystemBootstrapResult =
-  { ok: true; ids: number[] } | { ok: false; error: ImportError };
+interface ExternalSystemRef {
+  name: string;
+  category: ExternalSystemCategory;
+}
+
+/** One id per external system asked for, in the same order. */
+type ExternalSystemIds<T extends readonly ExternalSystemRef[]> = {
+  readonly [K in keyof T]: number;
+};
+
+export type ExternalSystemBootstrapResult<
+  T extends readonly ExternalSystemRef[] = readonly ExternalSystemRef[],
+> = { ok: true; ids: ExternalSystemIds<T> } | { ok: false; error: ImportError };
 
 @Injectable()
 export class ExternalSystemBootstrapService {
@@ -24,8 +35,12 @@ export class ExternalSystemBootstrapService {
    * error is tagged `transport` and names its cause, like any recorded upsert.
    * An unreachable API is rethrown instead, so the run stops.
    */
+  async bootstrap<const T extends readonly ExternalSystemRef[]>(
+    names: T,
+    messagePrefix?: string,
+  ): Promise<ExternalSystemBootstrapResult<T>>;
   async bootstrap(
-    names: readonly { name: string; category: ExternalSystemCategory }[],
+    names: readonly ExternalSystemRef[],
     messagePrefix = '',
   ): Promise<ExternalSystemBootstrapResult> {
     const ids: number[] = [];

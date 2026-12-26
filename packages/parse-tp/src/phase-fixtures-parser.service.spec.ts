@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -132,13 +133,10 @@ describe('PhaseFixturesParserService', () => {
         }),
       ],
     });
-    expect(fixtures[0].id).toBe('4a274aac-2222-4fe5-bac7-7d8671502bd0');
-    expect(fixtures[0].homeTeamTpId).toBe(
-      'b6566e1d-967d-43fe-8271-2ba288f0dba2',
-    );
-    expect(fixtures[0].awayTeamTpId).toBe(
-      'bdc37d92-e867-4968-b3aa-ced1ff984414',
-    );
+    const first = defined(fixtures[0]);
+    expect(first.id).toBe('4a274aac-2222-4fe5-bac7-7d8671502bd0');
+    expect(first.homeTeamTpId).toBe('b6566e1d-967d-43fe-8271-2ba288f0dba2');
+    expect(first.awayTeamTpId).toBe('bdc37d92-e867-4968-b3aa-ced1ff984414');
   });
 
   it('treats absent rounds, matches and current round as empty', () => {

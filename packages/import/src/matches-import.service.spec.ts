@@ -1,6 +1,7 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
 import type { UpsertMatch } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -110,7 +111,7 @@ describe('MatchesImportService', () => {
 
     expect(service.createBatch(errors)).toBe(buffer);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.errors).toBe(errors);
     await options.upsertBatch([data]);
     expect(client.matches.upsertBatch).toHaveBeenCalledWith([data]);
@@ -121,9 +122,9 @@ describe('MatchesImportService', () => {
 
     service.createBatch([]);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.buildErrorMessage(data, 'conflict')).toBe(
-      `Failed to import match "${data.externalIds[0].externalId}": conflict`,
+      `Failed to import match "${defined(data.externalIds[0]).externalId}": conflict`,
     );
   });
 
@@ -142,7 +143,7 @@ describe('MatchesImportService', () => {
 
     service.createBatch([]);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.buildErrorMessage({ ...data, externalIds: [] }, 'x')).toBe(
       'Failed to import match "undefined": x',
     );

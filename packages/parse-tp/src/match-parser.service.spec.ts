@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -381,7 +382,9 @@ describe('MatchParserService', () => {
       }),
     );
 
-    expect(result.homeRosterPlayers[0].skillMasterIds).toEqual([103, 151, 156]);
+    expect(result.homeRosterPlayers[0]?.skillMasterIds).toEqual([
+      103, 151, 156,
+    ]);
   });
 
   it('leaves state and isActive undefined on a snapshot entry carrying neither', () => {
@@ -406,8 +409,9 @@ describe('MatchParserService', () => {
       }),
     );
 
-    expect(result.homeRosterPlayers[0].state).toBeUndefined();
-    expect(result.homeRosterPlayers[0].isActive).toBeUndefined();
+    const player = defined(result.homeRosterPlayers[0]);
+    expect(player.state).toBeUndefined();
+    expect(player.isActive).toBeUndefined();
   });
 
   it('returns empty homeRosterPlayers/awayRosterPlayers when lineUps is an empty array', () => {
@@ -508,7 +512,7 @@ describe('MatchParserService', () => {
       }),
     );
 
-    expect(result.homeRosterPlayers[0].rosterId).toBe(HOME_UUID);
+    expect(result.homeRosterPlayers[0]?.rosterId).toBe(HOME_UUID);
   });
 
   it("normalises an embedded player's own roster id", () => {
@@ -533,7 +537,7 @@ describe('MatchParserService', () => {
       }),
     );
 
-    expect(result.homeRosterPlayers[0].rosterId).toBe(HOME_UUID);
+    expect(result.homeRosterPlayers[0]?.rosterId).toBe(HOME_UUID);
   });
 
   it('passes the raw matchEvents array to MatchEventParserService.parse and returns its output unmodified as matchEvents', () => {

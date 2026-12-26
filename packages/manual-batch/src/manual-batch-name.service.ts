@@ -7,10 +7,10 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 @Injectable()
 export class ManualBatchNameService {
   parse(name: string): { number: number; slug: string } | undefined {
-    const match = BATCH_NAME.exec(name);
-    return match === null
+    const [, number, slug] = BATCH_NAME.exec(name) ?? [];
+    return number === undefined || slug === undefined
       ? undefined
-      : { number: Number(match[1]), slug: match[2] };
+      : { number: Number(number), slug };
   }
 
   format(number: number, slug: string): string {

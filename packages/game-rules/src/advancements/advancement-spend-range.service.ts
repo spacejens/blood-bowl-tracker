@@ -84,15 +84,15 @@ export class AdvancementSpendRangeService {
       if (totals === undefined) {
         continue;
       }
-      const row = choices[this.bitCount(used)];
-      for (let slot = 0; slot < count; slot++) {
+      const row = this.rowAt(choices, this.bitCount(used));
+      for (const [slot, fitting] of row.entries()) {
         if ((used & (1 << slot)) !== 0) {
           continue;
         }
         const next = used | (1 << slot);
         const nextTotals = reachable.get(next) ?? new Set<number>();
         for (const total of totals) {
-          for (const cost of row[slot]) {
+          for (const cost of fitting) {
             if (total + cost <= spent) {
               nextTotals.add(total + cost);
             }
@@ -217,7 +217,7 @@ export class AdvancementSpendRangeService {
       if (total === undefined) {
         continue;
       }
-      const row = matrix[this.bitCount(used)];
+      const row = this.rowAt(matrix, this.bitCount(used));
       for (let slot = 0; slot < count; slot++) {
         const cost = row[slot];
         if ((used & (1 << slot)) !== 0 || cost === undefined) {
@@ -231,6 +231,15 @@ export class AdvancementSpendRangeService {
       }
     }
     return best.get(full);
+  }
+
+  /** The row of advancement `index` in a matrix with one row per advancement. */
+  private rowAt<T>(matrix: T[][], index: number): T[] {
+    const row = matrix[index];
+    if (row === undefined) {
+      throw new Error(`No costs for advancement ${index}.`);
+    }
+    return row;
   }
 
   private bitCount(value: number): number {

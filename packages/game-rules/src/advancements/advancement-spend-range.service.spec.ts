@@ -1,4 +1,5 @@
 import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -137,7 +138,10 @@ describe('AdvancementSpendRangeService', () => {
     it('finds no fit when two advancements are both priced only at the same number', () => {
       const tableCosts = [
         ...costs('table_roll', [6]),
-        { ...costs('random_characteristic', [18])[0], advancementNumber: 2 },
+        {
+          ...defined(costs('random_characteristic', [18])[0]),
+          advancementNumber: 2,
+        },
       ];
 
       expect(

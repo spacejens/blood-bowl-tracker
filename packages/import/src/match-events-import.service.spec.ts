@@ -1,6 +1,7 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
 import type { UpsertMatchEvent } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -101,7 +102,7 @@ describe('MatchEventsImportService', () => {
 
     expect(service.createBatch(errors)).toBe(buffer);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.errors).toBe(errors);
     await options.upsertBatch([data]);
     expect(client.matchEvents.upsertBatch).toHaveBeenCalledWith([data]);
@@ -112,7 +113,7 @@ describe('MatchEventsImportService', () => {
 
     service.createBatch([]);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.buildErrorMessage(data, 'conflict')).toBe(
       'Failed to import match event "1000-vor-td-0": conflict',
     );
@@ -132,7 +133,7 @@ describe('MatchEventsImportService', () => {
 
     service.createBatch([]);
 
-    const options = batchBuffer.create.mock.calls[0][0];
+    const options = defined(batchBuffer.create.mock.calls[0])[0];
     expect(options.buildErrorMessage({ ...data, externalIds: [] }, 'x')).toBe(
       'Failed to import match event "undefined": x',
     );

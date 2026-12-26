@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -63,7 +64,7 @@ describe('TpFetcherService', () => {
   const RATE_LIMITED = new TpRateLimitSignal('120');
 
   function sentHeaders(callIndex: number): Record<string, string> {
-    return fetchMock.mock.calls[callIndex][1]?.headers as Record<
+    return defined(fetchMock.mock.calls[callIndex])[1]?.headers as Record<
       string,
       string
     >;
@@ -111,7 +112,7 @@ describe('TpFetcherService', () => {
         URL_A,
         expect.objectContaining({ method: 'GET' }),
       );
-      expect(fetchMock.mock.calls[0][1]).not.toHaveProperty('body');
+      expect(defined(fetchMock.mock.calls[0])[1]).not.toHaveProperty('body');
       expect(sentHeaders(0)).toEqual({
         accept: 'application/json, text/plain, */*',
         'accept-language': 'en',
@@ -137,7 +138,7 @@ describe('TpFetcherService', () => {
         .createSession()
         .fetch(URL_A, { method: 'POST', body: '{"q":1}' });
 
-      expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
         method: 'POST',
         body: '{"q":1}',
       });
@@ -242,8 +243,8 @@ describe('TpFetcherService', () => {
       await service.createSession().fetch(URL_A, { referer: REFERER });
       await service.createSession().fetch(URL_B);
 
-      expect(gate.run.mock.calls[0][1]).toBe(REFERER);
-      expect(gate.run.mock.calls[1][1]).toBeUndefined();
+      expect(gate.run.mock.calls[0]?.[1]).toBe(REFERER);
+      expect(defined(gate.run.mock.calls[1])[1]).toBeUndefined();
     });
 
     it('sends nothing to TP when the gate refuses the request', async () => {
@@ -267,8 +268,8 @@ describe('TpFetcherService', () => {
       await service.createSession().fetch(URL_A);
 
       expect(timeoutSpy).toHaveBeenCalledWith(30_000);
-      expect(fetchMock.mock.calls[0][1]?.signal).toBe(
-        timeoutSpy.mock.results[0].value,
+      expect(defined(fetchMock.mock.calls[0])[1]?.signal).toBe(
+        defined(timeoutSpy.mock.results[0]).value,
       );
     });
   });

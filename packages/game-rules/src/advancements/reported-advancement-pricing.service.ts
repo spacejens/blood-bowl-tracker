@@ -73,17 +73,18 @@ export class ReportedAdvancementPricingService {
         return price.kind === 'costs';
       })
       .map((price) => price.costs);
-    if (lists.length === 0) {
+    const [firstList] = lists;
+    if (firstList === undefined) {
       return { kind: 'unpriced' };
     }
-    const first = JSON.stringify(lists[0]);
+    const first = JSON.stringify(firstList);
     if (lists.some((list) => JSON.stringify(list) !== first)) {
       return { kind: 'disagree' };
     }
-    const stepCosts = lists[0].filter(
+    const stepCosts = firstList.filter(
       (cost): cost is number => cost !== undefined,
     );
-    if (stepCosts.length !== lists[0].length) {
+    if (stepCosts.length !== firstList.length) {
       return { kind: 'unpriced' };
     }
     return {

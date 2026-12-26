@@ -35,33 +35,29 @@ const INSCRIPTIONS =
 @Injectable()
 export class TpFileNameService {
   classify(filename: string): TpFileKind {
-    const match = MATCH.exec(filename);
-    if (match) {
-      return { kind: 'match', matchId: match[1] };
+    const matchId = MATCH.exec(filename)?.[1];
+    if (matchId !== undefined) {
+      return { kind: 'match', matchId };
     }
-    const rosters = ROSTERS.exec(filename);
-    if (rosters) {
-      return { kind: 'rosters', rosterId: rosters[1] };
+    const rosterId = ROSTERS.exec(filename)?.[1];
+    if (rosterId !== undefined) {
+      return { kind: 'rosters', rosterId };
     }
-    const masters = ROSTERS_MASTERS.exec(filename);
-    if (masters) {
-      return { kind: 'rosters-masters', ruleSetId: masters[1] };
+    const ruleSetId = ROSTERS_MASTERS.exec(filename)?.[1];
+    if (ruleSetId !== undefined) {
+      return { kind: 'rosters-masters', ruleSetId };
     }
-    const tournament = TOURNAMENT.exec(filename);
-    if (tournament) {
-      return {
-        kind: 'tournament',
-        slug: tournament[1],
-        subpage: tournament[2],
-      };
+    const [, tournamentSlug, subpage] = TOURNAMENT.exec(filename) ?? [];
+    if (tournamentSlug !== undefined) {
+      return { kind: 'tournament', slug: tournamentSlug, subpage };
     }
-    const awards = AWARDS.exec(filename);
-    if (awards) {
-      return { kind: 'awards', slug: awards[1] };
+    const awardsSlug = AWARDS.exec(filename)?.[1];
+    if (awardsSlug !== undefined) {
+      return { kind: 'awards', slug: awardsSlug };
     }
-    const inscriptions = INSCRIPTIONS.exec(filename);
-    if (inscriptions) {
-      return { kind: 'inscriptions', slug: inscriptions[1] };
+    const inscriptionsSlug = INSCRIPTIONS.exec(filename)?.[1];
+    if (inscriptionsSlug !== undefined) {
+      return { kind: 'inscriptions', slug: inscriptionsSlug };
     }
     return { kind: 'other' };
   }

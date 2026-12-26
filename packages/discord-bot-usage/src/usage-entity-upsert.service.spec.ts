@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -27,7 +28,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(7);
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         discordId: 'g1',
         name: 'The Pitch',
       });
@@ -43,7 +45,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(7);
-      expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.set?.mock.calls[0]?.[0]).toEqual({
         discordId: 'g1',
         name: 'Renamed',
       });
@@ -61,7 +64,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(3);
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         discordId: 'u1',
         username: 'spacejens',
       });
@@ -77,7 +81,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(3);
-      expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.set?.mock.calls[0]?.[0]).toEqual({
         discordId: 'u1',
         username: 'renamed',
       });
@@ -96,7 +101,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(11);
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         userId: 3,
         guildId: 7,
         nickname: 'Skitter',
@@ -113,8 +119,9 @@ describe('UsageEntityUpsertService', () => {
         nickname: null,
       });
 
+      const chain = defined(db.chains[1]);
       expect(
-        (db.chains[1].values.mock.calls[0][0] as { nickname: string | null })
+        (defined(chain.values?.mock.calls[0])[0] as { nickname: string | null })
           .nickname,
       ).toBeNull();
     });
@@ -130,7 +137,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(11);
-      expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.set?.mock.calls[0]?.[0]).toEqual({
         userId: 3,
         guildId: 7,
         nickname: 'Renamed',
@@ -150,7 +158,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(5);
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         discordId: 'c1',
         guildId: 7,
         name: 'general',
@@ -167,7 +176,8 @@ describe('UsageEntityUpsertService', () => {
         name: null,
       });
 
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         discordId: 'dm1',
         guildId: null,
         name: null,
@@ -185,7 +195,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(5);
-      expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.set?.mock.calls[0]?.[0]).toEqual({
         discordId: 'c1',
         guildId: 7,
         name: 'renamed',
@@ -204,7 +215,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(2);
-      expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.values?.mock.calls[0]?.[0]).toEqual({
         kind: 'command',
         name: 'stats',
       });
@@ -220,7 +232,8 @@ describe('UsageEntityUpsertService', () => {
       });
 
       expect(id).toBe(2);
-      expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+      const chain = defined(db.chains[1]);
+      expect(chain.set?.mock.calls[0]?.[0]).toEqual({
         kind: 'button',
         name: 'deepdive:era:',
       });

@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -38,7 +39,7 @@ describe('CompetitionGroupsImportService', () => {
 
     await service.upsert(data, []);
 
-    await runner.recordUpsertResult.mock.calls[0][0].upsert();
+    await defined(runner.recordUpsertResult.mock.calls[0])[0].upsert();
     expect(client.competitionGroups.upsert).toHaveBeenCalledWith(data);
   });
 
@@ -47,7 +48,7 @@ describe('CompetitionGroupsImportService', () => {
 
     await service.upsert(data, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('conflict'))).toBe(
       'Failed to import competition group "Chaos Cup": conflict',
     );
@@ -70,7 +71,7 @@ describe('CompetitionGroupsImportService', () => {
 
       await expect(service.listCompetitionGroups([])).resolves.toEqual(groups);
 
-      const [options] = runner.recordUpsertResult.mock.calls[0];
+      const [options] = defined(runner.recordUpsertResult.mock.calls[0]);
       client.competitionGroups.list.mockResolvedValue(groups);
       await expect(options.upsert()).resolves.toEqual(groups);
       expect(client.competitionGroups.list).toHaveBeenCalledWith({});
@@ -82,7 +83,7 @@ describe('CompetitionGroupsImportService', () => {
 
       await service.listCompetitionGroups([]);
 
-      const [options] = runner.recordUpsertResult.mock.calls[0];
+      const [options] = defined(runner.recordUpsertResult.mock.calls[0]);
       expect(options.buildErrorMessage(new Error('boom'))).toBe(
         'Failed to list competition groups: boom',
       );

@@ -2,6 +2,7 @@ import type { GameEventRow } from '@blood-bowl-tracker/db';
 import { gameEvents } from '@blood-bowl-tracker/db';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
@@ -52,7 +53,7 @@ describe('PoisonGameEventService', () => {
     await service.handle(db, { row, reason: 'bad payload' });
     expect(db.update).toHaveBeenCalledWith(gameEvents);
     expect(
-      firstCallArg(chains[0].set) as { poisonReportedAt: unknown },
+      firstCallArg(defined(chains[0]).set) as { poisonReportedAt: unknown },
     ).toEqual({ poisonReportedAt: expect.any(Date) as unknown });
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining('Poison game event 9'),

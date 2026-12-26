@@ -12,6 +12,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -78,11 +79,9 @@ describe('GameEventPrunerService', () => {
 
     await service.prune();
 
-    expect(chains[0].from).toHaveBeenCalledWith(gameEventCursors);
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toEqual([
-      'a',
-      'b',
-    ]);
+    const chain = defined(chains[0]);
+    expect(chain.from).toHaveBeenCalledWith(gameEventCursors);
+    expect(extractFilterValues(firstCallArg(chain.where))).toEqual(['a', 'b']);
   });
 
   it('prunes nothing while a registered subscriber has no cursor yet', async () => {
@@ -108,9 +107,9 @@ describe('GameEventPrunerService', () => {
     expect(await service.prune()).toBe(0);
 
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+    expect(defined(chains[0]).orderBy).toHaveBeenCalledTimes(1);
     expect(reader.end).toHaveBeenCalledWith(db);
-    const select = chains[1];
+    const select = defined(chains[1]);
     expect(select.from).toHaveBeenCalledWith(gameEvents);
     expect(select.limit).toHaveBeenCalledWith(PRUNE_BATCH_SIZE);
     const where = firstCallArg(select.where);
@@ -142,13 +141,14 @@ describe('GameEventPrunerService', () => {
 
     expect(db.delete).toHaveBeenNthCalledWith(1, gameEventGiveUps);
     expect(db.delete).toHaveBeenNthCalledWith(2, gameEvents);
-    expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
+    const giveUpDelete = defined(chains[2]);
+    expect(extractAllFilterValues(firstCallArg(giveUpDelete.where))).toEqual([
       1, 2, 3,
     ]);
-    expect(sqlText(firstCallArg(chains[2].where))).toContain('is not null');
-    expect(extractFilterValues(firstCallArg(chains[3].where))).toEqual([
-      1, 2, 3,
-    ]);
+    expect(sqlText(firstCallArg(giveUpDelete.where))).toContain('is not null');
+    expect(extractFilterValues(firstCallArg(defined(chains[3]).where))).toEqual(
+      [1, 2, 3],
+    );
   });
 
   it('runs batches in their own transactions until one deletes less than a batch', async () => {

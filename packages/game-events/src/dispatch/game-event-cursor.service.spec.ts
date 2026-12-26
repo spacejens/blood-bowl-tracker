@@ -5,6 +5,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -39,10 +40,11 @@ describe('GameEventCursorService', () => {
         eventId: 12,
       });
       expect(chains).toHaveLength(1);
-      expect(chains[0].from).toHaveBeenCalledWith(gameEventCursors);
+      const chain = defined(chains[0]);
+      expect(chain.from).toHaveBeenCalledWith(gameEventCursors);
       expect(db.insert).not.toHaveBeenCalled();
       expect(reader.end).not.toHaveBeenCalled();
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe('sub');
+      expect(extractFilterValues(firstCallArg(chain.where))).toBe('sub');
     });
 
     it('logs once per subscriber that its cursor is ahead of this cluster, still returning it', async () => {
@@ -91,7 +93,7 @@ describe('GameEventCursorService', () => {
       });
       expect(reader.end).toHaveBeenCalledWith(db);
       expect(db.insert).toHaveBeenCalledWith(gameEventCursors);
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         subscriber: 'sub',
         lastTxId: '950',
         lastEventId: 30,
@@ -104,11 +106,12 @@ describe('GameEventCursorService', () => {
       const { db, chains } = mockDb([]);
       await service.advance(db, 'sub', { txId: '960', eventId: 31 });
       expect(db.update).toHaveBeenCalledWith(gameEventCursors);
-      expect(firstCallArg(chains[0].set)).toEqual({
+      const chain = defined(chains[0]);
+      expect(firstCallArg(chain.set)).toEqual({
         lastTxId: '960',
         lastEventId: 31,
       });
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe('sub');
+      expect(extractFilterValues(firstCallArg(chain.where))).toBe('sub');
     });
   });
 });

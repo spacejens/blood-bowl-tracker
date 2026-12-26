@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -71,25 +72,25 @@ describe('UsageTrackingService', () => {
 
     await service.recordInteraction(input());
 
-    expect(entities.upsertUser.mock.calls[0][1]).toEqual({
+    expect(entities.upsertUser.mock.calls[0]?.[1]).toEqual({
       discordId: 'u1',
       username: 'spacejens',
     });
-    expect(entities.upsertGuild.mock.calls[0][1]).toEqual({
+    expect(entities.upsertGuild.mock.calls[0]?.[1]).toEqual({
       discordId: 'g1',
       name: 'The Pitch',
     });
-    expect(entities.upsertGuildMember.mock.calls[0][1]).toEqual({
+    expect(entities.upsertGuildMember.mock.calls[0]?.[1]).toEqual({
       userId: 3,
       guildId: 7,
       nickname: 'Skitter',
     });
-    expect(entities.upsertChannel.mock.calls[0][1]).toEqual({
+    expect(entities.upsertChannel.mock.calls[0]?.[1]).toEqual({
       discordId: 'c1',
       guildId: 7,
       name: 'general',
     });
-    expect(entities.upsertInteractionType.mock.calls[0][1]).toEqual({
+    expect(entities.upsertInteractionType.mock.calls[0]?.[1]).toEqual({
       kind: 'command',
       name: 'stats',
     });
@@ -101,7 +102,7 @@ describe('UsageTrackingService', () => {
 
     await service.recordInteraction(input({ guildName: undefined }));
 
-    expect(entities.upsertGuild.mock.calls[0][1]).toEqual({
+    expect(entities.upsertGuild.mock.calls[0]?.[1]).toEqual({
       discordId: 'g1',
       name: 'g1',
     });
@@ -122,7 +123,7 @@ describe('UsageTrackingService', () => {
 
     expect(entities.upsertGuild).not.toHaveBeenCalled();
     expect(entities.upsertGuildMember).not.toHaveBeenCalled();
-    expect(entities.upsertChannel.mock.calls[0][1]).toEqual({
+    expect(entities.upsertChannel.mock.calls[0]?.[1]).toEqual({
       discordId: 'c1',
       guildId: null,
       name: null,
@@ -137,7 +138,7 @@ describe('UsageTrackingService', () => {
 
     expect(
       (
-        entities.upsertGuildMember.mock.calls[0][1] as {
+        defined(entities.upsertGuildMember.mock.calls[0])[1] as {
           nickname: string | null;
         }
       ).nickname,
@@ -151,7 +152,8 @@ describe('UsageTrackingService', () => {
     await service.recordInteraction(input());
 
     expect(db.chains).toHaveLength(1);
-    expect(db.chains[0].values.mock.calls[0][0]).toEqual({
+    const chain = defined(db.chains[0]);
+    expect(chain.values?.mock.calls[0]?.[0]).toEqual({
       interactionTypeId: 2,
       userId: 3,
       guildId: 7,
@@ -170,12 +172,25 @@ describe('UsageTrackingService', () => {
       input({ outcome: 'failure', errorMessage: 'boom' }),
     );
 
-    const values = db.chains[0].values.mock.calls[0][0] as {
+    const chain = defined(db.chains[0]);
+    const values = defined(chain.values?.mock.calls[0])[0] as {
       outcome: string;
       errorMessage: string | null;
     };
     expect(values.outcome).toBe('failure');
     expect(values.errorMessage).toBe('boom');
+  });
+
+  it('throws when the event insert returns no row', async () => {
+    const db = mockDb([]);
+    const service = await makeService(db);
+
+    await expect(
+      service.recordInteraction(
+        input({ parameters: [{ key: 'category', value: 'matches' }] }),
+      ),
+    ).rejects.toThrow('Inserting the interaction event returned no row.');
+    expect(db.chains).toHaveLength(1);
   });
 
   it('inserts one parameter row per supplied parameter', async () => {
@@ -193,7 +208,8 @@ describe('UsageTrackingService', () => {
     );
 
     expect(db.chains).toHaveLength(2);
-    expect(db.chains[1].values.mock.calls[0][0]).toEqual([
+    const chain = defined(db.chains[1]);
+    expect(chain.values?.mock.calls[0]?.[0]).toEqual([
       { eventId: 99, key: 'category', value: 'matches' },
       { eventId: 99, key: 'empty', value: null },
     ]);

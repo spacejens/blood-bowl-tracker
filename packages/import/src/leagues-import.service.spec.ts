@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -42,7 +43,7 @@ describe('LeaguesImportService', () => {
 
     await service.upsert(data, []);
 
-    await runner.recordUpsertResult.mock.calls[0][0].upsert();
+    await defined(runner.recordUpsertResult.mock.calls[0])[0].upsert();
     expect(client.leagues.upsert).toHaveBeenCalledWith(data);
   });
 
@@ -51,7 +52,7 @@ describe('LeaguesImportService', () => {
 
     await service.upsert(data, []);
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('conflict'))).toBe(
       'Failed to import league "Test League": conflict',
     );
@@ -73,7 +74,7 @@ describe('LeaguesImportService', () => {
       [],
     );
 
-    const options = runner.recordUpsertResult.mock.calls[0][0];
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('name is required'))).toBe(
       'Failed to import league "tLoEG": name is required',
     );

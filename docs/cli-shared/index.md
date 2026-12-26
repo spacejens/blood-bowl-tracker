@@ -59,9 +59,9 @@ driver therefore pulls in neither `discord.js` nor `dotenv`.
 - **Consumed by tools, depends on no tool.** The CLI tools above depend on
   it, as does [review-harness](../review-harness/index.md) for its
   `runReviewCli`, keeping the `tools/* → packages/*` direction intact. It
-  depends on no other workspace package (in particular not on
-  dev-workflow-shared or production-access), and must never depend on anything
-  under `tools/`.
+  has no runtime dependency on any other workspace package (in particular not
+  on dev-workflow-shared or production-access), and must never depend on
+  anything under `tools/`.
 - **Client-side only.** It is used by tools and the client-side
   review-harness, never by `apps/discord-bot` or the server-side packages.
 

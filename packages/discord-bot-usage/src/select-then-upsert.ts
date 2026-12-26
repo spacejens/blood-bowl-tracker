@@ -67,6 +67,9 @@ export async function selectThenUpsert<T extends PgTable>(
         .insert(asBaseTable(table))
         .values(values)
         .returning({ id: idColumn });
+      if (inserted === undefined) {
+        throw new Error('The insert returned no row.');
+      }
       return inserted.id as number;
     });
   } catch (error) {

@@ -213,7 +213,8 @@ export class TpFetcherService {
    */
   private absorbCookies(state: TpSessionState, setCookies: string[]): void {
     for (const setCookie of setCookies) {
-      const [pair] = setCookie.split(';');
+      const end = setCookie.indexOf(';');
+      const pair = end < 0 ? setCookie : setCookie.slice(0, end);
       const separator = pair.indexOf('=');
       if (separator <= 0) {
         continue;

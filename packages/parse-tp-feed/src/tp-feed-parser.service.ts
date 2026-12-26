@@ -222,11 +222,17 @@ export class TpFeedParserService {
    * race, and a flag shortcode followed by the coach.
    */
   private parseTeamField(name: string | undefined): TeamInfo | undefined {
-    const lines = name?.split('\n');
-    if (!lines || lines.length < 3) return undefined;
-    const teamName = lines[0].replaceAll('**', '').trim();
-    const race = lines[1].replace(/`[^`]*`/u, '').trim();
-    const coach = lines[2].replace(/^:[^:\s]+:/u, '').trim();
+    const [nameLine, raceLine, coachLine] = name?.split('\n') ?? [];
+    if (
+      nameLine === undefined ||
+      raceLine === undefined ||
+      coachLine === undefined
+    ) {
+      return undefined;
+    }
+    const teamName = nameLine.replaceAll('**', '').trim();
+    const race = raceLine.replace(/`[^`]*`/u, '').trim();
+    const coach = coachLine.replace(/^:[^:\s]+:/u, '').trim();
     if (!teamName || !race || !coach) return undefined;
     return { name: teamName, race, coach };
   }

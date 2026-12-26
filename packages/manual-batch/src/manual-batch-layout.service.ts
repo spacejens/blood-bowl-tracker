@@ -24,12 +24,14 @@ export class ManualBatchLayoutService {
       .filter((entry) => entry.isDirectory())
       .map((entry) => this.batch(batchesDir, entry.name))
       .sort((a, b) => a.number - b.number || a.name.localeCompare(b.name));
-    for (let i = 1; i < batches.length; i += 1) {
-      if (batches[i].number === batches[i - 1].number) {
+    let previous: ManualBatch | undefined;
+    for (const batch of batches) {
+      if (previous?.number === batch.number) {
         throw new Error(
-          `Batches "${batches[i - 1].name}" and "${batches[i].name}" share the number ${String(batches[i].number).padStart(3, '0')}.`,
+          `Batches "${previous.name}" and "${batch.name}" share the number ${String(batch.number).padStart(3, '0')}.`,
         );
       }
+      previous = batch;
     }
     return batches;
   }

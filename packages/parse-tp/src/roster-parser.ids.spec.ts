@@ -52,7 +52,7 @@ describe('RosterParserService ids', () => {
 
     expect(roster.id).toBe('167599');
     expect(roster.legacyId).toBeUndefined();
-    expect(roster.players[0].rosterId).toBe('167599');
+    expect(roster.players[0]?.rosterId).toBe('167599');
   });
 
   it('reads a UUID roster id, with the old numeric id from its image file', () => {
@@ -62,7 +62,7 @@ describe('RosterParserService ids', () => {
 
     expect(roster.id).toBe(UUID);
     expect(roster.legacyId).toBe('220540');
-    expect(roster.players[0].rosterId).toBe(UUID);
+    expect(roster.players[0]?.rosterId).toBe(UUID);
   });
 
   it('has no legacy id for a UUID roster without a numbered image', () => {

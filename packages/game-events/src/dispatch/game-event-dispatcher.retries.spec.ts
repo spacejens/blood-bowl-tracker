@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -63,7 +64,7 @@ describe('GameEventDispatcherService handler failures', () => {
       error,
     });
     expect(h.giveUps.record.mock.invocationCallOrder[0]).toBeLessThan(
-      h.cursors.advance.mock.invocationCallOrder[0],
+      defined(h.cursors.advance.mock.invocationCallOrder[0]),
     );
   });
 

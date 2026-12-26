@@ -190,7 +190,7 @@ describe('ResolveMatchOutcomesSchema', () => {
       competitionId: 7,
       tieBreaks: [{ matchId: 11, winnerTeamEraId: null }],
     });
-    expect(parsed.tieBreaks[0].winnerTeamEraId).toBeNull();
+    expect(parsed.tieBreaks[0]?.winnerTeamEraId).toBeNull();
   });
 
   it('rejects a hint with no winnerTeamEraId key at all', () => {

@@ -1,5 +1,6 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
@@ -53,7 +54,7 @@ describe('ExternalSystemsImportService', () => {
 
     await service.upsertExternalSystem('BBL', 'imported_data_source');
 
-    const [upsert] = runner.upsertExternalSystem.mock.calls[0];
+    const [upsert] = defined(runner.upsertExternalSystem.mock.calls[0]);
     await upsert();
     expect(client.externalSystems.upsert).toHaveBeenCalledWith({
       name: 'BBL',

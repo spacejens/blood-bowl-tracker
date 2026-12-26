@@ -30,15 +30,12 @@ export class GameEventRetryStateService {
   recordFailure(subscriber: string, eventId: number): 'retry' | 'give-up' {
     const previous = this.states.get(subscriber);
     const failures = previous?.eventId === eventId ? previous.failures + 1 : 1;
-    if (failures >= MAX_HANDLER_ATTEMPTS) {
+    const pollsToSkip = RETRY_BACKOFF_POLLS[failures - 1];
+    if (pollsToSkip === undefined) {
       this.states.delete(subscriber);
       return 'give-up';
     }
-    this.states.set(subscriber, {
-      eventId,
-      failures,
-      pollsToSkip: RETRY_BACKOFF_POLLS[failures - 1],
-    });
+    this.states.set(subscriber, { eventId, failures, pollsToSkip });
     return 'retry';
   }
 

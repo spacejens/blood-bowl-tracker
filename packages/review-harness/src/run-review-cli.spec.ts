@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { Mock, MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,7 +80,7 @@ describe('runReviewCli', () => {
       itemLabel: 'match(es)',
     });
     expect(runApp).toHaveBeenCalledTimes(1);
-    return runApp.mock.calls[0][0];
+    return defined(runApp.mock.calls[0])[0];
   };
 
   it('runs the module with the review failure label and an explicit exit on success', async () => {

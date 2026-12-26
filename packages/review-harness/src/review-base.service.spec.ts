@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Inject, Injectable } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -99,14 +100,15 @@ describe('ReviewServiceBase', () => {
 
     expect(reviewer.getRawSource).toHaveBeenCalledWith(item);
     expect(reviewer.getImportedView).toHaveBeenCalledWith(item);
-    expect(builder.build.mock.calls[0][0].items[0].panels).toEqual([
+    const panels = defined(builder.build.mock.calls[0]?.[0].items[0]).panels;
+    expect(panels).toEqual([
       {
         dataTypeId: 'test-data',
         rawHtml: '<p>raw</p>',
         importedHtml: '<p>imported</p>',
       },
     ]);
-    const panel = builder.build.mock.calls[0][0].items[0].panels[0];
+    const panel = defined(panels[0]);
     expect(panel).not.toHaveProperty('rawLabel');
     expect(panel).not.toHaveProperty('importedLabel');
   });
@@ -121,7 +123,7 @@ describe('ReviewServiceBase', () => {
 
     await service.run();
 
-    expect(builder.build.mock.calls[0][0].items[0].panels[0]).toMatchObject({
+    expect(builder.build.mock.calls[0]?.[0].items[0]?.panels[0]).toMatchObject({
       rawLabel: 'Computed from match events (database)',
       importedLabel: 'Stored player totals (database)',
     });
@@ -140,7 +142,7 @@ describe('ReviewServiceBase', () => {
     await service.run();
 
     expect(service.prepareCalls).toEqual([[item, second]]);
-    expect(builder.build.mock.calls[0][0].items.map((e) => e.item)).toEqual([
+    expect(builder.build.mock.calls[0]?.[0].items.map((e) => e.item)).toEqual([
       { ...item, prepared: true },
       { ...second, prepared: true },
     ]);
@@ -169,7 +171,7 @@ describe('ReviewServiceBase', () => {
 
     expect(writer.write).toHaveBeenCalledWith(
       '<html></html>',
-      builder.build.mock.calls[0][0].generatedAt,
+      defined(builder.build.mock.calls[0])[0].generatedAt,
     );
   });
 
@@ -181,7 +183,7 @@ describe('ReviewServiceBase', () => {
     const outcome = await service.run();
 
     expect(outcome.gaps).toEqual(gaps);
-    expect(builder.build.mock.calls[0][0].gaps).toEqual(gaps);
+    expect(builder.build.mock.calls[0]?.[0].gaps).toEqual(gaps);
   });
 
   it('turns a failing panel into an inline note instead of aborting the run', async () => {
@@ -191,7 +193,7 @@ describe('ReviewServiceBase', () => {
 
     const outcome = await service.run();
 
-    const panel = builder.build.mock.calls[0][0].items[0].panels[0];
+    const panel = defined(builder.build.mock.calls[0]?.[0].items[0]?.panels[0]);
     expect(panel.rawHtml).toBe(
       '<p class="note">Rendering failed: disk on fire</p>',
     );
@@ -206,8 +208,8 @@ describe('ReviewServiceBase', () => {
 
     await service.run();
 
-    expect(builder.build.mock.calls[0][0].items[0].panels[0].importedHtml).toBe(
-      '<p class="note">Rendering failed: disk on fire</p>',
-    );
+    expect(
+      builder.build.mock.calls[0]?.[0].items[0]?.panels[0]?.importedHtml,
+    ).toBe('<p class="note">Rendering failed: disk on fire</p>');
   });
 });

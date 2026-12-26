@@ -11,6 +11,7 @@ import {
   SQL,
   StringChunk,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,7 +92,7 @@ function sqlText(expr: unknown): string {
 }
 
 function whereArg(chain: QueryChain): unknown {
-  return chain.where.mock.calls[0][0];
+  return defined(chain.where?.mock.calls[0])[0];
 }
 
 /** The underlying column's own `name`, out of a captured `desc(...)`/`asc(...)` expression. */
@@ -153,8 +154,11 @@ describe('InteractionEventsQueryService', () => {
     });
 
     expect(rows.map((row) => row.occurredAt)).toEqual([OCCURRED_AT, EARLIER]);
-    expect(db.chains[0].limit).toHaveBeenCalledWith(20);
-    expect(sqlText(db.chains[0].orderBy.mock.calls[0][0])).toContain(' desc');
+    const chain = defined(db.chains[0]);
+    expect(chain.limit).toHaveBeenCalledWith(20);
+    expect(sqlText(defined(chain.orderBy?.mock.calls[0])[0])).toContain(
+      ' desc',
+    );
   });
 
   it('breaks ties on occurredAt with the event id, both descending, in that column order', async () => {
@@ -166,7 +170,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    const [primary, secondary] = db.chains[0].orderBy.mock.calls[0] as [
+    const chain = defined(db.chains[0]);
+    const [primary, secondary] = defined(chain.orderBy?.mock.calls[0]) as [
       unknown,
       unknown,
     ];
@@ -185,7 +190,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(whereArg(db.chains[0])).toBeUndefined();
+    const chain = defined(db.chains[0]);
+    expect(whereArg(chain)).toBeUndefined();
   });
 
   it('filters on the Discord user id when only that option is given', async () => {
@@ -197,7 +203,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(filterValues(whereArg(db.chains[0]))).toEqual(['u1']);
+    const chain = defined(db.chains[0]);
+    expect(filterValues(whereArg(chain))).toEqual(['u1']);
   });
 
   it('filters on the outcome when only that option is given', async () => {
@@ -209,7 +216,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(filterValues(whereArg(db.chains[0]))).toEqual(['failure']);
+    const chain = defined(db.chains[0]);
+    expect(filterValues(whereArg(chain))).toEqual(['failure']);
   });
 
   it('combines both filters when both options are given', async () => {
@@ -221,7 +229,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(filterValues(whereArg(db.chains[0]))).toEqual(['u1', 'failure']);
+    const chain = defined(db.chains[0]);
+    expect(filterValues(whereArg(chain))).toEqual(['u1', 'failure']);
   });
 
   it('issues no parameters query when no events match', async () => {
@@ -248,7 +257,8 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(filterValues(whereArg(db.chains[1]))).toEqual([7, 9]);
+    const chain = defined(db.chains[1]);
+    expect(filterValues(whereArg(chain))).toEqual([7, 9]);
   });
 
   it('selects the event id, key and value of each parameter', async () => {
@@ -287,11 +297,11 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(rows[0].parameters).toEqual([
+    expect(rows[0]?.parameters).toEqual([
       { key: 'race', value: 'Orc' },
       { key: 'era', value: null },
     ]);
-    expect(rows[1].parameters).toEqual([]);
+    expect(rows[1]?.parameters).toEqual([]);
   });
 
   it('keeps repeated parameter keys, in the order the rows came back', async () => {
@@ -310,7 +320,7 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(rows[0].parameters).toEqual([
+    expect(rows[0]?.parameters).toEqual([
       { key: 'value', value: 'first' },
       { key: 'value', value: 'second' },
     ]);
@@ -369,9 +379,10 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(rows[0].username).toBe('zog');
-    expect(rows[0].guildName).toBe('Orcland');
-    expect(rows[0].channelName).toBe('blood-bowl');
+    const row = defined(rows[0]);
+    expect(row.username).toBe('zog');
+    expect(row.guildName).toBe('Orcland');
+    expect(row.channelName).toBe('blood-bowl');
   });
 
   it('carries a null guild name and channel name through for a DM', async () => {
@@ -384,8 +395,9 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(rows[0].guildName).toBeNull();
-    expect(rows[0].channelName).toBeNull();
+    const row = defined(rows[0]);
+    expect(row.guildName).toBeNull();
+    expect(row.channelName).toBeNull();
   });
 
   it('inner-joins channels and left-joins guilds for their names', async () => {
@@ -397,11 +409,11 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    const chain = db.chains[0];
-    const innerJoinTables = chain.innerJoin.mock.calls.map(
+    const chain = defined(db.chains[0]);
+    const innerJoinTables = defined(chain.innerJoin).mock.calls.map(
       (call: unknown[]) => call[0],
     );
-    const leftJoinTables = chain.leftJoin.mock.calls.map(
+    const leftJoinTables = defined(chain.leftJoin).mock.calls.map(
       (call: unknown[]) => call[0],
     );
     expect(innerJoinTables).toContain(channels);
@@ -418,7 +430,7 @@ describe('InteractionEventsQueryService', () => {
       limit: 20,
     });
 
-    expect(rows[0].id).toBe(5);
+    expect(rows[0]?.id).toBe(5);
   });
 
   describe('findById', () => {
@@ -451,7 +463,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.findById(7);
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual([7]);
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual([7]);
     });
 
     it('returns undefined and issues no parameter query when no event matches', async () => {
@@ -513,7 +526,8 @@ describe('InteractionEventsQueryService', () => {
         limit: 20,
       });
 
-      expect(mocked.chains[0].limit).toHaveBeenCalledWith(20);
+      const chain = defined(mocked.chains[0]);
+      expect(chain.limit).toHaveBeenCalledWith(20);
     });
 
     it('groups by the user id and the selected user columns', async () => {
@@ -526,7 +540,8 @@ describe('InteractionEventsQueryService', () => {
         limit: 20,
       });
 
-      const grouped = mocked.chains[0].groupBy.mock.calls[0] as {
+      const chain = defined(mocked.chains[0]);
+      const grouped = defined(chain.groupBy?.mock.calls[0]) as {
         name: string;
       }[];
       expect(grouped.map((column) => column.name)).toEqual([
@@ -546,7 +561,8 @@ describe('InteractionEventsQueryService', () => {
         limit: 20,
       });
 
-      const [primary, secondary] = mocked.chains[0].orderBy.mock.calls[0] as [
+      const chain = defined(mocked.chains[0]);
+      const [primary, secondary] = defined(chain.orderBy?.mock.calls[0]) as [
         unknown,
         unknown,
       ];
@@ -566,7 +582,8 @@ describe('InteractionEventsQueryService', () => {
         limit: 20,
       });
 
-      expect(whereArg(mocked.chains[0])).toBeUndefined();
+      const chain = defined(mocked.chains[0]);
+      expect(whereArg(chain)).toBeUndefined();
     });
 
     it('filters on the interaction kind when only that option is given', async () => {
@@ -579,7 +596,8 @@ describe('InteractionEventsQueryService', () => {
         limit: 20,
       });
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual(['button']);
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual(['button']);
     });
 
     it('filters on a cutoff sinceDays before now when only that option is given', async () => {
@@ -588,7 +606,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.topUsers({ kind: undefined, sinceDays: 7, limit: 20 });
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual([
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual([
         new Date('2026-09-05T00:00:00.000Z'),
       ]);
     });
@@ -599,7 +618,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.topUsers({ kind: 'command', sinceDays: 1, limit: 20 });
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual([
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual([
         'command',
         new Date('2026-09-11T00:00:00.000Z'),
       ]);
@@ -710,7 +730,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.commandInvocations({ sinceDays: undefined });
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual(['command']);
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual(['command']);
     });
 
     it('adds a cutoff sinceDays before now when that option is given', async () => {
@@ -719,7 +740,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.commandInvocations({ sinceDays: 7 });
 
-      expect(filterValues(whereArg(mocked.chains[0]))).toEqual([
+      const chain = defined(mocked.chains[0]);
+      expect(filterValues(whereArg(chain))).toEqual([
         'command',
         new Date('2026-09-05T00:00:00.000Z'),
       ]);
@@ -743,7 +765,8 @@ describe('InteractionEventsQueryService', () => {
 
       await service.commandInvocations({ sinceDays: undefined });
 
-      expect(mocked.chains[0].limit).not.toHaveBeenCalled();
+      const chain = defined(mocked.chains[0]);
+      expect(chain.limit).not.toHaveBeenCalled();
     });
 
     it('issues exactly one query and returns nothing when no invocation matches', async () => {

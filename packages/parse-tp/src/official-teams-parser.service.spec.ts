@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -297,14 +298,14 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('parses a race with its display name and team race code', () => {
-    const [race] = service.parse(RESPONSE);
+    const race = defined(service.parse(RESPONSE)[0]);
 
     expect(race.name).toBe('Human');
     expect(race.teamRaceCode).toBe('Human');
   });
 
   it('parses a regular position with its characteristics and TP position id', () => {
-    const [race] = service.parse(RESPONSE);
+    const race = defined(service.parse(RESPONSE)[0]);
 
     expect(race.positions).toContainEqual({
       name: 'Human Lineman',
@@ -327,7 +328,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('parses a star player through the same shape, flagged as a star', () => {
-    const [race] = service.parse(RESPONSE);
+    const race = defined(service.parse(RESPONSE)[0]);
 
     expect(race.positions).toContainEqual({
       name: 'Griff Oberwald',
@@ -347,7 +348,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('carries a passing value of 0 through as the real value it is', () => {
-    const [, woodElf] = service.parse(RESPONSE);
+    const woodElf = defined(service.parse(RESPONSE)[1]);
 
     expect(
       woodElf.positions.find((position) => position.name === 'Roxanna Darknail')
@@ -407,7 +408,9 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('gives each race only the stars its team special rules allow', () => {
-    const [human, woodElf] = service.parse(RESPONSE);
+    const races = service.parse(RESPONSE);
+    const human = defined(races[0]);
+    const woodElf = defined(races[1]);
 
     expect(names(human.positions)).toEqual([
       'Human Lineman',
@@ -421,7 +424,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('matches BB2025 stars on leagues instead of team special rules', () => {
-    const [woodElf] = service.parse(BB2025_RESPONSE);
+    const woodElf = defined(service.parse(BB2025_RESPONSE)[0]);
 
     expect(names(woodElf.positions)).toEqual([
       'Wood Elf Lineman',
@@ -430,7 +433,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('matches a star against a race that carries the rule as selectable only', () => {
-    const [, norse] = service.parse(BB2025_RESPONSE);
+    const norse = defined(service.parse(BB2025_RESPONSE)[1]);
 
     expect(names(norse.positions)).toEqual([
       'Norse Raider Lineman',
@@ -439,50 +442,54 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('omits tpPositionId when the official list carries none for a position', () => {
-    const [race] = service.parse({
-      rosterMasters: [
-        {
-          id: 1,
-          name: 'Amazon',
-          teamRace: 'Amazon_BB2020',
-          teamRosterType: 0,
-          teamSpecialRules: 8,
-          selectableTeamSpecialRules: 0,
-          lineUpMasters: [
-            {
-              position: 'Eagle Warrior Linewoman',
-              ma: 6,
-              st: 3,
-              ag: 3,
-              pa: 4,
-              av: 8,
-              skillNormal: 2,
-              skillDouble: 17,
-            },
-          ],
-        },
-      ],
-      starplayerMasters: [],
-    });
+    const race = defined(
+      service.parse({
+        rosterMasters: [
+          {
+            id: 1,
+            name: 'Amazon',
+            teamRace: 'Amazon_BB2020',
+            teamRosterType: 0,
+            teamSpecialRules: 8,
+            selectableTeamSpecialRules: 0,
+            lineUpMasters: [
+              {
+                position: 'Eagle Warrior Linewoman',
+                ma: 6,
+                st: 3,
+                ag: 3,
+                pa: 4,
+                av: 8,
+                skillNormal: 2,
+                skillDouble: 17,
+              },
+            ],
+          },
+        ],
+        starplayerMasters: [],
+      })[0],
+    );
 
-    expect(race.positions[0].tpPositionId).toBeUndefined();
+    expect(defined(race.positions[0]).tpPositionId).toBeUndefined();
   });
 
   it('returns an empty position list for a race with no positions', () => {
-    const [race] = service.parse({
-      rosterMasters: [
-        {
-          id: 1,
-          name: 'Amazon',
-          teamRace: 'Amazon_BB2020',
-          teamRosterType: 0,
-          teamSpecialRules: 8,
-          selectableTeamSpecialRules: 0,
-          lineUpMasters: [],
-        },
-      ],
-      starplayerMasters: [],
-    });
+    const race = defined(
+      service.parse({
+        rosterMasters: [
+          {
+            id: 1,
+            name: 'Amazon',
+            teamRace: 'Amazon_BB2020',
+            teamRosterType: 0,
+            teamSpecialRules: 8,
+            selectableTeamSpecialRules: 0,
+            lineUpMasters: [],
+          },
+        ],
+        starplayerMasters: [],
+      })[0],
+    );
 
     expect(race.positions).toEqual([]);
   });
@@ -521,7 +528,7 @@ describe('OfficialTeamsParserService', () => {
       starplayerMasters: [],
     });
 
-    expect(races[0].positions[0].skills).toEqual([
+    expect(races[0]?.positions[0]?.skills).toEqual([
       { skillMasterId: 87 },
       { skillMasterId: 154, attributeValue: '4+', attributeType: 0 },
     ]);
@@ -564,7 +571,7 @@ describe('OfficialTeamsParserService', () => {
       starplayerMasters: [],
     });
 
-    expect(races[0].positions[0].skills).toEqual([
+    expect(races[0]?.positions[0]?.skills).toEqual([
       { skillMasterId: 269, attributeValue: '111', attributeType: 3 },
     ]);
   });
@@ -595,7 +602,7 @@ describe('OfficialTeamsParserService', () => {
       starplayerMasters: [],
     });
 
-    expect(races[0].positions[0].skills).toEqual([]);
+    expect(races[0]?.positions[0]?.skills).toEqual([]);
   });
 
   it("carries a star's own specialRuleName through as a name-carrying skill reference", () => {
@@ -636,7 +643,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   it('parses a position keyword code array', () => {
-    const [woodElf] = service.parse(BB2025_RESPONSE);
+    const woodElf = defined(service.parse(BB2025_RESPONSE)[0]);
     const position = woodElf.positions.find(
       (entry) => entry.name === 'Wood Elf Lineman',
     );
@@ -670,11 +677,11 @@ describe('OfficialTeamsParserService', () => {
       ],
       starplayerMasters: [],
     });
-    expect(races[0].positions[0].keywordCodes).toEqual([112, 121, 110]);
+    expect(races[0]?.positions[0]?.keywordCodes).toEqual([112, 121, 110]);
   });
 
   it('parses a star player keyword code array', () => {
-    const [woodElf] = service.parse(BB2025_RESPONSE);
+    const woodElf = defined(service.parse(BB2025_RESPONSE)[0]);
     const star = woodElf.positions.find(
       (entry) => entry.name === 'Deeproot Strongbranch',
     );
@@ -707,7 +714,7 @@ describe('OfficialTeamsParserService', () => {
       ],
       starplayerMasters: [],
     });
-    expect(races[0].positions[0].keywordCodes).toEqual([]);
+    expect(races[0]?.positions[0]?.keywordCodes).toEqual([]);
   });
 
   /**
@@ -745,7 +752,7 @@ describe('OfficialTeamsParserService', () => {
   });
 
   const codesOf = (response: unknown): number[] =>
-    service.parse(response)[0].positions[0].keywordCodes;
+    defined(defined(service.parse(response)[0]).positions[0]).keywordCodes;
 
   it('decodes a single positionTypes bit into its keyword code', () => {
     expect(codesOf(responseWithEntry({ race: [], positionTypes: 32 }))).toEqual(

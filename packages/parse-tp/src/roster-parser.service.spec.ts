@@ -1,88 +1,11 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { RosterParserService } from './roster-parser.service';
+import { lineUp, rosterBody } from './roster-parser.test-helpers';
 import { TpIdShapeService } from './tp-id-shape.service';
 import { TpSkillRefMapperService } from './tp-skill-ref-mapper.service';
-
-function rosterBody(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 123,
-    teamName: 'The Dwarf Team',
-    teamRace: 'Dwarf_BB2025',
-    player: { applicationUserId: 'guid-coach-1', userNameToShow: 'Coach One' },
-    lineUps: [
-      {
-        id: 2412443,
-        name: 'The Agitated Deviation',
-        number: 1,
-        lineUpMasterId: 952,
-        rosterId: 123,
-        position: 'Dwarf Lineman',
-        isBigGuy: false,
-        totalStarPlayerPoints: 23,
-      },
-    ],
-    rosterMaster: {
-      name: 'Dwarf',
-      starPlayersMasters: [
-        {
-          id: 5001,
-          position: 'Grim Ironjaw',
-          ma: 5,
-          st: 4,
-          ag: 4,
-          pa: 5,
-          av: 10,
-        },
-        {
-          id: 5002,
-          position: "Morg 'n' Thorg",
-          ma: 6,
-          st: 6,
-          ag: 3,
-          pa: 4,
-          av: 11,
-        },
-      ],
-      lineUpMasters: [
-        {
-          id: 952,
-          position: 'Dwarf Lineman',
-          ma: 5,
-          st: 3,
-          ag: 4,
-          pa: 6,
-          av: 9,
-        },
-        {
-          id: 953,
-          position: 'Dwarf Runner',
-          ma: 6,
-          st: 3,
-          ag: 3,
-          pa: 4,
-          av: 8,
-        },
-      ],
-    },
-    ...overrides,
-  };
-}
-
-function lineUp(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 2412443,
-    name: 'The Agitated Deviation',
-    number: 1,
-    lineUpMasterId: 952,
-    rosterId: 123,
-    position: 'Dwarf Lineman',
-    isBigGuy: false,
-    totalStarPlayerPoints: 23,
-    ...overrides,
-  };
-}
 
 describe('RosterParserService', () => {
   let service: RosterParserService;
@@ -551,7 +474,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.positions[0].characteristics.passing).toBe(0);
+    expect(roster.positions[0]?.characteristics.passing).toBe(0);
   });
 
   it('rejects a lineUpMasters entry missing a characteristic, naming the field', () => {
@@ -771,7 +694,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills?.starting).toEqual([
+    expect(roster.players[0]?.skills?.starting).toEqual([
       { skillMasterId: 138, attributeValue: '+1', attributeType: 1 },
       { skillMasterId: 149 },
     ]);
@@ -801,7 +724,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills?.gained).toEqual([
+    expect(roster.players[0]?.skills?.gained).toEqual([
       { skillMasterId: 103, isRandom: true, isExtra: false },
       { skillMasterId: 126, isRandom: false, isExtra: false },
     ]);
@@ -833,7 +756,7 @@ describe('RosterParserService', () => {
     );
 
     expect(
-      roster.players[0].skills?.gained.map((skill) => skill.isExtra),
+      roster.players[0]?.skills?.gained.map((skill) => skill.isExtra),
     ).toEqual([true, false, false]);
   });
 
@@ -867,12 +790,13 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills?.gained).toEqual([
+    const player = defined(roster.players[0]);
+    expect(player.skills?.gained).toEqual([
       { rowId: 1358380, skillMasterId: 103, isRandom: true, isExtra: false },
       { rowId: 815435, skillMasterId: 307, isRandom: false, isExtra: true },
       { skillMasterId: 126, isRandom: false, isExtra: false },
     ]);
-    expect(roster.players[0].skills?.gained[2]).not.toHaveProperty('rowId');
+    expect(defined(player.skills?.gained[2])).not.toHaveProperty('rowId');
   });
 
   it("carries a gained skill's type-3 attribute through unresolved", () => {
@@ -902,7 +826,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills?.gained).toEqual([
+    expect(roster.players[0]?.skills?.gained).toEqual([
       {
         skillMasterId: 307,
         isRandom: false,
@@ -921,7 +845,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills).toBeUndefined();
+    expect(defined(roster.players[0]).skills).toBeUndefined();
   });
 
   it('reports an empty gained list for a roster player who has advanced nothing', () => {
@@ -944,7 +868,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills).toEqual({ starting: [], gained: [] });
+    expect(roster.players[0]?.skills).toEqual({ starting: [], gained: [] });
   });
 
   it('reports skills as absent when a gained entry carries no isRandom flag', () => {
@@ -971,7 +895,7 @@ describe('RosterParserService', () => {
       }),
     );
 
-    expect(roster.players[0].skills).toBeUndefined();
+    expect(defined(roster.players[0]).skills).toBeUndefined();
   });
 
   describe('state and isActive', () => {
@@ -980,15 +904,17 @@ describe('RosterParserService', () => {
         rosterBody({ lineUps: [lineUp({ state: 1, isActive: true })] }),
       );
 
-      expect(roster.players[0].state).toBe(1);
-      expect(roster.players[0].isActive).toBe(true);
+      const player = defined(roster.players[0]);
+      expect(player.state).toBe(1);
+      expect(player.isActive).toBe(true);
     });
 
     it('leaves both undefined when the entry carries neither', () => {
       const roster = service.parse(rosterBody({ lineUps: [lineUp()] }));
 
-      expect(roster.players[0].state).toBeUndefined();
-      expect(roster.players[0].isActive).toBeUndefined();
+      const player = defined(roster.players[0]);
+      expect(player.state).toBeUndefined();
+      expect(player.isActive).toBeUndefined();
     });
 
     it('rejects a negative state, naming the field', () => {
@@ -1039,57 +965,6 @@ describe('RosterParserService', () => {
         isActive: true,
         lastingInjuries: { nigglingInjuries: 0, canPlayNextGame: false },
       });
-    });
-  });
-
-  describe('lastMatchFinishedAt', () => {
-    const finished = (...instants: unknown[]) => ({
-      lastMatches: instants.map((finishInstant) => ({
-        scores: [{ finishInstant }],
-      })),
-    });
-
-    it('is the latest finishInstant across lastMatches', () => {
-      const roster = service.parse(
-        rosterBody(
-          finished(
-            '2026-02-24T19:14:21.4342804+00:00',
-            '2026-05-25T10:00:00+00:00',
-            '2026-03-01T10:00:00+00:00',
-          ),
-        ),
-      );
-      expect(roster.lastMatchFinishedAt).toEqual(
-        new Date('2026-05-25T10:00:00Z'),
-      );
-    });
-
-    it('is undefined without lastMatches', () => {
-      expect(service.parse(rosterBody()).lastMatchFinishedAt).toBeUndefined();
-    });
-
-    it('is undefined when lastMatches carry no finish instants', () => {
-      const roster = service.parse(
-        rosterBody({
-          lastMatches: [
-            { scores: [] },
-            { scores: [{ finishInstant: null }] },
-            {},
-          ],
-        }),
-      );
-      expect(roster.lastMatchFinishedAt).toBeUndefined();
-    });
-
-    it('ignores an unparseable instant and a malformed lastMatches', () => {
-      expect(
-        service.parse(
-          rosterBody(finished('not a date', '2026-05-25T10:00:00Z')),
-        ).lastMatchFinishedAt,
-      ).toEqual(new Date('2026-05-25T10:00:00Z'));
-      expect(
-        service.parse(rosterBody({ lastMatches: 'oops' })).lastMatchFinishedAt,
-      ).toBeUndefined();
     });
   });
 });

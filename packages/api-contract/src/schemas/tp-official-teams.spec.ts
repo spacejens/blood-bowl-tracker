@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -84,10 +85,11 @@ describe('ImportTpOfficialTeamsSchema', () => {
   });
 
   it('rejects a skill reference with neither an id nor a name', () => {
+    const race = defined(input.races[0]);
     const races = [
       {
-        ...input.races[0],
-        positions: [{ ...input.races[0].positions[0], skills: [{}] }],
+        ...race,
+        positions: [{ ...defined(race.positions[0]), skills: [{}] }],
       },
     ];
     expect(

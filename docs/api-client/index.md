@@ -39,8 +39,8 @@ calling a deployed api-server's `/rpc` endpoint (see [API](../api/index.md)).
   [client/server boundary](../architecture.md#clientserver-boundary)).
 - **Transport only.** It holds reusable transport plumbing, kept separate from
   the business logic that uses it (see
-  [Key decisions](../architecture.md#key-decisions)). Its only workspace
-  dependency is `packages/api-contract`.
+  [Key decisions](../architecture.md#key-decisions)). Its only runtime
+  workspace dependency is `packages/api-contract`.
 
 ## Development
 

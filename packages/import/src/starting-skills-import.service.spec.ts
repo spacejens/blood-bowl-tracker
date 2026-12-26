@@ -347,7 +347,7 @@ describe('StartingSkillsImportService', () => {
     );
 
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('id 4');
+    expect(errors[0]?.message).toContain('id 4');
   });
 
   it('records the missing-category error once per (skill, rules set), not once per position', async () => {
@@ -391,7 +391,7 @@ describe('StartingSkillsImportService', () => {
     expect(synced).toBe(0);
     expect(positionSkills.syncPositionRulesSetSkills).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Failed to list categories for skill 5: boom',
     );
   });
@@ -425,7 +425,7 @@ describe('StartingSkillsImportService', () => {
     expect(skillRulesSets.listSkillRulesSets).toHaveBeenCalledTimes(1);
     expect(positionSkills.syncPositionRulesSetSkills).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Failed to list categories for skill 5: boom',
     );
   });
@@ -720,6 +720,6 @@ describe('StartingSkillsImportService', () => {
     });
 
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('for rules set "id 9"');
+    expect(errors[0]?.message).toContain('for rules set "id 9"');
   });
 });

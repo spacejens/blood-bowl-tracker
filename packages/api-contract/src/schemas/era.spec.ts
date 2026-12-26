@@ -137,7 +137,7 @@ describe('era schemas', () => {
       externalIds: [{ externalSystemId: 1, externalId: 'X' }],
     });
 
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.message).toBe(
       'must be an ISO date (YYYY-MM-DD)',
     );
   });

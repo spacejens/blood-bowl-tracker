@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -127,7 +128,7 @@ describe('ImportTpRosterSchema', () => {
       era: 'Third era',
       matchEmbeddedPlayers: [{ ...embedded, skillMasterIds: [103, 151, 156] }],
     });
-    expect(parsed.matchEmbeddedPlayers[0].skillMasterIds).toEqual([
+    expect(parsed.matchEmbeddedPlayers[0]?.skillMasterIds).toEqual([
       103, 151, 156,
     ]);
   });
@@ -149,7 +150,7 @@ describe('ImportTpRosterSchema', () => {
       era: 'Fourth era',
       matchEmbeddedPlayers: [{ ...embedded, starPlayerPoints: 4 }],
     });
-    expect(parsed.matchEmbeddedPlayers[0].starPlayerPoints).toBe(4);
+    expect(parsed.matchEmbeddedPlayers[0]?.starPlayerPoints).toBe(4);
   });
 
   it('accepts a match-embedded player without starPlayerPoints', () => {
@@ -158,7 +159,9 @@ describe('ImportTpRosterSchema', () => {
       era: 'Fourth era',
       matchEmbeddedPlayers: [embedded],
     });
-    expect(parsed.matchEmbeddedPlayers[0].starPlayerPoints).toBeUndefined();
+    expect(
+      defined(parsed.matchEmbeddedPlayers[0]).starPlayerPoints,
+    ).toBeUndefined();
   });
 
   it('accepts a match-embedded player without state or isActive', () => {
@@ -167,8 +170,9 @@ describe('ImportTpRosterSchema', () => {
       era: 'Fourth era',
       matchEmbeddedPlayers: [embedded],
     });
-    expect(parsed.matchEmbeddedPlayers[0].state).toBeUndefined();
-    expect(parsed.matchEmbeddedPlayers[0].isActive).toBeUndefined();
+    const player = defined(parsed.matchEmbeddedPlayers[0]);
+    expect(player.state).toBeUndefined();
+    expect(player.isActive).toBeUndefined();
   });
 
   it.each([-1, 1.5])('rejects a match-embedded state of %s', (state) => {

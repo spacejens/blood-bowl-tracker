@@ -361,6 +361,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -395,6 +398,9 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -447,6 +453,9 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -490,6 +499,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@swc/core':
         specifier: ^1.15.47
         version: 1.16.32
@@ -653,6 +665,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -699,6 +714,9 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -861,6 +879,9 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -901,6 +922,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -953,6 +977,9 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -1177,6 +1204,9 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -1257,6 +1287,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -1377,6 +1410,9 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -1408,6 +1444,9 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../test-support
       '@nestjs/testing':
         specifier: ^12.0.0
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
@@ -1429,6 +1468,24 @@ importers:
       vitest-mock-extended:
         specifier: ^6.0.0
         version: 6.0.1(typescript@6.0.3)(vitest@5.1.2)
+
+  packages/test-support:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@vitest/coverage-v8':
+        specifier: ^5.0.0
+        version: 5.1.2(vitest@5.1.2)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.2.1
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/tp-paths:
     dependencies:

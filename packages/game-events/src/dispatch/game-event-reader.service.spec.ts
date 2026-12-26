@@ -5,6 +5,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -44,8 +45,9 @@ describe('GameEventReaderService', () => {
         eventTypes: ['era_ended', 'player_killed'],
       });
       expect(result).toBe(row);
-      expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
-      const where = firstCallArg(chains[0].where);
+      const chain = defined(chains[0]);
+      expect(chain.from).toHaveBeenCalledWith(gameEvents);
+      const where = firstCallArg(chain.where);
       expect(sqlText(where)).toContain('::xid8');
       expect(sqlText(where)).toContain(HORIZON);
       expect(bindsString(where, '880')).toBe(true);
@@ -54,13 +56,15 @@ describe('GameEventReaderService', () => {
         'era_ended',
         'player_killed',
       ]);
-      const orderBy = chains[0].orderBy.mock.calls[0] as unknown[];
+      const orderBy = defined(
+        defined(chain.orderBy).mock.calls[0],
+      ) as unknown[];
       expect(orderBy).toHaveLength(2);
       expect(orderBy.map((expr) => sqlText(expr))).toEqual([
         expect.stringContaining('asc'),
         expect.stringContaining('asc'),
       ]);
-      expect(chains[0].limit).toHaveBeenCalledWith(1);
+      expect(chain.limit).toHaveBeenCalledWith(1);
     });
 
     it('returns undefined when nothing is waiting', async () => {
@@ -78,14 +82,17 @@ describe('GameEventReaderService', () => {
     it('is the last position below the horizon', async () => {
       const { db, chains } = mockDb([{ txId: '901', eventId: 12 }]);
       expect(await service.end(db)).toEqual({ txId: '901', eventId: 12 });
-      expect(chains[0].from).toHaveBeenCalledWith(gameEvents);
-      expect(sqlText(firstCallArg(chains[0].where))).toContain(HORIZON);
-      const orderBy = chains[0].orderBy.mock.calls[0] as unknown[];
+      const chain = defined(chains[0]);
+      expect(chain.from).toHaveBeenCalledWith(gameEvents);
+      expect(sqlText(firstCallArg(chain.where))).toContain(HORIZON);
+      const orderBy = defined(
+        defined(chain.orderBy).mock.calls[0],
+      ) as unknown[];
       expect(orderBy.map((expr) => sqlText(expr))).toEqual([
         expect.stringContaining('desc'),
         expect.stringContaining('desc'),
       ]);
-      expect(chains[0].limit).toHaveBeenCalledWith(1);
+      expect(chain.limit).toHaveBeenCalledWith(1);
     });
 
     it('is the start when no finished event exists', async () => {

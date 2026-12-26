@@ -1,4 +1,5 @@
 import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -79,7 +80,7 @@ describe('ResilientFetchService', () => {
 
     await service.fetch(makeRequest(), { redirect: 'manual' });
 
-    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const init = defined(fetchMock.mock.calls[0])[1] as RequestInit;
     expect(init.redirect).toBe('manual');
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
@@ -244,8 +245,8 @@ describe('ResilientFetchService', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await promise;
 
-    const first = fetchMock.mock.calls[0][0] as Request;
-    const second = fetchMock.mock.calls[1][0] as Request;
+    const first = defined(fetchMock.mock.calls[0])[0] as Request;
+    const second = defined(fetchMock.mock.calls[1])[0] as Request;
     expect(second).not.toBe(first);
     await expect(second.text()).resolves.toBe('{"input":1}');
   });
