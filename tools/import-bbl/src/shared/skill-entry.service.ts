@@ -58,9 +58,11 @@ export class SkillEntryService {
       return KNOWN_GARBLED_SKILL_ENTRIES[entry] ?? [];
     }
     const match = PARENTHETICAL_VALUE.exec(entry);
-    if (!match) {
+    const name = match?.[1];
+    const attributeValue = match?.[2];
+    if (name === undefined || attributeValue === undefined) {
       return [{ name: entry }];
     }
-    return [{ name: match[1], attributeValue: match[2] }];
+    return [{ name, attributeValue }];
   }
 }

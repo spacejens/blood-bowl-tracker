@@ -56,13 +56,16 @@ const TEMPORARILY_RETIRED_ICON_SRC =
  * one characteristic increase: it is not a skill, but it is an advancement, so
  * it takes its place in the same numbering as the gained skills.
  */
-const CHARACTERISTIC_INCREASE_MARKERS: Record<string, PlayerCharacteristic> = {
-  '+MA': 'MA',
-  '+ST': 'ST',
-  '+AG': 'AG',
-  '+PA': 'PA',
-  '+AV': 'AV',
-};
+const CHARACTERISTIC_INCREASE_MARKERS: ReadonlyMap<
+  string,
+  PlayerCharacteristic
+> = new Map([
+  ['+MA', 'MA'],
+  ['+ST', 'ST'],
+  ['+AG', 'AG'],
+  ['+PA', 'PA'],
+  ['+AV', 'AV'],
+]);
 
 /** One characteristic increase from the Skills cell, at its place among the player's advancements. */
 export interface BblCharacteristicIncrease {
@@ -394,9 +397,10 @@ export class PlayerPageParser {
    * returning undefined for anything unparseable. Matches the whole cell text
    * against the expected shape first — `Number.parseInt` alone would accept
    * a numeric prefix followed by garbage (e.g. `parseInt('6x', 10) === 6`).
+   * A missing cell counts as unparseable.
    */
-  private parseCharacteristic(text: string): number | undefined {
-    if (!/^\d+\+?$/.test(text)) {
+  private parseCharacteristic(text: string | undefined): number | undefined {
+    if (text === undefined || !/^\d+\+?$/.test(text)) {
       return undefined;
     }
     return Number.parseInt(text, 10);
@@ -464,10 +468,11 @@ export class PlayerPageParser {
         return;
       }
       for (const ref of this.skillEntries.resolveSkillRefs(entry)) {
-        if (Object.hasOwn(CHARACTERISTIC_INCREASE_MARKERS, ref.name)) {
+        const characteristic = CHARACTERISTIC_INCREASE_MARKERS.get(ref.name);
+        if (characteristic !== undefined) {
           advancementCount += 1;
           characteristicIncreases.push({
-            characteristic: CHARACTERISTIC_INCREASE_MARKERS[ref.name],
+            characteristic,
             advancementOrder: advancementCount,
           });
           continue;

@@ -30,11 +30,10 @@ export class CompetitionListPageParser {
 
     $('option').each((_index, element) => {
       const value = $(element).attr('value') ?? '';
-      const match = SE_OPTION.exec(value);
-      if (!match) {
+      const bblId = SE_OPTION.exec(value)?.[1];
+      if (bblId === undefined) {
         return;
       }
-      const bblId = match[1];
       const name = this.normalizeText.normalize($(element).text());
       if (!name || seen.has(bblId)) {
         return;

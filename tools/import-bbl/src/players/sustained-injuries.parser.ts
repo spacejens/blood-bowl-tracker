@@ -73,9 +73,9 @@ export class SustainedInjuriesParser {
       armourReductionCount: 0,
     };
 
-    const niggling = NIGGLING.exec(text);
-    if (niggling) {
-      injuries.nigglingInjuryCount = Number.parseInt(niggling[1], 10);
+    const nigglingCount = NIGGLING.exec(text)?.[1];
+    if (nigglingCount !== undefined) {
+      injuries.nigglingInjuryCount = Number.parseInt(nigglingCount, 10);
     }
 
     for (const match of text.matchAll(STAT_TAG)) {

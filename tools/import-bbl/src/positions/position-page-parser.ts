@@ -82,11 +82,10 @@ export class PositionPageParser {
     const seen = new Set<string>();
     $('a').each((_index, element) => {
       const href = $(element).attr('href') ?? '';
-      const idMatch = /[?&]p=tl#(\d+)/.exec(href);
-      if (!idMatch) {
+      const bblId = /[?&]p=tl#(\d+)/.exec(href)?.[1];
+      if (bblId === undefined) {
         return;
       }
-      const bblId = idMatch[1];
       const raceName = this.normalizeText.normalize($(element).text());
       if (!raceName || seen.has(bblId)) {
         return;
@@ -210,9 +209,10 @@ export class PositionPageParser {
    * returning undefined for anything unparseable. Matches the whole cell text
    * against the expected shape first — `Number.parseInt` alone would accept
    * a numeric prefix followed by garbage (e.g. `parseInt('6x', 10) === 6`).
+   * A missing cell counts as unparseable.
    */
-  private parseCharacteristic(text: string): number | undefined {
-    if (!/^\d+\+?$/.test(text)) {
+  private parseCharacteristic(text: string | undefined): number | undefined {
+    if (text === undefined || !/^\d+\+?$/.test(text)) {
       return undefined;
     }
     return Number.parseInt(text, 10);

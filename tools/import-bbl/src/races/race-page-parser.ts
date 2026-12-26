@@ -36,9 +36,9 @@ export class RacePageParser {
         // non-breaking space between words) to a single ASCII space.
         const name = this.normalizeText.normalize(cell.text());
         const href = cell.find('a').attr('href') ?? '';
-        const idMatch = /#(\d+)/.exec(href);
-        if (name && idMatch) {
-          race = { id: idMatch[1], name };
+        const id = /#(\d+)/.exec(href)?.[1];
+        if (name && id !== undefined) {
+          race = { id, name };
           return false;
         }
       }

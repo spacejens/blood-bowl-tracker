@@ -41,13 +41,13 @@ export class MatchTeamsPageParser {
     if (cells.length < 2) {
       return undefined;
     }
-    const home = TEAM_LINK.exec(
-      $(cells[0]).find('a').first().attr('href') ?? '',
-    );
-    const away = TEAM_LINK.exec(
-      $(cells[1]).find('a').first().attr('href') ?? '',
-    );
-    if (!home || !away) {
+    const homeTeamId = TEAM_LINK.exec(
+      cells.eq(0).find('a').first().attr('href') ?? '',
+    )?.[1];
+    const awayTeamId = TEAM_LINK.exec(
+      cells.eq(1).find('a').first().attr('href') ?? '',
+    )?.[1];
+    if (homeTeamId === undefined || awayTeamId === undefined) {
       return undefined;
     }
 
@@ -72,6 +72,6 @@ export class MatchTeamsPageParser {
       return undefined;
     }
 
-    return { bblId, homeTeamId: home[1], awayTeamId: away[1], name };
+    return { bblId, homeTeamId, awayTeamId, name };
   }
 }
