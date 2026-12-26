@@ -342,7 +342,7 @@ describe('TpFetchCompetitionImportService', () => {
       expect.objectContaining({ participantRosterIds: [] }),
     );
     expect(
-      competitionImport.importCompetition.mock.calls[0]?.[0].awards,
+      defined(competitionImport.importCompetition.mock.calls[0]?.[0]).awards,
     ).toBeUndefined();
     expect(result.teams).toEqual([]);
     expect(result.participation).toEqual({
@@ -365,7 +365,7 @@ describe('TpFetchCompetitionImportService', () => {
     const result = await importCompetition();
 
     expect(
-      competitionImport.importCompetition.mock.calls[0]?.[0].awards,
+      defined(competitionImport.importCompetition.mock.calls[0]?.[0]).awards,
     ).toBeUndefined();
     expect(result.trophyAwards).toEqual({
       success: false,
