@@ -2,6 +2,7 @@ import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import type { PositionPlayerCount } from '@blood-bowl-tracker/game-data-queries';
 import { PositionsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -52,10 +53,9 @@ async function makeService(
 function capturedOptions(
   leaderboard: MockProxy<LeaderboardService>,
 ): ResolveToplistOptions<PositionPlayerCount & { rank: number }> {
-  return leaderboard.resolveToplist.mock
-    .calls[0][0] as unknown as ResolveToplistOptions<
-    PositionPlayerCount & { rank: number }
-  >;
+  return defined(
+    leaderboard.resolveToplist.mock.calls[0]?.[0],
+  ) as unknown as ResolveToplistOptions<PositionPlayerCount & { rank: number }>;
 }
 
 describe('PositionToplistService.resolvePlayers', () => {
@@ -78,7 +78,9 @@ describe('PositionToplistService.resolvePlayers', () => {
     expect(options.entityLink?.customIdPrefix).toBe(
       POSITION_BUTTON_CUSTOM_ID_PREFIX,
     );
-    expect(options.entityLink?.entityId({ ...rows[0], rank: 1 })).toBe(1);
+    expect(options.entityLink?.entityId({ ...defined(rows[0]), rank: 1 })).toBe(
+      1,
+    );
   });
 
   it('labels the drill-down button/select entry with the race, so same-named positions stay distinguishable', async () => {
@@ -90,10 +92,10 @@ describe('PositionToplistService.resolvePlayers', () => {
     await service.resolvePlayers(FACT_SCOPE_ALL_TIME);
 
     const options = capturedOptions(leaderboard);
-    expect(options.entityLink?.label?.({ ...rows[0], rank: 1 })).toBe(
+    expect(options.entityLink?.label?.({ ...defined(rows[0]), rank: 1 })).toBe(
       'Lineman (Orc)',
     );
-    expect(options.entityLink?.label?.({ ...rows[1], rank: 2 })).toBe(
+    expect(options.entityLink?.label?.({ ...defined(rows[1]), rank: 2 })).toBe(
       'Lineman (Human)',
     );
   });
@@ -107,13 +109,14 @@ describe('PositionToplistService.resolvePlayers', () => {
     await service.resolvePlayers(FACT_SCOPE_ALL_TIME);
 
     const options = capturedOptions(leaderboard);
-    expect(options.formatRow?.({ ...rows[0], rank: 1 })).toBe(
+    const orcRow = defined(rows[0]);
+    expect(options.formatRow?.({ ...orcRow, rank: 1 })).toBe(
       '1. Lineman (Orc) — 120',
     );
-    expect(options.formatRow?.({ ...rows[1], rank: 2 })).toBe(
+    expect(options.formatRow?.({ ...defined(rows[1]), rank: 2 })).toBe(
       '2. Lineman (Human) — 90',
     );
-    expect(options.formatRow?.({ ...rows[0], count: 1234, rank: 1 })).toBe(
+    expect(options.formatRow?.({ ...orcRow, count: 1234, rank: 1 })).toBe(
       '1. Lineman (Orc) — 1,234',
     );
   });

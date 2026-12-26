@@ -4,6 +4,7 @@ import {
   TeamAverageStatisticsService,
   TeamsStatisticsService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -362,7 +363,8 @@ describe.each(factoryCases)(
       expect(options.entityLink?.customIdPrefix).toBe(
         TEAM_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].teamId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.teamId);
     });
 
     it('passes the era scope through to the factory resolver', async () => {
@@ -409,10 +411,12 @@ describe.each(factoryCases)(
         .options()
         .decorateRows?.(rows, FACT_SCOPE_ALL_TIME);
       expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(1);
-      const [inputRows, teamIdOf, contextOptions] =
-        teamContext.attachSuffixes.mock.calls[0];
+      const [inputRows, teamIdOf, contextOptions] = defined(
+        teamContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual(rows);
-      expect(teamIdOf(rows[0])).toBe(rows[0].teamId);
+      const row = defined(rows[0]);
+      expect(teamIdOf(row)).toBe(row.teamId);
       expect(contextOptions).toEqual({ includeRace: true, includeCoach: true });
       expect(decorated).toEqual(
         rows.map((row) => ({ ...row, contextSuffix: ' (Orc, Skarsnik)' })),
@@ -422,31 +426,32 @@ describe.each(factoryCases)(
     it('renders each row with its context suffix between the name and the count', async () => {
       const statistics = mock<TeamsStatisticsService>();
       const { toplist } = await makeService(statistics);
+      const row = defined(rows[0]);
       expect(
         toplist.options().formatRow?.({
-          ...rows[0],
+          ...row,
           contextSuffix: ' (Orc, Skarsnik)',
           rank: 3,
         }),
-      ).toBe(`3. ${rows[0].name} (Orc, Skarsnik) — ${rows[0].count}`);
+      ).toBe(`3. ${row.name} (Orc, Skarsnik) — ${row.count}`);
     });
 
     it('renders a row whose context was never attached as just the name and count', async () => {
       const statistics = mock<TeamsStatisticsService>();
       const { toplist } = await makeService(statistics);
-      expect(toplist.options().formatRow?.({ ...rows[0], rank: 1 })).toBe(
-        `1. ${rows[0].name} — ${rows[0].count}`,
+      const row = defined(rows[0]);
+      expect(toplist.options().formatRow?.({ ...row, rank: 1 })).toBe(
+        `1. ${row.name} — ${row.count}`,
       );
     });
 
     it('renders a row with no known context without stray parentheses', async () => {
       const statistics = mock<TeamsStatisticsService>();
       const { toplist } = await makeService(statistics);
+      const row = defined(rows[0]);
       expect(
-        toplist
-          .options()
-          .formatRow?.({ ...rows[0], contextSuffix: '', rank: 1 }),
-      ).toBe(`1. ${rows[0].name} — ${rows[0].count}`);
+        toplist.options().formatRow?.({ ...row, contextSuffix: '', rank: 1 }),
+      ).toBe(`1. ${row.name} — ${row.count}`);
     });
   },
 );
@@ -454,14 +459,15 @@ describe.each(factoryCases)(
 describe('TeamToplistService row formatting', () => {
   it('groups the count with thousands separators', async () => {
     const { toplist } = await makeService(mock<TeamsStatisticsService>());
+    const row = defined(defined(factoryCases[0]).rows[0]);
     expect(
       toplist.options().formatRow?.({
-        ...factoryCases[0].rows[0],
+        ...row,
         count: 1234,
         contextSuffix: '',
         rank: 1,
       }),
-    ).toBe(`1. ${factoryCases[0].rows[0].name} — 1,234`);
+    ).toBe(`1. ${row.name} — 1,234`);
   });
 });
 
@@ -481,12 +487,14 @@ describe.each(handWrittenCases)(
       leaderboard.resolveToplist.mockResolvedValueOnce(canned);
       const result = await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(result).toBe(canned);
-      const options = leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<TeamRow>;
+      const options = defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<TeamRow>;
       expect(options.entityLink?.customIdPrefix).toBe(
         TEAM_BUTTON_CUSTOM_ID_PREFIX,
       );
-      expect(options.entityLink?.entityId(rows[0])).toBe(rows[0].teamId);
+      const row = defined(rows[0]);
+      expect(options.entityLink?.entityId(row)).toBe(row.teamId);
     });
 
     if (eraRows) {
@@ -574,10 +582,12 @@ describe.each(handWrittenCases)(
       });
       await resolve(service, FACT_SCOPE_ALL_TIME);
       expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(1);
-      const [inputRows, teamIdOf, contextOptions] =
-        teamContext.attachSuffixes.mock.calls[0];
+      const [inputRows, teamIdOf, contextOptions] = defined(
+        teamContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual(rows);
-      expect(teamIdOf(rows[0])).toBe(rows[0].teamId);
+      const row = defined(rows[0]);
+      expect(teamIdOf(row)).toBe(row.teamId);
       expect(contextOptions).toEqual({ includeRace: true, includeCoach: true });
       expect(fetched).toEqual(
         rows.map((row) => ({ ...row, contextSuffix: ' (Orc, Skarsnik)' })),
@@ -590,15 +600,17 @@ describe.each(handWrittenCases)(
       const { service, leaderboard } = await makeService(statistics);
       leaderboard.resolveToplist.mockResolvedValueOnce('canned');
       await resolve(service, FACT_SCOPE_ALL_TIME);
-      const options = leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<TeamRow>;
+      const options = defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<TeamRow>;
+      const row = defined(rows[0]);
       expect(
         options.formatRow?.({
-          ...rows[0],
+          ...row,
           contextSuffix: ' (Orc, Skarsnik)',
           rank: 3,
         }),
-      ).toBe(`3. ${rows[0].name} (Orc, Skarsnik) — ${rows[0].count}`);
+      ).toBe(`3. ${row.name} (Orc, Skarsnik) — ${row.count}`);
     });
 
     it('renders a row with no known context without stray parentheses', async () => {
@@ -607,11 +619,13 @@ describe.each(handWrittenCases)(
       const { service, leaderboard } = await makeService(statistics);
       leaderboard.resolveToplist.mockResolvedValueOnce('canned');
       await resolve(service, FACT_SCOPE_ALL_TIME);
-      const options = leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<TeamRow>;
-      expect(
-        options.formatRow?.({ ...rows[0], contextSuffix: '', rank: 1 }),
-      ).toBe(`1. ${rows[0].name} — ${rows[0].count}`);
+      const options = defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<TeamRow>;
+      const row = defined(rows[0]);
+      expect(options.formatRow?.({ ...row, contextSuffix: '', rank: 1 })).toBe(
+        `1. ${row.name} — ${row.count}`,
+      );
     });
   },
 );

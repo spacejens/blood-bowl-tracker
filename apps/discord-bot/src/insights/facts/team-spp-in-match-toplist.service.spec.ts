@@ -1,5 +1,6 @@
 import type { TeamSppInMatchRow } from '@blood-bowl-tracker/game-data-queries';
 import { TeamsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -45,8 +46,9 @@ const reaversRow: TeamSppInMatchRow = {
 function capturedOptions(
   leaderboard: MockProxy<LeaderboardService>,
 ): ResolveToplistOptions<DecoratedRow> {
-  return leaderboard.resolveToplist.mock
-    .calls[0][0] as unknown as ResolveToplistOptions<DecoratedRow>;
+  return defined(
+    leaderboard.resolveToplist.mock.calls[0]?.[0],
+  ) as unknown as ResolveToplistOptions<DecoratedRow>;
 }
 
 describe('TeamSppInMatchToplistService.resolve', () => {
@@ -209,10 +211,12 @@ describe('TeamSppInMatchToplistService.resolve', () => {
     await service.resolve({});
 
     expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(2);
-    const [ownRows, ownTeamIdOf, ownOptions] =
-      teamContext.attachSuffixes.mock.calls[0];
-    const [opponentRows, opponentTeamIdOf, opponentOptions] =
-      teamContext.attachSuffixes.mock.calls[1];
+    const [ownRows, ownTeamIdOf, ownOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
+    const [opponentRows, opponentTeamIdOf, opponentOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[1],
+    );
     expect(ownRows).toEqual([reaversRow, mergedRow]);
     expect(ownTeamIdOf(reaversRow)).toBe(10);
     expect(opponentRows).toEqual([

@@ -1,5 +1,6 @@
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { TeamsStatisticsService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -68,8 +69,9 @@ interface BiggestMistakeRow extends MistakeRow {
 function capturedFormatRow(
   leaderboard: MockProxy<LeaderboardService>,
 ): (row: BiggestMistakeRow & { rank: number }) => string {
-  const options = leaderboard.resolveToplist.mock
-    .calls[0][0] as unknown as ResolveToplistOptions<BiggestMistakeRow>;
+  const options = defined(
+    leaderboard.resolveToplist.mock.calls[0]?.[0],
+  ) as unknown as ResolveToplistOptions<BiggestMistakeRow>;
   return options.formatRow as (
     row: BiggestMistakeRow & { rank: number },
   ) => string;
@@ -89,8 +91,9 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
     const result = await service.resolveTotal({});
     expect(result).toBe(canned);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<MistakeRow>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<MistakeRow>;
     expect(options.entityLink?.customIdPrefix).toBe(
       TEAM_BUTTON_CUSTOM_ID_PREFIX,
     );
@@ -161,8 +164,9 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
     });
     await service.resolveTotal({});
     expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(1);
-    const [inputRows, teamIdOf, contextOptions] =
-      teamContext.attachSuffixes.mock.calls[0];
+    const [inputRows, teamIdOf, contextOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(inputRows).toEqual(rawRows);
     expect(teamIdOf(rawRows[0])).toBe(1);
     expect(contextOptions).toEqual({ includeRace: true, includeCoach: true });
@@ -177,8 +181,9 @@ describe('ExpensiveMistakesToplistService.resolveTotal', () => {
     const { service, leaderboard } = await makeService(statistics);
     leaderboard.resolveToplist.mockResolvedValueOnce('canned');
     await service.resolveTotal({});
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<MistakeRow>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<MistakeRow>;
     expect(
       options.formatRow?.({
         teamId: 1,
@@ -206,8 +211,9 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
     leaderboard.resolveToplist.mockResolvedValueOnce(canned);
     const result = await service.resolveBiggest({});
     expect(result).toBe(canned);
-    const options = leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<BiggestMistakeRow>;
+    const options = defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<BiggestMistakeRow>;
     expect(options.entityLink?.customIdPrefix).toBe(
       TEAM_BUTTON_CUSTOM_ID_PREFIX,
     );
@@ -330,8 +336,9 @@ describe('ExpensiveMistakesToplistService.resolveBiggest', () => {
     });
     await service.resolveBiggest({});
     expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(1);
-    const [inputRows, teamIdOf, contextOptions] =
-      teamContext.attachSuffixes.mock.calls[0];
+    const [inputRows, teamIdOf, contextOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(inputRows).toEqual(rawRows);
     expect(teamIdOf(rawRows[0])).toBe(4);
     expect(contextOptions).toEqual({ includeRace: true, includeCoach: true });

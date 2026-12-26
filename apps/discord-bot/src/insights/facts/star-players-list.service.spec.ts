@@ -1,4 +1,5 @@
 import { StarPlayersService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -269,7 +270,7 @@ describe('StarPlayersListService.resolve', () => {
     const result = (await service.resolve()) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       'Griff Oberwald\n…and 3 more without a link.',
     );
   });
@@ -290,7 +291,7 @@ describe('StarPlayersListService.resolve', () => {
       embeds: { description: string }[];
     };
 
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -322,7 +323,7 @@ describe('StarPlayersListService.resolve', () => {
       ['First Star', 'Second Star'],
       overflowNote,
     );
-    expect(result.embeds[0].description).toBe('assembled description');
+    expect(result.embeds[0]?.description).toBe('assembled description');
   });
 
   it('queries the full global catalog with no scope argument', async () => {

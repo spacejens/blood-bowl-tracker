@@ -20,6 +20,7 @@ import {
   TeamsQueriesService,
   TrophiesQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -213,8 +214,9 @@ describe('StatsSummaryFactsService.resolve', () => {
       },
     });
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Competitions: 2 (1 season, 1 cup)');
   });
 
@@ -308,8 +310,9 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
       eras: { getRulesSetNames: vi.fn().mockResolvedValue([]) },
     });
     const result = await service.resolve(scope);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Rules sets: 0');
   });
 
@@ -438,8 +441,9 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
       },
     });
     const result = await service.resolve(scope);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Competitions: 1 (0 seasons, 1 cup)');
   });
 
@@ -469,8 +473,9 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
     expect(skillsCount).toHaveBeenCalledWith(7);
     expect(keywordsCount).toHaveBeenCalledWith(7);
     expect(trophiesCount).toHaveBeenCalledWith(7);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Competition groups: 1');
   });
 
@@ -576,8 +581,9 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
       },
     });
     const result = await service.resolve(scope);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Rules sets: 0');
   });
 

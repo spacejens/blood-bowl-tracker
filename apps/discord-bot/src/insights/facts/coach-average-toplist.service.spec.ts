@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import type { CoachAverageDirection } from '@blood-bowl-tracker/game-data-queries';
 import { CoachAverageStatisticsService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -211,8 +212,9 @@ describe.each(cases)(
     });
 
     function capturedOptions(): ResolveToplistOptions<CoachRow> {
-      return leaderboard.resolveToplist.mock
-        .calls[0][0] as unknown as ResolveToplistOptions<CoachRow>;
+      return defined(
+        leaderboard.resolveToplist.mock.calls[0]?.[0],
+      ) as unknown as ResolveToplistOptions<CoachRow>;
     }
 
     it('configures messages and the per-row coach deepdive button, and returns the reply verbatim', async () => {

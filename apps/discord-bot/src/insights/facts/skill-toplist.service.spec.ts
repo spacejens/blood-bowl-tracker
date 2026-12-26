@@ -2,6 +2,7 @@ import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import type { SkillPlayerCount } from '@blood-bowl-tracker/game-data-queries';
 import { SkillsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -44,8 +45,9 @@ describe('SkillToplistService', () => {
   });
 
   function capturedOptions(): ResolveToplistOptions<SkillPlayerCount> {
-    return leaderboard.resolveToplist.mock
-      .calls[0][0] as unknown as ResolveToplistOptions<SkillPlayerCount>;
+    return defined(
+      leaderboard.resolveToplist.mock.calls[0]?.[0],
+    ) as unknown as ResolveToplistOptions<SkillPlayerCount>;
   }
 
   it.each([

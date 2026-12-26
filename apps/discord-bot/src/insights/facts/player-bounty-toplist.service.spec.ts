@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { BountyToplistQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -118,8 +119,9 @@ describe('PlayerBountyToplistService', () => {
       await expect(
         toplist.options().decorateRows?.([row], FACT_SCOPE_ALL_TIME),
       ).resolves.toEqual(decorated);
-      const [inputRows, playerIdOf, options] =
-        playerContext.attachSuffixes.mock.calls[0];
+      const [inputRows, playerIdOf, options] = defined(
+        playerContext.attachSuffixes.mock.calls[0],
+      );
       expect(inputRows).toEqual([row]);
       expect(playerIdOf(row)).toBe(11);
       expect(options).toEqual({
@@ -136,7 +138,7 @@ describe('PlayerBountyToplistService', () => {
         { ...row, contextSuffix: '' },
       ]);
       await toplist.options().decorateRows?.([row], { eraId: 20 });
-      const [, , options] = playerContext.attachSuffixes.mock.calls[0];
+      const [, , options] = defined(playerContext.attachSuffixes.mock.calls[0]);
       expect(options).toEqual({
         includePosition: true,
         includeTeam: true,

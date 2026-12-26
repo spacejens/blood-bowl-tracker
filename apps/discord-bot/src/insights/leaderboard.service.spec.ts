@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -603,7 +604,7 @@ describe('formatLeaderboardEmbed', () => {
         entityId: (row) => row.coachId,
       },
     }) as { embeds: { description: string }[] };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       '1. Roze Madder — 9\n…and 2 more without a link.',
     );
   });
@@ -801,7 +802,7 @@ describe('resolveToplist', () => {
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
     })) as { embeds: { description: string }[] };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toHaveLength(11); // 10 rendered rows + 1 remainder line
     expect(lines[10]).toBe('…and lots more tied.');
     expect(lines).not.toContain(`1. t${TOPLIST_FETCH_LIMIT - 1} — 1`); // sentinel excluded
@@ -820,7 +821,7 @@ describe('resolveToplist', () => {
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
     })) as { embeds: { description: string }[] };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines[lines.length - 1]).toBe('…and lots more tied.');
   });
 
