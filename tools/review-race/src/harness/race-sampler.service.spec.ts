@@ -58,7 +58,7 @@ describe('RaceSamplerService', () => {
     const { items: races, gaps } = await service.sample();
 
     expect(races.map((race) => race.raceId)).toEqual([7]);
-    expect(races[0].selectedFor).toEqual(['Random sample']);
+    expect(races[0]?.selectedFor).toEqual(['Random sample']);
     expect(gaps).toEqual([]);
     expect(stratifier.sampleStratum).toHaveBeenCalledTimes(1);
     expect(stratifier.sampleStratum).toHaveBeenCalledWith({
@@ -83,7 +83,7 @@ describe('RaceSamplerService', () => {
     const { items: races } = await service.sample();
 
     expect(races).toHaveLength(1);
-    expect(races[0].selectedFor).toEqual(['Random sample', 'Name mismatch']);
+    expect(races[0]?.selectedFor).toEqual(['Random sample', 'Name mismatch']);
   });
 
   it('records a gap for a stratum that produced nothing for a source', async () => {
@@ -145,7 +145,7 @@ describe('RaceSamplerService', () => {
 
     const { items: races } = await service.sample();
 
-    expect(races[0].selectedFor).toEqual(['override']);
+    expect(races[0]?.selectedFor).toEqual(['override']);
   });
 
   it('records a gap naming the source and requested ids when fewer overrides resolve than requested', async () => {
@@ -274,7 +274,7 @@ describe('RaceSamplerService', () => {
 
     const { items } = await service.sample();
 
-    expect(items[0].selectedFor).toEqual(['override']);
+    expect(items[0]?.selectedFor).toEqual(['override']);
   });
 
   it('sorts races by name whichever order they are sampled in', async () => {

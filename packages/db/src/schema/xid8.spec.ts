@@ -9,7 +9,7 @@ describe('xid8', () => {
       txId: xid8('tx_id').notNull(),
     });
     const [column] = getTableConfig(table).columns;
-    expect(column.getSQLType()).toBe('xid8');
-    expect(column.notNull).toBe(true);
+    expect(column?.getSQLType()).toBe('xid8');
+    expect(column?.notNull).toBe(true);
   });
 });

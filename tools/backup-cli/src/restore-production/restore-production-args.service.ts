@@ -18,17 +18,20 @@ export class RestoreProductionArgsService {
     let key: string | undefined;
     let dryRun = false;
     let confirm: string | undefined;
-    for (let i = 0; i < args.length; i++) {
-      const arg = args[i];
+    const remaining = [...args];
+    for (
+      let arg = remaining.shift();
+      arg !== undefined;
+      arg = remaining.shift()
+    ) {
       if (arg === '--dry-run') {
         dryRun = true;
       } else if (arg === '--confirm') {
-        const value = args.at(i + 1);
+        const value = remaining.shift();
         if (value === undefined || value === '' || confirm !== undefined) {
           throw new Error(RESTORE_PRODUCTION_USAGE);
         }
         confirm = value;
-        i++;
       } else if (arg.startsWith('--') || (arg !== '' && key !== undefined)) {
         throw new Error(RESTORE_PRODUCTION_USAGE);
       } else if (arg !== '') {

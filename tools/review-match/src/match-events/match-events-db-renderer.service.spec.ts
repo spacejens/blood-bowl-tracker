@@ -189,8 +189,8 @@ describe('MatchEventsDbRendererService', () => {
 
     await service.render(match);
 
-    expect(dbResult.chains[0].where).toHaveBeenCalledTimes(1);
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalledTimes(1);
+    expect(dbResult.chains[0]?.where).toHaveBeenCalledTimes(1);
+    expect(dbResult.chains[0]?.orderBy).toHaveBeenCalledTimes(1);
   });
 
   it('heads the table with every column in order', async () => {

@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -141,7 +142,7 @@ describe('WaitForPrReviewService boundaries', () => {
       (call) => call[1][1] === 'view',
     );
     expect(views.length).toBeGreaterThan(1);
-    expect(jqProgramOf(views[1][1])).toContain('.id != "PRR_empty1"');
+    expect(jqProgramOf(defined(views[1])[1])).toContain('.id != "PRR_empty1"');
   });
 
   it('posts the trigger on the poll that lands exactly on the trigger instant', async () => {

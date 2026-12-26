@@ -1,4 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -82,7 +83,7 @@ describe('GitBranchFactsService', () => {
 
     await service.localBranches();
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args).toContain('--format=%(refname:lstrip=2)');
     expect(args).not.toContain('--format=%(refname:short)');
   });

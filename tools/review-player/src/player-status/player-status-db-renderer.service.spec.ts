@@ -3,6 +3,7 @@ import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import type { SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { HtmlService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, type Mock } from 'vitest';
 
@@ -118,8 +119,9 @@ describe('PlayerStatusDbRendererService', () => {
 
     await service.render(player);
 
-    expect(dbResult.chains[0].innerJoin).toHaveBeenCalledTimes(2);
-    expect(dbResult.chains[0].where).toHaveBeenCalled();
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.innerJoin).toHaveBeenCalledTimes(2);
+    expect(chain.where).toHaveBeenCalled();
   });
 
   it('computes eraEnded as an end date that is set and before today in UTC', async () => {
@@ -129,7 +131,7 @@ describe('PlayerStatusDbRendererService', () => {
     await service.render(player);
 
     const select = dbResult.db.select as unknown as Mock;
-    const fields = select.mock.calls[0][0] as { eraEnded: SQL };
+    const fields = defined(select.mock.calls[0]?.[0]) as { eraEnded: SQL };
     const query = new PgDialect().sqlToQuery(fields.eraEnded);
     expect(query.sql).toContain('"eras"."end_date" is not null');
     expect(query.sql).toContain(

@@ -3,6 +3,7 @@ import {
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
 import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -668,7 +669,7 @@ describe('TpRawPlayerSkillsIndexService', () => {
       masters,
     );
 
-    expect((await service.advancementsFor('5'))?.gainedSkills[0].isElite).toBe(
+    expect((await service.advancementsFor('5'))?.gainedSkills[0]?.isElite).toBe(
       true,
     );
   });
@@ -687,10 +688,10 @@ describe('TpRawPlayerSkillsIndexService', () => {
       },
     });
 
-    expect((await service.advancementsFor('5'))?.gainedSkills[0]).toBeDefined();
-    expect(
-      (await service.advancementsFor('5'))?.gainedSkills[0].name,
-    ).toBeUndefined();
+    const gained = defined(
+      (await service.advancementsFor('5'))?.gainedSkills[0],
+    );
+    expect(gained.name).toBeUndefined();
   });
 
   it('drops a gained skill that has no skillMasterId and tolerates a null skill', async () => {

@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -69,7 +70,9 @@ describe('EraAvailabilityStratificationService', () => {
       limit: 3,
       source: 'bbl',
     });
-    const legacyHaving = dbResult.chains[0].having.mock.calls[0][0] as SQL;
+    const legacyHaving = defined(
+      dbResult.chains[0]?.having.mock.calls[0],
+    )[0] as SQL;
 
     // Create a new dbResult for the second query
     const dbResult2 = mockDb([]);
@@ -80,7 +83,9 @@ describe('EraAvailabilityStratificationService', () => {
       limit: 3,
       source: 'bbl',
     });
-    const modernHaving = dbResult2.chains[0].having.mock.calls[0][0] as SQL;
+    const modernHaving = defined(
+      dbResult2.chains[0]?.having.mock.calls[0],
+    )[0] as SQL;
 
     const legacyRendered = new PgDialect().sqlToQuery(legacyHaving).sql;
     const modernRendered = new PgDialect().sqlToQuery(modernHaving).sql;
@@ -100,8 +105,9 @@ describe('EraAvailabilityStratificationService', () => {
       source: 'bbl',
     });
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.limit).toHaveBeenCalledWith(5);
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 

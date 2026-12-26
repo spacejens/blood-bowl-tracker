@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -337,7 +338,7 @@ describe('WaitForPrReviewService review-skipped rolling comment', () => {
           return Promise.resolve(prViewWithHeadCommit({ commits: FULL_PAGE }));
         }
         return Promise.resolve(
-          args[1].includes('/commits/') ? lookup : skipped(),
+          defined(args[1]).includes('/commits/') ? lookup : skipped(),
         );
       });
     }
@@ -476,12 +477,12 @@ describe('WaitForPrReviewService review-skipped rolling comment', () => {
 
     await runWait(service, { ...OPTIONS, intervalMs: 30_000 });
 
-    const [, reviewsArgs] = processRunner.run.mock.calls[0];
+    const [, reviewsArgs] = defined(processRunner.run.mock.calls[0]);
     expect(reviewsArgs[4]).toBe('reviews,comments,headRefOid,commits');
     expect(jqProgramOf(reviewsArgs)).toContain(
       'commits: [(.commits // [])[] | {oid, committedDate}]',
     );
-    const [, rollingArgs] = processRunner.run.mock.calls[1];
+    const [, rollingArgs] = defined(processRunner.run.mock.calls[1]);
     const program = jqProgramOf(rollingArgs);
     expect(program).toContain('reviewSkippedEdit: (');
     expect(program).toContain(

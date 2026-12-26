@@ -176,5 +176,15 @@ describe('ArchiveParserService', () => {
         ),
       ).toThrow(/has no id or name column \(columns: id, hash\)/);
     });
+
+    it('rejects a migrations row with too few columns', () => {
+      const script = [
+        'COPY drizzle.__drizzle_migrations (id, hash, created_at, name, applied_at) FROM stdin;',
+        '1\th1',
+        '\\.',
+      ].join('\n');
+
+      expect(() => service.contents(script)).toThrow(/too few columns/);
+    });
   });
 });

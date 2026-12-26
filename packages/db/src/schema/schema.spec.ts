@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -304,8 +305,7 @@ describe('schema', () => {
 
   it('spp_award_values is unique on (rules_set_id, race_id, action_type) with NULLS NOT DISTINCT', () => {
     const config = getTableConfig(sppAwardValues);
-    const unique = config.uniqueConstraints[0];
-    expect(unique).toBeDefined();
+    const unique = defined(config.uniqueConstraints[0]);
     expect(unique.columns.map((c) => c.name)).toEqual([
       'rules_set_id',
       'race_id',
@@ -380,8 +380,7 @@ describe('schema', () => {
 
   it('trophy_awards is unique on (trophy_id, competition_id, team_era_id, player_id) with NULLS NOT DISTINCT', () => {
     const config = getTableConfig(trophyAwards);
-    const unique = config.uniqueConstraints[0];
-    expect(unique).toBeDefined();
+    const unique = defined(config.uniqueConstraints[0]);
     expect(unique.columns.map((c) => c.name)).toEqual([
       'trophy_id',
       'competition_id',
@@ -408,7 +407,7 @@ describe('schema', () => {
       ),
     ).toBe(true);
     expect(
-      config.uniqueConstraints[0].columns.map((c) => c.name),
+      defined(config.uniqueConstraints[0]).columns.map((c) => c.name),
     ).not.toContain('granted_skill_id');
   });
 
@@ -502,8 +501,7 @@ describe('schema', () => {
 
   it('position_rules_sets is unique on (position_id, rules_set_id)', () => {
     const config = getTableConfig(positionRulesSets);
-    const unique = config.uniqueConstraints[0];
-    expect(unique).toBeDefined();
+    const unique = defined(config.uniqueConstraints[0]);
     expect(unique.columns.map((c) => c.name)).toEqual([
       'position_id',
       'rules_set_id',

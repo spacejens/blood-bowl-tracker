@@ -141,8 +141,7 @@ export class DbGenerateService {
   }
 
   hasMigrationName(args: string[]): boolean {
-    for (let i = 0; i < args.length; i++) {
-      const arg = args[i];
+    for (const [i, arg] of args.entries()) {
       if (arg === '--name') {
         const value = args.at(i + 1);
         return (
@@ -270,6 +269,20 @@ export class DbGenerateService {
     return withLike.replace(fkPattern, '');
   }
 
+  /** Splits `schema.table_history` into the schema and the tracked table's name. */
+  private trackedTableOf(qualifiedHistoryTable: string): {
+    schemaName: string;
+    tableName: string;
+  } {
+    const [schemaName, historyTableName] = qualifiedHistoryTable.split('.');
+    if (schemaName === undefined || historyTableName === undefined) {
+      throw new Error(
+        `Expected <schema>.<table>, got "${qualifiedHistoryTable}".`,
+      );
+    }
+    return { schemaName, tableName: historyTableName.replace(/_history$/, '') };
+  }
+
   generate(args: string[], packageRoot: string): void {
     if (!this.hasMigrationName(args)) {
       console.error(
@@ -292,9 +305,11 @@ export class DbGenerateService {
     if (newFolders.length === 0) return;
 
     for (const newFolder of newFolders) {
-      const index = after.indexOf(newFolder);
+      const previousName = after[after.indexOf(newFolder) - 1];
       const previousFolder =
-        index > 0 ? join(migrationsDir, after[index - 1]) : undefined;
+        previousName === undefined
+          ? undefined
+          : join(migrationsDir, previousName);
       const newFolderPath = join(migrationsDir, newFolder);
       const newHistoryTables = this.findNewHistoryTables(
         previousFolder,
@@ -318,15 +333,13 @@ export class DbGenerateService {
       sql = this.rewriteHistoryAddColumnNotNull(sql);
 
       for (const qualified of newHistoryTables) {
-        const [schemaName, historyTableName] = qualified.split('.');
-        const tableName = historyTableName.replace(/_history$/, '');
+        const { schemaName, tableName } = this.trackedTableOf(qualified);
         sql = this.rewriteNewHistoryTableCreate(sql, schemaName, tableName);
       }
 
       const appended = newHistoryTables
         .map((qualified) => {
-          const [schemaName, historyTableName] = qualified.split('.');
-          const tableName = historyTableName.replace(/_history$/, '');
+          const { schemaName, tableName } = this.trackedTableOf(qualified);
           return [
             this.buildNewHistoryTableConstraintsSql(schemaName, tableName),
             this.buildTriggerSql(schemaName, tableName),

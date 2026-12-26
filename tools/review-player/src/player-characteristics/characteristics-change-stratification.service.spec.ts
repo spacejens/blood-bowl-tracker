@@ -6,6 +6,7 @@ import {
   PgDialect,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -93,7 +94,8 @@ describe('CharacteristicsChangeStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered).toContain('move');
     expect(rendered).toContain('strength');
@@ -101,8 +103,8 @@ describe('CharacteristicsChangeStratificationService', () => {
     expect(rendered).toContain('armour');
     expect(rendered).toContain('passing');
     expect(rendered).toContain('>');
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(3);
+    expect(chain.orderBy).toHaveBeenCalled();
   });
 
   it('compares all five characteristics for the decreased stratum', async () => {
@@ -112,11 +114,12 @@ describe('CharacteristicsChangeStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered).toContain('passing');
     expect(rendered).toContain('<');
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('joins the baseline through the era last-listed rules set', async () => {
@@ -126,8 +129,9 @@ describe('CharacteristicsChangeStratificationService', () => {
       source: 'bbl',
     });
 
-    expect(dbResult.chains[0].innerJoin).toHaveBeenCalledTimes(2);
-    const joins = dbResult.chains[0].innerJoin.mock.calls
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.innerJoin).toHaveBeenCalledTimes(2);
+    const joins = chain.innerJoin.mock.calls
       .map((call) => new PgDialect().sqlToQuery(call[1] as SQL).sql)
       .join(' ');
     expect(joins).toContain('era_rules_sets');

@@ -1,5 +1,6 @@
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpFetcherService } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { TpOfficialTeamsPathsService } from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -94,8 +95,9 @@ describe('OfficialTeamsDownloaderService', () => {
 
     const calls = storingService.storeOnce.mock.calls;
     expect(sessions).toHaveLength(1);
-    expect(calls[0][0].session).toBe(sessions[0]);
-    expect(calls[1][0].session).toBe(sessions[0]);
+    const session = defined(sessions[0]);
+    expect(calls[0]?.[0].session).toBe(session);
+    expect(calls[1]?.[0].session).toBe(session);
   });
 
   it('matches rules set names case-insensitively', async () => {
@@ -103,7 +105,7 @@ describe('OfficialTeamsDownloaderService', () => {
 
     await service.downloadOfficialTeams();
 
-    const [target, request] = storingService.storeOnce.mock.calls[0];
+    const [target, request] = defined(storingService.storeOnce.mock.calls[0]);
     expect(request.path).toBe('rosters/masters?ruleSet=21');
     expect(target.dirName).toBe('teams/db2021');
   });
@@ -141,8 +143,9 @@ describe('OfficialTeamsDownloaderService', () => {
 
     await service.downloadOfficialTeams();
 
-    const [[first, firstRequest], [second, secondRequest]] =
-      storingService.storeOnce.mock.calls;
+    const { calls } = storingService.storeOnce.mock;
+    const [first, firstRequest] = defined(calls[0]);
+    const [second, secondRequest] = defined(calls[1]);
     expect(firstRequest.path).toBe(secondRequest.path);
     expect(first.visitedPages).toBe(second.visitedPages);
     expect([first.dirName, second.dirName]).toEqual([

@@ -9,7 +9,7 @@ describe('tstzrange', () => {
       period: tstzrange('period').notNull(),
     });
     const [column] = getTableConfig(table).columns;
-    expect(column.getSQLType()).toBe('tstzrange');
-    expect(column.notNull).toBe(true);
+    expect(column?.getSQLType()).toBe('tstzrange');
+    expect(column?.notNull).toBe(true);
   });
 });

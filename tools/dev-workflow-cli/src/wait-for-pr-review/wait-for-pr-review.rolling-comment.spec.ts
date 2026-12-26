@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -83,7 +84,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
 
     await runWait({ ...OPTIONS, intervalMs: 30_000 });
 
-    const [command, args] = processRunner.run.mock.calls[1];
+    const [command, args] = defined(processRunner.run.mock.calls[1]);
     expect(command).toBe('gh');
     expect(args[0]).toBe('api');
     expect(args[1]).toBe(

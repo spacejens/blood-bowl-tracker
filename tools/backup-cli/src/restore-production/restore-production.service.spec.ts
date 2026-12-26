@@ -2,6 +2,7 @@ import {
   DatabaseUrlRedactorService,
   ProductionEnvFileService,
 } from '@blood-bowl-tracker/production-access';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -216,11 +217,15 @@ describe('RestoreProductionService', () => {
   it('downloads and inspects before touching production', async () => {
     await service.run(REAL);
 
-    const downloaded = download.run.mock.invocationCallOrder[0];
-    const inspected = inspection.inspect.mock.invocationCallOrder[0];
-    const connected = query.existingKeyTables.mock.invocationCallOrder[0];
-    const read = query.keyTableRowCounts.mock.invocationCallOrder[0];
-    const restored = productionRestore.restore.mock.invocationCallOrder[0];
+    const downloaded = defined(download.run.mock.invocationCallOrder[0]);
+    const inspected = defined(inspection.inspect.mock.invocationCallOrder[0]);
+    const connected = defined(
+      query.existingKeyTables.mock.invocationCallOrder[0],
+    );
+    const read = defined(query.keyTableRowCounts.mock.invocationCallOrder[0]);
+    const restored = defined(
+      productionRestore.restore.mock.invocationCallOrder[0],
+    );
     expect(downloaded).toBeLessThan(inspected);
     expect(inspected).toBeLessThan(connected);
     expect(connected).toBeLessThan(read);

@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -61,13 +62,14 @@ describe('StarPlayerSkillsStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('is null');
     expect(rendered).toContain('is_star_player');
     expect(new PgDialect().sqlToQuery(where).params).toContain(true);
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(4);
+    expect(chain.leftJoin).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(4);
   });
 
   it('filters on the unique category for no-unique-skill', async () => {
@@ -80,7 +82,7 @@ describe('StarPlayerSkillsStratificationService', () => {
       source: 'tp',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('not exists');
     expect(rendered).toContain('is_star_player');

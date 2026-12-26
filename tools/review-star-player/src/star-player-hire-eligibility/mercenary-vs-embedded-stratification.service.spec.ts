@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -60,21 +61,22 @@ describe('MercenaryVsEmbeddedStratificationService', () => {
       source: 'bbl',
     });
 
-    const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const whereCondition = defined(chain.where.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
 
-    const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
+    const havingCondition = defined(chain.having.mock.calls[0])[0] as SQL;
     const having = new PgDialect().sqlToQuery(havingCondition);
     expect(having.sql).toBe(
       'count(distinct "game_data"."race_eras"."race_id") > $1',
     );
     expect(having.params).toEqual([1]);
 
-    const orderByArg = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderByArg = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     const renderedOrderBy = new PgDialect().sqlToQuery(orderByArg).sql;
     expect(renderedOrderBy.toLowerCase()).toContain('random()');
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('renders an exactly-one-race having clause for roster-embedded', async () => {
@@ -87,7 +89,9 @@ describe('MercenaryVsEmbeddedStratificationService', () => {
       source: 'bbl',
     });
 
-    const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
+    const havingCondition = defined(
+      dbResult.chains[0]?.having.mock.calls[0],
+    )[0] as SQL;
     const having = new PgDialect().sqlToQuery(havingCondition);
     expect(having.sql).toBe(
       'count(distinct "game_data"."race_eras"."race_id") = $1',

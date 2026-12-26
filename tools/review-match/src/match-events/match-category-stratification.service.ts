@@ -20,11 +20,7 @@ import type {
   MatchStratifier,
   StratumSampleRequest,
 } from '../shared/match-stratifier';
-import type {
-  ReviewMatch,
-  ReviewSource,
-  ReviewStratum,
-} from '../shared/review.types';
+import type { ReviewMatch, ReviewStratum } from '../shared/review.types';
 
 /**
  * Every match category except `normal`, which gets no dedicated stratum: it's
@@ -62,7 +58,7 @@ const CATEGORY_STRATA: readonly {
   label: CATEGORY_STRATUM_LABELS[category],
 }));
 
-const CATEGORY_STRATUM_SOURCES: readonly ReviewSource[] = ['bbl', 'tp'];
+const CATEGORY_STRATUM_SOURCES: ReviewStratum['sources'] = ['bbl', 'tp'];
 
 /**
  * Picks database matches by their `matches.category`, one stratum per

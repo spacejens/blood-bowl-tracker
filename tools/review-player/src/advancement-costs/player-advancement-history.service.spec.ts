@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -231,7 +232,7 @@ describe('PlayerAdvancementHistoryService', () => {
     await service.forPlayers([42]);
 
     expect(
-      extractAllFilterValues(firstCallArg(dbResult.chains[3].where)),
+      extractAllFilterValues(firstCallArg(defined(dbResult.chains[3]).where)),
     ).toContain(false);
   });
 
@@ -404,10 +405,10 @@ describe('PlayerAdvancementHistoryService', () => {
 
     expect(dbResult.chains).toHaveLength(4);
     const first = extractAllFilterValues(
-      firstCallArg(dbResult.chains[2].where),
+      firstCallArg(defined(dbResult.chains[2]).where),
     );
     const second = extractAllFilterValues(
-      firstCallArg(dbResult.chains[3].where),
+      firstCallArg(defined(dbResult.chains[3]).where),
     );
     expect(first).toHaveLength(1000);
     expect(first).toContain(1000);
@@ -438,10 +439,10 @@ describe('PlayerAdvancementHistoryService', () => {
     await service.forPlayers([42]);
 
     const increaseFilter = extractAllFilterValues(
-      firstCallArg(dbResult.chains[4].where),
+      firstCallArg(defined(dbResult.chains[4]).where),
     );
     const positionFilter = extractAllFilterValues(
-      firstCallArg(dbResult.chains[5].where),
+      firstCallArg(defined(dbResult.chains[5]).where),
     );
     expect(increaseFilter).toEqual([42, 'characteristic', false]);
     expect(positionFilter).toEqual([8, false]);

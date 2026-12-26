@@ -7,6 +7,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -125,7 +126,7 @@ describe('MatchLookupService', () => {
 
     expect(
       containsCondition(
-        firstCallArg(dbResult.chains[1].where),
+        firstCallArg(defined(dbResult.chains[1]).where),
         isPlayed(matches),
       ),
     ).toBe(true);

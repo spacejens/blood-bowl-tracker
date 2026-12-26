@@ -1,5 +1,6 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { TIMED_OUT_EXIT_CODE } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -82,7 +83,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait(OPTIONS);
 
-    const [command, args] = processRunner.run.mock.calls[0];
+    const [command, args] = defined(processRunner.run.mock.calls[0]);
     expect(command).toBe('gh');
     expect(args.slice(0, 6)).toEqual([
       'pr',
@@ -102,7 +103,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait(OPTIONS);
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     // Strict '>' would exclude a review submitted in the watermark's own
     // second; the filter must use '>=' so same-second reviews still qualify.
     expect(args[6]).not.toContain('fromdateiso8601) > 1760000000');
@@ -113,7 +114,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, excludeReviewId: 'PRR_review1' });
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[6]).toContain('.id != "PRR_review1"');
   });
 
@@ -122,7 +123,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait(OPTIONS);
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[6]).not.toContain('.id !=');
   });
 
@@ -202,7 +203,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, timeoutMs: 0, intervalMs: 30_000 });
 
-    expect(processRunner.run.mock.calls[0][2]).toBe(30_000);
+    expect(processRunner.run.mock.calls[0]?.[2]).toBe(30_000);
   });
 
   it('treats a gh call killed by its own timeout as not found, and times out once the deadline is reached', async () => {
@@ -304,7 +305,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait(OPTIONS);
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[4]).toBe('reviews,comments,headRefOid,commits');
     expect(args[6]).toContain('.comments[]');
     expect(args[6]).toContain('test("coderabbit"; "i")');
@@ -323,7 +324,7 @@ describe('WaitForPrReviewService', () => {
     // the whole program, since `commentUpdateFailedFilter` carries the
     // identical substring and would make this assertion pass even if this
     // filter itself lacked the guard.
-    const subFilter = extractRateLimitFilter(args[6]);
+    const subFilter = extractRateLimitFilter(defined(args[6]));
     expect(subFilter).toContain(
       'contains("<!-- recent_review_start -->") | not',
     );
@@ -334,7 +335,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, excludeCommentId: 'IC_comment1' });
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[6]).toContain('.id != "IC_comment1"');
   });
 
@@ -506,7 +507,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait(OPTIONS);
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[6]).toContain('commentUpdateFailedComment: (');
     expect(args[6]).toContain('could not update its existing comment');
     expect(args[6]).toContain('cannot update its existing comment');
@@ -520,7 +521,7 @@ describe('WaitForPrReviewService', () => {
     // `args[6]` string would pass even if this filter itself omitted them.
     // Extracting just this filter's sub-expression keeps the assertion
     // specific to it.
-    const subFilter = extractCommentUpdateFailedFilter(args[6]);
+    const subFilter = extractCommentUpdateFailedFilter(defined(args[6]));
     expect(subFilter).toContain('test("coderabbit"; "i")');
     expect(subFilter).toContain('fromdateiso8601) >= 1760000000');
     // CodeRabbit's own rolling walkthrough comment can incidentally contain
@@ -538,7 +539,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, excludeCommentUpdateFailureId: 'IC_update1' });
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args[6]).toContain('.id != "IC_update1"');
   });
 
@@ -554,8 +555,8 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, excludeCommentId: 'IC_comment1' });
 
-    const [, args] = processRunner.run.mock.calls[0];
-    const subFilter = extractCommentUpdateFailedFilter(args[6]);
+    const [, args] = defined(processRunner.run.mock.calls[0]);
+    const subFilter = extractCommentUpdateFailedFilter(defined(args[6]));
     expect(subFilter).not.toContain('.id !=');
   });
 
@@ -810,8 +811,9 @@ describe('WaitForPrReviewService', () => {
     });
 
     expect(triggerCalls()).toHaveLength(1);
-    expect(triggerCalls()[0][0]).toBe('gh');
-    expect(triggerCalls()[0][1]).toEqual([
+    const [command, args] = defined(triggerCalls()[0]);
+    expect(command).toBe('gh');
+    expect(args).toEqual([
       'pr',
       'comment',
       '392',
@@ -950,7 +952,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, intervalMs: 30_000 });
 
-    const [command, args] = processRunner.run.mock.calls[1];
+    const [command, args] = defined(processRunner.run.mock.calls[1]);
     expect(command).toBe('gh');
     expect(args[0]).toBe('api');
     // `since` is backed off one second from the watermark (1_760_000_000), so a
@@ -975,7 +977,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, intervalMs: 30_000 });
 
-    const [, args] = processRunner.run.mock.calls[1];
+    const [, args] = defined(processRunner.run.mock.calls[1]);
     expect(args[3]).toContain(
       '{id: ((.id | tostring) + "@" + ((.updated_at | fromdateiso8601) | tostring))',
     );
@@ -990,7 +992,7 @@ describe('WaitForPrReviewService', () => {
       intervalMs: 30_000,
     });
 
-    const [, args] = processRunner.run.mock.calls[1];
+    const [, args] = defined(processRunner.run.mock.calls[1]);
     expect(args[3]).toContain('select(.id != "5263781074@1786521319")');
   });
 
@@ -999,7 +1001,7 @@ describe('WaitForPrReviewService', () => {
 
     await runWait({ ...OPTIONS, intervalMs: 30_000 });
 
-    const [, args] = processRunner.run.mock.calls[1];
+    const [, args] = defined(processRunner.run.mock.calls[1]);
     expect(args[3]).not.toContain('select(.id !=');
   });
 

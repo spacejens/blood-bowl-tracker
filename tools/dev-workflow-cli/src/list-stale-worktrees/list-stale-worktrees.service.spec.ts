@@ -1,4 +1,5 @@
 import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -73,7 +74,7 @@ describe('ListStaleWorktreesService', () => {
     await service.run();
 
     expect(facts.fetchOrigin.mock.invocationCallOrder[0]).toBeLessThan(
-      facts.worktreePorcelain.mock.invocationCallOrder[0],
+      defined(facts.worktreePorcelain.mock.invocationCallOrder[0]),
     );
     expect(parser.parse).toHaveBeenCalledWith('porcelain output');
   });

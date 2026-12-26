@@ -47,14 +47,14 @@ export class DiffHunkMembershipService {
 
     const lines = result.stdout.split('\n');
     for (const diffLine of lines) {
-      const match = diffLine.match(HUNK_HEADER_REGEX);
-      if (!match) {
+      const [, , newStartText, newLengthText] =
+        HUNK_HEADER_REGEX.exec(diffLine) ?? [];
+      if (newStartText === undefined) {
         continue;
       }
 
-      const newStart = parseInt(match[2], 10);
+      const newStart = parseInt(newStartText, 10);
       // If new length is omitted, it defaults to 1; if it's 0 (pure deletion), no lines match.
-      const newLengthText = match.at(3);
       const newLength =
         newLengthText !== undefined ? parseInt(newLengthText, 10) : 1;
 

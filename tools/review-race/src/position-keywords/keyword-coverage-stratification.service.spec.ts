@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -60,14 +61,15 @@ describe('KeywordCoverageStratificationService', () => {
       source: 'tp',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('is null');
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
+    expect(chain.leftJoin).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(3);
     const params = new PgDialect().sqlToQuery(where).params;
     expect(params).toEqual([false, 'BB2025']);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 
@@ -95,13 +97,14 @@ describe('KeywordCoverageStratificationService', () => {
       source: 'manual',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const where = defined(chain.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('count');
     expect(new PgDialect().sqlToQuery(where).params[0]).toBe(false);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('rejects an unknown stratum id with the shared message', async () => {

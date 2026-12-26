@@ -153,7 +153,7 @@ describe('UsageTrackingService', () => {
 
     expect(db.chains).toHaveLength(1);
     const chain = defined(db.chains[0]);
-    expect(chain.values?.mock.calls[0]?.[0]).toEqual({
+    expect(chain.values.mock.calls[0]?.[0]).toEqual({
       interactionTypeId: 2,
       userId: 3,
       guildId: 7,
@@ -173,7 +173,7 @@ describe('UsageTrackingService', () => {
     );
 
     const chain = defined(db.chains[0]);
-    const values = defined(chain.values?.mock.calls[0])[0] as {
+    const values = defined(chain.values.mock.calls[0])[0] as {
       outcome: string;
       errorMessage: string | null;
     };
@@ -209,7 +209,7 @@ describe('UsageTrackingService', () => {
 
     expect(db.chains).toHaveLength(2);
     const chain = defined(db.chains[1]);
-    expect(chain.values?.mock.calls[0]?.[0]).toEqual([
+    expect(chain.values.mock.calls[0]?.[0]).toEqual([
       { eventId: 99, key: 'category', value: 'matches' },
       { eventId: 99, key: 'empty', value: null },
     ]);

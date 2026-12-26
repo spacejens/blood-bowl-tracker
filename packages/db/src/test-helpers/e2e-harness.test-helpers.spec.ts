@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -105,7 +106,7 @@ describe('e2e harness', () => {
     expect(pgMocks().closeTestDb).toHaveBeenCalledWith(db);
     expect(
       pgMocks().getMigratedTestDb.mock.invocationCallOrder[0],
-    ).toBeLessThan(pgMocks().closeTestDb.mock.invocationCallOrder[0]);
+    ).toBeLessThan(defined(pgMocks().closeTestDb.mock.invocationCallOrder[0]));
     expect(urlWhileMigrating).toBeUndefined();
     expect(process.env[TEST_DATABASE_URL_ENV]).toBe('postgres://test');
   });

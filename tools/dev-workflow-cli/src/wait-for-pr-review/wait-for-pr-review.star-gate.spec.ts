@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -80,7 +81,7 @@ describe('WaitForPrReviewService star-gate detection', () => {
       if (args[0] === 'api') {
         return Promise.resolve(rollingResult({}));
       }
-      const result = prViews[Math.min(index, prViews.length - 1)];
+      const result = defined(prViews[Math.min(index, prViews.length - 1)]);
       index += 1;
       return Promise.resolve(result);
     });
@@ -118,7 +119,7 @@ describe('WaitForPrReviewService star-gate detection', () => {
     await runWait({ ...OPTIONS, timeoutMs: 120_000, intervalMs: 30_000 });
 
     expect(triggerCalls()).toHaveLength(1);
-    expect(triggerCalls()[0][1]).toEqual([
+    expect(triggerCalls()[0]?.[1]).toEqual([
       'pr',
       'comment',
       OPTIONS.prNumber,
@@ -225,7 +226,9 @@ describe('WaitForPrReviewService star-gate detection', () => {
     await runWait({ ...OPTIONS, timeoutMs: 30_000, intervalMs: 30_000 });
 
     const prViewCalls = pollCalls();
-    const subFilter = extractStarGateFilter(jqProgramOf(prViewCalls[0][1]));
+    const subFilter = extractStarGateFilter(
+      jqProgramOf(defined(prViewCalls[0])[1]),
+    );
     expect(subFilter).toContain('does not receive automatic reviews');
   });
 

@@ -6,6 +6,7 @@ import {
   PgDialect,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -84,7 +85,7 @@ describe('HealedInjuryStratificationService', () => {
       limit: 5,
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     for (const column of LASTING_INJURY_COLUMNS) {
       expect(rendered).toContain(`"players"."${column}"`);
@@ -98,7 +99,7 @@ describe('HealedInjuryStratificationService', () => {
       limit: 5,
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered.toLowerCase()).toContain('exists');
     // Qualified with the history table's own name, not just present anywhere
@@ -121,7 +122,7 @@ describe('HealedInjuryStratificationService', () => {
       limit: 5,
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     // The top-level condition is `and(noInjury(), exists(everInjured))`. If
     // this were `or(...)` instead, a currently-injured player (who fails
@@ -140,8 +141,9 @@ describe('HealedInjuryStratificationService', () => {
       limit: 5,
     });
 
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.orderBy).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('tags each sampled row with the source it came from', async () => {

@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -77,7 +78,7 @@ describe('WaitForPrReviewService validated head on completion reviews', () => {
       }
       const index = Math.min(prViewCalls, prViews.length - 1);
       prViewCalls += 1;
-      return Promise.resolve(prViews[index]);
+      return Promise.resolve(defined(prViews[index]));
     });
   }
 

@@ -8,6 +8,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -60,13 +61,13 @@ describe('MergedMatchStratificationService', () => {
     it('offers the merged stratum for BBL only', async () => {
       const service = await makeService(mockDb());
 
-      expect(service.listStrata()[0].sources).toEqual(['bbl']);
+      expect(service.listStrata()[0]?.sources).toEqual(['bbl']);
     });
 
     it('gives the stratum a non-empty label', async () => {
       const service = await makeService(mockDb());
 
-      expect(service.listStrata()[0].label).not.toBe('');
+      expect(defined(service.listStrata()[0]).label).not.toBe('');
     });
   });
 
@@ -120,14 +121,14 @@ describe('MergedMatchStratificationService', () => {
 
       // The one-id and three-or-more-id matches are excluded in SQL by the
       // HAVING clause; the mock cannot evaluate it, so assert what it says.
-      expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
+      expect(dbResult.chains[0]?.groupBy).toHaveBeenCalledWith(
         matches.id,
         matches.name,
         competitions.name,
         matches.playedAt,
         matches.category,
       );
-      const having = firstCallArg(dbResult.chains[0].having);
+      const having = firstCallArg(defined(dbResult.chains[0]).having);
       expect(sqlText(having)).toBe('count(*) = ');
       expect(extractAllFilterValues(having)).toEqual([2]);
     });
@@ -142,7 +143,7 @@ describe('MergedMatchStratificationService', () => {
         limit: 5,
       });
 
-      expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+      expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
     });
 
     it('returns an empty list when no merged match exists', async () => {
@@ -191,7 +192,7 @@ describe('MergedMatchStratificationService', () => {
 
     expect(
       containsCondition(
-        firstCallArg(dbResult.chains[0].where),
+        firstCallArg(defined(dbResult.chains[0]).where),
         isPlayed(matches),
       ),
     ).toBe(true);

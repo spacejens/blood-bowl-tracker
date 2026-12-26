@@ -1,5 +1,6 @@
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpFetcherService } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { TpRequest } from '@blood-bowl-tracker/tp-paths';
 import {
   TpMatchPathsService,
@@ -77,13 +78,13 @@ describe('LeaguesDownloaderService', () => {
         target,
         request,
         method: 'fetchAndStore' as const,
-        order: fetched.invocationCallOrder[i],
+        order: defined(fetched.invocationCallOrder[i]),
       })),
       ...stored.calls.map(([target, request], i) => ({
         target,
         request,
         method: 'storeOnce' as const,
-        order: stored.invocationCallOrder[i],
+        order: defined(stored.invocationCallOrder[i]),
       })),
     ]
       .sort((a, b) => a.order - b.order)

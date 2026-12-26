@@ -79,13 +79,13 @@ export class ThreadReplyService {
     if (threads === undefined) {
       return { status: 'failed' };
     }
-    const replies = threads
+    const [reply] = threads
       .map((thread) => this.pendingReplyOf(thread, query))
-      .filter((reply): reply is ThreadReplyComment => reply !== undefined)
+      .filter((pending): pending is ThreadReplyComment => pending !== undefined)
       .sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
-    return replies.length === 0
+    return reply === undefined
       ? { status: 'none' }
-      : { status: 'reply', reply: replies[0] };
+      : { status: 'reply', reply };
   }
 
   private async fetchThreads(

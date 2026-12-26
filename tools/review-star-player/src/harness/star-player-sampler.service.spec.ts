@@ -60,7 +60,7 @@ describe('StarPlayerSamplerService', () => {
     const { items: stars, gaps } = await service.sample();
 
     expect(stars.map((star) => star.positionId)).toEqual([7]);
-    expect(stars[0].selectedFor).toEqual(['Random sample']);
+    expect(stars[0]?.selectedFor).toEqual(['Random sample']);
     expect(gaps).toEqual([]);
     expect(stratifier.sampleStratum).toHaveBeenCalledTimes(1);
     expect(stratifier.sampleStratum).toHaveBeenCalledWith({
@@ -89,7 +89,7 @@ describe('StarPlayerSamplerService', () => {
     const { items: stars } = await service.sample();
 
     expect(stars).toHaveLength(1);
-    expect(stars[0].selectedFor).toEqual([
+    expect(stars[0]?.selectedFor).toEqual([
       'Random sample',
       'Eligibility mismatch',
     ]);
@@ -112,7 +112,7 @@ describe('StarPlayerSamplerService', () => {
     const { items: stars } = await service.sample();
 
     expect(stars).toHaveLength(1);
-    expect(stars[0].selectedFor).toEqual(['Random sample']);
+    expect(stars[0]?.selectedFor).toEqual(['Random sample']);
   });
 
   it('records a gap for a stratum that produced nothing for a source', async () => {
@@ -176,7 +176,7 @@ describe('StarPlayerSamplerService', () => {
 
     const { items: stars } = await service.sample();
 
-    expect(stars[0].selectedFor).toEqual(['override']);
+    expect(stars[0]?.selectedFor).toEqual(['override']);
   });
 
   it('records a gap naming the source and requested ids when fewer overrides resolve than requested', async () => {

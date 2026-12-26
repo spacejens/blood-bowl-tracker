@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -53,7 +54,7 @@ describe('WaitForPrReviewService merge-main retrigger', () => {
       if (args[0] === 'api') {
         return Promise.resolve(rollingResult({}));
       }
-      const result = prViews[Math.min(index, prViews.length - 1)];
+      const result = defined(prViews[Math.min(index, prViews.length - 1)]);
       index += 1;
       return Promise.resolve(result);
     });

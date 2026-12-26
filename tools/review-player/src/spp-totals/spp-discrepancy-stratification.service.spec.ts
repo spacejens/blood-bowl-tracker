@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -79,7 +80,7 @@ describe('SppDiscrepancyStratificationService', () => {
       limit: 3,
     });
 
-    expect(dbResult.chains[0].limit).not.toHaveBeenCalled();
+    expect(defined(dbResult.chains[0]).limit).not.toHaveBeenCalled();
   });
 
   it('compares the stored total against computed plus adjustment, with NULL-safe semantics', async () => {
@@ -92,7 +93,9 @@ describe('SppDiscrepancyStratificationService', () => {
       limit: 3,
     });
 
-    const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
+    const havingCondition = defined(
+      dbResult.chains[0]?.having.mock.calls[0]?.[0],
+    ) as SQL;
     // Render the real captured drizzle condition to queryable SQL text (no
     // mocking involved here — this is the same rendering drizzle itself
     // would send to Postgres) and check for the key characteristics, rather
@@ -144,7 +147,9 @@ describe('SppDiscrepancyStratificationService', () => {
       limit: 3,
     });
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0]?.[0],
+    ) as SQL;
     const { sql: rendered, params } = new PgDialect().sqlToQuery(condition);
     // Excludes only the expected-always-mismatch case (a star player with no
     // stored total at all) — not every star player outright. A star player

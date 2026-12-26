@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -55,7 +56,8 @@ describe('CharacteristicsChangeStratificationService', () => {
       source: 'bbl',
     });
 
-    const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const whereCondition = defined(chain.where.mock.calls[0])[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(whereCondition).sql;
     expect(rendered).toContain('move');
     expect(rendered).toContain('strength');
@@ -66,8 +68,8 @@ describe('CharacteristicsChangeStratificationService', () => {
     expect(rendered).toContain('is_star_player');
     expect(rendered).toContain('other_position_rules_sets');
     expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
-    const orderBy = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    expect(chain.limit).toHaveBeenCalledWith(3);
+    const orderBy = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     expect(new PgDialect().sqlToQuery(orderBy).sql).toBe('random()');
   });
 

@@ -142,15 +142,15 @@ export class MatchEventStratificationService implements MatchStratifier {
       .orderBy(sql`random()`)
       .limit(limit);
 
-    // The aggregate puts the match's primary id first. `Set` dedups the
-    // per-event-row repeats while preserving that order.
+    // The aggregate puts the match's primary id first. The secondary id is the
+    // first one that differs from it, which skips the per-event-row repeats.
     return rows.map(({ externalIds, ...row }) => {
-      const uniqueExternalIds = [...new Set(externalIds)];
+      const [externalId] = externalIds;
       return {
         source,
         ...row,
-        externalId: uniqueExternalIds[0],
-        secondaryExternalId: uniqueExternalIds[1],
+        externalId,
+        secondaryExternalId: externalIds.find((id) => id !== externalId),
       };
     });
   }

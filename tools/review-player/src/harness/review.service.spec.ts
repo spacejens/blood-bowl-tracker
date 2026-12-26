@@ -56,7 +56,7 @@ describe('ReviewService', () => {
   it('reports each sampled player unchanged', async () => {
     await service.run();
 
-    expect(builder.build.mock.calls[0][0].items.map((e) => e.item)).toEqual([
+    expect(builder.build.mock.calls[0]?.[0].items.map((e) => e.item)).toEqual([
       player,
     ]);
   });

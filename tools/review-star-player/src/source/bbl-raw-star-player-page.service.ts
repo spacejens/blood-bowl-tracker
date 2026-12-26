@@ -235,24 +235,23 @@ export class BblRawStarPlayerPageService {
   private characteristicsFrom(
     texts: string[],
   ): BblRawCharacteristics | undefined {
-    const [move, strength, agility, passingText, armour] = texts;
+    const [moveText, strengthText, agilityText, passingText, armourText] =
+      texts;
+    const move = this.value(moveText);
+    const strength = this.value(strengthText);
+    const agility = this.value(agilityText);
+    const armour = this.value(armourText);
     const passing = passingText === '-' ? undefined : this.value(passingText);
     if (
-      this.value(move) === undefined ||
-      this.value(strength) === undefined ||
-      this.value(agility) === undefined ||
-      this.value(armour) === undefined ||
+      move === undefined ||
+      strength === undefined ||
+      agility === undefined ||
+      armour === undefined ||
       (passingText !== '-' && passing === undefined)
     ) {
       return undefined;
     }
-    return {
-      move: move,
-      strength: strength,
-      agility: agility,
-      passing,
-      armour: armour,
-    };
+    return { move, strength, agility, passing, armour };
   }
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */

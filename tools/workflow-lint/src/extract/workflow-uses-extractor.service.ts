@@ -40,8 +40,9 @@ export class WorkflowUsesExtractorService {
   extract(source: string): UsesEntry[] {
     const lineCounter = new LineCounter();
     const doc = parseDocument(source, { lineCounter });
-    if (doc.errors.length > 0) {
-      throw new Error(`Invalid YAML: ${doc.errors[0].message}`);
+    const [firstError] = doc.errors;
+    if (firstError !== undefined) {
+      throw new Error(`Invalid YAML: ${firstError.message}`);
     }
     const ctx: Context = { doc, lineCounter, source };
     const root = isMap(doc.contents) ? doc.contents : undefined;

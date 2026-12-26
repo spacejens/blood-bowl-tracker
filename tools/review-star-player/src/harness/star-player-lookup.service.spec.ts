@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -47,7 +48,9 @@ describe('StarPlayerLookupService', () => {
     ]);
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('bbl');
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).toContain('split_part');
     expect(query.params).toContain('126');
@@ -65,7 +68,9 @@ describe('StarPlayerLookupService', () => {
     ).toEqual([{ positionId: 8, positionName: 'Eldril Sidewinder' }]);
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('tp');
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).not.toContain('split_part');
     expect(query.sql).toContain('external_id');
@@ -84,7 +89,9 @@ describe('StarPlayerLookupService', () => {
     ).toEqual([{ positionId: 9, positionName: 'Griff Oberwald' }]);
     expect(externalSystems.getSystemId).not.toHaveBeenCalled();
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const query = new PgDialect().sqlToQuery(condition);
     expect(query.sql).toContain('lower(');
     expect(query.params).toContain('griff oberwald');
@@ -95,7 +102,9 @@ describe('StarPlayerLookupService', () => {
     const bblResult = mockDb([]);
     const { service: bblService } = await makeService(bblResult);
     await bblService.findByExternalIds('bbl', ['126']);
-    const bblCondition = bblResult.chains[0].where.mock.calls[0][0] as SQL;
+    const bblCondition = defined(
+      bblResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(bblCondition).sql).toContain(
       'is_star_player',
     );
@@ -103,8 +112,9 @@ describe('StarPlayerLookupService', () => {
     const manualResult = mockDb([]);
     const { service: manualService } = await makeService(manualResult);
     await manualService.findByExternalIds('manual', ['Griff']);
-    const manualCondition = manualResult.chains[0].where.mock
-      .calls[0][0] as SQL;
+    const manualCondition = defined(
+      manualResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(manualCondition).sql).toContain(
       'is_star_player',
     );

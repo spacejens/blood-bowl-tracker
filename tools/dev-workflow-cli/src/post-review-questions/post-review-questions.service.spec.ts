@@ -1,4 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -138,7 +139,7 @@ describe('PostReviewQuestionsService', () => {
     });
 
     expect(processRunner.run).toHaveBeenCalledTimes(2);
-    const [command, args] = processRunner.run.mock.calls[1];
+    const [command, args] = defined(processRunner.run.mock.calls[1]);
     expect(command).toBe('gh');
     expect(args[0]).toBe('api');
     expect(args[1]).toBe('repos/{owner}/{repo}/issues/5/comments');
@@ -179,7 +180,7 @@ describe('PostReviewQuestionsService', () => {
     });
 
     expect(processRunner.run).toHaveBeenCalledTimes(3);
-    const [, fallbackArgs] = processRunner.run.mock.calls[2];
+    const [, fallbackArgs] = defined(processRunner.run.mock.calls[2]);
     expect(fallbackArgs[1]).toBe('repos/{owner}/{repo}/issues/5/comments');
     expect(result.failed).toEqual([]);
     expect(result.posted).toEqual([
@@ -211,11 +212,10 @@ describe('PostReviewQuestionsService', () => {
     expect(processRunner.run).toHaveBeenCalledTimes(2);
     expect(result.posted).toEqual([]);
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0].file).toBe('src/foo.ts');
-    expect(result.failed[0].line).toBe(42);
-    expect(result.failed[0].error).toContain(
-      'Internal Server Error (HTTP 500)',
-    );
+    const failed = defined(result.failed[0]);
+    expect(failed.file).toBe('src/foo.ts');
+    expect(failed.line).toBe(42);
+    expect(failed.error).toContain('Internal Server Error (HTTP 500)');
   });
 
   it('records a failure for one question while a second question in the same input still succeeds', async () => {
@@ -270,7 +270,7 @@ describe('PostReviewQuestionsService', () => {
     });
 
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0].error).toContain('something else broke');
+    expect(result.failed[0]?.error).toContain('something else broke');
     expect(result.posted).toEqual([]);
   });
 
@@ -289,10 +289,10 @@ describe('PostReviewQuestionsService', () => {
 
     expect(diffHunkMembership.includesLine).not.toHaveBeenCalled();
     expect(processRunner.run).toHaveBeenCalledTimes(2);
-    const [, args] = processRunner.run.mock.calls[1];
+    const [, args] = defined(processRunner.run.mock.calls[1]);
     expect(args[1]).toBe('repos/{owner}/{repo}/issues/5/comments');
     expect(result.failed).toEqual([]);
-    expect(result.posted[0].mode).toBe('top-level');
+    expect(result.posted[0]?.mode).toBe('top-level');
   });
 
   it('routes to the top-level fallback when the head-SHA stdout is empty or whitespace', async () => {
@@ -306,7 +306,7 @@ describe('PostReviewQuestionsService', () => {
     });
 
     expect(diffHunkMembership.includesLine).not.toHaveBeenCalled();
-    expect(result.posted[0].mode).toBe('top-level');
+    expect(result.posted[0]?.mode).toBe('top-level');
     expect(result.failed).toEqual([]);
   });
 
@@ -377,7 +377,7 @@ describe('PostReviewQuestionsService', () => {
     });
 
     expect(diffHunkMembership.includesLine).not.toHaveBeenCalled();
-    expect(result.posted[0].mode).toBe('top-level');
+    expect(result.posted[0]?.mode).toBe('top-level');
     expect(result.failed).toEqual([]);
   });
 
@@ -453,7 +453,7 @@ describe('PostReviewQuestionsService', () => {
 
     await service.run({ prNumber: '5', questions: [QUESTION] });
 
-    const [, args] = processRunner.run.mock.calls[1];
+    const [, args] = defined(processRunner.run.mock.calls[1]);
     expect(args).toEqual([
       'api',
       'repos/{owner}/{repo}/issues/5/comments',
@@ -477,6 +477,6 @@ describe('PostReviewQuestionsService', () => {
       questions: [QUESTION],
     });
 
-    expect(result.failed[0].error).toBe('boom (HTTP 500)');
+    expect(result.failed[0]?.error).toBe('boom (HTTP 500)');
   });
 });

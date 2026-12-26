@@ -54,7 +54,7 @@ describe.each([
     const config = getTableConfig(table);
     expect(config.checks).toHaveLength(1);
     const check = config.checks[0];
-    expect(check.name).toBe(checkName);
+    expect(check?.name).toBe(checkName);
     expect(checkSql(table, checkName)).toBe(
       '("action_type" IS NOT NULL) != ("consequence_type" IS NOT NULL)',
     );

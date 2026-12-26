@@ -4,6 +4,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -95,7 +96,7 @@ describe('MatchResultLookupService', () => {
 
     expect(
       containsCondition(
-        firstCallArg(dbResult.chains[0].where),
+        firstCallArg(defined(dbResult.chains[0]).where),
         isPlayed(matches),
       ),
     ).toBe(true);

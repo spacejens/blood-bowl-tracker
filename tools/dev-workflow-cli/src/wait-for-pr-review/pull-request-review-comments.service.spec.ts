@@ -1,4 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -55,7 +56,7 @@ describe('PullRequestReviewCommentsService', () => {
 
     await service.hasGenuineInlineComments('PRR_kwDO1', 5_000);
 
-    const [command, args, timeoutMs] = processRunner.run.mock.calls[0];
+    const [command, args, timeoutMs] = defined(processRunner.run.mock.calls[0]);
     expect(command).toBe('gh');
     expect(args[0]).toBe('api');
     expect(args[1]).toBe('graphql');
@@ -76,7 +77,7 @@ describe('PullRequestReviewCommentsService', () => {
 
     await service.hasGenuineInlineComments('PRR_kwDO1', 5_000);
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     expect(args).toEqual([
       'api',
       'graphql',

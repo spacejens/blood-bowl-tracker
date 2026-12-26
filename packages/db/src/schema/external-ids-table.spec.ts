@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig, integer, pgSchema } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -34,10 +35,10 @@ describe('externalIdsTable', () => {
     const byName = Object.fromEntries(
       getTableConfig(table).columns.map((c) => [c.name, c]),
     );
-    expect(byName.owner_id.notNull).toBe(true);
-    expect(byName.external_system_id.notNull).toBe(true);
-    expect(byName.external_id.notNull).toBe(true);
-    expect(byName.external_id.getSQLType()).toBe('varchar(255)');
+    expect(byName.owner_id?.notNull).toBe(true);
+    expect(byName.external_system_id?.notNull).toBe(true);
+    expect(byName.external_id?.notNull).toBe(true);
+    expect(byName.external_id?.getSQLType()).toBe('varchar(255)');
   });
 
   it('exposes the owner column under the given camelCase key at runtime', () => {
@@ -86,7 +87,7 @@ describe('externalIdsTable', () => {
 
     const config = getTableConfig(table);
     expect(config.uniqueConstraints).toHaveLength(1);
-    const uniqueConstraint = config.uniqueConstraints[0];
+    const uniqueConstraint = defined(config.uniqueConstraints[0]);
     expect(uniqueConstraint.name).toBe(
       'owners_external_ids_external_system_id_external_id_unique',
     );

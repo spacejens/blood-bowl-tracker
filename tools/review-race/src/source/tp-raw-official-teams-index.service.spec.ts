@@ -1,5 +1,6 @@
 import { TpFilesReaderService } from '@blood-bowl-tracker/read-tp-files';
 import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -216,8 +217,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]).toBeDefined();
-    expect(race?.positions[0]?.tpPositionId).toBeUndefined();
+    const position = defined(race?.positions[0]);
+    expect(position.tpPositionId).toBeUndefined();
   });
 
   it('deduplicates a position repeated within one rules set', async () => {
@@ -442,9 +443,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
   it('sets raceName to undefined when the roster carries no name', async () => {
     write('BB2025', { rosterMasters: [roster({ name: 42 })] });
 
-    const race = await service.raceFor('Dwarf_BB2025');
-    expect(race).toBeDefined();
-    expect(race?.raceName).toBeUndefined();
+    const race = defined(await service.raceFor('Dwarf_BB2025'));
+    expect(race.raceName).toBeUndefined();
   });
 
   it('skips a file whose JSON does not parse', async () => {
@@ -502,7 +502,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('goblin-25');
 
-    expect(race?.positions[0].skills).toEqual([
+    expect(race?.positions[0]?.skills).toEqual([
       { skillMasterId: 199, attributeValue: undefined },
       { skillMasterId: 278, attributeValue: '4+' },
     ]);
@@ -541,8 +541,9 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('goblin-25');
 
-    expect(race?.positions[0].skills).toEqual([]);
-    expect(race?.positions[0].specialRuleName).toBeUndefined();
+    const position = defined(race?.positions[0]);
+    expect(position.skills).toEqual([]);
+    expect(position.specialRuleName).toBeUndefined();
   });
 
   it("reads a BB2025 entry's keyword codes from its race array", async () => {
@@ -578,7 +579,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].keywordCodes).toEqual([101, 2, 4]);
+    expect(race?.positions[0]?.keywordCodes).toEqual([101, 2, 4]);
   });
 
   it('decodes the isBigGuy flag into the Big Guy keyword code', async () => {
@@ -600,7 +601,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].keywordCodes).toEqual([110, 32, 134]);
+    expect(race?.positions[0]?.keywordCodes).toEqual([110, 32, 134]);
   });
 
   it('shows the raw positionTypes value and isBigGuy flag as TP carries them', async () => {
@@ -622,10 +623,10 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]).toBeDefined();
-    expect(race?.positions[0]?.positionTypes).toBeUndefined();
-    expect(race?.positions[0].isBigGuy).toBe(true);
-    expect(race?.positions[0].keywordCodes).toEqual([102, 134]);
+    const position = defined(race?.positions[0]);
+    expect(position.positionTypes).toBeUndefined();
+    expect(position.isBigGuy).toBe(true);
+    expect(position.keywordCodes).toEqual([102, 134]);
   });
 
   it('reports no positional data for a pre-BB2025 entry carrying neither field', async () => {
@@ -636,10 +637,10 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]).toBeDefined();
-    expect(race?.positions[0]?.positionTypes).toBeUndefined();
-    expect(race?.positions[0].isBigGuy).toBe(false);
-    expect(race?.positions[0].keywordCodes).toEqual([]);
+    const position = defined(race?.positions[0]);
+    expect(position.positionTypes).toBeUndefined();
+    expect(position.isBigGuy).toBe(false);
+    expect(position.keywordCodes).toEqual([]);
   });
 
   it('gives the Big Guy keyword code for a BB2020-shaped entry with isBigGuy but no race or positionTypes', async () => {
@@ -652,8 +653,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].isBigGuy).toBe(true);
-    expect(race?.positions[0].keywordCodes).toEqual([134]);
+    expect(race?.positions[0]?.isBigGuy).toBe(true);
+    expect(race?.positions[0]?.keywordCodes).toEqual([134]);
   });
 
   it('decodes a recognized positionTypes bit for a DB2021-shaped entry with no race or isBigGuy', async () => {
@@ -668,7 +669,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].keywordCodes).toEqual([32]);
+    expect(race?.positions[0]?.keywordCodes).toEqual([32]);
   });
 
   it('adds the Big Guy code for a DB2021-shaped entry with positionTypes bit 128 alone', async () => {
@@ -683,7 +684,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].keywordCodes).toEqual([134]);
+    expect(race?.positions[0]?.keywordCodes).toEqual([134]);
   });
 
   it('adds the Big Guy code once for a DB2021-shaped entry with both positionTypes bit 128 and isBigGuy', async () => {
@@ -698,7 +699,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0].keywordCodes).toEqual([134]);
+    expect(race?.positions[0]?.keywordCodes).toEqual([134]);
   });
 
   it('yields no positional codes rather than throwing for a non-numeric positionTypes', async () => {
@@ -713,9 +714,9 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]).toBeDefined();
-    expect(race?.positions[0]?.positionTypes).toBeUndefined();
-    expect(race?.positions[0].keywordCodes).toEqual([100]);
+    const position = defined(race?.positions[0]);
+    expect(position.positionTypes).toBeUndefined();
+    expect(position.keywordCodes).toEqual([100]);
   });
 
   it('reports no keyword codes for an entry with no race array', async () => {
@@ -809,8 +810,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     expect(race?.positions[0]?.positionTypes).toBe(12);
     expect(race?.positions[0]?.specialRuleName).toBe('Brawlin');
-    expect(race?.positions[1]).toBeDefined();
-    expect(race?.positions[1]?.specialRuleName).toBeUndefined();
+    const second = defined(race?.positions[1]);
+    expect(second.specialRuleName).toBeUndefined();
   });
 
   it('keeps only the numeric entries of a race array as keyword codes', async () => {

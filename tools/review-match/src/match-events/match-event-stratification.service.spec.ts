@@ -15,6 +15,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -149,8 +150,8 @@ describe('MatchEventStratificationService', () => {
         limit: 3,
       });
 
-      expect(result.externalId).toBe('1830');
-      expect(result.secondaryExternalId).toBe('1831');
+      expect(result?.externalId).toBe('1830');
+      expect(result?.secondaryExternalId).toBe('1831');
     });
 
     it('dedups repeated external ids from the matchEvents join fan-out', async () => {
@@ -170,8 +171,22 @@ describe('MatchEventStratificationService', () => {
         limit: 3,
       });
 
-      expect(result.externalId).toBe('1830');
-      expect(result.secondaryExternalId).toBe('1831');
+      expect(result?.externalId).toBe('1830');
+      expect(result?.secondaryExternalId).toBe('1831');
+    });
+
+    it('has no secondary id when every aggregated id is the same', async () => {
+      const dbResult = mockDb([{ ...dbRow, externalIds: ['1830', '1830'] }]);
+      const service = await makeService(dbResult);
+
+      const [result] = await service.sampleStratum({
+        source: 'bbl',
+        stratumId: 'foul',
+        limit: 3,
+      });
+
+      expect(defined(result).externalId).toBe('1830');
+      expect(defined(result).secondaryExternalId).toBeUndefined();
     });
 
     it('limits the query to the requested number of matches', async () => {
@@ -184,7 +199,7 @@ describe('MatchEventStratificationService', () => {
         limit: 5,
       });
 
-      expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+      expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
     });
 
     it('returns an empty list when no match satisfies the stratum', async () => {
@@ -210,11 +225,12 @@ describe('MatchEventStratificationService', () => {
         limit: 1,
       });
 
-      const [first, second] = dbResult.chains;
+      const first = defined(dbResult.chains[0]);
+      const second = defined(dbResult.chains[1]);
       expect(first.where).toHaveBeenCalledTimes(1);
       expect(second.where).toHaveBeenCalledTimes(1);
-      expect(first.where.mock.calls[0][0]).not.toEqual(
-        second.where.mock.calls[0][0],
+      expect(defined(first.where.mock.calls[0])[0]).not.toEqual(
+        defined(second.where.mock.calls[0])[0],
       );
     });
 
@@ -235,7 +251,7 @@ describe('MatchEventStratificationService', () => {
       }
 
       const conditions = dbResult.chains.map(
-        (chain) => chain.where.mock.calls[0][0] as unknown,
+        (chain) => defined(chain.where.mock.calls[0])[0] as unknown,
       );
       for (const [i, condition] of conditions.entries()) {
         for (const other of conditions.slice(i + 1)) {
@@ -254,7 +270,7 @@ describe('MatchEventStratificationService', () => {
         limit: 1,
       });
 
-      expect(dbResult.chains[0].where.mock.calls[0][0]).toEqual(
+      expect(dbResult.chains[0]?.where.mock.calls[0]?.[0]).toEqual(
         and(
           isPlayed(matches),
           inArray(matchEvents.consequenceType, [
@@ -294,7 +310,7 @@ describe('MatchEventStratificationService', () => {
       // Grouping by the raw external id column would split it into two result
       // rows, halving the effective sample size; grouping by the match's own
       // columns and using an aggregate for externalId keeps it to one row.
-      expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
+      expect(dbResult.chains[0]?.groupBy).toHaveBeenCalledWith(
         matches.id,
         matches.name,
         competitions.name,
@@ -340,7 +356,7 @@ describe('MatchEventStratificationService', () => {
 
     expect(
       containsCondition(
-        firstCallArg(dbResult.chains[0].where),
+        firstCallArg(defined(dbResult.chains[0]).where),
         isPlayed(matches),
       ),
     ).toBe(true);

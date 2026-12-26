@@ -92,7 +92,7 @@ function sqlText(expr: unknown): string {
 }
 
 function whereArg(chain: QueryChain): unknown {
-  return defined(chain.where?.mock.calls[0])[0];
+  return defined(chain.where.mock.calls[0])[0];
 }
 
 /** The underlying column's own `name`, out of a captured `desc(...)`/`asc(...)` expression. */
@@ -156,9 +156,7 @@ describe('InteractionEventsQueryService', () => {
     expect(rows.map((row) => row.occurredAt)).toEqual([OCCURRED_AT, EARLIER]);
     const chain = defined(db.chains[0]);
     expect(chain.limit).toHaveBeenCalledWith(20);
-    expect(sqlText(defined(chain.orderBy?.mock.calls[0])[0])).toContain(
-      ' desc',
-    );
+    expect(sqlText(defined(chain.orderBy.mock.calls[0])[0])).toContain(' desc');
   });
 
   it('breaks ties on occurredAt with the event id, both descending, in that column order', async () => {
@@ -171,7 +169,7 @@ describe('InteractionEventsQueryService', () => {
     });
 
     const chain = defined(db.chains[0]);
-    const [primary, secondary] = defined(chain.orderBy?.mock.calls[0]) as [
+    const [primary, secondary] = defined(chain.orderBy.mock.calls[0]) as [
       unknown,
       unknown,
     ];
@@ -541,7 +539,7 @@ describe('InteractionEventsQueryService', () => {
       });
 
       const chain = defined(mocked.chains[0]);
-      const grouped = defined(chain.groupBy?.mock.calls[0]) as {
+      const grouped = defined(chain.groupBy.mock.calls[0]) as {
         name: string;
       }[];
       expect(grouped.map((column) => column.name)).toEqual([
@@ -562,7 +560,7 @@ describe('InteractionEventsQueryService', () => {
       });
 
       const chain = defined(mocked.chains[0]);
-      const [primary, secondary] = defined(chain.orderBy?.mock.calls[0]) as [
+      const [primary, secondary] = defined(chain.orderBy.mock.calls[0]) as [
         unknown,
         unknown,
       ];

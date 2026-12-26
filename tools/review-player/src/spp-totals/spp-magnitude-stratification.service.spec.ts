@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -36,7 +37,9 @@ function renderedWhere(dbResult: MockDbResult): {
   sql: string;
   params: unknown[];
 } {
-  const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+  const condition = defined(
+    dbResult.chains[0]?.where.mock.calls[0]?.[0],
+  ) as SQL;
   return new PgDialect().sqlToQuery(condition);
 }
 
@@ -102,7 +105,7 @@ describe('SppMagnitudeStratificationService', () => {
       limit: 5,
     });
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
   });
 
   it('filters the zero stratum on a stored total of exactly zero', async () => {
@@ -166,7 +169,9 @@ describe('SppMagnitudeStratificationService', () => {
       limit: 3,
     });
 
-    const order = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const order = defined(
+      dbResult.chains[0]?.orderBy.mock.calls[0]?.[0],
+    ) as SQL;
     expect(new PgDialect().sqlToQuery(order).sql).toContain('random()');
   });
 

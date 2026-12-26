@@ -21,8 +21,8 @@ export interface ReviewStratum {
   id: string;
   /** Human-readable description shown in the report. */
   label: string;
-  /** Sources this stratum applies to. */
-  sources: readonly ReviewSource[];
+  /** Sources this stratum applies to; a stratum always has at least one. */
+  sources: readonly [ReviewSource, ...ReviewSource[]];
 }
 
 /**

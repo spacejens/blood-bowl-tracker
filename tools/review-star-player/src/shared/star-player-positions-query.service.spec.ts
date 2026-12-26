@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -42,7 +43,9 @@ describe('StarPlayerPositionsQueryService', () => {
 
     await service.rulesSetsFor(5);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(condition).params).toEqual([5]);
   });
 
@@ -68,7 +71,9 @@ describe('StarPlayerPositionsQueryService', () => {
 
     await service.characteristicsFor(5);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     expect(new PgDialect().sqlToQuery(condition).params).toEqual([5]);
   });
 
@@ -94,7 +99,9 @@ describe('StarPlayerPositionsQueryService', () => {
 
     await service.hireEligibilityFor(5);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0],
+    )[0] as SQL;
     const { sql: rendered, params } = new PgDialect().sqlToQuery(condition);
     expect(rendered.toLowerCase()).toContain('position_id');
     expect(params).toEqual([5]);
@@ -119,7 +126,8 @@ describe('StarPlayerPositionsQueryService', () => {
         category: 'general',
       },
     ]);
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
-    expect(dbResult.chains[0].where).toHaveBeenCalled();
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.leftJoin).toHaveBeenCalled();
+    expect(chain.where).toHaveBeenCalled();
   });
 });

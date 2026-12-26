@@ -87,7 +87,7 @@ describe('MatchSamplerService', () => {
     const { items: matches } = await service.sample();
 
     expect(matches).toHaveLength(1);
-    expect(matches[0].selectedFor).toEqual([
+    expect(matches[0]?.selectedFor).toEqual([
       'Contains a foul',
       'Consequence avoided',
     ]);
@@ -112,7 +112,7 @@ describe('MatchSamplerService', () => {
     const { items: matches } = await service.sample();
 
     expect(matches).toHaveLength(1);
-    expect(matches[0].secondaryExternalId).toBe('2001');
+    expect(matches[0]?.secondaryExternalId).toBe('2001');
   });
 
   it('records a gap for a stratum with no matching data instead of failing', async () => {
@@ -172,7 +172,7 @@ describe('MatchSamplerService', () => {
     const { items: matches } = await service.sample();
 
     expect(matches).toHaveLength(1);
-    expect(matches[0].selectedFor).toEqual(['Contains a foul', 'override']);
+    expect(matches[0]?.selectedFor).toEqual(['Contains a foul', 'override']);
   });
 
   it('records a gap for an override id that is not in the database', async () => {
@@ -224,7 +224,7 @@ describe('MatchSamplerService', () => {
     const { items: matches } = await service.sample();
 
     expect(matches).toHaveLength(1);
-    expect(matches[0].selectedFor).toEqual(['override']);
+    expect(matches[0]?.selectedFor).toEqual(['override']);
   });
 
   it('breaks a tie between same-source matches played on the same date by id', async () => {

@@ -108,8 +108,8 @@ export class HealedInjuryStratificationService implements PlayerStratifier {
    * `historyTrackedTable` in `packages/db/src/schema/history.ts`, which builds
    * them via `Object.fromEntries(historyMirroredShapes.map((shape) => [shape.name, ...]))`.
    * The generated column map's type is an index signature, so
-   * `playersHistory.missNextGame` type-checks but is `undefined` at runtime —
-   * it only fails once the query actually runs. Bracket access is required
+   * `playersHistory.missNextGame` is typed as possibly missing, and
+   * `historyColumn` rejects a wrong name. Access by SQL name is required
    * here; it cannot be shared with `noInjury()`'s camelCase access on
    * `players` via one generic helper. Each key is `players.<column>.name`
    * rather than a bare string literal, so the SQL name is derived from the
@@ -126,13 +126,22 @@ export class HealedInjuryStratificationService implements PlayerStratifier {
    */
   private anyInjuryInHistory(): SQL {
     return or(
-      eq(playersHistory[players.missNextGame.name], true),
-      gt(playersHistory[players.nigglingInjuryCount.name], 0),
-      gt(playersHistory[players.moveReductionCount.name], 0),
-      gt(playersHistory[players.strengthReductionCount.name], 0),
-      gt(playersHistory[players.agilityReductionCount.name], 0),
-      gt(playersHistory[players.passingReductionCount.name], 0),
-      gt(playersHistory[players.armourReductionCount.name], 0),
+      eq(this.historyColumn(players.missNextGame.name), true),
+      gt(this.historyColumn(players.nigglingInjuryCount.name), 0),
+      gt(this.historyColumn(players.moveReductionCount.name), 0),
+      gt(this.historyColumn(players.strengthReductionCount.name), 0),
+      gt(this.historyColumn(players.agilityReductionCount.name), 0),
+      gt(this.historyColumn(players.passingReductionCount.name), 0),
+      gt(this.historyColumn(players.armourReductionCount.name), 0),
     ) as SQL;
+  }
+
+  /** The mirrored column of `players_history` with this SQL name. */
+  private historyColumn(sqlName: string): (typeof playersHistory)[string] {
+    const column = playersHistory[sqlName];
+    if (column === undefined) {
+      throw new Error(`players_history has no column "${sqlName}".`);
+    }
+    return column;
   }
 }

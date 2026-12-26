@@ -56,12 +56,10 @@ export class RateLimitWaitTimeService {
   availableAt(notice: RateLimitNotice): number | undefined {
     for (const sentence of notice.body.split(/(?<=[.!?])\s+|\n+/)) {
       if (!WAIT_TIME_KEYWORDS.test(sentence)) continue;
-      const match = WAIT_TIME_DURATION.exec(sentence);
-      if (match === null) continue;
+      const [, amount, unit] = WAIT_TIME_DURATION.exec(sentence) ?? [];
+      if (amount === undefined || unit === undefined) continue;
       const minutes =
-        match[2].toLowerCase() === 'hour'
-          ? Number(match[1]) * 60
-          : Number(match[1]);
+        unit.toLowerCase() === 'hour' ? Number(amount) * 60 : Number(amount);
       return (
         Math.floor(new Date(notice.submittedAt).getTime() / 1000) +
         minutes * 60 +

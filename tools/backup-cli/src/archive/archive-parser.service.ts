@@ -107,9 +107,19 @@ export class ArchiveParserService {
       );
     }
     return block.rows
-      .filter((row) => row[nameIndex] !== NULL_VALUE)
-      .sort((a, b) => Number(a[idIndex]) - Number(b[idIndex]))
-      .map((row) => row[nameIndex]);
+      .map((row) => {
+        const id = row[idIndex];
+        const name = row[nameIndex];
+        if (id === undefined || name === undefined) {
+          throw new Error(
+            `A ${MIGRATIONS_TABLE} row in the backup has too few columns.`,
+          );
+        }
+        return { id: Number(id), name };
+      })
+      .filter(({ name }) => name !== NULL_VALUE)
+      .sort((a, b) => a.id - b.id)
+      .map(({ name }) => name);
   }
 
   private unquote(identifier: string): string {

@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -56,17 +57,18 @@ describe('EligibilityMismatchStratificationService', () => {
       source: 'bbl',
     });
 
-    const whereCondition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const whereCondition = defined(chain.where.mock.calls[0])[0] as SQL;
     const renderedWhere = new PgDialect().sqlToQuery(whereCondition).sql;
     expect(renderedWhere).toContain('is_star_player');
     expect(new PgDialect().sqlToQuery(whereCondition).params).toContain(true);
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalled();
+    expect(chain.leftJoin).toHaveBeenCalled();
 
-    const orderByArg = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const orderByArg = defined(chain.orderBy.mock.calls[0])[0] as SQL;
     const renderedOrderBy = new PgDialect().sqlToQuery(orderByArg).sql;
     expect(renderedOrderBy.toLowerCase()).toContain('random()');
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('requires both a matched and an unmatched rules-set row in the having clause', async () => {
@@ -79,7 +81,9 @@ describe('EligibilityMismatchStratificationService', () => {
       source: 'bbl',
     });
 
-    const havingCondition = dbResult.chains[0].having.mock.calls[0][0] as SQL;
+    const havingCondition = defined(
+      dbResult.chains[0]?.having.mock.calls[0],
+    )[0] as SQL;
     const rendered = new PgDialect().sqlToQuery(havingCondition).sql;
     const lowered = rendered.toLowerCase();
     expect(lowered).toContain('bool_or');

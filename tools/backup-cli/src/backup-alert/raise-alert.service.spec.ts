@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -41,7 +42,7 @@ describe('RaiseAlertService', () => {
     expect(issues.findOpen).toHaveBeenCalledWith('Production backup failed');
     expect(issues.ensureLabel).toHaveBeenCalledTimes(1);
     expect(issues.create).toHaveBeenCalledTimes(1);
-    const created = issues.create.mock.calls[0][0];
+    const created = defined(issues.create.mock.calls[0])[0];
     expect(created.title).toBe('Production backup failed');
     expect(created.body).toContain('The backup failed.');
     expect(created.body).toContain(RUN_URL);
@@ -57,7 +58,7 @@ describe('RaiseAlertService', () => {
 
     await service.run({ kind: KIND, runUrl: RUN_URL });
 
-    expect(issues.create.mock.calls[0][0].body).toBe(
+    expect(issues.create.mock.calls[0]?.[0].body).toBe(
       [
         'The backup failed.',
         '',
@@ -81,7 +82,7 @@ describe('RaiseAlertService', () => {
       runUrl: 'https://github.com/some-fork/blood.bowl_2/actions/runs/9',
     });
 
-    const created = issues.create.mock.calls[0][0];
+    const created = defined(issues.create.mock.calls[0])[0];
     expect(created.body).toContain(
       'https://github.com/some-fork/blood.bowl_2/blob/main/docs/discord-bot/production-backups.md#alerts',
     );

@@ -32,10 +32,10 @@ export class BblSkillEntryService {
   }
 
   private ref(entry: string): BblRawSkillRef {
-    const match = PARENTHETICAL_VALUE.exec(entry);
-    return match === null
+    const [, name, attributeValue] = PARENTHETICAL_VALUE.exec(entry) ?? [];
+    return name === undefined
       ? { name: entry, attributeValue: undefined }
-      : { name: match[1], attributeValue: match[2] };
+      : { name, attributeValue };
   }
 
   private normalize(raw: string): string {

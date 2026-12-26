@@ -18,7 +18,7 @@ describe('reviewQuestionsSchema', () => {
   it('reports a root-level issue when the value is not an array', () => {
     const result = reviewQuestionsSchema.safeParse({ file: 'a' });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual([]);
+    expect(result.error?.issues[0]?.path).toEqual([]);
   });
 
   it('reports the failing element index for a bad question', () => {
@@ -35,7 +35,7 @@ describe('reviewQuestionsSchema', () => {
         bad,
       ]);
       expect(result.success).toBe(false);
-      expect(result.error?.issues[0].path[0]).toBe(1);
+      expect(result.error?.issues[0]?.path[0]).toBe(1);
     }
   });
 

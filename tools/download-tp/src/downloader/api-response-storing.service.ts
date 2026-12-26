@@ -9,7 +9,7 @@ import { FileSystemService } from './file-system.service';
  * path, with the folders (under `data/`) holding its file. The first folder
  * is the one it was fetched into. No response body is kept.
  */
-export type VisitedPages = Map<string, string[]>;
+export type VisitedPages = Map<string, [string, ...string[]]>;
 
 /** Where a request is made and stored, and the run's visited pages. */
 export interface StoreTarget {

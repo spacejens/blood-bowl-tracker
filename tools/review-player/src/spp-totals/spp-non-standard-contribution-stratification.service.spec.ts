@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -90,7 +91,7 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await sample(dbResult);
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
+    expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(3);
   });
 
   it('samples randomly rather than in a stable order', async () => {
@@ -98,7 +99,9 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await sample(dbResult);
 
-    const order = dbResult.chains[0].orderBy.mock.calls[0][0] as SQL;
+    const order = defined(
+      dbResult.chains[0]?.orderBy.mock.calls[0]?.[0],
+    ) as SQL;
     expect(new PgDialect().sqlToQuery(order).sql).toContain('random()');
   });
 
@@ -107,7 +110,9 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await sample(dbResult);
 
-    const joinCondition = dbResult.chains[0].innerJoin.mock.calls[0][1] as SQL;
+    const joinCondition = defined(
+      dbResult.chains[0]?.innerJoin.mock.calls[0]?.[1],
+    ) as SQL;
     const { sql: rendered } = new PgDialect().sqlToQuery(joinCondition);
     expect(rendered).toContain('"acting_player_id"');
     // Only action events can carry an award; consequence-only and
@@ -120,7 +125,9 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await sample(dbResult);
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0]?.[0],
+    ) as SQL;
     // Render the real captured drizzle condition to queryable SQL text and
     // check its key characteristics rather than the exact string:
     // `PgDialect#sqlToQuery` is not a stable public API and this repo depends
@@ -152,7 +159,7 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await sample(dbResult);
 
-    expect(dbResult.chains[0].groupBy).toHaveBeenCalled();
+    expect(dbResult.chains[0]?.groupBy).toHaveBeenCalled();
   });
 
   it('rejects an unknown stratum id', async () => {

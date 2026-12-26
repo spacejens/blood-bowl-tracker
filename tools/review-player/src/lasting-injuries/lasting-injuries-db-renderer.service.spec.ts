@@ -131,6 +131,6 @@ describe('LastingInjuriesDbRendererService', () => {
 
     await service.render(player);
 
-    expect(dbResult.chains[0].where).toHaveBeenCalled();
+    expect(dbResult.chains[0]?.where).toHaveBeenCalled();
   });
 });
