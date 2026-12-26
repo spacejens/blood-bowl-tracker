@@ -1,6 +1,7 @@
 import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -71,20 +72,24 @@ describe('TpRosterCopySelectionService', () => {
   });
 
   it('counts a copy with no finish instant as older than any with one', () => {
-    const [group] = service.select({
-      copies: [copy('a', undefined, ['1']), copy('b', 5, ['2'])],
-      unreadable: [],
-    });
+    const group = defined(
+      service.select({
+        copies: [copy('a', undefined, ['1']), copy('b', 5, ['2'])],
+        unreadable: [],
+      })[0],
+    );
 
     expect(group.chosen).toEqual(['fourth-era/b/rosters_164848.json']);
     expect(group.listed).toEqual(['2']);
   });
 
   it('keeps every tied copy and lists only the players all of them list', () => {
-    const [group] = service.select({
-      copies: [copy('b', 5, ['1', '2']), copy('a', 5, ['2', '3'])],
-      unreadable: [],
-    });
+    const group = defined(
+      service.select({
+        copies: [copy('b', 5, ['1', '2']), copy('a', 5, ['2', '3'])],
+        unreadable: [],
+      })[0],
+    );
 
     expect(group.chosen).toEqual([
       'fourth-era/a/rosters_164848.json',
@@ -95,10 +100,12 @@ describe('TpRosterCopySelectionService', () => {
   });
 
   it('ties copies that both have no finish instant', () => {
-    const [group] = service.select({
-      copies: [copy('a', undefined, ['1']), copy('b', undefined, ['1'])],
-      unreadable: [],
-    });
+    const group = defined(
+      service.select({
+        copies: [copy('a', undefined, ['1']), copy('b', undefined, ['1'])],
+        unreadable: [],
+      })[0],
+    );
 
     expect(group.chosen).toHaveLength(2);
     expect(group.listed).toEqual(['1']);

@@ -1,4 +1,5 @@
 import { ReportedAdvancementPricingService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -172,7 +173,7 @@ describe('SnapshotOrderSearchService', () => {
 
   it('reports a skill a cost row grants', () => {
     const granted = {
-      ...costRows(BB2020_COSTS)[0],
+      ...defined(costRows(BB2020_COSTS)[0]),
       advancementKind: 'granted_skill' as const,
       skillId: 200,
     };
@@ -253,7 +254,7 @@ describe('SnapshotOrderSearchService', () => {
       const rulesSets = [
         pricingInput([
           ...costRows(FIXED_COSTS),
-          { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 99 },
+          { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 5, sppCost: 99 },
         ]),
       ];
 
@@ -579,7 +580,7 @@ describe('SnapshotOrderSearchService', () => {
 
     describe('with a cost row that grants a skill, which would end a search that ran', () => {
       const granted = {
-        ...costRows(BB2020_COSTS)[0],
+        ...defined(costRows(BB2020_COSTS)[0]),
         advancementKind: 'granted_skill' as const,
         skillId: 200,
       };

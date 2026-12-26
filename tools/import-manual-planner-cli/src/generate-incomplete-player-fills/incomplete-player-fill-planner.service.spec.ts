@@ -124,7 +124,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       }),
     );
 
-    expect(service.plan(eligibleInput()).entries[0].startingSkills).toEqual([
+    expect(service.plan(eligibleInput()).entries[0]?.startingSkills).toEqual([
       { skill: { system: 'Name', id: 'Loner' }, attributeValue: '4+' },
     ]);
   });
@@ -134,7 +134,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       profile({ line: { ma: 6, st: 3, ag: 3, pa: null, av: 8 } }),
     );
 
-    expect(service.plan(eligibleInput()).entries[0].characteristics).toEqual({
+    expect(service.plan(eligibleInput()).entries[0]?.characteristics).toEqual({
       ma: 6,
       st: 3,
       ag: 3,
@@ -147,7 +147,9 @@ describe('IncompletePlayerFillPlannerService', () => {
       profile({ line: { ma: 6, st: 3, ag: 3, pa: 0, av: 9 } }),
     );
 
-    expect(service.plan(eligibleInput()).entries[0].characteristics.pa).toBe(0);
+    expect(service.plan(eligibleInput()).entries[0]?.characteristics.pa).toBe(
+      0,
+    );
   });
 
   it("checks the position's line against its formats", () => {
@@ -454,7 +456,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       }),
     );
 
-    expect(plan.entries[0].status).toBe('active');
+    expect(plan.entries[0]?.status).toBe('active');
   });
 
   it('keeps a stored status over a recorded death', () => {
@@ -465,7 +467,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       }),
     );
 
-    expect(plan.entries[0].status).toBe('retired');
+    expect(plan.entries[0]?.status).toBe('retired');
   });
 
   it('marks a player dead when his match events record a death', () => {
@@ -475,7 +477,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       }),
     );
 
-    expect(plan.entries[0].status).toBe('dead');
+    expect(plan.entries[0]?.status).toBe('dead');
   });
 
   it('reports every reason, with the skipped players in TP id order', () => {

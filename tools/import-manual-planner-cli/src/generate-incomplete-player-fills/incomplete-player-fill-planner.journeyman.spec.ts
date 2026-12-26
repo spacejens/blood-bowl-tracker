@@ -153,7 +153,7 @@ describe('IncompletePlayerFillPlannerService journeymen', () => {
       }),
     );
 
-    expect(plan.entries[0].startingSkills).toEqual([
+    expect(plan.entries[0]?.startingSkills).toEqual([
       { system: 'Name', id: 'Block' },
     ]);
   });

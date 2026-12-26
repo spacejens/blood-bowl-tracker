@@ -10,6 +10,7 @@ import {
   TpFileNameService,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -87,10 +88,10 @@ describe('TpRosterSnapshotsStoreService', () => {
     mkdirSync(dataDir, { recursive: true });
     tpFiles.listEras.mockResolvedValue(Object.keys(tree));
     tpFiles.listCompetitions.mockImplementation((_dir, era) =>
-      Promise.resolve(Object.keys(tree[era])),
+      Promise.resolve(Object.keys(defined(tree[era]))),
     );
     tpFiles.listFiles.mockImplementation((_dir, era, competition) =>
-      Promise.resolve(tree[era][competition]),
+      Promise.resolve(defined(tree[era]?.[competition])),
     );
   }
 
@@ -256,7 +257,7 @@ describe('TpRosterSnapshotsStoreService', () => {
     });
 
     it('reads back a player with several states, each shown by several files', async () => {
-      const state = SNAPSHOTS.players['5'][0];
+      const state = defined(SNAPSHOTS.players['5']?.[0]);
       const many: TpRosterSnapshots = {
         ...SNAPSHOTS,
         players: {

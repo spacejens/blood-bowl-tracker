@@ -1,5 +1,6 @@
 import type { QueryChain, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { PgDialect } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 
 /** A captured drizzle condition rendered to SQL text with its bound params. */
 export interface RenderedSql {
@@ -15,5 +16,5 @@ export function renderSql(condition: unknown): RenderedSql {
 
 /** The condition a mocked query's `.where()` got, rendered. */
 export function renderedWhere(chain: QueryChain, callIndex = 0): RenderedSql {
-  return renderSql(chain.where.mock.calls[callIndex][0]);
+  return renderSql(defined(chain.where.mock.calls[callIndex])[0]);
 }

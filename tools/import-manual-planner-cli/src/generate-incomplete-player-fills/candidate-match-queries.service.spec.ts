@@ -5,6 +5,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -18,9 +19,11 @@ const selectedFields = (
   db: unknown,
   callIndex: number,
 ): Record<string, unknown> =>
-  (db as { select: { mock: { calls: unknown[][] } } }).select.mock.calls[
-    callIndex
-  ][0] as Record<string, unknown>;
+  defined(
+    (db as { select: { mock: { calls: unknown[][] } } }).select.mock.calls[
+      callIndex
+    ]?.[0],
+  ) as Record<string, unknown>;
 
 describe('CandidateMatchQueriesService', () => {
   let service: CandidateMatchQueriesService;
@@ -46,7 +49,7 @@ describe('CandidateMatchQueriesService', () => {
 
     await expect(service.consequences(db, [1, 2])).resolves.toEqual(rows);
 
-    const where = renderedWhere(chains[0]);
+    const where = renderedWhere(defined(chains[0]));
     expect(where.params).toEqual([
       1,
       2,
@@ -104,11 +107,18 @@ describe('CandidateMatchQueriesService', () => {
       { playerId: 1, diedAt: new Date('2024-03-15T19:00:00.000Z') },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['death', 1, 2, 3]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([
+      'death',
+      1,
+      2,
+      3,
+    ]);
     expect(renderSql(selectedFields(db, 0).playerId).sql).toBe(
       '"game_data"."match_events"."consequence_player_id"',
     );
-    expect(renderedWhere(chains[1]).params).toEqual([1, 2, 3, 1, 2, 3]);
+    expect(renderedWhere(defined(chains[1])).params).toEqual([
+      1, 2, 3, 1, 2, 3,
+    ]);
   });
 
   it('reads each stat reduction with its characteristic, competition and match time', async () => {
@@ -130,7 +140,7 @@ describe('CandidateMatchQueriesService', () => {
       },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(
+    expect(renderedWhere(defined(chains[0])).params).toEqual(
       expect.arrayContaining([2, 'stat_reduction_ma', 'stat_reduction_pa']),
     );
     const fields = selectedFields(db, 0);
@@ -178,8 +188,8 @@ describe('CandidateMatchQueriesService', () => {
       },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual([21]);
-    expect(chains[0].groupBy).toHaveBeenCalledWith(
+    expect(renderedWhere(defined(chains[0])).params).toEqual([21]);
+    expect(chains[0]?.groupBy).toHaveBeenCalledWith(
       matchTeams.teamEraId,
       matches.competitionId,
     );
@@ -246,7 +256,10 @@ describe('CandidateMatchQueriesService', () => {
       await service.statReductionEvents(db, [2]);
 
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -256,7 +269,10 @@ describe('CandidateMatchQueriesService', () => {
       await service.teamCompetitions(db, [{ playerId: 1, teamEraId: 21 }]);
 
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
   });

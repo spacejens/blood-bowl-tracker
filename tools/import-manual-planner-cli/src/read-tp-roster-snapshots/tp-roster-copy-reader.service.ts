@@ -82,7 +82,7 @@ export class TpRosterCopyReaderService {
     const fileName = source.slice(source.lastIndexOf('/') + 1);
     const kind = this.names.classify(fileName);
     return {
-      // The directory before the first slash.
+      // The directory before the first slash, or the whole path when it has none.
       era: source.replace(/\/.*$/su, ''),
       rosterId: kind.kind === 'rosters' ? kind.rosterId : source,
     };

@@ -1,5 +1,6 @@
 import { eraRulesSets, rulesSets } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -27,9 +28,9 @@ describe('EraRulesQueriesService', () => {
 
     await expect(service.eraRulesSets(db, [4])).resolves.toEqual([row]);
 
-    expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-    expect(renderedWhere(chains[0]).params).toEqual([4]);
-    expect(chains[0].groupBy).toHaveBeenCalledWith(
+    expect(chains[0]?.leftJoin).toHaveBeenCalledTimes(1);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([4]);
+    expect(chains[0]?.groupBy).toHaveBeenCalledWith(
       eraRulesSets.eraId,
       eraRulesSets.rulesSetId,
       rulesSets.lastingInjuriesNeverHeal,
@@ -43,7 +44,7 @@ describe('EraRulesQueriesService', () => {
     await expect(service.skillCategories(db, [4, 5])).resolves.toEqual([row]);
 
     expect(db.selectDistinct).toHaveBeenCalled();
-    expect(renderedWhere(chains[0]).params).toEqual([4, 5]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([4, 5]);
   });
 
   it("selects each rules set's own costs and the era league's", async () => {
@@ -60,10 +61,12 @@ describe('EraRulesQueriesService', () => {
 
     await expect(service.advancementCosts(db, [4])).resolves.toEqual([row]);
 
-    const costJoin = renderSql(chains[0].innerJoin.mock.calls[1][1]);
+    const costJoin = renderSql(
+      defined(chains[0]?.innerJoin.mock.calls[1]?.[1]),
+    );
     expect(costJoin.sql).toContain('"advancement_costs"."league_id" is null');
     expect(costJoin.sql).toContain('"advancement_costs"."league_id" = "');
-    expect(renderedWhere(chains[0]).params).toEqual([4]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([4]);
   });
 
   it('reads no rules sets without querying when given nothing to filter by', async () => {

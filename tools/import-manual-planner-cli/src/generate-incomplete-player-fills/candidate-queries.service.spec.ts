@@ -1,5 +1,6 @@
 import { playerExternalIds, players } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -27,9 +28,9 @@ const CANDIDATE: CandidateScopeRow = {
 
 /** The field map a mocked `db.<method>(...)` call got. */
 const fieldsOf = (method: unknown, argIndex: number): Record<string, unknown> =>
-  (method as { mock: { calls: unknown[][] } }).mock.calls[0][
-    argIndex
-  ] as Record<string, unknown>;
+  defined(
+    (method as { mock: { calls: unknown[][] } }).mock.calls[0]?.[argIndex],
+  ) as Record<string, unknown>;
 
 describe('CandidateQueriesService', () => {
   let service: CandidateQueriesService;
@@ -51,14 +52,14 @@ describe('CandidateQueriesService', () => {
         [players.id],
         expect.anything(),
       );
-      const where = renderedWhere(chains[0]);
+      const where = renderedWhere(defined(chains[0]));
       expect(where.sql).toContain('"external_systems"."name" = $');
       expect(where.sql).toContain('"positions"."is_star_player" = $');
       expect(where.sql).toContain('"players"."spp_total" is null');
       expect(where.params).toEqual(
         expect.arrayContaining(['tourplay.net', false, 0]),
       );
-      expect(chains[0].orderBy).toHaveBeenCalledWith(
+      expect(chains[0]?.orderBy).toHaveBeenCalledWith(
         players.id,
         playerExternalIds.externalId,
       );
@@ -85,7 +86,7 @@ describe('CandidateQueriesService', () => {
         teamPlayer,
       ]);
 
-      const where = renderedWhere(chains[0]);
+      const where = renderedWhere(defined(chains[0]));
       expect(where.sql).toContain('"team_eras"."team_id" in ($3, $4)');
       expect(where.params).toEqual(['tourplay.net', false, 20, 25]);
       expect(db.selectDistinctOn).toHaveBeenCalledWith(
@@ -95,7 +96,7 @@ describe('CandidateQueriesService', () => {
       expect(
         renderSql(fieldsOf(db.selectDistinctOn, 1).isIncomplete).sql,
       ).toContain('"players"."status" is null');
-      expect(chains[0].orderBy).toHaveBeenCalledWith(players.id);
+      expect(chains[0]?.orderBy).toHaveBeenCalledWith(players.id);
     });
 
     it('reads nothing without querying when given nothing to filter by', async () => {
@@ -123,8 +124,8 @@ describe('CandidateQueriesService', () => {
         row,
       ]);
 
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-      const where = renderedWhere(chains[0]);
+      expect(chains[0]?.leftJoin).toHaveBeenCalledTimes(1);
+      const where = renderedWhere(defined(chains[0]));
       expect(where.sql).toContain('"player_advancements"."removed" = $1');
       expect(where.params).toEqual([false, 1, 2]);
     });
@@ -178,7 +179,7 @@ describe('CandidateQueriesService', () => {
         },
       ]);
 
-      const where = renderedWhere(chains[0]);
+      const where = renderedWhere(defined(chains[0]));
       expect(where.sql).toContain('"player_advancements"."source" <> $');
       expect(where.sql).toContain('"player_advancements"."is_free_extra" = $');
       expect(where.params).toEqual([20, false, 'starting', false]);
@@ -203,7 +204,7 @@ describe('CandidateQueriesService', () => {
         9,
       ]);
 
-      const where = renderedWhere(chains[0]);
+      const where = renderedWhere(defined(chains[0]));
       expect(where.sql).toContain('"trophies"."grants_skill" = $');
       expect(where.sql).toContain(
         '"trophy_awards"."granted_skill_id" is not null',

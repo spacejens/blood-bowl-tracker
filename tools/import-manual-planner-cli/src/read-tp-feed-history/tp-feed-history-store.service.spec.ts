@@ -384,7 +384,7 @@ describe('TpFeedHistoryStoreService', () => {
 
       const read = await service.readReports(CHANNEL);
 
-      expect(read.Firestarters.key[0].timestamp.getTime()).toBeNaN();
+      expect(read.Firestarters?.key?.[0]?.timestamp.getTime()).toBeNaN();
     });
 
     it("reads a report time written in Discord's own format", async () => {
