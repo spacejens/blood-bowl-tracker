@@ -40,9 +40,10 @@ interface ReadTpFeedHistoryInput {
 }
 
 interface DispatchArgs {
-  readonly generateIncompletePlayerFills?: GenerateIncompletePlayerFillsInput;
-  readonly readTpFeedHistory?: ReadTpFeedHistoryInput;
-  readonly readTpRosterSnapshots?: true;
+  readonly generateIncompletePlayerFills:
+    GenerateIncompletePlayerFillsInput | undefined;
+  readonly readTpFeedHistory: ReadTpFeedHistoryInput | undefined;
+  readonly readTpRosterSnapshots: true | undefined;
 }
 
 /** Each flag at most once, in any order; the channel id must be all digits. */

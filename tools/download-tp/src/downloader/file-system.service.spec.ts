@@ -19,7 +19,7 @@ interface FsMocks {
 // mocks, installed fresh in beforeEach, so no mock state or implementation
 // carries over from one test to the next.
 const fs = vi.hoisted(() => {
-  const state: { current?: FsMocks } = {};
+  const state: { current: FsMocks | undefined } = { current: undefined };
   return {
     state,
     get: (): FsMocks => {

@@ -59,11 +59,12 @@ interface FetchRecentDiscordMessagesInput {
 }
 
 interface DispatchArgs {
-  readonly expectedApiBaseUrl?: string;
-  readonly startProductionTunnel?: StartProductionTunnelInput;
-  readonly runProductionQueryStdin?: string;
-  readonly fetchRecentDiscordMessages?: FetchRecentDiscordMessagesInput;
-  readonly discordMessageLink?: string;
+  readonly expectedApiBaseUrl: string | undefined;
+  readonly startProductionTunnel: StartProductionTunnelInput | undefined;
+  readonly runProductionQueryStdin: string | undefined;
+  readonly fetchRecentDiscordMessages:
+    FetchRecentDiscordMessagesInput | undefined;
+  readonly discordMessageLink: string | undefined;
 }
 
 function readExpectedApiBaseUrl(): string {

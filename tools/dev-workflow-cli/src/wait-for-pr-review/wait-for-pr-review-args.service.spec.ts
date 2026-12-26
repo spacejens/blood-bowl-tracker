@@ -25,8 +25,6 @@ describe('WaitForPrReviewArgsService', () => {
       prNumber: '392',
       developerLogin: 'spacejens',
       sinceEpochSeconds: 1_760_000_000,
-      timeoutMs: undefined,
-      intervalMs: undefined,
     });
   });
 
@@ -61,6 +59,8 @@ describe('WaitForPrReviewArgsService', () => {
   it('omits the id and trigger fields entirely when their flags are absent', () => {
     const result = service.parse(argv(...POSITIONAL));
 
+    expect(result).not.toHaveProperty('timeoutMs');
+    expect(result).not.toHaveProperty('intervalMs');
     expect(result).not.toHaveProperty('excludeReviewId');
     expect(result).not.toHaveProperty('excludeCommentId');
     expect(result).not.toHaveProperty('excludeCommentUpdateFailureId');

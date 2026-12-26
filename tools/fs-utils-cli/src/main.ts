@@ -24,7 +24,7 @@ interface WriteFileInput {
 }
 
 interface DispatchArgs {
-  readonly writeFile?: WriteFileInput;
+  readonly writeFile: WriteFileInput | undefined;
 }
 
 function readWriteFileInput(): WriteFileInput {

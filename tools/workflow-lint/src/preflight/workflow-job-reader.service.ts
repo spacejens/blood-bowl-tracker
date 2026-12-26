@@ -2,17 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-/** One step of a workflow job; fields absent or not a string are left out. */
-export interface WorkflowStep {
-  readonly name?: string;
-  readonly run?: string;
-  readonly uses?: string;
-  readonly env: Readonly<Record<string, string>>;
-}
+/** One step of a workflow job; a field absent or not a string has no value. */
+export type WorkflowStep = Readonly<z.infer<typeof StepSchema>>;
 
 /** One workflow job: the GitHub environment it runs in, and its steps. */
 export interface WorkflowJob {
-  readonly environment?: string;
+  readonly environment: string | undefined;
   readonly steps: readonly WorkflowStep[];
 }
 
