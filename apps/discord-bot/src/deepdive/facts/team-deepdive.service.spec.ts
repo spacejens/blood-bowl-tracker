@@ -1,4 +1,5 @@
 import type { TeamHonor } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -192,7 +193,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Career: 2024-03-16',
     );
   });
@@ -336,7 +337,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')[2]).toBe(
+    expect(result.embeds[0]?.description.split('\n')[2]).toBe(
       'Eras: None recorded',
     );
   });
@@ -435,7 +436,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 2 more tied.');
   });
 
@@ -469,7 +470,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 5 more without a link.');
   });
 
@@ -714,11 +715,12 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('1. Griff (Blitzer, First era) — 1,234');
     expect(lines).toContain('1. Morg (Star Player, Second era) — 11');
-    const [rows, playerIdOf, options] =
-      playerContext.attachSuffixes.mock.calls[0];
+    const [rows, playerIdOf, options] = defined(
+      playerContext.attachSuffixes.mock.calls[0],
+    );
     expect(playerIdOf(rows[0])).toBe(5);
     expect(options).toEqual({
       includePosition: true,
@@ -793,7 +795,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toEqual([
+    expect(result.embeds[0]?.description.split('\n')).toEqual([
       'Race: Dwarf',
       'Coach: Roze Madder',
       'Eras: None recorded',
@@ -823,7 +825,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Season 4 Minor (MVP): Grombrindal (Blitzer)',
     );
   });
@@ -841,8 +843,9 @@ describe('TeamDeepdiveService', () => {
     });
     await service.resolve(1);
     // Call 0 is the top-players decoration; call 1 is the honors decoration.
-    const [rows, playerIdOf, options] =
-      playerContext.attachSuffixes.mock.calls[1];
+    const [rows, playerIdOf, options] = defined(
+      playerContext.attachSuffixes.mock.calls[1],
+    );
     expect(playerIdOf(rows[0])).toBe(55);
     expect(options).toEqual({
       includePosition: true,
@@ -868,7 +871,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     const start = lines.indexOf('Season 4 (2024-01-01 – present) trophies:');
     expect(lines.slice(start, start + 3)).toEqual([
       'Season 4 (2024-01-01 – present) trophies:',
@@ -906,7 +909,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     const start = lines.indexOf('Season 4 (2024-01-01 – present) trophies:');
     expect(lines.slice(start, start + 5)).toEqual([
       'Season 4 (2024-01-01 – present) trophies:',
@@ -929,7 +932,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toEqual([
+    expect(result.embeds[0]?.description.split('\n')).toEqual([
       'Race: Dwarf',
       'Coach: Roze Madder',
       'Eras: None recorded',
@@ -957,7 +960,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines.some((line) => line.includes('trophies:'))).toBe(false);
     // The section is skipped entirely; an overflow note alongside no section
     // would contradict that, even though `honorsTotal` is still (stalely)
@@ -978,7 +981,7 @@ describe('TeamDeepdiveService', () => {
       embeds: { description: string }[];
     };
     expect(trophyAwards.listByTeam).toHaveBeenCalledWith(1, 30);
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       '…and 33 more not shown.',
     );
   });
@@ -995,7 +998,7 @@ describe('TeamDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       '…and 1,234 more not shown.',
     );
   });

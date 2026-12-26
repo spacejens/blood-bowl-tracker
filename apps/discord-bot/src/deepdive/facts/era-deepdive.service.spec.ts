@@ -4,6 +4,7 @@ import {
   ErasQueriesService,
   ExternalSystemsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
@@ -309,8 +310,9 @@ describe('EraDeepdiveService', () => {
       dateRangeFormatter,
     });
     const result = await service.resolve(1);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     const lines = description.split('\n');
     expect(lines.slice(-3)).toEqual([
       `Early Season (${STUB_SEASON_LABEL}): 2021-09-05 – 2021-12-20`,
@@ -382,8 +384,9 @@ describe('EraDeepdiveService', () => {
       externalSystems,
     });
     const result = await service.resolve(1);
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('External systems: None recorded');
   });
 
@@ -450,7 +453,9 @@ describe('EraDeepdiveService', () => {
       components: unknown;
     };
     expect(result.components).toBe(cannedComponents);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
@@ -510,7 +515,7 @@ describe('EraDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n').at(-1)).toBe(
+    expect(result.embeds[0]?.description.split('\n').at(-1)).toBe(
       '…and 2 more without a link.',
     );
   });

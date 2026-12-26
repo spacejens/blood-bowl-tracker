@@ -3,6 +3,7 @@ import type {
   PlayerHonor,
   PlayerKillerInfo,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -87,7 +88,7 @@ async function describeKilledBy(killer: PlayerKillerInfo): Promise<string> {
   const result = (await service.resolve(1)) as {
     embeds: { description: string }[];
   };
-  return result.embeds[0].description;
+  return defined(result.embeds[0]).description;
 }
 
 async function describeFor(spp: {
@@ -103,7 +104,7 @@ async function describeFor(spp: {
   const result = (await service.resolve(1)) as {
     embeds: { description: string }[];
   };
-  return result.embeds[0].description;
+  return defined(result.embeds[0]).description;
 }
 
 describe('PlayerDeepdiveService', () => {
@@ -126,7 +127,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    return result.embeds[0].description;
+    return defined(result.embeds[0]).description;
   }
 
   it('renders the simple categories, skipping the zero ones', async () => {
@@ -243,7 +244,9 @@ describe('PlayerDeepdiveService', () => {
       components: unknown;
     };
     expect(result.components).toBe(cannedComponents);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -291,7 +294,7 @@ describe('PlayerDeepdiveService', () => {
       '2020-01-01',
       '2023-12-31',
     );
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       [
         'Team: Reikland Reavers',
         'Era: Season 5 (2020-01-01 – 2023-12-31)',
@@ -323,7 +326,7 @@ describe('PlayerDeepdiveService', () => {
     // there must not be able to turn a known "no honors" answer into a
     // spurious timeout message.
     expect(trophyAwards.listByPlayer).not.toHaveBeenCalled();
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       [
         'Team: Reikland Reavers',
         'Era: Season 5 (2020-01-01 – 2023-12-31)',
@@ -347,7 +350,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).not.toContain('Trophies:');
     expect(lines.some((line) => line.includes('more not shown.'))).toBe(false);
   });
@@ -363,7 +366,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       '…and 33 more not shown.',
     );
   });
@@ -379,7 +382,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       '…and 1,234 more not shown.',
     );
   });
@@ -405,7 +408,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
     expect(description.length).toBeLessThanOrEqual(4096);
 
     const lines = description.split('\n');
@@ -439,7 +442,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('Trophies:');
     expect(lines).toContain('…and 5 more not shown.');
     expect(lines.some((line) => line.startsWith('X'))).toBe(false);
@@ -456,7 +459,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.length).toBeLessThanOrEqual(4096);
+    expect(result.embeds[0]?.description.length).toBeLessThanOrEqual(4096);
   });
 
   it('offers one trophy button per honor, before the header buttons', async () => {
@@ -519,7 +522,7 @@ describe('PlayerDeepdiveService', () => {
       components: { components: { custom_id: string; label: string }[] }[];
     };
 
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       [
         'Team: Reikland Reavers',
         'Era: Season 5 (2020-01-01 – 2023-12-31)',
@@ -530,7 +533,7 @@ describe('PlayerDeepdiveService', () => {
         'Touchdowns scored: 3',
       ].join('\n'),
     );
-    expect(result.components[0].components[0]).toMatchObject({
+    expect(result.components[0]?.components[0]).toMatchObject({
       custom_id: `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}77`,
       label: 'Varag Ghoul-Chewer',
     });
@@ -554,7 +557,7 @@ describe('PlayerDeepdiveService', () => {
     await service.resolve(1);
 
     expect(
-      entityComponents.buildEntityComponents.mock.calls[0][0],
+      entityComponents.buildEntityComponents.mock.calls[0]?.[0],
     ).toContainEqual({
       customIdPrefix: STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
       entityId: '61',
@@ -737,7 +740,7 @@ describe('PlayerDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toBe(
+    expect(result.embeds[0]?.description).toBe(
       [
         'Team: Reikland Reavers',
         'Era: Season 5 (2020-01-01 – 2023-12-31)',
@@ -764,7 +767,7 @@ describe('PlayerDeepdiveService', () => {
       embeds: { description: string }[];
     };
 
-    expect(result.embeds[0].description).toContain(
+    expect(result.embeds[0]?.description).toContain(
       'Position: Blitzer\nStatus: Unknown\n',
     );
   });
@@ -796,7 +799,7 @@ describe('PlayerDeepdiveService', () => {
       components: { components: { custom_id: string; label: string }[] }[];
     };
 
-    expect(result.components[0].components[0]).toMatchObject({
+    expect(result.components[0]?.components[0]).toMatchObject({
       custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}12`,
       label: 'Gouged Eye',
     });
@@ -841,7 +844,7 @@ describe('PlayerDeepdiveService', () => {
       components: { components: { custom_id: string; label: string }[] }[];
     };
 
-    expect(result.components[0].components.slice(0, 2)).toMatchObject([
+    expect(result.components[0]?.components.slice(0, 2)).toMatchObject([
       { custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}12`, label: 'Gouged Eye' },
       {
         custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}13`,
@@ -861,7 +864,7 @@ describe('PlayerDeepdiveService', () => {
       embeds: { description: string }[];
     };
 
-    expect(result.embeds[0].description).toContain(
+    expect(result.embeds[0]?.description).toContain(
       'Status: Killed in mysterious circumstances',
     );
     // Only the player's own team, era, race and position entries — no killer
@@ -1049,7 +1052,7 @@ describe('PlayerDeepdiveService', () => {
       null,
     );
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('Era: Season 5 (2020-01-01 – present)');
   });
 });

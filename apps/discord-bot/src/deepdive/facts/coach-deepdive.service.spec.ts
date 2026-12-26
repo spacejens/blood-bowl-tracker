@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -149,7 +150,9 @@ describe('CoachDeepdiveService', () => {
       entityComponents,
     });
     await service.resolve(1);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -183,7 +186,7 @@ describe('CoachDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 3 more tied.');
   });
 
@@ -212,7 +215,7 @@ describe('CoachDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('…and 2 more without a link.');
   });
 
@@ -263,7 +266,7 @@ describe('CoachDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Career: 2024-03-16',
     );
   });
@@ -395,7 +398,7 @@ describe('CoachDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')[0]).toBe(
+    expect(result.embeds[0]?.description.split('\n')[0]).toBe(
       'Eras: None recorded',
     );
   });
@@ -492,7 +495,9 @@ describe('CoachDeepdiveService', () => {
       entityComponents,
     });
     await service.resolve(1);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -648,10 +653,12 @@ describe('CoachDeepdiveService', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain('1. Reikland Reavers (Human) — 1,234');
     expect(lines).toContain('2. Gouged Eye (Orc) — 5');
-    const [rows, teamIdOf, options] = teamContext.attachSuffixes.mock.calls[0];
+    const [rows, teamIdOf, options] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(rows).toEqual(rankedTeams);
     expect(teamIdOf(rankedTeams[0])).toBe(11);
     expect(options).toEqual({ includeRace: true, includeCoach: false });
@@ -683,7 +690,9 @@ describe('CoachDeepdiveService', () => {
       teamContext: passthroughTeamContext(' (Human)'),
     });
     await service.resolve(1);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,

@@ -2,6 +2,7 @@ import type {
   PlayerHonor,
   PlayerKillEntry,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -58,7 +59,7 @@ describe('PlayerDeepdiveService kills section', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    return result.embeds[0].description;
+    return defined(result.embeds[0]).description;
   }
 
   it('omits the Kills section entirely for a player who has killed nobody', async () => {
@@ -76,7 +77,7 @@ describe('PlayerDeepdiveService kills section', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
 
     expect(description).toContain(
       'Kills:\nGriff Oberwald (Blitzer, Gouged Eye, Orc, Grimly)',
@@ -137,7 +138,9 @@ describe('PlayerDeepdiveService kills section', () => {
 
     await service.resolve(1);
 
-    const entries = entityComponents.buildEntityComponents.mock.calls[0][0];
+    const entries = defined(
+      entityComponents.buildEntityComponents.mock.calls[0]?.[0],
+    );
     expect(entries.map((entry) => entry.label)).toEqual([
       'Champions of Death',
       'Griff Oberwald',
@@ -196,7 +199,7 @@ describe('PlayerDeepdiveService kills section', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const description = result.embeds[0].description;
+    const description = defined(result.embeds[0]).description;
 
     expect(description.length).toBeLessThanOrEqual(4096);
 

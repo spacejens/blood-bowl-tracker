@@ -13,6 +13,7 @@ import type {
   PositionTopPlayer,
 } from '@blood-bowl-tracker/game-data-queries';
 import { PositionsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -412,7 +413,7 @@ describe('PositionDeepdiveService', () => {
     expect(positionRulesSetSkills.listByPosition).toHaveBeenCalledWith(10);
     expect(statLine.formatLines).toHaveBeenCalledWith([bb2016, bb2020], skills);
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain(STUB_STAT_LINE);
   });
 
@@ -467,9 +468,10 @@ describe('PositionDeepdiveService', () => {
       ]),
     });
 
-    const description = (
-      (await service.resolve(1)) as { embeds: { description: string }[] }
-    ).embeds[0].description;
+    const description = defined(
+      ((await service.resolve(1)) as { embeds: { description: string }[] })
+        .embeds[0],
+    ).description;
 
     expect(description).toContain('BB2025 keywords: Goblin');
     expect(description.indexOf(STUB_STAT_LINE)).toBeLessThan(
@@ -627,8 +629,9 @@ describe('PositionDeepdiveService', () => {
 
     const result = await service.resolve(1);
 
-    const description = (result as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description.length).toBe(MAX_DESCRIPTION_LENGTH);
     expect(description.endsWith('…')).toBe(true);
   });
@@ -705,9 +708,10 @@ describe('PositionDeepdiveService', () => {
       leaderboard,
     });
 
-    const description = (
-      (await service.resolve(1)) as { embeds: { description: string }[] }
-    ).embeds[0].description;
+    const description = defined(
+      ((await service.resolve(1)) as { embeds: { description: string }[] })
+        .embeds[0],
+    ).description;
 
     expect(description.split('\n').slice(-2)).toEqual([
       '1. Griff — 130',
@@ -723,9 +727,10 @@ describe('PositionDeepdiveService', () => {
         }),
         positionRulesSets: makeRulesSets([bb2020]),
       });
-      return (
-        (await service.resolve(1)) as { embeds: { description: string }[] }
-      ).embeds[0].description;
+      return defined(
+        ((await service.resolve(1)) as { embeds: { description: string }[] })
+          .embeds[0],
+      ).description;
     }
     const baselineLength = (await descriptionWithRaceName('R')).length;
     const exactFit = 'R'.repeat(1 + MAX_DESCRIPTION_LENGTH - baselineLength);

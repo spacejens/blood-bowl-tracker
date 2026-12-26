@@ -309,6 +309,9 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
     devDependencies:
+      '@blood-bowl-tracker/test-support':
+        specifier: workspace:*
+        version: link:../../packages/test-support
       '@nestjs/cli':
         specifier: ^12.0.0
         version: 12.1.0(@swc/core@1.16.32)(@types/node@26.6.12)(prettier@3.10.3)

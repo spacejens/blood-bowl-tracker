@@ -2,6 +2,7 @@ import type {
   TrophiesQueriesService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -139,7 +140,7 @@ describe('TrophyDeepdiveService', () => {
     const result = await service.resolve(1);
 
     const reply = result as { embeds: { title: string }[] };
-    expect(reply.embeds[0].title).toBe(
+    expect(reply.embeds[0]?.title).toBe(
       `${stubEntityEmoji(TROPHY_BUTTON_CUSTOM_ID_PREFIX)} Chaos Cup`,
     );
     expect(descriptionLines(result)).toEqual([
@@ -342,7 +343,7 @@ describe('TrophyDeepdiveService', () => {
         label: 'Major',
       },
     ]);
-    expect(result.components[0].components).toEqual([
+    expect(result.components[0]?.components).toEqual([
       {
         type: 2,
         style: expect.any(Number) as number,
@@ -427,7 +428,7 @@ describe('TrophyDeepdiveService', () => {
       components: { components: unknown[] }[];
     };
 
-    expect(result.components[0].components).toEqual([
+    expect(result.components[0]?.components).toEqual([
       {
         type: 2,
         style: expect.any(Number) as number,
@@ -471,7 +472,7 @@ describe('TrophyDeepdiveService', () => {
       components: { components: unknown[] }[];
     };
 
-    expect(result.components[0].components).toEqual([
+    expect(result.components[0]?.components).toEqual([
       {
         type: 2,
         style: expect.any(Number) as number,
@@ -522,7 +523,7 @@ describe('TrophyDeepdiveService', () => {
       components: { components: unknown[] }[];
     };
 
-    expect(result.components[0].components).toContainEqual({
+    expect(result.components[0]?.components).toContainEqual({
       type: 2,
       style: expect.any(Number) as number,
       label: 'Morg N Thorg',
@@ -610,8 +611,9 @@ describe('TrophyDeepdiveService', () => {
 
     const reply = await service.resolve(3);
 
-    const description = (reply as { embeds: { description: string }[] })
-      .embeds[0].description;
+    const description = defined(
+      (reply as { embeds: { description: string }[] }).embeds[0],
+    ).description;
     expect(description).toContain('Awarded for: tLoEG');
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
       {
@@ -825,7 +827,7 @@ describe('TrophyDeepdiveService', () => {
     const result = await service.resolve(1);
 
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('BB2020 (2020-01-01 – present) recipients:');
   });
   describe.each(['direct_source', 'manual'] as const)(

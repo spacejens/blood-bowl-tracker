@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -127,7 +128,9 @@ describe('CompetitionDeepdiveService', () => {
       '2020-01-01',
       '2023-12-31',
     );
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -175,7 +178,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines.slice(0, 6)).toEqual([
       `Type: ${STUB_SEASON_LABEL}`,
       'Era: BB2020 (2020-01-01 – 2023-12-31)',
@@ -205,7 +208,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')[0]).toBe(
+    expect(result.embeds[0]?.description.split('\n')[0]).toBe(
       `Type: ${STUB_CUP_LABEL}`,
     );
     expect(competitionTypeLabel.label).toHaveBeenCalledWith('cup');
@@ -227,7 +230,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Dates: 2024-01-15 – present',
     );
     expect(dateRangeFormatter.format).toHaveBeenCalledWith('2024-01-15', null);
@@ -250,7 +253,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Dates: 2024-03-16',
     );
     expect(dateRangeFormatter.format).toHaveBeenCalledWith(
@@ -286,7 +289,7 @@ describe('CompetitionDeepdiveService', () => {
       null,
     );
     expect(
-      (result as { embeds: { description: string }[] }).embeds[0].description,
+      (result as { embeds: { description: string }[] }).embeds[0]?.description,
     ).toContain('Era: BB2020 (2020-01-01 – present)');
   });
 
@@ -308,8 +311,9 @@ describe('CompetitionDeepdiveService', () => {
     });
     await service.resolve(1);
     expect(teamContext.attachSuffixes).toHaveBeenCalledTimes(1);
-    const [inputRows, teamIdOf, options] =
-      teamContext.attachSuffixes.mock.calls[0];
+    const [inputRows, teamIdOf, options] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(inputRows).toEqual(rawTeams);
     expect(teamIdOf(rawTeams[0])).toBe(5);
     expect(options).toEqual({ includeRace: true, includeCoach: true });
@@ -331,10 +335,12 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description).toContain(
+    expect(result.embeds[0]?.description).toContain(
       DEEPDIVE_COMPETITION_NO_TEAMS_MESSAGE,
     );
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: ERA_BUTTON_CUSTOM_ID_PREFIX,
@@ -360,7 +366,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines).toContain(DEEPDIVE_COMPETITION_NO_TEAMS_MESSAGE);
   });
 
@@ -379,7 +385,9 @@ describe('CompetitionDeepdiveService', () => {
       teamContext: passthroughTeamContext(' (Orc, Skarsnik)'),
     });
     await service.resolve(1);
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -513,7 +521,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    const { description } = result.embeds[0];
+    const { description } = defined(result.embeds[0]);
     expect(description).not.toMatch(/\n$/);
     expect(description.split('\n').slice(-3)).toEqual([
       '',
@@ -551,7 +559,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toEqual([
+    expect(result.embeds[0]?.description.split('\n')).toEqual([
       `Type: ${STUB_SEASON_LABEL}`,
       'Era: BB2020 (2020-01-01 – 2023-12-31)',
       'Competition group: The Major',
@@ -579,7 +587,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Most Valuable Player: Griff Oberwald (Blitzer, Reikland Reavers, Human, Ludwig)',
     );
   });
@@ -605,7 +613,7 @@ describe('CompetitionDeepdiveService', () => {
       components: { components: unknown[] }[];
     };
 
-    expect(result.components[0].components).toContainEqual({
+    expect(result.components[0]?.components).toContainEqual({
       type: 2,
       style: expect.any(Number) as number,
       label: 'Morg N Thorg',
@@ -643,10 +651,12 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    expect(result.embeds[0].description.split('\n')).toContain(
+    expect(result.embeds[0]?.description.split('\n')).toContain(
       'Most Valuable Player: Reikland Reavers',
     );
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toContainEqual({
       customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
       entityId: '9',
@@ -665,7 +675,7 @@ describe('CompetitionDeepdiveService', () => {
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
     expect(lines.slice(lines.indexOf('Trophies:'))).toEqual([
       'Trophies:',
       'Season Gold: Gouged Eye',
@@ -691,14 +701,16 @@ describe('CompetitionDeepdiveService', () => {
 
     // Call 0 decorates the (empty) participating-teams list; call 1 decorates
     // the team-kind award rows only.
-    const [teamRows, teamIdOf, teamOptions] =
-      teamContext.attachSuffixes.mock.calls[1];
+    const [teamRows, teamIdOf, teamOptions] = defined(
+      teamContext.attachSuffixes.mock.calls[1],
+    );
     expect(teamRows).toEqual([awards[0]]);
     expect(teamIdOf(awards[0])).toBe(5);
     expect(teamOptions).toEqual({ includeRace: true, includeCoach: true });
 
-    const [playerRows, playerIdOf, playerOptions] =
-      playerContext.attachSuffixes.mock.calls[0];
+    const [playerRows, playerIdOf, playerOptions] = defined(
+      playerContext.attachSuffixes.mock.calls[0],
+    );
     expect(playerRows).toEqual([awards[1]]);
     expect(playerIdOf(awards[1])).toBe(40);
     expect(playerOptions).toEqual({
@@ -733,7 +745,9 @@ describe('CompetitionDeepdiveService', () => {
 
     await service.resolve(1);
 
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,

@@ -2,6 +2,7 @@ import type {
   PlayerHonor,
   PlayerKillEntry,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -75,7 +76,7 @@ async function render({
   const result = (await service.resolve(1)) as {
     embeds: { description: string }[];
   };
-  return result.embeds[0].description;
+  return defined(result.embeds[0]).description;
 }
 
 const NEWLINE_BEFORE_FIRST_ROW = 1;
@@ -107,7 +108,7 @@ describe('PlayerDeepdiveService description limits', () => {
       embeds: { title: string }[];
     };
 
-    expect(result.embeds[0].title).toBe(
+    expect(result.embeds[0]?.title).toBe(
       `${stubEntityEmoji(PLAYER_BUTTON_CUSTOM_ID_PREFIX)} Griff Oberwald`,
     );
   });
@@ -129,7 +130,7 @@ describe('PlayerDeepdiveService description limits', () => {
     const result = (await service.resolve(1)) as {
       embeds: { description: string }[];
     };
-    const lines = result.embeds[0].description.split('\n');
+    const lines = defined(result.embeds[0]).description.split('\n');
 
     expect(lines[4]).toBe('Status: Unknown');
     expect(lines[5]).toBe('');
@@ -151,7 +152,7 @@ describe('PlayerDeepdiveService description limits', () => {
       embeds: { description: string }[];
     };
 
-    expect(result.embeds[0].description.split('\n').pop()).toBe(
+    expect(result.embeds[0]?.description.split('\n').pop()).toBe(
       '…and 3 more without a link.',
     );
   });

@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -69,7 +70,7 @@ function playedCoach(): ReturnType<typeof makeCoaches> {
 
 async function descriptionOf(reply: Promise<unknown>): Promise<string> {
   const result = (await reply) as { embeds: { description: string }[] };
-  return result.embeds[0].description;
+  return defined(result.embeds[0]).description;
 }
 
 describe('CoachDeepdiveService sections', () => {
@@ -173,7 +174,9 @@ describe('CoachDeepdiveService sections', () => {
 
     // Reikland Reavers (11) is both a recent team and a top team, so it is
     // offered once, in the top-teams position.
-    const [entries] = entityComponents.buildEntityComponents.mock.calls[0];
+    const [entries] = defined(
+      entityComponents.buildEntityComponents.mock.calls[0],
+    );
     expect(entries).toEqual([
       trophyEntry,
       playerEntry,

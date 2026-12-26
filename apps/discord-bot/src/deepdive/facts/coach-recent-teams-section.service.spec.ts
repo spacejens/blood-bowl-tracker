@@ -1,4 +1,5 @@
 import { CoachesQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -83,7 +84,9 @@ describe('CoachRecentTeamsSectionService', () => {
 
     await service.build(7);
 
-    const [rows, teamIdOf, options] = teamContext.attachSuffixes.mock.calls[0];
+    const [rows, teamIdOf, options] = defined(
+      teamContext.attachSuffixes.mock.calls[0],
+    );
     expect(rows).toEqual(recentTeams);
     expect(teamIdOf(recentTeams[0])).toBe(22);
     expect(options).toEqual({ includeRace: true, includeCoach: false });

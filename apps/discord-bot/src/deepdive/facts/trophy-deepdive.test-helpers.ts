@@ -7,6 +7,7 @@ import {
   TrophyAwardRuleDescriptionService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -197,5 +198,5 @@ export function makeAwards(
 /** The embed description of a successful resolve, split into lines. */
 export function descriptionLines(result: unknown): string[] {
   const reply = result as { embeds: { description: string }[] };
-  return reply.embeds[0].description.split('\n');
+  return defined(reply.embeds[0]).description.split('\n');
 }
