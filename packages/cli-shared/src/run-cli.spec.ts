@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -152,7 +153,7 @@ describe('runCli', () => {
 
     expect(readArgs).toHaveBeenCalledWith('alpha');
     expect(readArgs.mock.invocationCallOrder[0]).toBeLessThan(
-      createApplicationContext.mock.invocationCallOrder[0],
+      defined(createApplicationContext.mock.invocationCallOrder[0]),
     );
     expect(createApplicationContext).toHaveBeenCalledWith(TestModule, {
       logger: false,

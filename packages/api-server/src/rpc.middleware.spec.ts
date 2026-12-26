@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { isDefinedError, ORPCError } from '@orpc/server';
@@ -76,10 +77,10 @@ describe('RpcMiddleware', () => {
   // RPCHandler is mocked, so its recorded call args expose the array.
   const getInterceptor = (): RpcInterceptor => {
     expect(rpcHandler).toHaveBeenCalledTimes(1);
-    const options = rpcHandler.mock.calls[0][1] as {
+    const options = defined(rpcHandler.mock.calls[0])[1] as {
       interceptors: RpcInterceptor[];
     };
-    return options.interceptors[0];
+    return defined(options.interceptors[0]);
   };
 
   const makeRequest = (): { method: string; url: URL } => ({

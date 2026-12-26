@@ -1,4 +1,5 @@
 import { TIMED_OUT_EXIT_CODE } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -38,7 +39,7 @@ describe('RunProductionQueryService', () => {
   });
 
   function firstCallArgs(): readonly string[] {
-    return pgClient.runToResult.mock.calls[0][0].args;
+    return defined(pgClient.runToResult.mock.calls[0])[0].args;
   }
 
   it('runs psql through the guarded client, wrapped in a read-only transaction with a transaction-local timeout and a process deadline past it', async () => {

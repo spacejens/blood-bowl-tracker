@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { INestApplicationContext } from '@nestjs/common';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -273,7 +274,7 @@ describe('runApp', () => {
 
     expect(get).toHaveBeenCalledWith(TestAbortHandler);
     expect(get.mock.invocationCallOrder[0]).toBeLessThan(
-      run.mock.invocationCallOrder[0],
+      defined(run.mock.invocationCallOrder[0]),
     );
     expect(onAbort).toHaveBeenCalledWith(error);
     expect(close).toHaveBeenCalledTimes(1);

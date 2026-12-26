@@ -147,7 +147,7 @@ describe('player schemas', () => {
         players: [
           { playerId: 1, reportedSppTotal: 12, unspentSppSnapshot: snapshot },
         ],
-      }).players[0].unspentSppSnapshot,
+      }).players[0]?.unspentSppSnapshot,
     ).toEqual(snapshot);
   });
 
@@ -460,7 +460,7 @@ describe('SyncScrapedSppAdjustmentsSchema', () => {
     });
 
     expect(parsed.players).toHaveLength(2);
-    expect(parsed.players[1].scrapedTotal).toBeNull();
+    expect(parsed.players[1]?.scrapedTotal).toBeNull();
   });
 
   it('rejects a missing scrapedTotal — omitted and null are different answers', () => {
@@ -506,7 +506,7 @@ describe('SyncReportedSppAdjustmentsSchema', () => {
     expect(
       SyncReportedSppAdjustmentsSchema.parse({
         players: [{ playerId: 1, reportedSppTotal: 20 }],
-      }).players[0].reportedSppTotal,
+      }).players[0]?.reportedSppTotal,
     ).toBe(20);
   });
 

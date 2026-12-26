@@ -2,6 +2,7 @@ import {
   ProcessRunnerService,
   TIMED_OUT_EXIT_CODE,
 } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -77,7 +78,8 @@ describe('PgClientService', () => {
 
     await service.run(REQUEST);
 
-    const env = processRunner.runWithOptions.mock.calls[0][2].env ?? {};
+    const env =
+      defined(processRunner.runWithOptions.mock.calls[0])[2].env ?? {};
     expect(env).not.toHaveProperty('PGHOSTADDR');
     expect(env).not.toHaveProperty('PGHOST');
     expect(env).not.toHaveProperty('PGSERVICE');
@@ -170,7 +172,8 @@ describe('PgClientService', () => {
 
       await service.runToResult(REQUEST);
 
-      const env = processRunner.runWithOptions.mock.calls[0][2].env ?? {};
+      const env =
+        defined(processRunner.runWithOptions.mock.calls[0])[2].env ?? {};
       expect(env).not.toHaveProperty('PGHOST');
       expect(env).not.toHaveProperty('PGSERVICE');
       expect(env.PGSSLMODE).toBe('require');

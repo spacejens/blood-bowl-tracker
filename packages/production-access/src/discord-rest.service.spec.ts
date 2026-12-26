@@ -1,4 +1,5 @@
 import { DiscordRestFactoryService } from '@blood-bowl-tracker/discord-client';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { REST } from 'discord.js';
 import { DiscordAPIError, HTTPError } from 'discord.js';
@@ -262,7 +263,7 @@ describe('DiscordRestService', () => {
       const result = await service.getChannel('123456789');
 
       expect(rest.get).toHaveBeenCalledWith('/fake/channels/123456789', {});
-      expect(rest.get.mock.calls[0][1]).not.toHaveProperty('query');
+      expect(defined(rest.get.mock.calls[0])[1]).not.toHaveProperty('query');
       expect(result).toBe(body);
     });
 

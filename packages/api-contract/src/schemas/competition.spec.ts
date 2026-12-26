@@ -220,7 +220,7 @@ describe('COMPETITION_TYPES', () => {
       externalIds: [{ externalSystemId: 1, externalId: '73' }],
     });
 
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.message).toBe(
       'must be an ISO date (YYYY-MM-DD)',
     );
   });

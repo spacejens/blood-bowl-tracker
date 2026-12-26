@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,7 +52,7 @@ describe('createApiClient authentication', () => {
 
   const getLinkOptions = (): LinkOptions => {
     expect(rpcLink).toHaveBeenCalledTimes(1);
-    return rpcLink.mock.calls[0][0];
+    return defined(rpcLink.mock.calls[0])[0];
   };
 
   const stubFetch: ApiClientFetch = () => Promise.resolve(new Response('{}'));

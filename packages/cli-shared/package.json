@@ -24,6 +24,7 @@
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
+    "@blood-bowl-tracker/test-support": "workspace:*",
     "@swc/core": "^1.15.47",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.0.0",

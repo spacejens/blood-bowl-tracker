@@ -11,6 +11,7 @@ import {
   TrophyAwardRecipientMismatchError,
   TrophyAwardsService,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { call } from '@orpc/server';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -156,7 +157,7 @@ describe('CuratedEntityRoutesService', () => {
     it('rejects a non-positive SPP cost at the contract boundary', async () => {
       await expect(
         call(service.advancementCosts().sync, {
-          costs: [{ ...input.costs[0], sppCost: 0 }],
+          costs: [{ ...defined(input.costs[0]), sppCost: 0 }],
         }),
       ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
       expect(advancementCosts.sync).not.toHaveBeenCalled();

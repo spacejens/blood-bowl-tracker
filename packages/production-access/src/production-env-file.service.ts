@@ -33,10 +33,11 @@ export class ProductionEnvFileService {
       );
     }
     const values = parse(readFileSync(envPath, 'utf8'));
-    if (!Object.hasOwn(values, name)) {
+    const value = Object.hasOwn(values, name) ? values[name] : undefined;
+    if (value === undefined) {
       throw new Error(`${ENV_PRODUCTION_PATH} does not set ${name}.`);
     }
-    return values[name];
+    return value;
   }
 
   /**
