@@ -12,6 +12,7 @@ import {
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 
 /**
@@ -45,7 +46,7 @@ export class KeywordsQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionRulesSetKeywords.keywordId) })
       .from(positionRulesSetKeywords)
       .innerJoin(
@@ -57,7 +58,7 @@ export class KeywordsQueriesService {
         eq(eraRulesSets.rulesSetId, positionRulesSets.rulesSetId),
       )
       .where(eq(eraRulesSets.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -69,7 +70,7 @@ export class KeywordsQueriesService {
    * participant.
    */
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionRulesSetKeywords.keywordId) })
       .from(positionRulesSetKeywords)
       .innerJoin(
@@ -82,11 +83,11 @@ export class KeywordsQueriesService {
       )
       .innerJoin(competitions, eq(competitions.eraId, eraRulesSets.eraId))
       .where(eq(competitions.id, competitionId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionRulesSetKeywords.keywordId) })
       .from(positionRulesSetKeywords)
       .innerJoin(
@@ -99,6 +100,6 @@ export class KeywordsQueriesService {
       )
       .innerJoin(eras, eq(eras.id, eraRulesSets.eraId))
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

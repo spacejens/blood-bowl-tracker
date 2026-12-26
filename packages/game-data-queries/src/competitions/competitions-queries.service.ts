@@ -21,6 +21,7 @@ import {
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 
@@ -41,20 +42,20 @@ export class CompetitionsQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(competitions)
       .where(eq(competitions.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(competitions)
       .innerJoin(eras, eq(eras.id, competitions.eraId))
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByType(
@@ -63,14 +64,14 @@ export class CompetitionsQueriesService {
     leagueId?: number,
   ): Promise<number> {
     if (leagueId !== undefined) {
-      const [row] = await this.db
+      const rows = await this.db
         .select({ count: count() })
         .from(competitions)
         .innerJoin(eras, eq(eras.id, competitions.eraId))
         .where(and(eq(competitions.type, type), eq(eras.leagueId, leagueId)));
-      return row.count;
+      return aggregateRow(rows).count;
     }
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(competitions)
       .where(
@@ -78,7 +79,7 @@ export class CompetitionsQueriesService {
           ? eq(competitions.type, type)
           : and(eq(competitions.type, type), eq(competitions.eraId, eraId)),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async findByIdWithEra(id: number): Promise<

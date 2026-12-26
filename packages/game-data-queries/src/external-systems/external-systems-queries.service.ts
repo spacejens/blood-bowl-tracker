@@ -13,6 +13,8 @@ import {
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
+
 /**
  * Only systems in this category are counted or listed anywhere in stats and
  * deepdive views. Bookkeeping systems (e.g. the synthetic "Name" fallback)
@@ -32,15 +34,15 @@ export class ExternalSystemsQueriesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async countAll(): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(externalSystems)
       .where(eq(externalSystems.category, COUNTED_CATEGORY));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(externalSystems.id) })
       .from(eraExternalIds)
       .innerJoin(
@@ -53,11 +55,11 @@ export class ExternalSystemsQueriesService {
           eq(externalSystems.category, COUNTED_CATEGORY),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(externalSystems.id) })
       .from(competitionExternalIds)
       .innerJoin(
@@ -70,11 +72,11 @@ export class ExternalSystemsQueriesService {
           eq(externalSystems.category, COUNTED_CATEGORY),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(externalSystems.id) })
       .from(eraExternalIds)
       .innerJoin(
@@ -88,7 +90,7 @@ export class ExternalSystemsQueriesService {
           eq(externalSystems.category, COUNTED_CATEGORY),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async listNamesByEra(eraId: number): Promise<string[]> {

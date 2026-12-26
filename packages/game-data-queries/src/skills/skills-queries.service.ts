@@ -21,6 +21,7 @@ import type { PlayerSkillSource } from '@blood-bowl-tracker/domain-enums';
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 
 /** One skill and how many players hold it under the requested source filter. */
@@ -171,7 +172,7 @@ export class SkillsQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(skillRulesSets.skillId) })
       .from(skillRulesSets)
       .innerJoin(
@@ -179,7 +180,7 @@ export class SkillsQueriesService {
         eq(eraRulesSets.rulesSetId, skillRulesSets.rulesSetId),
       )
       .where(eq(eraRulesSets.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -191,7 +192,7 @@ export class SkillsQueriesService {
    * skill the era's rules set(s) define, not only ones held by a participant.
    */
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(skillRulesSets.skillId) })
       .from(skillRulesSets)
       .innerJoin(
@@ -200,11 +201,11 @@ export class SkillsQueriesService {
       )
       .innerJoin(competitions, eq(competitions.eraId, eraRulesSets.eraId))
       .where(eq(competitions.id, competitionId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(skillRulesSets.skillId) })
       .from(skillRulesSets)
       .innerJoin(
@@ -213,6 +214,6 @@ export class SkillsQueriesService {
       )
       .innerJoin(eras, eq(eras.id, eraRulesSets.eraId))
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

@@ -12,6 +12,7 @@ import {
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 
@@ -160,10 +161,10 @@ export class ErasQueriesService {
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(eras)
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

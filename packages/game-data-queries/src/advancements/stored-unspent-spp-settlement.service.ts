@@ -59,10 +59,10 @@ export class StoredUnspentSppSettlementService {
     const verdicts = nextCosts.map((cost): CoversAnother =>
       cost !== undefined && stored >= cost ? 'yes' : 'no',
     );
-    if (verdicts.length === 0) {
+    // Also the answer when there is no next cost to cover.
+    if (verdicts.every((verdict) => verdict === 'no')) {
       return 'no';
     }
-    const [first] = verdicts;
-    return verdicts.every((verdict) => verdict === first) ? first : 'maybe';
+    return verdicts.every((verdict) => verdict === 'yes') ? 'yes' : 'maybe';
   }
 }

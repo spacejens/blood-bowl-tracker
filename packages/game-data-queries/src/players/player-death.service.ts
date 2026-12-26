@@ -21,6 +21,8 @@ import {
 import type { ConsequenceAvoidedBy } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
+
 /** The team a killer belongs to, with the race and coach shown alongside it. */
 export interface PlayerKillerTeam {
   teamId: number;
@@ -189,7 +191,8 @@ export class PlayerDeathService {
           )
         : sides.filter((side) => side.matchTeamId === event.actingMatchTeamId);
 
-    if (candidates.length === 0) {
+    const candidate = candidates.at(0);
+    if (candidate === undefined) {
       return { kind: 'unknown', viaFoul };
     }
     if (candidates.length > 1) {
@@ -200,7 +203,7 @@ export class PlayerDeathService {
       };
     }
 
-    return { kind: 'team', ...this.toKillerTeam(candidates[0]), viaFoul };
+    return { kind: 'team', ...this.toKillerTeam(candidate), viaFoul };
   }
 
   /**
@@ -302,11 +305,11 @@ export class PlayerDeathService {
    * an exact remainder.
    */
   async countKillsInflicted(playerId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .where(this.killFilter(playerId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -475,7 +478,8 @@ export class PlayerDeathService {
             (side) => side.matchTeamId === event.consequenceMatchTeamId,
           );
 
-    if (candidates.length === 0) {
+    const candidate = candidates.at(0);
+    if (candidate === undefined) {
       return { kind: 'unknown', viaFoul };
     }
     if (candidates.length > 1) {
@@ -485,6 +489,6 @@ export class PlayerDeathService {
         viaFoul,
       };
     }
-    return { kind: 'team', ...this.toKillerTeam(candidates[0]), viaFoul };
+    return { kind: 'team', ...this.toKillerTeam(candidate), viaFoul };
   }
 }

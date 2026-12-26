@@ -15,6 +15,7 @@ import {
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 
 /**
@@ -27,11 +28,11 @@ export class MatchesQueriesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async countAll(): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(matches)
       .where(isPlayed(matches));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   countMatchEvents(): Promise<number> {
@@ -39,39 +40,39 @@ export class MatchesQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matchTeams.matchId) })
       .from(matchTeams)
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
       .where(and(isPlayed(matches), eq(teamEras.eraId, eraId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countMatchEventsByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matchEvents.matchId))
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(and(isPlayed(matches), eq(teamEras.eraId, eraId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matchTeams.matchId) })
       .from(matchTeams)
       .innerJoin(teamEras, eq(teamEras.id, matchTeams.teamEraId))
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
       .where(and(isPlayed(matches), eq(eras.leagueId, leagueId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countMatchEventsByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matchEvents.matchId))
@@ -79,15 +80,15 @@ export class MatchesQueriesService {
       .innerJoin(eras, eq(eras.id, teamEras.eraId))
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(and(isPlayed(matches), eq(eras.leagueId, leagueId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(matches)
       .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -98,21 +99,22 @@ export class MatchesQueriesService {
   async countUpcomingByCompetition(
     competitionId: number,
   ): Promise<{ scheduled: number; planned: number }> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ total: count(), scheduled: count(matches.scheduledAt) })
       .from(matches)
       .where(
         and(isUpcoming(matches), eq(matches.competitionId, competitionId)),
       );
-    return { scheduled: row.scheduled, planned: row.total - row.scheduled };
+    const { total, scheduled } = aggregateRow(rows);
+    return { scheduled, planned: total - scheduled };
   }
 
   async countMatchEventsByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(matches, eq(matches.id, matchEvents.matchId))
       .where(and(isPlayed(matches), eq(matches.competitionId, competitionId)));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }
