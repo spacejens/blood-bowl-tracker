@@ -44,13 +44,13 @@ const VERIFY_USAGE =
   '(restores the newest backup when the key is omitted; the target must be ' +
   'an empty database on localhost)';
 
-/** Arguments for `download`, `verify`, `restore` and `restore-production`; absent for every other subcommand. */
+/** Arguments for `download`, `verify`, `restore` and `restore-production`; undefined for every other subcommand. */
 interface DispatchArgs {
-  readonly download?: DownloadBackupRequest;
-  readonly verify?: VerifyBackupRequest;
-  readonly restore?: RestoreBackupRequest;
+  readonly download: DownloadBackupRequest | undefined;
+  readonly verify: VerifyBackupRequest | undefined;
+  readonly restore: RestoreBackupRequest | undefined;
   /** Raw tokens; parsed by `RestoreProductionArgsService` once the context exists. */
-  readonly restoreProduction?: readonly string[];
+  readonly restoreProduction: readonly string[] | undefined;
 }
 
 function readDownloadRequest(): DownloadBackupRequest {

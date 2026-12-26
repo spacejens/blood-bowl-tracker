@@ -8,7 +8,7 @@ const makeRequest = (signal?: AbortSignal): Request =>
   new Request('http://localhost:3000/rpc', {
     method: 'POST',
     body: '{"input":1}',
-    signal,
+    ...(signal !== undefined && { signal }),
   });
 
 const makeResponse = (status: number): Response =>

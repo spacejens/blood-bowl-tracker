@@ -36,9 +36,12 @@ interface CurationDiff<T> {
   removeIds: number[];
 }
 
+// A stored row holds `null` in its unset column, while a parsed curation entry
+// may leave that key out or hold `undefined`; `eventTypeKey` reads all three the
+// same.
 interface EventTypeColumns {
-  actionType?: string | null;
-  consequenceType?: string | null;
+  actionType?: string | null | undefined;
+  consequenceType?: string | null | undefined;
 }
 
 /**

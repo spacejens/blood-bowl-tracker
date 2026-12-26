@@ -122,6 +122,7 @@ describe('TpFetchTeamImportService', () => {
       rosterId: '163386',
       errors: [],
       session: undefined,
+      fetchCache: undefined,
     });
     expect(eraResolution.resolveEra).toHaveBeenCalledWith({
       roster: ROSTER,

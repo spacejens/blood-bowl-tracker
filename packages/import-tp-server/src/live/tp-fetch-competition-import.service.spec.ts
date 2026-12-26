@@ -742,9 +742,9 @@ describe('TpFetchCompetitionImportService', () => {
     it('imports each team without forcing an era, then imports the competition under the era they agree on', async () => {
       const result = await importWithoutEra();
 
-      expect(participantsBackfill.importRegisteredTeams).toHaveBeenCalledWith(
-        expect.objectContaining({ era: undefined }),
-      );
+      expect(
+        participantsBackfill.importRegisteredTeams.mock.calls[0][0],
+      ).not.toHaveProperty('era');
       expect(competitionImport.importCompetition).toHaveBeenCalledWith(
         expect.objectContaining({ era: 'Fourth era' }),
       );

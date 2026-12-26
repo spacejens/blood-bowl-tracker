@@ -93,7 +93,7 @@ export class TpFetchMatchTeamsImportService {
       }
       const homeTeam = await this.teamImport.importTeam({
         rosterId: match.homeTeamTpId,
-        era,
+        ...(era !== undefined && { era }),
         session: visit,
         matchEmbeddedPlayers: match.homeRosterPlayers,
       });

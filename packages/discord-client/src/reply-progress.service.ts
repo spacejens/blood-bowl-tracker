@@ -17,7 +17,7 @@ interface ProgressState {
   /** Set by the first failed update: no further update is attempted. */
   stopped: boolean;
   /** The channel message progress moved to once the interaction expired. */
-  channelMessage?: Message;
+  channelMessage: Message | undefined;
   /**
    * Set once the final reply was handed to `postToChannel` or `replace`:
    * later updates and final posts are ignored. Cleared again when a
@@ -341,6 +341,7 @@ export class ReplyProgressService {
     }
     const created: ProgressState = {
       stopped: false,
+      channelMessage: undefined,
       finalized: false,
       chain: Promise.resolve(),
     };

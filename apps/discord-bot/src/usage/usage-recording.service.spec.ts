@@ -23,6 +23,7 @@ const INTERACTION: HandledInteraction = {
   discordChannelId: 'c1',
   channelName: 'general',
   outcome: 'success',
+  errorMessage: undefined,
   parameters: [{ key: 'category', value: 'matches' }],
 };
 

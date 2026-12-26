@@ -64,7 +64,7 @@ export type RulesSetOutcome =
  */
 export interface ModelledUnspentSpp {
   /** Undefined when the era's rules sets disagree or none has its own costs. */
-  pricingModel?: PricingModel | undefined;
+  pricingModel: PricingModel | undefined;
   /** The range the history allows; the stored figure is not consulted. */
   result: UnspentSppResult;
   /** `players.unspent_spp` as stored; null when nothing is stored. */
@@ -82,7 +82,7 @@ export interface ModelledUnspentSpp {
 export interface RulesSetAdvancementInput {
   rulesSetId: number;
   /** How this rules set alone prices advancements; undefined with no own rows. */
-  pricingModel?: PricingModel | undefined;
+  pricingModel: PricingModel | undefined;
   costs: ApplicableAdvancementCost[];
   candidatesInput: AdvancementCandidatesInput;
 }

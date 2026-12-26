@@ -102,7 +102,6 @@ describe('RestoreBackupService', () => {
     );
     expect(download.run).toHaveBeenCalledWith({
       destinationPath: DUMP_PATH,
-      key: undefined,
     });
     expect(wipe.wipe).toHaveBeenCalledWith(TARGET);
     expect(pgRestore.restore).toHaveBeenCalledWith({

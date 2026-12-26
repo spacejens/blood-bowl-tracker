@@ -152,9 +152,10 @@ export class AddBountyCommandService implements OnModuleInit {
       amount: interaction.options.getInteger('amount', true),
       reason,
     });
-    const announcement = await this.announcements.refresh(target.player.id, {
-      photo: photo.photo,
-    });
+    const announcement = await this.announcements.refresh(
+      target.player.id,
+      photo.photo,
+    );
     return this.reply.added(
       {
         playerName: target.player.name,

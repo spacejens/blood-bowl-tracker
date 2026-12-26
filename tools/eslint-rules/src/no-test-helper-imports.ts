@@ -60,11 +60,14 @@ export const noTestHelperImports: Rule.RuleModule = {
     },
     schema: [],
   },
-  create(context) {
+  create(context): Rule.RuleListener {
     if (TEST_FILE.test(context.filename)) {
       return {};
     }
-    function check(node: Rule.Node & { source?: { value?: unknown } | null }) {
+    // ESTree's own `source` may be left out, `null` or `undefined`.
+    function check(
+      node: Rule.Node & { source?: { value?: unknown } | null | undefined },
+    ) {
       const source = node.source;
       if (
         source &&

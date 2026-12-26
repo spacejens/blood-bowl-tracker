@@ -6,7 +6,7 @@ import {
   readBatch,
   readRawBatch,
 } from './curated-data.test-helpers';
-import type { ExternalRef } from './manual-data-file.schema';
+import type { ExternalRef, ManualDataFile } from './manual-data-file.schema';
 
 /** Team eras the Participants pages gave a verified UUID for. */
 const COVERED_TEAM_ERAS = 61;
@@ -20,7 +20,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const key = (ref: ExternalRef) => `${ref.system}|${ref.id}`;
 
 /** The external ids of the team era an entry's one era resolves to. */
-const eraIds = (entry: { eras: { externalIds?: ExternalRef[] }[] }) =>
+const eraIds = (entry: Pick<ManualDataFile['teams'][number], 'eras'>) =>
   entry.eras.flatMap((era) => era.externalIds ?? []);
 
 describe('curated batch 022 TP team-era UUIDs', () => {

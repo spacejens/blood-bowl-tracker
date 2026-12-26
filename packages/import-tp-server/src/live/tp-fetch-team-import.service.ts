@@ -134,7 +134,7 @@ export class TpFetchTeamImportService {
         await this.rosterImport.importRoster({
           roster,
           era: resolvedEra,
-          matchEmbeddedPlayers,
+          ...(matchEmbeddedPlayers !== undefined && { matchEmbeddedPlayers }),
           rawContent: content,
           confirmNewAdvancements: true,
           ...(legacyTpId === undefined ? {} : { legacyTpId }),

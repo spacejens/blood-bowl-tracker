@@ -85,21 +85,18 @@ export abstract class ReviewServiceBase<
     reviewer: DataTypeReviewer<TSampled>,
     item: TSampled,
   ): Promise<ReviewPanel> {
+    // Reviewers arrive through an `unknown[]` registry provider (see
+    // `registry-provider.ts`), so TypeScript never checks the array's
+    // element shape here — these optional labels are narrowed at runtime.
+    const { rawPanelLabel, importedPanelLabel } = reviewer;
     return {
       dataTypeId: reviewer.id,
       rawHtml: await this.fragment(() => reviewer.getRawSource(item)),
       importedHtml: await this.fragment(() => reviewer.getImportedView(item)),
-      // Reviewers arrive through an `unknown[]` registry provider (see
-      // `registry-provider.ts`), so TypeScript never checks the array's
-      // element shape here — these optional labels are narrowed at runtime.
-      rawLabel:
-        typeof reviewer.rawPanelLabel === 'string'
-          ? reviewer.rawPanelLabel
-          : undefined,
-      importedLabel:
-        typeof reviewer.importedPanelLabel === 'string'
-          ? reviewer.importedPanelLabel
-          : undefined,
+      ...(typeof rawPanelLabel === 'string' && { rawLabel: rawPanelLabel }),
+      ...(typeof importedPanelLabel === 'string' && {
+        importedLabel: importedPanelLabel,
+      }),
     };
   }
 

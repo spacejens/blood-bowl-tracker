@@ -20,7 +20,10 @@ import { AdvancementCostValidationError } from '../shared/advancement-cost-valid
 /** The fields of a cost, or of a stored row, that make up its natural key. */
 interface NaturalKeyFields {
   rulesSetId: number;
-  leagueId?: number | null;
+  // A stored row holds `null` for a rules set's own cost, while a supplied cost
+  // may leave the key out or hold `undefined`; `naturalKey` reads all three the
+  // same.
+  leagueId?: number | null | undefined;
   advancementNumber: number;
   advancementKind: string;
 }

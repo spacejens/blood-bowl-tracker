@@ -88,7 +88,7 @@ describe('DebugFilterUsageCommandService', () => {
   it('reports all-time when the days option is omitted', async () => {
     await service.execute(interaction({}));
 
-    expect(filterUsage.report).toHaveBeenCalledWith({ sinceDays: undefined });
+    expect(filterUsage.report).toHaveBeenCalledWith({});
   });
 
   it('narrows to the given number of days', async () => {

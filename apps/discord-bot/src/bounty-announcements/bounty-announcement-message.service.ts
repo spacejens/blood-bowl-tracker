@@ -24,9 +24,9 @@ export interface BountyAnnouncement {
   /** The player's active bounties, oldest first; never empty. */
   bounties: ActivePlayerBounty[];
   /** The file name of the photo uploaded with the message, if any. */
-  photoName?: string;
+  photoName: string | undefined;
   /** The TP roster pages of the player's team era, ordered by UUID, if known. */
-  tpUrls?: readonly string[];
+  tpUrls: readonly string[] | undefined;
 }
 
 /**

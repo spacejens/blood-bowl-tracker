@@ -130,9 +130,7 @@ function makeServices(options: {
 
 describe('EraDeepdiveService', () => {
   it('returns the not-found message when the era does not exist', async () => {
-    const { eras, competitions, externalSystems } = makeServices({
-      era: undefined,
-    });
+    const { eras, competitions, externalSystems } = makeServices({});
     const { service } = await makeService({
       eras,
       competitions,

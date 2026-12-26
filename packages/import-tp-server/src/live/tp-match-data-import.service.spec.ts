@@ -106,7 +106,9 @@ describe('TpMatchDataImportService', () => {
   const teamOptions = () => ({
     matchId: MATCH_TP_ID,
     tournamentSlug: 's30',
+    era: undefined,
     session,
+    fetchCache: undefined,
   });
 
   describe('importTeams', () => {

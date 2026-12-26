@@ -124,20 +124,20 @@ export class MatchEventsService {
         ...externalId,
       }),
       readPreviousRow: mayChangeDeath,
-      afterUpsert: mayChangeDeath
-        ? (tx, row, previous) =>
-            this.killedEvents.publishIfNewDeath(
-              {
-                row,
-                previous,
-                killerTeamEraId:
-                  row.actingMatchTeamId === null
-                    ? undefined
-                    : teamEraIdByMatchTeamId.get(row.actingMatchTeamId),
-              },
-              tx,
-            )
-        : undefined,
+      ...(mayChangeDeath && {
+        afterUpsert: (tx, row, previous) =>
+          this.killedEvents.publishIfNewDeath(
+            {
+              row,
+              previous,
+              killerTeamEraId:
+                row.actingMatchTeamId === null
+                  ? undefined
+                  : teamEraIdByMatchTeamId.get(row.actingMatchTeamId),
+            },
+            tx,
+          ),
+      }),
     });
 
     return { matchEvent, created };

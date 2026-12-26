@@ -41,7 +41,7 @@ export interface ReviewMatch {
    * `MatchSamplerService.merge()` additionally backfills it from whichever
    * result carries it, for a match picked by more than one path.
    */
-  secondaryExternalId?: string;
+  secondaryExternalId: string | undefined;
 }
 
 /**

@@ -112,13 +112,11 @@ export class BatchBufferService {
       const cause =
         (err instanceof Error ? err.message : String(err)) +
         this.recorder.transportCauseSuffix(err);
-      const kind = this.recorder.isTransportFailure(err)
-        ? 'transport'
-        : undefined;
+      const isTransport = this.recorder.isTransportFailure(err);
       for (const item of items) {
         this.recordError(buffer, item, {
           message: `batch request failed: ${cause}`,
-          kind,
+          ...(isTransport && { kind: 'transport' }),
         });
       }
       return 0;

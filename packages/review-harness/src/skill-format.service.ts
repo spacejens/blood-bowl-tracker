@@ -21,7 +21,9 @@ export const ELITE_SKILL_MARKER = '◆';
  */
 export interface SkillFormatInput {
   name: string;
-  attributeValue?: string | null;
+  // Renderers pass a parsed or stored value straight through, so `undefined`
+  // is accepted and means the same as leaving the key out: no value.
+  attributeValue?: string | null | undefined;
   isUnique?: boolean;
   isRandom?: boolean;
   isElite?: boolean;

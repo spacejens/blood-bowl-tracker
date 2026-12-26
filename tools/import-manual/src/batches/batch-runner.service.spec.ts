@@ -87,7 +87,7 @@ describe('BatchRunnerService.apply', () => {
     it('applies and records every unapplied batch, in order', async () => {
       const { runner, ledger, manualImport } = await makeService();
 
-      const outcome = await runner.apply({ dataDir: DATA });
+      const outcome = await runner.apply({ dataDir: DATA, batch: undefined });
 
       expect(outcome).toEqual({
         applied: [B1.name, B2.name, B3.name],
@@ -116,7 +116,7 @@ describe('BatchRunnerService.apply', () => {
         recorded: [recordedAs(B1), recordedAs(B2)],
       });
 
-      const outcome = await runner.apply({ dataDir: DATA });
+      const outcome = await runner.apply({ dataDir: DATA, batch: undefined });
 
       expect(outcome.skipped).toEqual([B1.name, B2.name]);
       expect(outcome.applied).toEqual([B3.name]);
@@ -128,7 +128,7 @@ describe('BatchRunnerService.apply', () => {
         recorded: [recordedAs(B1), recordedAs(B2), recordedAs(B3)],
       });
 
-      expect(await runner.apply({ dataDir: DATA })).toEqual({
+      expect(await runner.apply({ dataDir: DATA, batch: undefined })).toEqual({
         applied: [],
         skipped: [B1.name, B2.name, B3.name],
         failed: undefined,
@@ -145,7 +145,7 @@ describe('BatchRunnerService.apply', () => {
         results: { [B2.dir]: { success: false, imported: 4, errors } },
       });
 
-      expect(await runner.apply({ dataDir: DATA })).toEqual({
+      expect(await runner.apply({ dataDir: DATA, batch: undefined })).toEqual({
         applied: [],
         skipped: [B1.name],
         failed: { name: B2.name, errors },

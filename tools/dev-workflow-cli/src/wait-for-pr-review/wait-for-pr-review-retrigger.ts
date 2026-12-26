@@ -38,5 +38,5 @@ export const MERGE_SKIPPED_PAST_DEADLINE: MergeRetriggerResult = {
 
 /** Where `pollUntilDone` records the retrigger it fired, for `run` to attach. */
 export interface RetriggerState {
-  report?: RetriggerReport;
+  report: RetriggerReport | undefined;
 }

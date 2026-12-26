@@ -32,7 +32,7 @@ export interface TpOfficialPositionSlot {
   keywordCodes: number[];
   skillCategories: PositionSkillCategories;
   /** Set when TP's categories for this position are corrupt; they must not be written. */
-  skillCategoriesError?: string;
+  skillCategoriesError: string | undefined;
 }
 
 /** Options for {@link TpOfficialPositionsUpsertService.upsertPositions}. */
@@ -57,7 +57,7 @@ interface PositionSource {
   skills: TpOfficialSkillRef[];
   keywordCodes: number[];
   skillCategories: PositionSkillCategories;
-  skillCategoriesError?: string;
+  skillCategoriesError: string | undefined;
   isOfficial: boolean;
 }
 

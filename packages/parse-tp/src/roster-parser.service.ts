@@ -383,6 +383,16 @@ const RosterSchema = z.object({
   }),
 });
 
+type RosterOnlyPlayerFields = Pick<
+  TpRosterPlayer,
+  | 'careerCounts'
+  | 'characteristics'
+  | 'lastingInjuries'
+  | 'positionTemplate'
+  | 'characteristicModifiers'
+  | 'skills'
+>;
+
 @Injectable()
 export class RosterParserService {
   constructor(
@@ -413,6 +423,7 @@ export class RosterParserService {
     const statesModifiers = data.lineUps.some(
       (entry) => entry.attributeModifiers != null,
     );
+    const lastMatchFinishedAt = this.lastMatchFinishedAt(data.lastMatches);
     return {
       id,
       ...(legacyId === undefined || legacyId === id ? {} : { legacyId }),
@@ -443,22 +454,43 @@ export class RosterParserService {
         starPlayerPoints: entry.starPlayerPoints,
         state: entry.state,
         isActive: entry.isActive,
-        careerCounts: this.careerCounts(entry),
-        characteristics: this.playerCharacteristics(entry),
-        lastingInjuries: this.lastingInjuries(entry),
-        positionTemplate: this.positionTemplate(entry),
-        characteristicModifiers: statesModifiers
-          ? this.characteristicModifiers(entry.attributeModifiers ?? [])
-          : undefined,
-        skills: this.skills(entry),
+        ...this.rosterOnlyFields(entry, statesModifiers),
       })),
-      lastMatchFinishedAt: this.lastMatchFinishedAt(data.lastMatches),
+      ...(lastMatchFinishedAt !== undefined && { lastMatchFinishedAt }),
+    };
+  }
+
+  /**
+   * The player fields only a standalone roster file supplies. A group the
+   * entry cannot support has no key.
+   */
+  private rosterOnlyFields(
+    entry: z.infer<typeof RosterLineUpSchema>,
+    statesModifiers: boolean,
+  ): RosterOnlyPlayerFields {
+    const careerCounts = this.careerCounts(entry);
+    const characteristics = this.playerCharacteristics(entry);
+    const lastingInjuries = this.lastingInjuries(entry);
+    const positionTemplate = this.positionTemplate(entry);
+    const characteristicModifiers = statesModifiers
+      ? this.characteristicModifiers(entry.attributeModifiers ?? [])
+      : undefined;
+    const skills = this.skills(entry);
+    return {
+      ...(careerCounts !== undefined && { careerCounts }),
+      ...(characteristics !== undefined && { characteristics }),
+      ...(lastingInjuries !== undefined && { lastingInjuries }),
+      ...(positionTemplate !== undefined && { positionTemplate }),
+      ...(characteristicModifiers !== undefined && {
+        characteristicModifiers,
+      }),
+      ...(skills !== undefined && { skills }),
     };
   }
 
   /** The latest parseable finish instant, or `undefined` when there is none. */
   private lastMatchFinishedAt(
-    lastMatches: { scores: { finishInstant?: string | null }[] }[] | undefined,
+    lastMatches: z.infer<typeof RosterSchema>['lastMatches'],
   ): Date | undefined {
     const instants = (lastMatches ?? [])
       .flatMap((match) => match.scores)

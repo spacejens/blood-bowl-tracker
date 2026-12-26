@@ -28,7 +28,7 @@ describe('ErrorLogService', () => {
 
   it('appends the message of an Error without a stack to the summary', () => {
     const error = new Error('database down');
-    error.stack = undefined;
+    delete error.stack;
 
     service.logError(logger, 'Import failed', error);
 
@@ -78,7 +78,7 @@ describe('ErrorLogService', () => {
 
   it('warns with the message of an Error without a stack', () => {
     const error = new Error('connection refused');
-    error.stack = undefined;
+    delete error.stack;
 
     service.logWarn(logger, 'Lock failed', error);
 

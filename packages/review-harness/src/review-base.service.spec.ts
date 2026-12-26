@@ -104,10 +104,11 @@ describe('ReviewServiceBase', () => {
         dataTypeId: 'test-data',
         rawHtml: '<p>raw</p>',
         importedHtml: '<p>imported</p>',
-        rawLabel: undefined,
-        importedLabel: undefined,
       },
     ]);
+    const panel = builder.build.mock.calls[0][0].items[0].panels[0];
+    expect(panel).not.toHaveProperty('rawLabel');
+    expect(panel).not.toHaveProperty('importedLabel');
   });
 
   it("copies a reviewer's panel labels onto the panel", async () => {

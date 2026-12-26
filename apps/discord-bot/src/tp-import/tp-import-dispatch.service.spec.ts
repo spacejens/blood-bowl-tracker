@@ -152,7 +152,6 @@ describe('TpImportDispatchService', () => {
 
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's30',
-      era: undefined,
       forceMatchBackfill: false,
     });
   });
@@ -171,10 +170,8 @@ describe('TpImportDispatchService', () => {
     });
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
       tournamentSlug: 's31',
-      era: undefined,
       onlyIfNew: true,
       forceMatchBackfill: false,
-      onProgress: undefined,
     });
   });
 

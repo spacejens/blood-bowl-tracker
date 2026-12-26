@@ -121,12 +121,13 @@ export class InteractionReplyShapeService {
     if (typeof content === 'string' && !offered) {
       return content;
     }
+    const components = offered
+      ? [...(body.components ?? []), this.shareButton.row()]
+      : body.components;
     return {
       content: body.content ?? null,
-      embeds: body.embeds,
-      components: offered
-        ? [...(body.components ?? []), this.shareButton.row()]
-        : body.components,
+      ...(body.embeds !== undefined && { embeds: body.embeds }),
+      ...(components !== undefined && { components }),
     };
   }
 
@@ -148,8 +149,8 @@ export class InteractionReplyShapeService {
     const mention = userMention(userId);
     return {
       content: body.content ? `${mention} ${body.content}` : mention,
-      embeds: body.embeds,
-      components: body.components,
+      ...(body.embeds !== undefined && { embeds: body.embeds }),
+      ...(body.components !== undefined && { components: body.components }),
       allowedMentions: { users: [userId] },
     };
   }

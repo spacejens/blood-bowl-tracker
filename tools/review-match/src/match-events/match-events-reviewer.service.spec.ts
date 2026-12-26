@@ -12,6 +12,7 @@ const match = (source: 'bbl' | 'tp'): SampledMatch => ({
   source,
   matchId: 11,
   externalId: source === 'bbl' ? '1830' : '344820',
+  secondaryExternalId: undefined,
   matchName: 'Round 3',
   competitionName: 'Season 18',
   playedAt: new Date('2021-09-25T18:00:00.000Z'),

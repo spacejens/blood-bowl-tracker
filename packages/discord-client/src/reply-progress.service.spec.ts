@@ -223,11 +223,7 @@ describe('ReplyProgressService', () => {
   });
 
   describe('replace', () => {
-    const EDIT = {
-      content: 'interrupted',
-      embeds: undefined,
-      components: undefined,
-    };
+    const EDIT = { content: 'interrupted' };
 
     beforeEach(() => {
       replyShape.toEditReply.mockReturnValue(EDIT);

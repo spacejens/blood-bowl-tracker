@@ -54,7 +54,7 @@ export class TpRosterCopySelectionService {
     const legacyIdsByUuid = this.tpIds.legacyIdsByUuid(
       input.copies.map((copy) => ({
         id: copy.rosterId,
-        legacyId: copy.legacyId,
+        ...(copy.legacyId !== undefined && { legacyId: copy.legacyId }),
       })),
     );
     const groups = new Map<string, Collected>();

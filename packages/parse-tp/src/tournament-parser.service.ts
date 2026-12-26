@@ -80,6 +80,7 @@ export class TournamentParserService {
           .join('; ')}`,
       );
     }
+    const playoffPlaces = this.playoffPlaces(result.data.categories ?? []);
     return {
       id: result.data.id,
       name: result.data.name,
@@ -94,7 +95,7 @@ export class TournamentParserService {
       categoryIds: (result.data.categories ?? []).map(
         (category) => category.id,
       ),
-      playoffPlaces: this.playoffPlaces(result.data.categories ?? []),
+      ...(playoffPlaces !== undefined && { playoffPlaces }),
     };
   }
 

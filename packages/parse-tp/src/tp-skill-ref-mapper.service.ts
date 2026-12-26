@@ -11,7 +11,9 @@ import { Injectable } from '@nestjs/common';
  */
 export interface TpRawSkillRef {
   skillMasterId: number;
-  skillAttributeMaster?: { value: string; type: number };
+  // A view of zod-parsed entries, whose optional fields may also hold
+  // `undefined`.
+  skillAttributeMaster?: { value: string; type: number } | undefined;
 }
 
 /** The five characteristics as TP abbreviates them on every entry. */

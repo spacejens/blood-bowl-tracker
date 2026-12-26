@@ -18,15 +18,15 @@ export interface FetchRosterOptions {
   errors: ImportError[];
   /**
    * The session to fetch through, so a caller fetching several rosters paces
-   * them as one visit. A fresh session is started when omitted.
+   * them as one visit. A fresh session is started when undefined.
    */
-  session?: TpFetchSession;
+  session: TpFetchSession | undefined;
   /**
    * The import run's fetch cache: a roster already fetched in this run is
    * returned from it without a request, and one fetched and parsed now is
-   * added. Every call makes its request when omitted.
+   * added. Every call makes its request when undefined.
    */
-  fetchCache?: TpFetchCache;
+  fetchCache: TpFetchCache | undefined;
 }
 
 @Injectable()

@@ -33,17 +33,17 @@ export interface UpsertTeamOptions {
    * The team's old numeric id from the caller's run-wide alias map, used
    * instead of the one the roster's image file names; see {@link upsertTeam}.
    */
-  legacyTpId?: string;
+  legacyTpId: string | undefined;
   /**
    * Other TP ids the caller knows this same team by, each added as a TP
    * external id whatever the shape of the roster's own id.
    */
-  aliasTpIds?: string[];
+  aliasTpIds: string[] | undefined;
   /**
    * The subset of the team's TP ids that belong to the context's era; only
    * these (with the roster's own ids) become the team era's external ids.
    */
-  eraAliasTpIds?: string[];
+  eraAliasTpIds: string[] | undefined;
 }
 
 @Injectable()

@@ -50,7 +50,7 @@ export class VerifyBackupService {
     return this.tempDir.run('backup-cli-verify-', async (workDir) => {
       const { key, path } = await this.download.run({
         destinationPath: join(workDir, 'backup.dump'),
-        key: request.key,
+        ...(request.key !== undefined && { key: request.key }),
       });
       await this.pgRestore.restore({ dumpPath: path, databaseUrl });
       const restored = await this.query.appliedMigrations(databaseUrl);

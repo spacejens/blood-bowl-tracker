@@ -11,7 +11,7 @@ import { SppEventCountsService } from './spp-event-counts.service';
  */
 export interface OngoingSppEntry {
   playerId: number;
-  careerCounts?: SppCareerCounts;
+  careerCounts: SppCareerCounts | undefined;
 }
 
 /**

@@ -218,7 +218,7 @@ function timeoutOnCall(skip: number): MockProxy<DatabaseTimeoutService> {
 describe('PositionDeepdiveService', () => {
   it('returns the not-found message when the position does not exist', async () => {
     const { service } = await makeService({
-      positions: makePositions({ position: undefined }),
+      positions: makePositions({}),
       positionRulesSets: makeRulesSets([]),
     });
 

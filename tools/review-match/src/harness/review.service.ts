@@ -39,9 +39,9 @@ export class ReviewService extends ReviewServiceBase<
     const resultsByMatchId = await this.results.findByMatchIds(
       matches.map((match) => match.matchId),
     );
-    return (match) => ({
-      ...match,
-      result: resultsByMatchId.get(match.matchId),
-    });
+    return (match) => {
+      const result = resultsByMatchId.get(match.matchId);
+      return { ...match, ...(result !== undefined && { result }) };
+    };
   }
 }

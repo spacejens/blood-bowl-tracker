@@ -101,7 +101,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
       service.importRegisteredTeams({
         tournamentSlug: 's30',
         categoryIds: [22308],
-        era,
+        ...(era !== undefined && { era }),
         session,
       });
 
@@ -152,10 +152,7 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     it('leaves each team to resolve its own era when none is given', async () => {
       await importRegisteredTeams();
 
-      expect(teamImport.importTeam).toHaveBeenNthCalledWith(
-        1,
-        expect.objectContaining({ era: undefined }),
-      );
+      expect(teamImport.importTeam.mock.calls[0][0]).not.toHaveProperty('era');
     });
 
     it('keeps a team that was not imported, and carries on', async () => {

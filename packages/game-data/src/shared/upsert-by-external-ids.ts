@@ -22,6 +22,17 @@ import { insertMissingExternalIds } from './sync-external-ids';
 import type { UpsertConflictError } from './upsert-conflict-error';
 
 /**
+ * Column values for an upsert, where a key holding `undefined` is accepted and
+ * means the same as leaving it out: `upsertByExternalIds` strips such keys
+ * before the database is touched. Allowing both lets each entity service pass
+ * its payload's optional fields straight through.
+ */
+type UpsertValues<TTable extends PgTable> = {
+  [K in keyof InferInsertModel<TTable>]?:
+    InferInsertModel<TTable>[K] | undefined;
+};
+
+/**
  * Everything the shared upsert preamble needs. The two table type parameters
  * keep `values` checked against the entity table and the returned `row`
  * strongly typed per call site (structurally the db package's row type).
@@ -44,7 +55,7 @@ export interface UpsertByExternalIdsOptions<
    * A key present with value `null` is a real write of `null`, which is how a
    * caller actively clears a nullable column.
    */
-  values: Partial<InferInsertModel<TEntityTable>>;
+  values: UpsertValues<TEntityTable>;
   /**
    * Column values (plain values or SQL expressions) written only when this
    * upsert updates an existing row; they replace the same key in `values` on
@@ -55,7 +66,7 @@ export interface UpsertByExternalIdsOptions<
    */
   updateOnlyValues?: {
     [K in keyof InferInsertModel<TEntityTable>]?:
-      InferInsertModel<TEntityTable>[K] | SQL;
+      InferInsertModel<TEntityTable>[K] | SQL | undefined;
   };
   /**
    * Column values written only when this upsert creates the row, and ignored
@@ -65,7 +76,7 @@ export interface UpsertByExternalIdsOptions<
    * never overwrites the curated one. A key also present in `values` takes
    * `values`' value. `undefined` keys are stripped exactly as in `values`.
    */
-  createOnlyValues?: Partial<InferInsertModel<TEntityTable>>;
+  createOnlyValues?: UpsertValues<TEntityTable>;
   /** The external-id join table (e.g. `eraExternalIds`). */
   externalIdTable: TExternalIdTable;
   /** The owner FK column on the join table (e.g. `eraExternalIds.eraId`). */

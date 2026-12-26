@@ -15,7 +15,9 @@ type RpcLinkMock = Mock<(options: LinkOptions) => object>;
 // RPCLink is replaced by a wrapper delegating to the current test's mock,
 // installed fresh in beforeEach, so each test sees only its own calls.
 const link = vi.hoisted(() => {
-  const state: { current?: RpcLinkMock } = {};
+  const state: { current: RpcLinkMock | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): RpcLinkMock => {

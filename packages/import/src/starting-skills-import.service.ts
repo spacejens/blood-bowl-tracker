@@ -124,7 +124,7 @@ export class StartingSkillsImportService {
             positionId: number;
             rulesSetId: number;
             skillId: number;
-            attributeValue?: string;
+            attributeValue: string | undefined;
           }
         >();
         /** Skill ids dropped for conflicting attribute values, never re-added. */

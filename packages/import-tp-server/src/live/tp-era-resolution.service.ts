@@ -15,8 +15,8 @@ import { Injectable } from '@nestjs/common';
 /** Options for {@link TpEraResolutionService.resolveEra}. */
 export interface ResolveEraOptions {
   roster: TpRoster;
-  /** The era the caller names explicitly; auto-resolved when omitted. */
-  era?: string;
+  /** The era the caller names explicitly; auto-resolved when undefined. */
+  era: string | undefined;
   /** Where a resolution failure is recorded. */
   errors: ImportError[];
 }

@@ -109,7 +109,7 @@ async function describeFor(spp: {
 describe('PlayerDeepdiveService', () => {
   it('returns the not-found message when the player does not exist', async () => {
     const { service } = await makeService({
-      players: makePlayers({ player: undefined }),
+      players: makePlayers({}),
     });
     const result = await service.resolve(999);
     expect(result).toBe(DEEPDIVE_PLAYER_NOT_FOUND_MESSAGE);

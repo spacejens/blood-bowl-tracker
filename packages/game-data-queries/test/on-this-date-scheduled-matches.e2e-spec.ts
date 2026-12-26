@@ -56,7 +56,7 @@ describe('OnThisDateScheduledMatchesService (real Postgres)', () => {
     return planMatch(db, {
       competitionId: league.competitionId,
       teamEraIds: [home, away],
-      scheduledAt,
+      ...(scheduledAt !== undefined && { scheduledAt }),
     });
   }
 

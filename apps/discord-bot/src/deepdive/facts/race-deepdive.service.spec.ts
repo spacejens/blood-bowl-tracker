@@ -104,7 +104,7 @@ function makeRaces(options: {
 describe('RaceDeepdiveService', () => {
   it('returns the not-found message when the race does not exist', async () => {
     const { service } = await makeService({
-      races: makeRaces({ race: undefined }),
+      races: makeRaces({}),
     });
     const result = await service.resolve(999);
     expect(result).toBe(DEEPDIVE_RACE_NOT_FOUND_MESSAGE);

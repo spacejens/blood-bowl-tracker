@@ -18,7 +18,9 @@ type RmSync = (
 // installed fresh in beforeEach and defaulting to the real rmSync. Every other
 // node:fs export is the real implementation.
 const fs = vi.hoisted(() => {
-  const state: { current?: Mock<RmSync> } = {};
+  const state: { current: Mock<RmSync> | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): Mock<RmSync> => {

@@ -12,7 +12,9 @@ type CreateApplicationContext = (
 // NestFactory.createApplicationContext is replaced by a wrapper delegating to
 // the current test's mock, installed fresh in beforeEach.
 const nest = vi.hoisted(() => {
-  const state: { current?: Mock<CreateApplicationContext> } = {};
+  const state: { current: Mock<CreateApplicationContext> | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): Mock<CreateApplicationContext> => {

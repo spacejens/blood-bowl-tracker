@@ -221,7 +221,7 @@ function timeoutOnCall(skip: number): MockProxy<DatabaseTimeoutService> {
 describe('StarPlayerDeepdiveService', () => {
   it('returns the not-found message when the position is not a star', async () => {
     const { service } = await makeService({
-      stars: makeStars({ star: undefined }),
+      stars: makeStars({}),
     });
     expect(await service.resolve(999)).toBe(
       DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,
@@ -303,7 +303,7 @@ describe('StarPlayerDeepdiveService', () => {
 
   it('still returns the not-found message when the star id itself does not resolve, distinct from a resolved-but-never-hired star', async () => {
     const { service } = await makeService({
-      stars: makeStars({ star: undefined }),
+      stars: makeStars({}),
     });
     expect(await service.resolve(404)).toBe(
       DEEPDIVE_STAR_PLAYER_NOT_FOUND_MESSAGE,

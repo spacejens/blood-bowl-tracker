@@ -78,8 +78,9 @@ export class DebugFilterUsageCommandService implements OnModuleInit {
   async execute(
     interaction: ChatInputCommandInteraction,
   ): Promise<string | InteractionReplyOptions> {
+    const days = interaction.options.getInteger('days');
     const report = await this.filterUsage.report({
-      sinceDays: interaction.options.getInteger('days') ?? undefined,
+      ...(days !== null && { sinceDays: days }),
     });
     if (report.usesFilters.length === 0 && report.plainOnly.length === 0) {
       return {

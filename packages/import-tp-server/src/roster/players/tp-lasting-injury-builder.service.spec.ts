@@ -296,12 +296,14 @@ describe('TpLastingInjuryBuilderService', () => {
   it('records the live half and no reductions when the template is missing', () => {
     // A mercenary hire has no catalog entry, so no baseline to diff against.
     // The niggling count and miss-next-game are still real and still sent.
+    const untemplated = player({
+      lastingInjuries: { nigglingInjuries: 1, canPlayNextGame: false },
+    });
+    delete untemplated.positionTemplate;
+
     expect(
       service.forRosterPlayer({
-        player: player({
-          positionTemplate: undefined,
-          lastingInjuries: { nigglingInjuries: 1, canPlayNextGame: false },
-        }),
+        player: untemplated,
         rulesSet: bb2020,
       }),
     ).toEqual({ ...CLEAN, nigglingInjuryCount: 1, missNextGame: true });
@@ -322,9 +324,12 @@ describe('TpLastingInjuryBuilderService', () => {
     // A match-embedded-only entry. An omitted group leaves whatever is
     // already stored untouched, which beats overwriting real state with
     // zeroes inferred from an absence.
+    const stateless = player();
+    delete stateless.lastingInjuries;
+
     expect(
       service.forRosterPlayer({
-        player: player({ lastingInjuries: undefined }),
+        player: stateless,
         rulesSet: bb2020,
       }),
     ).toBeUndefined();
@@ -370,9 +375,12 @@ describe('TpLastingInjuryBuilderService', () => {
   });
 
   it('sends no reductions when the player carries no characteristics', () => {
+    const uncharacterised = player();
+    delete uncharacterised.characteristics;
+
     expect(
       service.forRosterPlayer({
-        player: player({ characteristics: undefined }),
+        player: uncharacterised,
         rulesSet: bb2020,
       }),
     ).toEqual(CLEAN);
@@ -436,17 +444,19 @@ describe('TpLastingInjuryBuilderService', () => {
     });
 
     it('needs no characteristics, template or rules set', () => {
+      const bare = player({
+        lastingInjuries: { nigglingInjuries: 1, canPlayNextGame: false },
+        characteristicModifiers: {
+          increases: ZERO,
+          reductions: { ...ZERO, MA: 1 },
+        },
+      });
+      delete bare.characteristics;
+      delete bare.positionTemplate;
+
       expect(
         service.forRosterPlayer({
-          player: player({
-            characteristics: undefined,
-            positionTemplate: undefined,
-            lastingInjuries: { nigglingInjuries: 1, canPlayNextGame: false },
-            characteristicModifiers: {
-              increases: ZERO,
-              reductions: { ...ZERO, MA: 1 },
-            },
-          }),
+          player: bare,
           rulesSet: undefined,
         }),
       ).toEqual({
@@ -460,15 +470,17 @@ describe('TpLastingInjuryBuilderService', () => {
     it('sends nothing without the live lasting-injury state', () => {
       // The upsert takes all seven fields or none, and the other two are not
       // known here.
+      const stateless = player({
+        characteristicModifiers: {
+          increases: ZERO,
+          reductions: { ...ZERO, MA: 1 },
+        },
+      });
+      delete stateless.lastingInjuries;
+
       expect(
         service.forRosterPlayer({
-          player: player({
-            lastingInjuries: undefined,
-            characteristicModifiers: {
-              increases: ZERO,
-              reductions: { ...ZERO, MA: 1 },
-            },
-          }),
+          player: stateless,
           rulesSet: bb2020,
         }),
       ).toBeUndefined();

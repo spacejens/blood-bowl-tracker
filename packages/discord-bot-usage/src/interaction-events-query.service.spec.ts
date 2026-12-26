@@ -146,7 +146,11 @@ describe('InteractionEventsQueryService', () => {
     );
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows.map((row) => row.occurredAt)).toEqual([OCCURRED_AT, EARLIER]);
     expect(db.chains[0].limit).toHaveBeenCalledWith(20);
@@ -156,7 +160,11 @@ describe('InteractionEventsQueryService', () => {
   it('breaks ties on occurredAt with the event id, both descending, in that column order', async () => {
     const service = await makeService(db);
 
-    await service.listRecent({ limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     const [primary, secondary] = db.chains[0].orderBy.mock.calls[0] as [
       unknown,
@@ -171,7 +179,11 @@ describe('InteractionEventsQueryService', () => {
   it('applies no filter when neither option is given', async () => {
     const service = await makeService(db);
 
-    await service.listRecent({ limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(whereArg(db.chains[0])).toBeUndefined();
   });
@@ -179,7 +191,11 @@ describe('InteractionEventsQueryService', () => {
   it('filters on the Discord user id when only that option is given', async () => {
     const service = await makeService(db);
 
-    await service.listRecent({ discordUserId: 'u1', limit: 20 });
+    await service.listRecent({
+      discordUserId: 'u1',
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(filterValues(whereArg(db.chains[0]))).toEqual(['u1']);
   });
@@ -187,7 +203,11 @@ describe('InteractionEventsQueryService', () => {
   it('filters on the outcome when only that option is given', async () => {
     const service = await makeService(db);
 
-    await service.listRecent({ outcome: 'failure', limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: 'failure',
+      limit: 20,
+    });
 
     expect(filterValues(whereArg(db.chains[0]))).toEqual(['failure']);
   });
@@ -208,7 +228,11 @@ describe('InteractionEventsQueryService', () => {
     db = mockDb([]);
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows).toEqual([]);
     expect(db.chains).toHaveLength(1);
@@ -218,7 +242,11 @@ describe('InteractionEventsQueryService', () => {
     db = mockDb([eventRow({ id: 7 }), eventRow({ id: 9 })], []);
     const service = await makeService(db);
 
-    await service.listRecent({ limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(filterValues(whereArg(db.chains[1]))).toEqual([7, 9]);
   });
@@ -227,7 +255,11 @@ describe('InteractionEventsQueryService', () => {
     db = mockDb([eventRow({ id: 7 })], []);
     const service = await makeService(db);
 
-    await service.listRecent({ limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(selectedColumnNames(db, 1)).toEqual([
       'eventId:event_id',
@@ -249,7 +281,11 @@ describe('InteractionEventsQueryService', () => {
     );
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0].parameters).toEqual([
       { key: 'race', value: 'Orc' },
@@ -268,7 +304,11 @@ describe('InteractionEventsQueryService', () => {
     );
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0].parameters).toEqual([
       { key: 'value', value: 'first' },
@@ -290,7 +330,11 @@ describe('InteractionEventsQueryService', () => {
     );
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0]).toEqual({
       id: 1,
@@ -319,7 +363,11 @@ describe('InteractionEventsQueryService', () => {
     );
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0].username).toBe('zog');
     expect(rows[0].guildName).toBe('Orcland');
@@ -330,7 +378,11 @@ describe('InteractionEventsQueryService', () => {
     db = mockDb([eventRow({ guildName: null, channelName: null })], []);
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0].guildName).toBeNull();
     expect(rows[0].channelName).toBeNull();
@@ -339,7 +391,11 @@ describe('InteractionEventsQueryService', () => {
   it('inner-joins channels and left-joins guilds for their names', async () => {
     const service = await makeService(db);
 
-    await service.listRecent({ limit: 20 });
+    await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     const chain = db.chains[0];
     const innerJoinTables = chain.innerJoin.mock.calls.map(
@@ -356,7 +412,11 @@ describe('InteractionEventsQueryService', () => {
     db = mockDb([eventRow({ id: 5 })], []);
     const service = await makeService(db);
 
-    const rows = await service.listRecent({ limit: 20 });
+    const rows = await service.listRecent({
+      discordUserId: undefined,
+      outcome: undefined,
+      limit: 20,
+    });
 
     expect(rows[0].id).toBe(5);
   });
@@ -431,7 +491,11 @@ describe('InteractionEventsQueryService', () => {
       ]);
       const service = await makeService(mocked);
 
-      const rows = await service.topUsers({ limit: 20 });
+      const rows = await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       expect(rows).toEqual([
         { discordUserId: '100', username: 'alice', interactionCount: 42 },
@@ -443,7 +507,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ limit: 20 });
+      await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       expect(mocked.chains[0].limit).toHaveBeenCalledWith(20);
     });
@@ -452,7 +520,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ limit: 20 });
+      await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       const grouped = mocked.chains[0].groupBy.mock.calls[0] as {
         name: string;
@@ -468,7 +540,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ limit: 20 });
+      await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       const [primary, secondary] = mocked.chains[0].orderBy.mock.calls[0] as [
         unknown,
@@ -484,7 +560,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ limit: 20 });
+      await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       expect(whereArg(mocked.chains[0])).toBeUndefined();
     });
@@ -493,7 +573,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ kind: 'button', limit: 20 });
+      await service.topUsers({
+        kind: 'button',
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       expect(filterValues(whereArg(mocked.chains[0]))).toEqual(['button']);
     });
@@ -502,7 +586,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([topUserRow()]);
       const service = await makeService(mocked);
 
-      await service.topUsers({ sinceDays: 7, limit: 20 });
+      await service.topUsers({ kind: undefined, sinceDays: 7, limit: 20 });
 
       expect(filterValues(whereArg(mocked.chains[0]))).toEqual([
         new Date('2026-09-05T00:00:00.000Z'),
@@ -525,7 +609,11 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([]);
       const service = await makeService(mocked);
 
-      const rows = await service.topUsers({ limit: 20 });
+      const rows = await service.topUsers({
+        kind: undefined,
+        sinceDays: undefined,
+        limit: 20,
+      });
 
       expect(rows).toEqual([]);
       expect(mocked.chains).toHaveLength(1);
@@ -564,7 +652,7 @@ describe('InteractionEventsQueryService', () => {
       );
       const service = await makeService(mocked);
 
-      const rows = await service.commandInvocations({});
+      const rows = await service.commandInvocations({ sinceDays: undefined });
 
       expect(rows).toEqual([
         {
@@ -586,7 +674,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([invocationRow({ id: 5 })], []);
       const service = await makeService(mocked);
 
-      const rows = await service.commandInvocations({});
+      const rows = await service.commandInvocations({ sinceDays: undefined });
 
       expect(rows).toEqual([
         {
@@ -608,7 +696,7 @@ describe('InteractionEventsQueryService', () => {
       );
       const service = await makeService(mocked);
 
-      const rows = await service.commandInvocations({});
+      const rows = await service.commandInvocations({ sinceDays: undefined });
 
       expect(rows.map((row) => row.parameterKeys)).toEqual([
         ['league'],
@@ -620,7 +708,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([invocationRow()], []);
       const service = await makeService(mocked);
 
-      await service.commandInvocations({});
+      await service.commandInvocations({ sinceDays: undefined });
 
       expect(filterValues(whereArg(mocked.chains[0]))).toEqual(['command']);
     });
@@ -641,7 +729,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([invocationRow()], []);
       const service = await makeService(mocked);
 
-      await service.commandInvocations({});
+      await service.commandInvocations({ sinceDays: undefined });
 
       expect(selectedColumnNames(mocked, 1)).toEqual([
         'eventId:event_id',
@@ -653,7 +741,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([invocationRow()], []);
       const service = await makeService(mocked);
 
-      await service.commandInvocations({});
+      await service.commandInvocations({ sinceDays: undefined });
 
       expect(mocked.chains[0].limit).not.toHaveBeenCalled();
     });
@@ -662,7 +750,7 @@ describe('InteractionEventsQueryService', () => {
       const mocked = mockDb([]);
       const service = await makeService(mocked);
 
-      const rows = await service.commandInvocations({});
+      const rows = await service.commandInvocations({ sinceDays: undefined });
 
       expect(rows).toEqual([]);
       expect(mocked.chains).toHaveLength(1);

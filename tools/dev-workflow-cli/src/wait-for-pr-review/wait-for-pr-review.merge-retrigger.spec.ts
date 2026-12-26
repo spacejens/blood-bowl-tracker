@@ -167,6 +167,18 @@ describe('WaitForPrReviewService merge-main retrigger', () => {
     expect(polls()).toBe(1);
   });
 
+  it('reports no merge failure for a conflict that names none', async () => {
+    mockPolls(EMPTY);
+    retriggerMerge.mergeMainAndPush.mockResolvedValue({
+      pushed: false,
+      conflict: true,
+    });
+
+    const result = await service.run(options());
+
+    expect(result.retrigger).not.toHaveProperty('mergeFailure');
+  });
+
   it('reports the conflict rather than a rate limit seen in the same poll', async () => {
     mockPolls(RATE_LIMITED);
     retriggerMerge.mergeMainAndPush.mockResolvedValue({
@@ -319,7 +331,7 @@ describe('WaitForPrReviewService merge-main retrigger', () => {
 
     const result = await runWait(options());
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       found: false,
       timedOut: true,
       retrigger: { method: 'none' },

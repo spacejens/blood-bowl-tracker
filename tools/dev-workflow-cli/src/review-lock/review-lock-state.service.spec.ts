@@ -36,8 +36,12 @@ type OpenSync = typeof NodeFs.openSync;
 // defaulting to the real implementation. Every other export is the real
 // `node:fs`, so the rest of this suite's real-filesystem tests are unaffected.
 const fs = vi.hoisted(() => {
-  const state: { current?: Mock<StatSync> } = {};
-  const open: { current?: Mock<OpenSync> } = {};
+  const state: { current: Mock<StatSync> | undefined } = {
+    current: undefined,
+  };
+  const open: { current: Mock<OpenSync> | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     open,

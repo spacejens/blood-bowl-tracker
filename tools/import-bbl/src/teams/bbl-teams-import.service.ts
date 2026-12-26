@@ -212,7 +212,7 @@ export class BblTeamsImportService {
    * itself failed in transport.
    */
   private coachMissError(
-    team: { name: string; coachName?: string },
+    team: Pick<PendingTeam, 'name' | 'coachName'>,
     coachIds: ResolvedReferences,
   ): ImportError {
     const error = this.importResults.error({

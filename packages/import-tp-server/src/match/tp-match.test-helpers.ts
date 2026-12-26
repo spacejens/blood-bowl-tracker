@@ -1,5 +1,5 @@
 import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
-import type { TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
+import type { TpMatch, TpPlayedMatch } from '@blood-bowl-tracker/parse-tp';
 
 import type { TpMatchContext } from './tp-match-context.service';
 import type { TpPlannedMatch } from './tp-planned-match-upsert.service';
@@ -31,6 +31,12 @@ export function tpMatch(overrides: Partial<TpPlayedMatch> = {}): TpPlayedMatch {
     winner: 'away',
     ...overrides,
   };
+}
+
+/** {@link tpMatch} with no played date and no result. */
+export function unplayedTpMatch(): TpMatch {
+  const { playedDate: _playedDate, ...match } = tpMatch();
+  return { ...match, winner: undefined };
 }
 
 /** An unplayed, scheduled main-phase match between {@link tpMatch}'s teams. */

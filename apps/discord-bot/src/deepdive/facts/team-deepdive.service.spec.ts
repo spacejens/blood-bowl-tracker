@@ -49,7 +49,7 @@ import {
 describe('TeamDeepdiveService', () => {
   it('returns the not-found message when the team does not exist', async () => {
     const { service } = await makeService({
-      teams: makeTeams({ team: undefined }),
+      teams: makeTeams({}),
     });
     const result = await service.resolve(999);
     expect(result).toBe(DEEPDIVE_TEAM_NOT_FOUND_MESSAGE);
@@ -346,7 +346,6 @@ describe('TeamDeepdiveService', () => {
       teams: makeTeams({
         team: grinders,
         eras: [{ id: 4, name: 'BB2020' }],
-        span: undefined,
       }),
       leaderboard: passthroughLeaderboard(),
     });
@@ -477,7 +476,7 @@ describe('TeamDeepdiveService', () => {
   it('shows race, coach and the no-matches message, skipping the top-players section, but still renders race/coach components', async () => {
     const teamStatistics = makeTeamStatistics({});
     const { service, entityComponents } = await makeService({
-      teams: makeTeams({ team: grinders, span: undefined }),
+      teams: makeTeams({ team: grinders }),
       teamStatistics,
       leaderboard: passthroughLeaderboard(),
     });
@@ -538,7 +537,7 @@ describe('TeamDeepdiveService', () => {
       overflowNote: '…and 4 more without a link.',
     });
     const { service } = await makeService({
-      teams: makeTeams({ team: grinders, span: undefined }),
+      teams: makeTeams({ team: grinders }),
       entityComponents,
     });
     const result = await service.resolve(1);
@@ -645,7 +644,6 @@ describe('TeamDeepdiveService', () => {
           coachName: 'Roze',
           coachId: 9,
         },
-        span: undefined,
       }),
       leaderboard: passthroughLeaderboard(),
     });

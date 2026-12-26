@@ -384,7 +384,7 @@ describe('DiscordClientService restricted commands', () => {
     const definition = (restrictedRole?: 'debug' | 'admin') => ({
       name: 'x',
       description: 'x',
-      restrictedRole,
+      ...(restrictedRole !== undefined && { restrictedRole }),
       execute: vi.fn(),
     });
 

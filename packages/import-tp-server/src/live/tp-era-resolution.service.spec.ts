@@ -105,6 +105,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBe('Fourth era');
@@ -122,6 +123,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -144,6 +146,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -166,6 +169,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -185,6 +189,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBeUndefined();
@@ -203,6 +208,7 @@ describe('TpEraResolutionService', () => {
     await expect(
       service.resolveEra({
         roster,
+        era: undefined,
         errors,
       }),
     ).resolves.toBeUndefined();

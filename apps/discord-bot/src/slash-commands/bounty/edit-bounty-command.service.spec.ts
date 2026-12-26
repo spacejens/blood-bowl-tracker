@@ -145,7 +145,7 @@ describe('EditBountyCommandService', () => {
 
     expect(lookup.find).toHaveBeenCalledWith('7');
     expect(bounties.updateDetails).toHaveBeenCalledWith(7, { amount: 75000 });
-    expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: undefined });
+    expect(announcements.refresh).toHaveBeenCalledWith(2, undefined);
     expect(reply.edited).toHaveBeenCalledWith({
       before: BOUNTY,
       after: { ...BOUNTY, amount: 75000 },
@@ -231,7 +231,7 @@ describe('EditBountyCommandService', () => {
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
         bounties.updateDetails.mock.invocationCallOrder[0],
       );
-      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
     });
 
     it('replaces only the photo, changing no detail', async () => {
@@ -241,7 +241,7 @@ describe('EditBountyCommandService', () => {
 
       expect(lookup.find).toHaveBeenCalledWith('7');
       expect(bounties.updateDetails).not.toHaveBeenCalled();
-      expect(announcements.refresh).toHaveBeenCalledWith(2, { photo: PHOTO });
+      expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
       expect(reply.edited).toHaveBeenCalledWith({
         before: BOUNTY,
         after: BOUNTY,

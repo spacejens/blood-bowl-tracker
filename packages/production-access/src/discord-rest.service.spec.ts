@@ -62,9 +62,10 @@ describe('DiscordRestService', () => {
 
       const result = await service.getMessage('222', '333');
 
-      expect(rest.get).toHaveBeenCalledWith('/fake/channels/222/messages/333', {
-        query: undefined,
-      });
+      expect(rest.get).toHaveBeenCalledWith(
+        '/fake/channels/222/messages/333',
+        {},
+      );
       expect(result).toBe(body);
     });
 
@@ -260,9 +261,8 @@ describe('DiscordRestService', () => {
 
       const result = await service.getChannel('123456789');
 
-      expect(rest.get).toHaveBeenCalledWith('/fake/channels/123456789', {
-        query: undefined,
-      });
+      expect(rest.get).toHaveBeenCalledWith('/fake/channels/123456789', {});
+      expect(rest.get.mock.calls[0][1]).not.toHaveProperty('query');
       expect(result).toBe(body);
     });
 

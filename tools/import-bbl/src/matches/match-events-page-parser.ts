@@ -158,8 +158,8 @@ interface CellWalkOptions {
   rowKind: BblRowKind;
   label: string;
   errors: BblCellAnnotationError[];
-  actionType?: ActionType;
-  consequenceType?: ConsequenceType;
+  actionType: ActionType | undefined;
+  consequenceType: ConsequenceType | undefined;
 }
 
 interface SegmentOptions {
@@ -168,8 +168,8 @@ interface SegmentOptions {
   rowKind: BblRowKind;
   label: string;
   errors: BblCellAnnotationError[];
-  actionType?: ActionType;
-  consequenceType?: ConsequenceType;
+  actionType: ActionType | undefined;
+  consequenceType: ConsequenceType | undefined;
 }
 
 const ACTION_LABELS: { test: RegExp; actionType: ActionType }[] = [

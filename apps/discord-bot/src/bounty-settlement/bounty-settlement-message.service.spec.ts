@@ -69,6 +69,7 @@ describe('BountySettlementMessageService', () => {
       outcome: 'claimed',
       bounties: [bounty({})],
       claimant: undefined,
+      photoName: undefined,
       ...overrides,
     });
 

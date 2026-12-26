@@ -93,7 +93,7 @@ export class TpCompetitionImportService {
       playedDates,
       era,
       overlayExisting: true,
-      finished: awards === undefined ? undefined : awards.length > 0,
+      ...(awards !== undefined && { finished: awards.length > 0 }),
       errors: competitionErrors,
     });
     const competitionResult = this.importResults.result({

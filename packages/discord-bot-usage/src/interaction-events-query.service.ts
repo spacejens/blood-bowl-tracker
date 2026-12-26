@@ -26,8 +26,8 @@ const MS_PER_DAY = 86_400_000;
 
 /** What to narrow the listing to. `limit` is the caller's cap, not this service's. */
 export interface ListRecentInteractionEventsOptions {
-  discordUserId?: string;
-  outcome?: InteractionOutcome;
+  discordUserId: string | undefined;
+  outcome: InteractionOutcome | undefined;
   limit: number;
 }
 
@@ -61,19 +61,19 @@ export interface TopUserRow {
 
 /**
  * What to narrow the leaderboard to. `kind` counts only that one interaction
- * kind, `sinceDays` only interactions in the last N days; omitting both
+ * kind, `sinceDays` only interactions in the last N days; both undefined
  * counts every recorded interaction. `limit` is the caller's cap, not this
  * service's.
  */
 export interface TopUsersOptions {
-  kind?: InteractionKind;
-  sinceDays?: number;
+  kind: InteractionKind | undefined;
+  sinceDays: number | undefined;
   limit: number;
 }
 
 /**
  * What to narrow the command-invocation listing to. `sinceDays` covers only
- * invocations in the last N days; omitting it covers every recorded command
+ * invocations in the last N days; undefined covers every recorded command
  * invocation.
  *
  * There is deliberately no `limit`, unlike `listRecent`/`topUsers`: the caller
@@ -81,7 +81,7 @@ export interface TopUsersOptions {
  * there is no "top N" for a cap to bound.
  */
 export interface CommandInvocationOptions {
-  sinceDays?: number;
+  sinceDays: number | undefined;
 }
 
 /**

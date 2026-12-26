@@ -32,7 +32,7 @@ export interface BountySettlement {
   /** Named when the outcome is `claimed` and the claimant was found. */
   claimant: BountyClaimant | undefined;
   /** The file name of the photo uploaded with the message, if any. */
-  photoName?: string;
+  photoName: string | undefined;
 }
 
 /**

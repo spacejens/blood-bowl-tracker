@@ -16,8 +16,10 @@ const NOT_A_NON_EMPTY_STRING_ARRAY =
   'must be an array of non-empty strings when present.';
 
 /**
- * An era's dates and rules sets are the curated catalog's (batch 001), not
- * this config's.
+ * The era's name is also how the eras step finds the curated era (by its Name
+ * external id). The era's league, dates and rules sets are the curated
+ * catalog's (batch 001), not this config's, and are read back from the era
+ * upsert.
  */
 const identitySchema = z.object(
   { name: nonBlankStringSchema },
@@ -25,7 +27,14 @@ const identitySchema = z.object(
 );
 
 const datesSchema = z.object(
-  { autoAssignByDate: z.boolean({ error: NOT_A_BOOLEAN }) },
+  {
+    /**
+     * When false, this era is excluded from the match-date -> era resolution
+     * scan (bbl-competitions-import), which reads the curated era's dates.
+     * Override lists resolve competitions regardless.
+     */
+    autoAssignByDate: z.boolean({ error: NOT_A_BOOLEAN }),
+  },
   { error: NOT_AN_OBJECT },
 );
 
@@ -37,7 +46,12 @@ const datesSchema = z.object(
 const playersSchema = z
   .object(
     {
+      /**
+       * When false, this era is excluded from the pid-range fallback scan
+       * (bbl-players-import). Override lists still pin players to the era.
+       */
       autoAssignByPlayerId: z.boolean({ error: NOT_A_BOOLEAN }),
+      /** Required when autoAssignByPlayerId is true; optional otherwise. */
       firstPlayerId: z
         .number({ error: NOT_A_POSITIVE_INTEGER_WHEN_PRESENT })
         .int(NOT_A_POSITIVE_INTEGER_WHEN_PRESENT)
@@ -48,6 +62,12 @@ const playersSchema = z
         .int(NOT_A_POSITIVE_INTEGER_WHEN_PRESENT)
         .positive(NOT_A_POSITIVE_INTEGER_WHEN_PRESENT)
         .optional(),
+      /**
+       * Explicit pids assigned to this era regardless of firstPlayerId/
+       * lastPlayerId, for players drafted right at an era boundary whose pid
+       * lands on the "wrong" side of the range split. Checked before the
+       * range.
+       */
       playerIdOverrides: z
         .array(
           z
@@ -88,7 +108,18 @@ const playersSchema = z
     }
   });
 
-const competitionOverrideSchema = z
+/**
+ * One competition hard-assigned to an era and forced to a type, regardless
+ * of match dates. startDate/endDate are only consulted by the competitions
+ * import's override path when it finds no match dates to derive a range
+ * from; ignored otherwise (an overridden competition that has matches always
+ * derives its dates from those instead). endDate is optional; startDate is
+ * required only in that no-matches case, so the schema leaves it optional --
+ * an override for a competition that does have matches never needs one --
+ * but a match-less override with no startDate is skipped at import time with
+ * a recorded error.
+ */
+export const competitionOverrideSchema = z
   .object(
     {
       bblId: nonBlankStringSchema,
@@ -125,6 +156,14 @@ const competitionOverrideSchema = z
 const competitionsSchema = z
   .object(
     {
+      /**
+       * Competitions hard-assigned to this era and forced to a type,
+       * regardless of match dates -- for a competition with a genuinely empty
+       * match list, or whose date span would otherwise misclassify its type.
+       * Checked before the match-date scan, so unaffected by
+       * autoAssignByDate. A competition bblId may appear in only one
+       * override, in only one era, across all eras.
+       */
       overrides: z
         .array(competitionOverrideSchema, {
           error: 'must be an array of override objects.',
@@ -138,6 +177,7 @@ const competitionsSchema = z
 const teamsSchema = z
   .object(
     {
+      /** Team codes whose players are pinned to this era regardless of pid. */
       teamCodeOverrides: z
         .array(
           z
@@ -163,14 +203,30 @@ const teamsSchema = z
 const matchesSchema = z
   .object(
     {
+      /**
+       * BBL match-id pairs to merge into one match. Per-pair and cross-era
+       * uniqueness validation lives in MatchMergeConfigService. An era may
+       * carry only categoryOverrides.
+       */
       merges: z
         .array(z.unknown(), { error: 'must be an array of [id, id] pairs.' })
         .optional(),
+      /**
+       * Explicit match-category assignments for matches the keyword
+       * classifier cannot recognize (thematic cup finals such as
+       * "Bierhallentodball", or stage-like names it deliberately refuses to
+       * guess at).
+       */
       categoryOverrides: z
         .array(z.unknown(), {
           error: 'must be an array of { matchId, category } entries.',
         })
         .optional(),
+      /**
+       * Explicit match outcomes for matches whose winner cannot be determined
+       * from scores plus the source's own placement data (or that the source
+       * gets wrong).
+       */
       resultOverrides: z
         .array(z.unknown(), {
           error: 'must be an array of { matchId, winnerTeamCode } entries.',
@@ -181,11 +237,18 @@ const matchesSchema = z
   )
   .optional();
 
+/**
+ * Position availability overrides for an era, for cases where the
+ * zero-players heuristic mis-decides a position's availability. The era is
+ * implied by the containing era block (no eraId field).
+ */
 const positionsSchema = z
   .array(
     z.object(
       {
+        /** BBL position typId. */
         positionId: nonBlankStringSchema,
+        /** BBL race bblId. */
         raceId: nonBlankStringSchema,
         available: z.boolean({ error: NOT_A_BOOLEAN }),
       },

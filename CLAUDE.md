@@ -399,7 +399,13 @@ These rules cover the rest, in test code too:
 
 - **Optional values, by meaning.** Use `?` when the caller may leave the key
   or argument out. Use `| undefined` when it must be supplied but may have no
-  value, and for return types. Never use both together.
+  value, and for return types. For properties the compiler enforces the
+  difference (`exactOptionalPropertyTypes`): `x: undefined` does not fit
+  `x?: T`. To forward a value that may be missing to such a property, omit the
+  key: `...(x !== undefined && { x })`. If the producer always supplies the
+  key, declare it `x: T | undefined` instead. Combine both forms only where
+  passing `undefined` and leaving the key out are both genuinely needed, such
+  as a test helper's overrides, and say why in a comment.
 - **No casts that hide a real type** (`as`, `as unknown as`). Prefer
   narrowing, `satisfies`, or fixing the source type.
 - **The narrowest meaningful type** for parameters, fields and variables: a

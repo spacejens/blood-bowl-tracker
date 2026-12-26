@@ -15,7 +15,7 @@ function advancementEmbed(
 ): TpFeedEmbedLike {
   return {
     author: { name: 'New skill/characteristic', url: ROSTER_LINK },
-    fields: [{ name: PLAYER_LINE, value }],
+    fields: [{ name: PLAYER_LINE, ...(value !== undefined && { value }) }],
     footer: { text: 'Rocket From The Tombs' },
     ...overrides,
   };
@@ -248,9 +248,12 @@ describe('TpFeedAdvancementParserService', () => {
     });
 
     it('fails on the player field when fields are absent altogether', () => {
-      expect(
-        service.parse(advancementEmbed(undefined, { fields: undefined })),
-      ).toEqual({ ok: false, failedField: 'player field' });
+      const { fields: _fields, ...embed } = advancementEmbed(undefined);
+
+      expect(service.parse(embed)).toEqual({
+        ok: false,
+        failedField: 'player field',
+      });
     });
 
     it('fails on the footer when the team name is missing', () => {

@@ -5,8 +5,11 @@ import { Injectable } from '@nestjs/common';
 export interface TpPlayerSppReading {
   /** The career total. */
   sppTotal: number;
-  /** The unspent figure reported beside that total, when the copy has one. */
-  unspentSpp?: number;
+  /**
+   * The unspent figure reported beside that total, or `undefined` when the
+   * copy has none.
+   */
+  unspentSpp: number | undefined;
 }
 
 /**

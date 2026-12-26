@@ -128,7 +128,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
 
     const second = await runWait({
       ...OPTIONS,
-      excludeCommentId,
+      ...(excludeCommentId !== undefined && { excludeCommentId }),
       intervalMs: 30_000,
       timeoutMs: 60_000,
     });
@@ -158,7 +158,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
 
     const second = await runWait({
       ...OPTIONS,
-      excludeCommentId,
+      ...(excludeCommentId !== undefined && { excludeCommentId }),
       intervalMs: 30_000,
     });
 
