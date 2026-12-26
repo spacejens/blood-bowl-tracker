@@ -5,7 +5,7 @@ import { noTestHelperImports } from './no-test-helper-imports';
 const ruleTester = new RuleTester();
 
 const MESSAGE =
-  'Test helpers (*.test-helpers.ts) are test-only and must not be imported by production code. Move the logic into a real module if production needs it.';
+  'Test helpers (*.test-helpers.ts and @blood-bowl-tracker/test-support) are test-only and must not be imported by production code. Move the logic into a real module if production needs it.';
 
 describe('no-test-helper-imports', () => {
   ruleTester.run('no-test-helper-imports', noTestHelperImports, {
@@ -58,6 +58,19 @@ describe('no-test-helper-imports', () => {
       // name carries none of the *.spec/*.e2e-spec/*.test-helpers suffixes.
       {
         code: "import { startTestPostgresContainer } from '@blood-bowl-tracker/db/test-helpers';",
+        filename: 'packages/game-data/test/global-setup.ts',
+      },
+      // Test code may import the test-only support package.
+      {
+        code: "import { defined } from '@blood-bowl-tracker/test-support';",
+        filename: 'coaches.service.spec.ts',
+      },
+      {
+        code: "import { defined } from '@blood-bowl-tracker/test-support';",
+        filename: 'coach-fixture.test-helpers.ts',
+      },
+      {
+        code: "import { defined } from '@blood-bowl-tracker/test-support';",
         filename: 'packages/game-data/test/global-setup.ts',
       },
     ],
@@ -127,6 +140,12 @@ describe('no-test-helper-imports', () => {
       {
         code: "import { mockDb } from '@blood-bowl-tracker/db/test-helpers';",
         filename: 'apps/discord-bot/src/test/helpers.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      // The test-only support package is off limits to production code.
+      {
+        code: "import { defined } from '@blood-bowl-tracker/test-support';",
+        filename: 'foo.service.ts',
         errors: [{ message: MESSAGE }],
       },
     ],

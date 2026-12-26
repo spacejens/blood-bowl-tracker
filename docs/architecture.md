@@ -259,7 +259,7 @@ not shipped as part of any app).
 - **`packages/read-tp-files`** — mechanical access to `tools/download-tp`'s files. See [read-tp-files](read-tp-files/index.md).
 - **`packages/review-harness`** — the generic scaffolding behind the review tools. See [review-harness](review-harness/index.md).
 - **`packages/scrape-tp`** — fetching TP's API over plain HTTP. See [scrape-tp](scrape-tp/index.md).
-- **`packages/test-support`** — small test-only helpers shared by specs in every workspace. See [test-support](test-support/index.md).
+- **`packages/test-support`** — small test-only helpers shared by specs in many workspaces. See [test-support](test-support/index.md).
 - **`packages/tp-paths`** — TP's URL paths and TP page classification. See [tp-paths](tp-paths/index.md).
 
 ### Tools

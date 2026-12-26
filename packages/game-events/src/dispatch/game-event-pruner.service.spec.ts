@@ -141,11 +141,11 @@ describe('GameEventPrunerService', () => {
 
     expect(db.delete).toHaveBeenNthCalledWith(1, gameEventGiveUps);
     expect(db.delete).toHaveBeenNthCalledWith(2, gameEvents);
-    const chain2 = defined(chains[2]);
-    expect(extractAllFilterValues(firstCallArg(chain2.where))).toEqual([
+    const giveUpDelete = defined(chains[2]);
+    expect(extractAllFilterValues(firstCallArg(giveUpDelete.where))).toEqual([
       1, 2, 3,
     ]);
-    expect(sqlText(firstCallArg(chain2.where))).toContain('is not null');
+    expect(sqlText(firstCallArg(giveUpDelete.where))).toContain('is not null');
     expect(extractFilterValues(firstCallArg(defined(chains[3]).where))).toEqual(
       [1, 2, 3],
     );

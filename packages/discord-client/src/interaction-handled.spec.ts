@@ -201,7 +201,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
     await flush();
 
     const reply = interaction.reply as Mock;
-    expect(defined(reply.mock.invocationCallOrder[0])).toBeLessThan(
+    expect(reply.mock.invocationCallOrder[0]).toBeLessThan(
       defined(listener.mock.invocationCallOrder[0]),
     );
   });
@@ -337,7 +337,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
-    expect(defined(listener.mock.invocationCallOrder[0])).toBeLessThan(
+    expect(listener.mock.invocationCallOrder[0]).toBeLessThan(
       defined(second.mock.invocationCallOrder[0]),
     );
     expect(second.mock.calls[0]?.[0]).toEqual(notified());

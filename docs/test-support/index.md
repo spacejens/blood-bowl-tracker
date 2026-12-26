@@ -1,7 +1,8 @@
 # test-support
 
 `packages/test-support` holds small test-only helpers that specs in many
-workspaces need. Production code never imports it.
+workspaces need. Production code never imports it, which the
+[`local/no-test-helper-imports`](../eslint-rules/index.md) lint rule enforces.
 
 ## What it owns
 

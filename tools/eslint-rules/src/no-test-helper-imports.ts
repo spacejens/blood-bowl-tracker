@@ -11,6 +11,9 @@ import type { Rule } from 'eslint';
  */
 const TEST_HELPER_SOURCE = /(^|[./])test-helpers(\.[jt]s)?$/;
 
+/** The workspace package that holds nothing but test-only helpers. */
+const TEST_SUPPORT_SOURCE = '@blood-bowl-tracker/test-support';
+
 /**
  * A file is itself a test file — and therefore allowed to import test
  * helpers — if it is a `*.spec.ts`, `*.e2e-spec.ts`, or `*.test-helpers.ts`
@@ -32,11 +35,11 @@ const TEST_FILE =
   /(?:\.(spec|e2e-spec|test-helpers)\.ts|(?:^|\/)(?:packages|apps|tools)\/[^/]+\/test\/[^/]+\.ts)$/;
 
 const MESSAGE =
-  'Test helpers (*.test-helpers.ts) are test-only and must not be imported by production code. Move the logic into a real module if production needs it.';
+  'Test helpers (*.test-helpers.ts and @blood-bowl-tracker/test-support) are test-only and must not be imported by production code. Move the logic into a real module if production needs it.';
 
 /**
  * Forbids production (non-test) code from importing `*.test-helpers.ts`
- * modules. Test helpers are excluded from coverage and meant only for use by
+ * modules or the `@blood-bowl-tracker/test-support` package. Test helpers are excluded from coverage and meant only for use by
  * `*.spec.ts` / `*.e2e-spec.ts` files (and other test helpers); production
  * code depending on them would smuggle test-only logic into the real build.
  *
@@ -56,7 +59,7 @@ export const noTestHelperImports: Rule.RuleModule = {
     type: 'problem',
     docs: {
       description:
-        'forbid production code from importing *.test-helpers.ts modules',
+        'forbid production code from importing test-only helper modules',
     },
     schema: [],
   },
@@ -72,7 +75,8 @@ export const noTestHelperImports: Rule.RuleModule = {
       if (
         source &&
         typeof source.value === 'string' &&
-        TEST_HELPER_SOURCE.test(source.value)
+        (TEST_HELPER_SOURCE.test(source.value) ||
+          source.value === TEST_SUPPORT_SOURCE)
       ) {
         context.report({ node, message: MESSAGE });
       }

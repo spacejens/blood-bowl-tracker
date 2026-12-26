@@ -159,9 +159,9 @@ describe('DiscordClientService deferred commands', () => {
         interaction,
         definition,
       );
-      expect(
-        defined(commandDeferral.defer.mock.invocationCallOrder[0]),
-      ).toBeLessThan(defined(execute.mock.invocationCallOrder[0]));
+      expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
+        defined(execute.mock.invocationCallOrder[0]),
+      );
       expect(interaction.editReply).toHaveBeenCalledWith({
         content: 'the answer',
         components: [EXPECTED_SHARE_ROW],

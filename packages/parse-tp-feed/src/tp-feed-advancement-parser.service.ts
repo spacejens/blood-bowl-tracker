@@ -81,7 +81,13 @@ export class TpFeedAdvancementParserService {
   parsePlayerLine(name: string | undefined): TpFeedPlayerLine | undefined {
     const groups = name ? PLAYER_LINE_PATTERN.exec(name)?.groups : undefined;
     const { number, name: playerName, position } = groups ?? {};
-    if (!number || !playerName || !position) return undefined;
+    if (
+      number === undefined ||
+      playerName === undefined ||
+      position === undefined
+    ) {
+      return undefined;
+    }
     return { playerNumber: number, playerName, position };
   }
 
@@ -97,9 +103,11 @@ export class TpFeedAdvancementParserService {
   private parseValue(valueText: string): ValueParts {
     const groups = VALUE_PATTERN.exec(valueText)?.groups;
     const { category: label, gain, spp } = groups ?? {};
-    if (!label || !gain || !spp) return UNKNOWN_VALUE;
+    if (label === undefined || gain === undefined || spp === undefined) {
+      return UNKNOWN_VALUE;
+    }
     const category = CATEGORIES[label];
-    if (!category) return UNKNOWN_VALUE;
+    if (category === undefined) return UNKNOWN_VALUE;
     return {
       selection: valueText.startsWith('Random ') ? 'random' : 'chosen',
       category,
@@ -115,7 +123,7 @@ export class TpFeedAdvancementParserService {
     if (category !== 'characteristics') return { skill: gainText };
     const groups = CHARACTERISTIC_PATTERN.exec(gainText)?.groups;
     const { characteristic, delta } = groups ?? {};
-    if (!characteristic || !delta) return undefined;
+    if (characteristic === undefined || delta === undefined) return undefined;
     return {
       characteristic: characteristic as TpFeedCharacteristic,
       delta: Number(delta),

@@ -145,10 +145,10 @@ describe('GameEventReplayService', () => {
     expect(sqlText(defined(setLocal[0])[0])).toBe(
       `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
     );
+    const rowLock = vi.mocked(defined(defined(chains[1]).for));
+    const [rowLockOrder] = rowLock.mock.invocationCallOrder;
     expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
-      defined(
-        vi.mocked(defined(defined(chains[1]).for)).mock.invocationCallOrder[0],
-      ),
+      defined(rowLockOrder),
     );
   });
 

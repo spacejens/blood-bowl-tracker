@@ -56,7 +56,9 @@ describe('GameEventReaderService', () => {
         'era_ended',
         'player_killed',
       ]);
-      const orderBy = defined(chain.orderBy?.mock.calls[0]) as unknown[];
+      const orderBy = defined(
+        defined(chain.orderBy).mock.calls[0],
+      ) as unknown[];
       expect(orderBy).toHaveLength(2);
       expect(orderBy.map((expr) => sqlText(expr))).toEqual([
         expect.stringContaining('asc'),
@@ -83,7 +85,9 @@ describe('GameEventReaderService', () => {
       const chain = defined(chains[0]);
       expect(chain.from).toHaveBeenCalledWith(gameEvents);
       expect(sqlText(firstCallArg(chain.where))).toContain(HORIZON);
-      const orderBy = defined(chain.orderBy?.mock.calls[0]) as unknown[];
+      const orderBy = defined(
+        defined(chain.orderBy).mock.calls[0],
+      ) as unknown[];
       expect(orderBy.map((expr) => sqlText(expr))).toEqual([
         expect.stringContaining('desc'),
         expect.stringContaining('desc'),

@@ -53,9 +53,9 @@ describe('CommandDeferralService', () => {
     });
 
     expect(interaction.editReply).toHaveBeenCalledWith('Working on it.');
-    expect(
-      defined(interaction.deferReply.mock.invocationCallOrder[0]),
-    ).toBeLessThan(defined(interaction.editReply.mock.invocationCallOrder[0]));
+    expect(interaction.deferReply.mock.invocationCallOrder[0]).toBeLessThan(
+      defined(interaction.editReply.mock.invocationCallOrder[0]),
+    );
     expect(errorLog.logWarn).not.toHaveBeenCalled();
   });
 

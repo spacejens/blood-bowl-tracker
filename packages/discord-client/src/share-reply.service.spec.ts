@@ -163,11 +163,11 @@ describe('ShareReplyService', () => {
       const result = await service.share(interaction);
 
       expect(deferUpdate).toHaveBeenCalledTimes(1);
-      expect(defined(deferUpdate.mock.invocationCallOrder[0])).toBeLessThan(
+      expect(deferUpdate.mock.invocationCallOrder[0]).toBeLessThan(
         defined(send.mock.invocationCallOrder[0]),
       );
       expect(deleteReply).toHaveBeenCalledTimes(1);
-      expect(defined(send.mock.invocationCallOrder[0])).toBeLessThan(
+      expect(send.mock.invocationCallOrder[0]).toBeLessThan(
         defined(deleteReply.mock.invocationCallOrder[0]),
       );
       expect(result).toBe(ALREADY_ANSWERED_REPLY);
