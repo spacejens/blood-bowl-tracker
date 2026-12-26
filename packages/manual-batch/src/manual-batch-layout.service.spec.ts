@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import type * as NodeFsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,7 +15,7 @@ import {
 
 vi.mock('node:fs/promises', async (importOriginal) =>
   (await import('./readdir-mock.test-helpers.js')).fsPromisesModuleMock(
-    await importOriginal<typeof import('node:fs/promises')>(),
+    await importOriginal<typeof NodeFsPromises>(),
   ),
 );
 
@@ -30,9 +31,7 @@ describe('ManualBatchLayoutService', () => {
     // native order (sorted on APFS, arbitrary on Linux ext4), so do not
     // remove it as unnecessary.
     const actualFs =
-      await vi.importActual<typeof import('node:fs/promises')>(
-        'node:fs/promises',
-      );
+      await vi.importActual<typeof NodeFsPromises>('node:fs/promises');
     installReaddirMock().mockImplementation(
       async (path: string, options: { withFileTypes: true }) => {
         const entries = await actualFs.readdir(path, options);

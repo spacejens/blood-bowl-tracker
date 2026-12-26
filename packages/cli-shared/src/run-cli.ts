@@ -1,5 +1,5 @@
 import type { DynamicModule } from '@nestjs/common';
-import { INestApplicationContext, Type } from '@nestjs/common';
+import type { INestApplicationContext, Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 /** Everything a CLI entrypoint supplies that is specific to that tool. */

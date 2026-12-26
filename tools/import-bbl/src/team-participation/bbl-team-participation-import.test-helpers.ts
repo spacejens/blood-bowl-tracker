@@ -65,12 +65,25 @@ export interface Mocks {
   lookup: MockProxy<ReferenceLookupService>;
 }
 
+export interface TeamRecord {
+  id: number;
+  name: string;
+  raceId: number;
+  coachId: number;
+  eras: TeamEra[];
+  createdAt: Date;
+  created: boolean;
+}
+
 /**
  * The full upsert result record (TeamsImportService.upsert resolves
  * the API's Team + created shape). The subject under test only reads `.id`
  * and `.eras`, so the other fields are unremarkable defaults.
  */
-export function makeTeamRecord(overrides: { id: number; eras: TeamEra[] }) {
+export function makeTeamRecord(overrides: {
+  id: number;
+  eras: TeamEra[];
+}): TeamRecord {
   return {
     name: 'Team',
     raceId: 5,
@@ -81,12 +94,20 @@ export function makeTeamRecord(overrides: { id: number; eras: TeamEra[] }) {
   };
 }
 
+export interface RaceRecord {
+  id: number;
+  name: string;
+  eras: number[];
+  createdAt: Date;
+  created: boolean;
+}
+
 /**
  * The full upsert result record (RacesImportService.upsert resolves
  * the API's Race + created shape). The subject under test only reads `.id`,
  * so the other fields are unremarkable defaults.
  */
-export function makeRaceRecord(id: number) {
+export function makeRaceRecord(id: number): RaceRecord {
   return {
     id,
     name: 'Race',

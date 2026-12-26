@@ -2,7 +2,7 @@ import type {
   PlayerSkillRow,
   PositionCharacteristicsContext,
 } from '@blood-bowl-tracker/game-data';
-import { PlayerSkillsService } from '@blood-bowl-tracker/game-data';
+import type { PlayerSkillsService } from '@blood-bowl-tracker/game-data';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';

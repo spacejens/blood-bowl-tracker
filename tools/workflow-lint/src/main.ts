@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 
 import { runCli } from '@blood-bowl-tracker/cli-shared';
-import { INestApplicationContext } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
-import {
-  WorkflowLintResult,
-  WorkflowLintService,
-} from './lint/workflow-lint.service';
+import type { WorkflowLintResult } from './lint/workflow-lint.service';
+import { WorkflowLintService } from './lint/workflow-lint.service';
 
 const SUBCOMMANDS = ['check'] as const;
 

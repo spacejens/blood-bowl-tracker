@@ -1,4 +1,4 @@
-import {
+import type {
   TrophiesQueriesService,
   TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
@@ -24,9 +24,9 @@ import {
   DEEPDIVE_TROPHY_RULE_TIMEOUT_MESSAGE,
   DEEPDIVE_TROPHY_TIMEOUT_MESSAGE,
 } from '../../error-messages';
-import { PlayerContextService } from '../../insights/player-context.service';
+import type { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
-import { TeamContextService } from '../../insights/team-context.service';
+import type { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
 import { cannedEraSectionGrouper } from '../../shared/era-section-grouper-mock.test-helpers';
 import {

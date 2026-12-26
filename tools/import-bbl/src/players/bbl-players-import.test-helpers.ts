@@ -118,12 +118,22 @@ export interface Mocks {
   lookup: MockProxy<ReferenceLookupService>;
 }
 
+export interface TeamRecord {
+  id: number;
+  name: string;
+  raceId: number;
+  coachId: number;
+  eras: TeamEra[];
+  createdAt: Date;
+  created: boolean;
+}
+
 /**
  * The full upsert result record (TeamsImportService.upsert resolves
  * the API's Team + created shape). The subject under test only reads `.eras`,
  * so the other fields are unremarkable defaults.
  */
-export function makeTeamRecord(eras: TeamEra[]) {
+export function makeTeamRecord(eras: TeamEra[]): TeamRecord {
   return {
     id: 1,
     name: 'Team',

@@ -6,11 +6,11 @@ import { DEFAULT_LOCAL_DATABASE_URL } from '@blood-bowl-tracker/dev-workflow-sha
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import type { BackupEnv } from './backup-config.service';
 import {
   BACKUP_CONFIG_PATH,
   BACKUP_ENV,
   BackupConfigService,
-  BackupEnv,
   DEFAULT_BACKUP_CONFIG_PATH,
 } from './backup-config.service';
 

@@ -43,6 +43,7 @@ import type {
 } from '@orpc/contract';
 import { implement } from '@orpc/server';
 
+import type { ImplementedContractRouter } from './contract-router.types';
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
 import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
@@ -283,7 +284,7 @@ export class RpcRouterFactoryService {
     };
   }
 
-  build() {
+  build(): ImplementedContractRouter<typeof contract> {
     return {
       bounties: this.buildStandardEntityRoutes({
         procedures: contract.bounties,

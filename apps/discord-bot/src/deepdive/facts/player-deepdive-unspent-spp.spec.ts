@@ -2,7 +2,7 @@ import type {
   PlayerUnspentSppResult,
   SettledUnspentSpp,
 } from '@blood-bowl-tracker/game-data-queries';
-import { PlayerUnspentSppService } from '@blood-bowl-tracker/game-data-queries';
+import type { PlayerUnspentSppService } from '@blood-bowl-tracker/game-data-queries';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';

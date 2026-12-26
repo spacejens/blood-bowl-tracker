@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { CompetitionTypeLabelService } from './competition-type-label.service';
+import type { CompetitionTypeLabelService } from './competition-type-label.service';
 
 /** Canned label the mock returns for `season`; deliberately not the real one. */
 export const STUB_SEASON_LABEL = 'Season label';

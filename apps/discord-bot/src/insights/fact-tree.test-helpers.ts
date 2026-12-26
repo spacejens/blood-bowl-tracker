@@ -1,27 +1,27 @@
 import { mock } from 'vitest-mock-extended';
 
 import type { FactTreeDeps } from './fact-tree.types';
-import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
-import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
-import { CoachToplistService } from './facts/coach-toplist.service';
-import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
-import { DateToplistFactsService } from './facts/date-toplist.service';
-import { ErasListService } from './facts/eras-list.service';
-import { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
-import { OnThisDateFactsService } from './facts/on-this-date.service';
-import { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
-import { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
-import { PlayerToplistService } from './facts/player-toplist.service';
-import { PositionToplistService } from './facts/position-toplist.service';
-import { RaceToplistService } from './facts/race-toplist.service';
-import { SkillToplistService } from './facts/skill-toplist.service';
-import { StarPlayerToplistService } from './facts/star-player-toplist.service';
-import { StarPlayersListService } from './facts/star-players-list.service';
-import { StatsSummaryFactsService } from './facts/stats-summary.service';
-import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
-import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
-import { TeamToplistService } from './facts/team-toplist.service';
-import { TrophiesListService } from './facts/trophies-list.service';
+import type { CoachAverageToplistService } from './facts/coach-average-toplist.service';
+import type { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
+import type { CoachToplistService } from './facts/coach-toplist.service';
+import type { CompetitionGroupsListService } from './facts/competition-groups-list.service';
+import type { DateToplistFactsService } from './facts/date-toplist.service';
+import type { ErasListService } from './facts/eras-list.service';
+import type { ExpensiveMistakesToplistService } from './facts/expensive-mistakes-toplist.service';
+import type { OnThisDateFactsService } from './facts/on-this-date.service';
+import type { PlayerBountyToplistService } from './facts/player-bounty-toplist.service';
+import type { PlayerSppInMatchToplistService } from './facts/player-spp-in-match-toplist.service';
+import type { PlayerToplistService } from './facts/player-toplist.service';
+import type { PositionToplistService } from './facts/position-toplist.service';
+import type { RaceToplistService } from './facts/race-toplist.service';
+import type { SkillToplistService } from './facts/skill-toplist.service';
+import type { StarPlayerToplistService } from './facts/star-player-toplist.service';
+import type { StarPlayersListService } from './facts/star-players-list.service';
+import type { StatsSummaryFactsService } from './facts/stats-summary.service';
+import type { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
+import type { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
+import type { TeamToplistService } from './facts/team-toplist.service';
+import type { TrophiesListService } from './facts/trophies-list.service';
 
 export function stubFactTreeDeps(): FactTreeDeps {
   const coachToplist = mock<CoachToplistService>();

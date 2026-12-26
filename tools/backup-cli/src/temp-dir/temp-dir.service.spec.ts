@@ -1,3 +1,4 @@
+import type * as NodeFs from 'node:fs';
 import { existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -30,7 +31,7 @@ const fs = vi.hoisted(() => {
 });
 
 vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs')>();
+  const actual = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
     rmSync: (...args: Parameters<RmSync>): void => {
@@ -47,7 +48,7 @@ describe('TempDirService', () => {
   let leftovers: string[];
 
   beforeEach(async () => {
-    const actual = await vi.importActual<typeof import('node:fs')>('node:fs');
+    const actual = await vi.importActual<typeof NodeFs>('node:fs');
     realRmSync = actual.rmSync;
     rmSync = vi.fn<RmSync>((path, options) => {
       actual.rmSync(path, options);

@@ -48,5 +48,11 @@ export {
   sql,
   sum,
 } from 'drizzle-orm';
-export type { PgColumn, PgSelect, PgTable } from 'drizzle-orm/pg-core';
+export type {
+  PgAsyncSelectBase,
+  PgColumn,
+  PgSelect,
+  PgTable,
+  SubqueryWithSelection,
+} from 'drizzle-orm/pg-core';
 export { alias } from 'drizzle-orm/pg-core';

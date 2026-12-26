@@ -6,11 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DEFAULT_WORKFLOWS_DIR } from '../lint/workflow-lint.service';
 import { BashScriptRunnerService } from './bash-script-runner.service';
-import {
-  WorkflowJob,
-  WorkflowJobReaderService,
-  WorkflowStep,
-} from './workflow-job-reader.service';
+import type { WorkflowJob, WorkflowStep } from './workflow-job-reader.service';
+import { WorkflowJobReaderService } from './workflow-job-reader.service';
 
 const STEP_NAME = 'Check required settings';
 const CLI = 'tools/backup-cli/dist/main.js';

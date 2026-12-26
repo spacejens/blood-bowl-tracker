@@ -1,17 +1,15 @@
 import type { Era } from '@blood-bowl-tracker/api-contract';
 import type {
   ImportError,
+  ReferenceLookupService,
   ResolvableEntityKind,
 } from '@blood-bowl-tracker/import';
-import {
-  ReferenceLookupService,
-  ResolvedReferences,
-} from '@blood-bowl-tracker/import';
+import { ResolvedReferences } from '@blood-bowl-tracker/import';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { EraDataConfig } from './eras/era-data-config.service';
-import { EraDataConfigService } from './eras/era-data-config.service';
+import type { EraDataConfigService } from './eras/era-data-config.service';
 
 /**
  * A curated era as the eras step's upsert answers with it: the catalog's

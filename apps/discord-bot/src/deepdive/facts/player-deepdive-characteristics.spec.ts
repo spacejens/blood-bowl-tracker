@@ -1,5 +1,5 @@
 import type { PositionCharacteristicsContext } from '@blood-bowl-tracker/game-data';
-import { PositionRulesSetsService } from '@blood-bowl-tracker/game-data';
+import type { PositionRulesSetsService } from '@blood-bowl-tracker/game-data';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';

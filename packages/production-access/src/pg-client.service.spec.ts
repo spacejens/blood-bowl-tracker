@@ -4,10 +4,12 @@ import {
 } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { DatabaseUrlRedactorService } from './database-url-redactor.service';
-import { PgClientRequest, PgClientService } from './pg-client.service';
+import type { PgClientRequest } from './pg-client.service';
+import { PgClientService } from './pg-client.service';
 
 const DATABASE_URL = 'postgresql://postgres:s3cret@localhost:5432/postgres';
 

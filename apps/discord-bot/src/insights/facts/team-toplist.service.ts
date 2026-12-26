@@ -149,79 +149,111 @@ export class TeamToplistService {
     return `${row.rank}. ${row.name}${row.contextSuffix ?? ''} — ${this.numbers.count(row.count)}`;
   }
 
-  resolveTouchdownsScored(scope: FactScope) {
+  resolveTouchdownsScored(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTouchdownsScoredByTeam(this.statistics, scope);
   }
 
-  resolveCompletions(scope: FactScope) {
+  resolveCompletions(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCompletionsByTeam(this.statistics, scope);
   }
 
-  resolveInterceptions(scope: FactScope) {
+  resolveInterceptions(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countInterceptionsByTeam(this.statistics, scope);
   }
 
-  resolveDeflections(scope: FactScope) {
+  resolveDeflections(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countDeflectionsByTeam(this.statistics, scope);
   }
 
-  resolveCasualtiesCaused(scope: FactScope) {
+  resolveCasualtiesCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCasualtiesCausedByTeam(this.statistics, scope);
   }
 
-  resolveSeriousInjuriesCaused(scope: FactScope) {
+  resolveSeriousInjuriesCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countSeriousInjuriesCausedByTeam(
       this.statistics,
       scope,
     );
   }
 
-  resolveLastingInjuriesCaused(scope: FactScope) {
+  resolveLastingInjuriesCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countLastingInjuriesCausedByTeam(
       this.statistics,
       scope,
     );
   }
 
-  resolveDeathsCaused(scope: FactScope) {
+  resolveDeathsCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countDeathsCausedByTeam(this.statistics, scope);
   }
 
-  resolveFoulsCommitted(scope: FactScope) {
+  resolveFoulsCommitted(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countFoulsCommittedByTeam(this.statistics, scope);
   }
 
-  resolveFoulsSuffered(scope: FactScope) {
+  resolveFoulsSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countFoulsSufferedByTeam(this.statistics, scope);
   }
 
-  resolveTimesSentOff(scope: FactScope) {
+  resolveTimesSentOff(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTimesSentOffByTeam(this.statistics, scope);
   }
 
-  resolveCasualtiesSuffered(scope: FactScope) {
+  resolveCasualtiesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCasualtiesSufferedByTeam(this.statistics, scope);
   }
 
-  resolveSeriousInjuriesSuffered(scope: FactScope) {
+  resolveSeriousInjuriesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countSeriousInjuriesSufferedByTeam(
       this.statistics,
       scope,
     );
   }
 
-  resolveLastingInjuriesSuffered(scope: FactScope) {
+  resolveLastingInjuriesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countLastingInjuriesSufferedByTeam(
       this.statistics,
       scope,
     );
   }
 
-  resolveDeathsSuffered(scope: FactScope) {
+  resolveDeathsSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countDeathsSufferedByTeam(this.statistics, scope);
   }
 
-  resolveTrophiesWon(scope: FactScope) {
+  resolveTrophiesWon(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTrophiesByTeam(this.statistics, scope);
   }
 

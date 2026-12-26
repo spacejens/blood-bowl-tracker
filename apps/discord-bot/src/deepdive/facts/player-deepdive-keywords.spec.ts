@@ -2,7 +2,7 @@ import type {
   PositionCharacteristicsContext,
   PositionKeyword,
 } from '@blood-bowl-tracker/game-data';
-import { PositionRulesSetKeywordsService } from '@blood-bowl-tracker/game-data';
+import type { PositionRulesSetKeywordsService } from '@blood-bowl-tracker/game-data';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';

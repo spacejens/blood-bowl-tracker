@@ -1,5 +1,6 @@
 import type {
   SyncPositionRaceEras,
+  SyncPositionRaceErasResult,
   UpsertPosition,
 } from '@blood-bowl-tracker/api-contract';
 import { Injectable } from '@nestjs/common';
@@ -13,7 +14,10 @@ export class PositionsImportService extends createUpsertImportServiceBase({
   buildErrorMessage: (data: UpsertPosition, err) =>
     `Failed to import position "${data.name}": ${err instanceof Error ? err.message : String(err)}`,
 }) {
-  syncRaceEras(data: SyncPositionRaceEras, errors: ImportError[]) {
+  syncRaceEras(
+    data: SyncPositionRaceEras,
+    errors: ImportError[],
+  ): Promise<SyncPositionRaceErasResult | undefined> {
     return this.importRunner.recordUpsertResult({
       upsert: () => this.client.positions.syncRaceEras(data),
       item: data,

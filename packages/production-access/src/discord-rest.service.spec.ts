@@ -3,10 +3,12 @@ import { Test } from '@nestjs/testing';
 import type { REST } from 'discord.js';
 import { DiscordAPIError, HTTPError } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotTokenService } from './discord-bot-token.service';
-import { createMockRest, MockRest } from './discord-js-rest-mock.test-helpers';
+import type { MockRest } from './discord-js-rest-mock.test-helpers';
+import { createMockRest } from './discord-js-rest-mock.test-helpers';
 import { DiscordRestService } from './discord-rest.service';
 
 vi.mock('discord.js', async () =>

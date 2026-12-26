@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { runCli } from '@blood-bowl-tracker/cli-shared';
 import { WriteFileService } from '@blood-bowl-tracker/dev-workflow-shared';
-import { INestApplicationContext } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
 import { SyncGitignoredService } from './sync-gitignored/sync-gitignored.service';

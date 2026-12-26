@@ -22,9 +22,9 @@ import {
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
-import { TeamContextService } from '../../insights/team-context.service';
+import type { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
-import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
+import type { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
 import {
   COMPETITION_BUTTON_CUSTOM_ID_PREFIX,

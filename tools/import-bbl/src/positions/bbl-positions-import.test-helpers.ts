@@ -51,12 +51,22 @@ export const CANNED_PAGE_PARSE_ERROR: ImportError = {
   message: 'canned page parse error',
 };
 
+export interface PositionRecord {
+  id: number;
+  name: string;
+  isStarPlayer: boolean;
+  createdAt: Date;
+  created: boolean;
+}
+
 /**
  * The full upsert result record (PositionsImportService.upsert
  * resolves the API's Position + created shape). Defaults match the id=100
  * value repeated across these specs; pass overrides to vary the id.
  */
-export function makePositionRecord(overrides: { id?: number } = {}) {
+export function makePositionRecord(
+  overrides: { id?: number } = {},
+): PositionRecord {
   return {
     id: overrides.id ?? 100,
     name: 'Position',

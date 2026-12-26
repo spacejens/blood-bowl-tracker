@@ -6,7 +6,7 @@ import type {
 import type { TpInjuryType, TpMatchEvent } from '@blood-bowl-tracker/parse-tp';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { TpMatchEventKindBuildersService } from './tp-match-event-kind-builders.service';
+import type { TpMatchEventKindBuildersService } from './tp-match-event-kind-builders.service';
 import {
   ACTOR_LINE_UP_ID,
   ACTOR_PLAYER_ID,

@@ -1,3 +1,4 @@
+import type { ContractProcedureBuilderWithInputOutput } from '@orpc/contract';
 import { oc } from '@orpc/contract';
 import { z } from 'zod';
 
@@ -18,8 +19,22 @@ export const ResolveResultSchema = z.discriminatedUnion('found', [
 
 export type ResolveResult = z.infer<typeof ResolveResultSchema>;
 
+/** A contract procedure with an input and output, and no errors or meta. */
+type ResolveProcedure<
+  TInput extends z.ZodType,
+  TOutput extends z.ZodType,
+> = ContractProcedureBuilderWithInputOutput<
+  TInput,
+  TOutput,
+  Record<never, never>,
+  Record<never, never>
+>;
+
 /** Resolve one external-id pair to the entity that already declares it. */
-export function resolveProcedure() {
+export function resolveProcedure(): ResolveProcedure<
+  typeof ExternalIdSchema,
+  typeof ResolveResultSchema
+> {
   return oc.input(ExternalIdSchema).output(ResolveResultSchema);
 }
 
@@ -29,7 +44,10 @@ export function resolveProcedure() {
  * the same reason `batchUpsertProcedure` does — the import tools otherwise
  * make one network round trip per reference.
  */
-export function resolveBatchProcedure() {
+export function resolveBatchProcedure(): ResolveProcedure<
+  z.ZodArray<typeof ExternalIdSchema>,
+  z.ZodArray<typeof ResolveResultSchema>
+> {
   return oc
     .input(z.array(ExternalIdSchema).min(1))
     .output(z.array(ResolveResultSchema));

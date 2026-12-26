@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { LeaderboardService } from './leaderboard.service';
+import type { LeaderboardService } from './leaderboard.service';
 
 /**
  * A `LeaderboardService` mock canned to echo its ranking inputs back

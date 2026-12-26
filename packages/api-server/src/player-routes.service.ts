@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
+import type { ImplementedContractRouter } from './contract-router.types';
 import { PlayerSkillsSyncRouterService } from './player-skills-sync-router.service';
 import { UpsertHandlerService } from './upsert-handler.service';
 
@@ -40,7 +41,12 @@ export class PlayerRoutesService {
   // the players_history versions a freshly-inserted player needs for a lasting
   // injury healed before the run, reading match_events the importer has already
   // written. It delegates straight through, like the two SPP adjustment syncs.
-  playerSppAdjustment() {
+  playerSppAdjustment(): Pick<
+    ImplementedContractRouter<typeof contract.players>,
+    | 'syncScrapedSppAdjustments'
+    | 'syncReportedSppAdjustments'
+    | 'syncLastingInjuryHistory'
+  > {
     return {
       syncScrapedSppAdjustments: implement(
         contract.players.syncScrapedSppAdjustments,
@@ -67,7 +73,10 @@ export class PlayerRoutesService {
   // `runSync`, which maps the services' refusals (`IncompletePlayerFillError`,
   // and `CharacteristicFormatMismatchError` for characteristics no rules set
   // of the player's era allows) to BAD_REQUEST.
-  playerFill() {
+  playerFill(): Pick<
+    ImplementedContractRouter<typeof contract.players>,
+    'fillIncomplete' | 'recordLastingReductions'
+  > {
     return {
       fillIncomplete: implement(contract.players.fillIncomplete).handler(
         ({ input, errors }) =>
@@ -89,7 +98,10 @@ export class PlayerRoutesService {
   // It is resolveBatch's shape with team era and era added to a found answer,
   // so it delegates straight through with nothing to translate: a miss is a
   // normal answer, not an error.
-  playerLookupBatch() {
+  playerLookupBatch(): Pick<
+    ImplementedContractRouter<typeof contract.players>,
+    'lookupBatch'
+  > {
     return {
       lookupBatch: implement(contract.players.lookupBatch).handler(
         ({ input }) => this.playersService.lookupBatch(input),
@@ -108,7 +120,7 @@ export class PlayerRoutesService {
   // `list` delegates to `listByPlayer`, whose rows also carry the skill's name
   // and its category and elite flag under the requested rules set; the
   // contract's output schema strips those and keeps the stored free-extra flag.
-  playerSkills() {
+  playerSkills(): ImplementedContractRouter<typeof contract.playerSkills> {
     return {
       sync: implement(contract.playerSkills.sync).handler(({ input, errors }) =>
         this.upsertHandler.runSync(errors, () =>

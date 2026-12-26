@@ -26,7 +26,7 @@ import {
   DEEPDIVE_PLAYER_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
-import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
+import type { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import {
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,

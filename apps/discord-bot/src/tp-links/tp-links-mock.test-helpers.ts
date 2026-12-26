@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { TpLinksService } from './tp-links.service';
+import type { TpLinksService } from './tp-links.service';
 
 /**
  * Test-only helper. Do not import from production code.

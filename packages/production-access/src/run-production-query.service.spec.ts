@@ -1,7 +1,8 @@
 import { TIMED_OUT_EXIT_CODE } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { PgClientService } from './pg-client.service';
 import { ProductionEnvFileService } from './production-env-file.service';

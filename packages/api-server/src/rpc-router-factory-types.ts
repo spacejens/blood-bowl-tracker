@@ -1,5 +1,5 @@
+import type { contract } from '@blood-bowl-tracker/api-contract';
 import {
-  contract,
   type ExternalId,
   type ResolveResult,
 } from '@blood-bowl-tracker/api-contract';

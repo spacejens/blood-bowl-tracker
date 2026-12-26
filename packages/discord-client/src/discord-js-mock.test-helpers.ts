@@ -1,3 +1,4 @@
+import type * as DiscordJs from 'discord.js';
 import { vi } from 'vitest';
 
 /**
@@ -115,8 +116,7 @@ export function resetDiscordJsMocks(): void {
  * text formatters are the real ones, so specs assert the genuine markup.
  */
 export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
-  const { userMention } =
-    await vi.importActual<typeof import('discord.js')>('discord.js');
+  const { userMention } = await vi.importActual<typeof DiscordJs>('discord.js');
   return {
     userMention,
     Client: vi.fn(function () {

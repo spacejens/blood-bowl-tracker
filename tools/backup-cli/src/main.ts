@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { runCli } from '@blood-bowl-tracker/cli-shared';
-import { INestApplicationContext } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
 import { BackupAlertArgsService } from './backup-alert/backup-alert-args.service';
@@ -9,22 +9,16 @@ import { RaiseAlertService } from './backup-alert/raise-alert.service';
 import { ResolveAlertService } from './backup-alert/resolve-alert.service';
 import { CheckFreshnessService } from './check-freshness/check-freshness.service';
 import { CreateBackupService } from './create-backup/create-backup.service';
-import {
-  DownloadBackupRequest,
-  DownloadBackupService,
-} from './download-backup/download-backup.service';
+import type { DownloadBackupRequest } from './download-backup/download-backup.service';
+import { DownloadBackupService } from './download-backup/download-backup.service';
 import { PruneBackupsService } from './prune-backups/prune-backups.service';
-import {
-  RestoreBackupRequest,
-  RestoreBackupService,
-} from './restore-backup/restore-backup.service';
+import type { RestoreBackupRequest } from './restore-backup/restore-backup.service';
+import { RestoreBackupService } from './restore-backup/restore-backup.service';
 import { RestoreProductionService } from './restore-production/restore-production.service';
 import { RestoreProductionArgsService } from './restore-production/restore-production-args.service';
 import { BackupStorageService } from './storage/backup-storage.service';
-import {
-  VerifyBackupRequest,
-  VerifyBackupService,
-} from './verify-backup/verify-backup.service';
+import type { VerifyBackupRequest } from './verify-backup/verify-backup.service';
+import { VerifyBackupService } from './verify-backup/verify-backup.service';
 
 const SUBCOMMANDS = [
   'create',

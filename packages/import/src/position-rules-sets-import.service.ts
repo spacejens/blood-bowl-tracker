@@ -1,6 +1,9 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
-import type { SyncPositionRulesSets } from '@blood-bowl-tracker/api-contract';
+import type {
+  SyncPositionRulesSets,
+  SyncPositionRulesSetsResult,
+} from '@blood-bowl-tracker/api-contract';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { ImportRunnerService } from './import-runner.service';
@@ -20,7 +23,10 @@ export class PositionRulesSetsImportService {
     private readonly importRunner: ImportRunnerService,
   ) {}
 
-  syncPositionRulesSets(data: SyncPositionRulesSets, errors: ImportError[]) {
+  syncPositionRulesSets(
+    data: SyncPositionRulesSets,
+    errors: ImportError[],
+  ): Promise<SyncPositionRulesSetsResult | undefined> {
     return this.importRunner.recordUpsertResult({
       upsert: () => this.client.positionRulesSets.sync(data),
       item: data,

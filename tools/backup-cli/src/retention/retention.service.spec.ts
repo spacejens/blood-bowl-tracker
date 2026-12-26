@@ -1,8 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { StoredBackup } from '../storage/stored-backup';
-import { RetentionPolicy, RetentionService } from './retention.service';
+import type { StoredBackup } from '../storage/stored-backup';
+import type { RetentionPolicy } from './retention.service';
+import { RetentionService } from './retention.service';
 
 // A Tuesday: the current week starts Monday 2026-10-12.
 const NOW = new Date('2026-10-13T03:17:00.000Z');

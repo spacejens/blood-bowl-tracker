@@ -23,8 +23,8 @@ import {
   DEEPDIVE_COACH_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
-import { LeaderboardService } from '../../insights/leaderboard.service';
-import { TeamContextService } from '../../insights/team-context.service';
+import type { LeaderboardService } from '../../insights/leaderboard.service';
+import type { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,

@@ -4,10 +4,11 @@ import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { BackupStorageService } from '../storage/backup-storage.service';
-import { StoredBackup } from '../storage/stored-backup';
+import type { StoredBackup } from '../storage/stored-backup';
 import { DownloadBackupService } from './download-backup.service';
 
 const NEWEST: StoredBackup = {
