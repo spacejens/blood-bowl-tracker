@@ -2,7 +2,7 @@ import { RosterCopyPrecedenceService } from '@blood-bowl-tracker/import-shared';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { TpIdOrderService } from '@blood-bowl-tracker/read-tp-files';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TpRosterCopy } from './tp-roster-copy-reader.service';
 import { TpRosterCopySelectionService } from './tp-roster-copy-selection.service';
@@ -24,6 +24,7 @@ function copy(
 
 describe('TpRosterCopySelectionService', () => {
   let service: TpRosterCopySelectionService;
+  let precedence: RosterCopyPrecedenceService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -37,6 +38,15 @@ describe('TpRosterCopySelectionService', () => {
       ],
     }).compile();
     service = moduleRef.get(TpRosterCopySelectionService);
+    precedence = moduleRef.get(RosterCopyPrecedenceService);
+  });
+
+  it('throws when no copy of a roster is chosen', () => {
+    vi.spyOn(precedence, 'newest').mockReturnValue([]);
+
+    expect(() =>
+      service.select({ copies: [copy('a', 5, ['1'])], unreadable: [] }),
+    ).toThrow('No copy was chosen of roster 164848 in fourth-era.');
   });
 
   it('picks the copy whose newest match finished last, and names who only older copies list', () => {

@@ -129,6 +129,19 @@ describe('FeedOwnerFitService', () => {
     expect(service.fit(fitInput())).toBe('unknown');
   });
 
+  it('cannot decide when pricing leaves a report without a price', () => {
+    skills.resolve.mockReturnValue([skillStep(), skillStep()]);
+    pricing.price.mockReturnValue({
+      kind: 'priced',
+      stepCosts: [6],
+      total: 12,
+    });
+
+    expect(
+      service.fit(fitInput({ owner: { ...fitInput().owner, sppTotal: 14 } })),
+    ).toBe('unknown');
+  });
+
   it('refuses a report whose shown cost is below its price, which no earlier report missing from the feed explains', () => {
     pricing.price.mockReturnValue({ kind: 'priced', stepCosts: [8], total: 8 });
 

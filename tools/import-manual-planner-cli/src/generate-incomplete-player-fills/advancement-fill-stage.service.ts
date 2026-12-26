@@ -228,7 +228,9 @@ export class AdvancementFillStageService {
     if (outcome.kind === 'unpriced' || outcome.total !== spent) {
       return 'spp-does-not-add-up';
     }
-    return outcome.stepCosts.some((cost, at) => cost !== steps[at].reportedCost)
+    return steps.some(
+      (step, at) => step.reportedCost !== outcome.stepCosts.at(at),
+    )
       ? 'feed-cost-mismatch'
       : undefined;
   }
@@ -238,17 +240,24 @@ export class AdvancementFillStageService {
     input: AdvancementStageInput,
     steps: ResolvedStep[],
   ): CharacteristicEvent[] {
-    const increases = steps.flatMap((step, at): CharacteristicEvent[] =>
-      step.kind === 'characteristic'
-        ? [
-            {
-              kind: 'increase',
-              characteristic: step.characteristic,
-              at: input.reports[at].timestamp,
-            },
-          ]
-        : [],
-    );
+    const increases = steps.flatMap((step, index): CharacteristicEvent[] => {
+      if (step.kind !== 'characteristic') {
+        return [];
+      }
+      const report = input.reports.at(index);
+      if (report === undefined) {
+        throw new Error(
+          `Advancement ${index + 1} was resolved from no report.`,
+        );
+      }
+      return [
+        {
+          kind: 'increase',
+          characteristic: step.characteristic,
+          at: report.timestamp,
+        },
+      ];
+    });
     const reductions = input.hasStatReduction ? input.reductions : [];
     return [
       ...increases,

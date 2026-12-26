@@ -45,10 +45,10 @@ export class SnapshotSkillResolverService {
           .filter((row) => row.masterId === String(masterId))
           .map((row) => row.skillId),
       );
-      if (skillIds.size !== 1) {
+      const skillId = [...skillIds].at(0);
+      if (skillId === undefined || skillIds.size > 1) {
         return undefined;
       }
-      const [skillId] = skillIds;
       skills.push(this.named(skillId, input));
     }
     return skills;

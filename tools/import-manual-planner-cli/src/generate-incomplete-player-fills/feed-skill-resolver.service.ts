@@ -95,17 +95,18 @@ export class FeedSkillResolverService {
       return { ...whole.skill, nameId: text, attributeValue: null };
     }
     const variant = VARIANT.exec(text);
-    const attributeValue = variant?.[2].trim();
+    const baseName = variant?.at(1);
+    const attributeValue = variant?.at(2)?.trim();
     if (
-      variant === null ||
+      baseName === undefined ||
       attributeValue === undefined ||
       attributeValue === ''
     ) {
       return undefined;
     }
-    const base = this.lookup(variant[1], skillNames);
+    const base = this.lookup(baseName, skillNames);
     return base.found === 'one'
-      ? { ...base.skill, nameId: variant[1], attributeValue }
+      ? { ...base.skill, nameId: baseName, attributeValue }
       : undefined;
   }
 
@@ -115,14 +116,15 @@ export class FeedSkillResolverService {
     skillNames: readonly SkillNameRow[],
   ): SkillLookup {
     const rows = skillNames.filter((row) => row.nameId === nameId);
-    const skillIds = new Set(rows.map((row) => row.skillId));
-    if (skillIds.size === 0) {
+    const first = rows.at(0);
+    if (first === undefined) {
       return { found: 'none' };
     }
+    const skillIds = new Set(rows.map((row) => row.skillId));
     return skillIds.size === 1
       ? {
           found: 'one',
-          skill: { skillId: rows[0].skillId, skillName: rows[0].skillName },
+          skill: { skillId: first.skillId, skillName: first.skillName },
         }
       : { found: 'ambiguous' };
   }

@@ -106,8 +106,12 @@ export class TpRosterCopySelectionService {
       finishedAt: (copy) => copy.finishedAt,
       ties: 'all',
     });
+    const first = chosen.at(0);
+    if (first === undefined) {
+      throw new Error(`No copy was chosen of roster ${teamKey} in ${era}.`);
+    }
     const listed = new Set(
-      chosen[0].playerIds.filter((id) =>
+      first.playerIds.filter((id) =>
         chosen.every((copy) => copy.playerIds.includes(id)),
       ),
     );

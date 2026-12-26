@@ -72,10 +72,17 @@ export class FeedOwnerFitService {
     if (outcome.kind !== 'priced') {
       return 'unknown';
     }
+    const costs = steps.flatMap((step, at) => {
+      const price = outcome.stepCosts.at(at);
+      return price === undefined ? [] : [{ shown: step.reportedCost, price }];
+    });
+    if (costs.length < steps.length) {
+      return 'unknown';
+    }
     // The reports are priced as his first advancements. A report the feed
     // lacks before them would only move them to later, never cheaper,
     // advancement numbers, so a shown cost below its price rules him out.
-    if (steps.some((step, at) => step.reportedCost < outcome.stepCosts[at])) {
+    if (costs.some(({ shown, price }) => shown < price)) {
       return 'invalid';
     }
     // The shown costs are what he paid for these advancements, at least the
@@ -85,9 +92,7 @@ export class FeedOwnerFitService {
     if (shownTotal > spent) {
       return 'invalid';
     }
-    const earlierGap = steps.some(
-      (step, at) => step.reportedCost > outcome.stepCosts[at],
-    );
+    const earlierGap = costs.some(({ shown, price }) => shown > price);
     if (outcome.total === spent && !earlierGap) {
       return owner.paid.length === 0 || this.samePaid(steps, owner.paid)
         ? 'valid'

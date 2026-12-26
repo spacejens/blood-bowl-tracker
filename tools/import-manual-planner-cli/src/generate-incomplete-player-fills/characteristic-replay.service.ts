@@ -108,10 +108,11 @@ export class CharacteristicReplayService {
       }
     }
     const values = new Set(states.map((state) => state.line[key]));
-    if (failed || values.size !== 1) {
+    const state = states.at(0);
+    if (failed || values.size !== 1 || state === undefined) {
       return { kind: 'order-uncertain' };
     }
-    return { kind: 'replayed', line: states[0].line };
+    return { kind: 'replayed', line: state.line };
   }
 
   /**

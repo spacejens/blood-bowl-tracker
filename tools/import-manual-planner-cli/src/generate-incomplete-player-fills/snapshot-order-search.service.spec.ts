@@ -1,6 +1,6 @@
 import { ReportedAdvancementPricingService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   BB2020_COSTS,
@@ -28,6 +28,7 @@ function step(
 
 describe('SnapshotOrderSearchService', () => {
   let service: SnapshotOrderSearchService;
+  let pricing: ReportedAdvancementPricingService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -39,6 +40,7 @@ describe('SnapshotOrderSearchService', () => {
       ],
     }).compile();
     service = moduleRef.get(SnapshotOrderSearchService);
+    pricing = moduleRef.get(ReportedAdvancementPricingService);
   });
 
   const bb2020 = [pricingInput(costRows(BB2020_COSTS))];
@@ -77,6 +79,18 @@ describe('SnapshotOrderSearchService', () => {
         }),
       ],
     });
+  });
+
+  it('throws when pricing gives an advancement no cost', () => {
+    vi.spyOn(pricing, 'price').mockReturnValue({
+      kind: 'priced',
+      stepCosts: [],
+      total: 6,
+    });
+
+    expect(() =>
+      service.search({ skills: [DODGE], rulesSets: bb2020, spent: 6 }),
+    ).toThrow('Pricing gave no cost for advancement 1.');
   });
 
   it('finds no fit when no order and assignment costs the spend', () => {
