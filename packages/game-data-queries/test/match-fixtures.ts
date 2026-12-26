@@ -18,6 +18,7 @@ import type {
   EventType,
   MatchCategory,
 } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 
 import { insertOne } from './e2e-database';
 
@@ -187,12 +188,14 @@ export async function playMatches(
       sideEvents.map((event) => ({
         matchId: match.id,
         actingMatchTeamId:
-          event.actionType === undefined ? undefined : matchTeamIds[index],
+          event.actionType === undefined
+            ? undefined
+            : defined(matchTeamIds[index]),
         actionType: event.actionType,
         consequenceMatchTeamId:
           event.consequenceType === undefined
             ? undefined
-            : matchTeamIds[event.victimSide ?? index],
+            : defined(matchTeamIds[event.victimSide ?? index]),
         consequenceType: event.consequenceType,
         consequencePlayerId: event.victimPlayerId,
         eventType: event.eventType,
