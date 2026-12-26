@@ -11,6 +11,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -45,7 +46,7 @@ describe('CoachMatchGapsService', () => {
     ).resolves.toEqual(gapRows);
     expect(db.selectDistinct).toHaveBeenCalledTimes(1);
     expect(db.select).toHaveBeenCalledTimes(2);
-    expect(chains[2].limit).toHaveBeenCalledWith(21);
+    expect(chains[2]?.limit).toHaveBeenCalledWith(21);
   });
 
   it("builds each coach's gap sequence from played matches only", async () => {
@@ -55,7 +56,10 @@ describe('CoachMatchGapsService', () => {
       21,
     );
     expect(
-      containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
     const selected = firstCallArg(db.selectDistinct) as { playedAt: unknown };
     expect(selected.playedAt).not.toBe(matches.playedAt);
@@ -94,7 +98,9 @@ describe('CoachMatchGapsService', () => {
       FACT_SCOPE_ALL_TIME,
       21,
     );
-    expect(sqlText(firstCallArg(chains[2].where))).toContain('is not null');
+    expect(sqlText(firstCallArg(defined(chains[2]).where))).toContain(
+      'is not null',
+    );
   });
 
   it('ranks the largest gap first, rounded to whole days', async () => {
@@ -103,7 +109,7 @@ describe('CoachMatchGapsService', () => {
       FACT_SCOPE_ALL_TIME,
       21,
     );
-    const orderBy = sqlText(firstCallArg(chains[2].orderBy));
+    const orderBy = sqlText(firstCallArg(defined(chains[2]).orderBy));
     expect(orderBy).toContain('max(');
     expect(orderBy).toContain('round(');
     expect(orderBy).toContain(' desc');
@@ -114,7 +120,7 @@ describe('CoachMatchGapsService', () => {
     await expect(
       service.getGapBetweenMatchesByCoachAscending(FACT_SCOPE_ALL_TIME, 21),
     ).resolves.toEqual(gapRows);
-    const orderBy = sqlText(firstCallArg(chains[2].orderBy));
+    const orderBy = sqlText(firstCallArg(defined(chains[2]).orderBy));
     expect(orderBy).toContain('max(');
     expect(orderBy).toContain(' asc');
     expect(orderBy).not.toContain(' desc');
@@ -123,7 +129,7 @@ describe('CoachMatchGapsService', () => {
   it('getGapBetweenMatchesByCoachAscending requires at least 4 gaps (5 matches)', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getGapBetweenMatchesByCoachAscending(FACT_SCOPE_ALL_TIME, 21);
-    const having = firstCallArg(chains[2].having);
+    const having = firstCallArg(defined(chains[2]).having);
     expect(sqlText(having)).toBe('count(*) >= ');
     expect(extractAllFilterValues(having)).toEqual([4]);
   });
@@ -134,7 +140,7 @@ describe('CoachMatchGapsService', () => {
       FACT_SCOPE_ALL_TIME,
       21,
     );
-    expect(chains[2].having).not.toHaveBeenCalled();
+    expect(defined(chains[2]).having).not.toHaveBeenCalled();
   });
 
   it('applies no scope filter when the scope is all-time', async () => {
@@ -143,25 +149,31 @@ describe('CoachMatchGapsService', () => {
       FACT_SCOPE_ALL_TIME,
       21,
     );
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([]);
   });
 
   it('filters the match list by era when an eraId is given', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getGapBetweenMatchesByCoachDescending({ eraId: 20 }, 21);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1))).toEqual(
-      ['match_teams.match_id', 'matches.id'],
-    );
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
+    const query = defined(chains[0]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+      'match_teams.match_id',
+      'matches.id',
+    ]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(20);
   });
 
   it('filters the match list by league via the eras join', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getGapBetweenMatchesByCoachAscending({ leagueId: 9 }, 21);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1))).toEqual(
-      ['eras.id', 'team_eras.era_id'],
-    );
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+    const query = defined(chains[0]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'eras.id',
+      'team_eras.era_id',
+    ]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
   });
 
   it('getAverageGapBetweenMatchesByCoach returns the rows the outer query resolves to', async () => {
@@ -175,13 +187,13 @@ describe('CoachMatchGapsService', () => {
     ).resolves.toEqual(averageRows);
     expect(db.selectDistinct).toHaveBeenCalledTimes(1);
     expect(db.select).toHaveBeenCalledTimes(2);
-    expect(chains[2].limit).toHaveBeenCalledWith(21);
+    expect(chains[2]?.limit).toHaveBeenCalledWith(21);
   });
 
   it('ranks the smallest average gap first, rounded to whole days', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach(FACT_SCOPE_ALL_TIME, 21);
-    const orderBy = sqlText(firstCallArg(chains[2].orderBy));
+    const orderBy = sqlText(firstCallArg(defined(chains[2]).orderBy));
     expect(orderBy).toContain('avg(');
     expect(orderBy).toContain('round(');
     expect(orderBy).toContain(' asc');
@@ -191,25 +203,29 @@ describe('CoachMatchGapsService', () => {
   it('averages only real gaps, excluding each coach first match', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach(FACT_SCOPE_ALL_TIME, 21);
-    expect(sqlText(firstCallArg(chains[2].where))).toContain('is not null');
+    expect(sqlText(firstCallArg(defined(chains[2]).where))).toContain(
+      'is not null',
+    );
   });
 
   it('filters the average by era when an eraId is given', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach({ eraId: 20 }, 21);
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
+    expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+      20,
+    );
   });
 
   it('filters the average by league when a leagueId is given', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach({ leagueId: 9 }, 21);
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+    expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(9);
   });
 
   it('getAverageGapBetweenMatchesByCoach requires at least 4 gaps (5 matches)', async () => {
     const { chains } = await build([], [], gapRows);
     await service.getAverageGapBetweenMatchesByCoach(FACT_SCOPE_ALL_TIME, 21);
-    const having = firstCallArg(chains[2].having);
+    const having = firstCallArg(defined(chains[2]).having);
     expect(sqlText(having)).toBe('count(*) >= ');
     expect(extractAllFilterValues(having)).toEqual([4]);
   });
@@ -221,8 +237,8 @@ describe('CoachMatchGapsService', () => {
       21,
     );
     // chains[0] is the inner selectDistinct that feeds the window function.
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      'season_final',
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual(['season_final']);
   });
 });

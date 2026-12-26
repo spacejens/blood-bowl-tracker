@@ -13,6 +13,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -86,7 +87,7 @@ describe('OnThisDateScheduledMatchesService', () => {
   it('reads only upcoming matches scheduled today or later', async () => {
     const chains = await build([]);
     await service.listScheduledMatches({ month: 1, day: 5, scope: {} });
-    const where = firstCallArg(chains[0].where);
+    const where = firstCallArg(defined(chains[0]).where);
     expect(containsCondition(where, isUpcoming(matches))).toBe(true);
     expect(
       containsCondition(
@@ -103,8 +104,8 @@ describe('OnThisDateScheduledMatchesService', () => {
       day: 29,
       scope: { leagueId: 9 },
     });
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      9, 2, 29,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([9, 2, 29]);
   });
 });

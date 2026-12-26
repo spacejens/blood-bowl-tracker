@@ -10,6 +10,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -53,15 +54,18 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'acting', types: ['touchdown'] },
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['players.id', 'match_events.acting_player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(6);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'players.id',
+        'match_events.acting_player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'match_teams.id',
+        'match_events.acting_match_team_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'touchdown',
         false,
       ]);
@@ -73,7 +77,7 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'acting', types: ['touchdown'] },
         limit: 21,
       });
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('joins six tables for the consequence role', async () => {
@@ -82,15 +86,18 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'consequence', types: ['sent_off'] },
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['players.id', 'match_events.consequence_player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(6);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'players.id',
+        'match_events.consequence_player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'match_teams.id',
+        'match_events.consequence_match_team_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'sent_off',
         false,
       ]);
@@ -103,11 +110,13 @@ describe('MatchEventCountsService', () => {
         scope: { leagueId: 9 },
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(6);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'touchdown',
         9,
         false,
@@ -134,12 +143,14 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'consequence', types: ['death'] },
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.id',
+        'match_events.consequence_match_team_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'death',
       ]);
     });
@@ -156,12 +167,14 @@ describe('MatchEventCountsService', () => {
         limit: 21,
       });
       // Still grouped by the acting side.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.id',
+        'match_events.acting_match_team_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      const where = firstCallArg(query.where);
       // Action types, then consequence types, then the scope.
       expect(extractAllFilterValues(where)).toEqual([
         'serious_injury',
@@ -182,7 +195,7 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'acting', types: ['touchdown'] },
         limit: 21,
       });
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('filters by league via the eras join when a leagueId is given', async () => {
@@ -192,13 +205,14 @@ describe('MatchEventCountsService', () => {
         scope: { leagueId: 9 },
         limit: 21,
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'touchdown',
         9,
       ]);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].where)).filter(
+        extractJoinColumns(firstCallArg(query.where)).filter(
           (column) => column === 'eras.league_id',
         ),
       ).toHaveLength(1);
@@ -211,8 +225,9 @@ describe('MatchEventCountsService', () => {
         scope: { category: 'season_final' },
         limit: 21,
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'touchdown',
         'season_final',
       ]);
@@ -226,11 +241,9 @@ describe('MatchEventCountsService', () => {
         limit: 21,
       });
       // Competition first, then match category: the filters' drill-down order.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'touchdown',
-        30,
-        'cup_final',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['touchdown', 30, 'cup_final']);
     });
   });
 
@@ -254,15 +267,18 @@ describe('MatchEventCountsService', () => {
         limit: 21,
       });
       // One more join than countMatchEventsByTeam: teams -> coaches.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1)),
-      ).toEqual(['coaches.id', 'teams.coach_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(6);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.id',
+        'match_events.acting_match_team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+        'coaches.id',
+        'teams.coach_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'foul',
       ]);
     });
@@ -273,10 +289,12 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'consequence', types: ['death'] },
         limit: 21,
       });
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.id',
+        'match_events.consequence_match_team_id',
+      ]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'death',
       ]);
     });
@@ -287,7 +305,7 @@ describe('MatchEventCountsService', () => {
         selector: { role: 'acting', types: ['foul'] },
         limit: 21,
       });
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('filters by league, era and competition when the scope is given', async () => {
@@ -297,15 +315,16 @@ describe('MatchEventCountsService', () => {
         scope: { leagueId: 9, eraId: 20, competitionId: 30 },
         limit: 21,
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'foul',
         9,
         20,
         30,
       ]);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].where)).filter(
+        extractJoinColumns(firstCallArg(query.where)).filter(
           (column) => column === 'eras.league_id',
         ),
       ).toHaveLength(1);
@@ -329,17 +348,20 @@ describe('MatchEventCountsService', () => {
         playerId: 42,
         selector: { role: 'acting', types: ['mvp_award'] },
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['players.id', 'match_events.acting_player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'players.id',
+        'match_events.acting_player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'match_teams.id',
+        'match_events.acting_match_team_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
       // The where clause folds together the type-list inArray and the
       // eq(players.id, playerId) filter, so both the type and the id appear.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'mvp_award',
         42,
       ]);
@@ -351,12 +373,15 @@ describe('MatchEventCountsService', () => {
         playerId: 42,
         selector: { role: 'consequence', types: ['sent_off'] },
       });
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['players.id', 'match_events.consequence_player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['match_teams.id', 'match_events.consequence_match_team_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'players.id',
+        'match_events.consequence_player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'match_teams.id',
+        'match_events.consequence_match_team_id',
+      ]);
     });
   });
 
@@ -364,7 +389,7 @@ describe('MatchEventCountsService', () => {
     it('applies the SQL limit to the query', async () => {
       const { chains } = await build([]);
       await service.sumExpensiveMistakesByTeam({ limit: 21 });
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('returns the rows the query resolves to', async () => {
@@ -394,8 +419,9 @@ describe('MatchEventCountsService', () => {
         scope: { leagueId: 9 },
         limit: 21,
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'expensive_mistake',
         9,
       ]);
@@ -406,7 +432,7 @@ describe('MatchEventCountsService', () => {
     it('applies the SQL limit to the query', async () => {
       const { chains } = await build([]);
       await service.listBiggestExpensiveMistakes({ limit: 21 });
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('returns the labelled rows the query resolves to', async () => {
@@ -454,8 +480,9 @@ describe('MatchEventCountsService', () => {
         scope: { leagueId: 9 },
         limit: 21,
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'expensive_mistake',
         9,
       ]);
@@ -469,7 +496,10 @@ describe('MatchEventCountsService', () => {
       const { chains } = await build([{ count: 0 }]);
       await run();
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     }
 

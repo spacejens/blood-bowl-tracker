@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -32,8 +33,9 @@ describe('CharacteristicAdvancementsQueriesService', () => {
     expect(await service.listCharacteristicAdvancements(1)).toEqual([
       { characteristic: 'AG', advancementOrder: 2, orderConfirmed: true },
     ]);
-    expect(db.chains[0].from).toHaveBeenCalledWith(playerAdvancements);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
+    const query = defined(db.chains[0]);
+    expect(query.from).toHaveBeenCalledWith(playerAdvancements);
+    expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
       1,
       'characteristic',
       false,

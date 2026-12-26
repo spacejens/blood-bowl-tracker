@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -68,26 +69,33 @@ describe('PlayerContextNamesService', () => {
     const { db, chains } = await build([]);
     await service.getPlayerContextNamesByIds([4, 7]);
     expect(db.select).toHaveBeenCalledTimes(1);
-    expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1))).toEqual(
-      ['positions.id', 'players.position_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1))).toEqual(
-      ['team_eras.id', 'players.team_era_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1))).toEqual(
-      ['teams.id', 'team_eras.team_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1))).toEqual(
-      ['races.id', 'teams.race_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1))).toEqual(
-      ['coaches.id', 'teams.coach_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1))).toEqual(
-      ['eras.id', 'team_eras.era_id'],
-    );
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toEqual([4, 7]);
+    const query = defined(chains[0]);
+    expect(query.innerJoin).toHaveBeenCalledTimes(6);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+      'positions.id',
+      'players.position_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+      'team_eras.id',
+      'players.team_era_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'teams.id',
+      'team_eras.team_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+      'races.id',
+      'teams.race_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+      'coaches.id',
+      'teams.coach_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+      'eras.id',
+      'team_eras.era_id',
+    ]);
+    expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
   });
 
   it('returns an empty map without querying when no player ids are given', async () => {

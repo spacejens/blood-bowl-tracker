@@ -24,6 +24,7 @@ import {
   SERIOUS_INJURY_SUFFERED_TYPES,
   TOUCHDOWN_TYPES,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -178,14 +179,16 @@ describe('PlayersQueriesService toplist queries', () => {
     ).resolves.toEqual(rows);
     expect(db.select).toHaveBeenCalledTimes(1);
     expect(sppToplist.topPlayersBySppSum).not.toHaveBeenCalled();
-    expect(chains[0].limit).toHaveBeenCalledWith(21);
+    const query = defined(chains[0]);
+    expect(query.limit).toHaveBeenCalledWith(21);
     // players -> teamEras -> eras -> positions, so a league scope can filter on eras.
-    expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1))).toEqual(
-      ['team_eras.id', 'players.team_era_id'],
-    );
-    expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-    expect(extractJoinColumns(firstCallArg(chains[0].orderBy))).toEqual([
+    expect(query.innerJoin).toHaveBeenCalledTimes(3);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+      'team_eras.id',
+      'players.team_era_id',
+    ]);
+    expect(query.orderBy).toHaveBeenCalledTimes(1);
+    expect(extractJoinColumns(firstCallArg(query.orderBy))).toEqual([
       'players.spp_total',
     ]);
   });
@@ -205,10 +208,9 @@ describe('PlayersQueriesService toplist queries', () => {
     await service.topPlayersByTotalSpp(FACT_SCOPE_ALL_TIME, 21);
 
     // The IS NOT NULL guard binds no value; the star-player exclusion binds false.
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      false,
-    ]);
-    expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+    const query = defined(chains[0]);
+    expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([false]);
+    expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
       'players.spp_total',
       'positions.is_star_player',
     ]);
@@ -220,13 +222,13 @@ describe('PlayersQueriesService toplist queries', () => {
     await service.topPlayersByTotalSpp(FACT_SCOPE_ALL_TIME, 21);
 
     // players -> teamEras -> eras -> positions
-    expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1))).toEqual(
-      ['positions.id', 'players.position_id'],
-    );
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      false,
+    const query = defined(chains[0]);
+    expect(query.innerJoin).toHaveBeenCalledTimes(3);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'positions.id',
+      'players.position_id',
     ]);
+    expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([false]);
   });
 
   it('topPlayersByTotalSpp filters by the era the player record belongs to', async () => {
@@ -234,10 +236,9 @@ describe('PlayersQueriesService toplist queries', () => {
 
     await service.topPlayersByTotalSpp({ eraId: 20 }, 21);
 
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      20,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([20, false]);
   });
 
   it('topPlayersByTotalSpp filters by league through the player era', async () => {
@@ -245,10 +246,9 @@ describe('PlayersQueriesService toplist queries', () => {
 
     await service.topPlayersByTotalSpp({ leagueId: 9 }, 21);
 
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-      9,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([9, false]);
   });
 
   it('topPlayersByTotalSpp sums match events instead when a competition is scoped', async () => {
@@ -351,7 +351,7 @@ describe('PlayersQueriesService toplist queries', () => {
         rows,
       );
 
-      expect(chains[0].limit).toHaveBeenCalledWith(10);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(10);
     });
 
     it('reports the stored spp_total column as the count', async () => {
@@ -370,11 +370,12 @@ describe('PlayersQueriesService toplist queries', () => {
 
       // The IS NOT NULL guard binds no value; the team id and the star-player
       // exclusion each bind one.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         7,
         false,
       ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'players.spp_total',
         'teams.id',
         'positions.is_star_player',
@@ -387,8 +388,9 @@ describe('PlayersQueriesService toplist queries', () => {
       await service.topPlayersByTotalSppForTeam(7, 10);
 
       // players -> teamEras -> teams -> positions
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-      const joinConditions = chains[0].innerJoin.mock.calls.map((call) =>
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(3);
+      const joinConditions = query.innerJoin.mock.calls.map((call) =>
         extractJoinColumns(call[1]),
       );
       expect(joinConditions).toEqual([
@@ -403,12 +405,13 @@ describe('PlayersQueriesService toplist queries', () => {
 
       await service.topPlayersByTotalSppForTeam(7, 10);
 
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].orderBy.mock.calls[0]).toHaveLength(1);
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy.mock.calls[0]).toHaveLength(1);
+      expect(extractJoinColumns(firstCallArg(query.orderBy))).toEqual([
         'players.spp_total',
       ]);
-      expect(sqlText(firstCallArg(chains[0].orderBy))).toContain(' desc');
+      expect(sqlText(firstCallArg(query.orderBy))).toContain(' desc');
     });
   });
 });

@@ -18,6 +18,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -82,21 +83,24 @@ describe('RacesQueriesService', () => {
       await expect(
         service.countMatchesPlayedByRace({ eraId: 20 }, 21),
       ).resolves.toEqual(rows);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(20);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('countMatchesPlayedByRace filters by the match category', async () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByRace({ category: 'season_final' }, 21);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'season_final',
       ]);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['matches.id', 'match_teams.match_id']);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'matches.id',
+        'match_teams.match_id',
+      ]);
     });
 
     it.each([
@@ -158,7 +162,7 @@ describe('RacesQueriesService', () => {
         service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(chains).toHaveLength(3);
-      expect(chains[2].limit).toHaveBeenCalledWith(21);
+      expect(chains[2]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('countTeamsByRaceAscending returns the rows the ranking query resolves to', async () => {
@@ -167,19 +171,20 @@ describe('RacesQueriesService', () => {
         service.countTeamsByRaceAscending(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
       expect(chains).toHaveLength(3);
-      expect(chains[2].limit).toHaveBeenCalledWith(21);
+      expect(chains[2]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('ranks every race and left joins the counts, so a race with no teams survives', async () => {
       const { db, chains } = await buildUnscoped();
       await service.countTeamsByRaceAscending(FACT_SCOPE_ALL_TIME, 21);
-      expect(firstCallArg(chains[2].from)).toBe(races);
-      expect(chains[2].leftJoin).toHaveBeenCalledTimes(2);
+      const ranking = defined(chains[2]);
+      expect(firstCallArg(ranking.from)).toBe(races);
+      expect(ranking.leftJoin).toHaveBeenCalledTimes(2);
       expect(
-        extractJoinColumns(firstCallArg(chains[2].leftJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(ranking.leftJoin, 0, 1)),
       ).toContain('races.id');
       expect(
-        extractJoinColumns(firstCallArg(chains[2].leftJoin, 1, 1)),
+        extractJoinColumns(firstCallArg(ranking.leftJoin, 1, 1)),
       ).toContain('races.id');
       const fields = firstCallArg(db.select, 2) as { count: unknown };
       expect(sqlText(fields.count)).toContain('coalesce');
@@ -191,13 +196,17 @@ describe('RacesQueriesService', () => {
       // chains[1] is the team-count subquery and chains[2] the latest-match
       // subquery: neither may narrow by the requested era. The latest-match
       // one filters on played matches only, which is not a scope.
-      expect(chains[1].where).not.toHaveBeenCalled();
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([]);
-      expect(extractJoinColumns(firstCallArg(chains[2].where))).toEqual([
+      const teamCounts = defined(chains[1]);
+      const latestMatches = defined(chains[2]);
+      expect(teamCounts.where).not.toHaveBeenCalled();
+      expect(extractAllFilterValues(firstCallArg(latestMatches.where))).toEqual(
+        [],
+      );
+      expect(extractJoinColumns(firstCallArg(latestMatches.where))).toEqual([
         'matches.played_at',
       ]);
-      expect(firstCallArg(chains[1].from)).toBe(teams);
-      expect(extractJoinColumns(firstCallArg(chains[1].groupBy))).toEqual([
+      expect(firstCallArg(teamCounts.from)).toBe(teams);
+      expect(extractJoinColumns(firstCallArg(teamCounts.groupBy))).toEqual([
         'teams.race_id',
       ]);
       const countFields = firstCallArg(db.select, 1) as { count: unknown };
@@ -209,23 +218,25 @@ describe('RacesQueriesService', () => {
       await service.countTeamsByRaceDescending({ eraId: 20 }, 21);
       expect(chains).toHaveLength(4);
       expect(selectedKeys(db.select, 0)).toEqual(['raceId']);
-      expect(firstCallArg(chains[0].from)).toBe(raceEras);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const availability = defined(chains[0]);
+      expect(firstCallArg(availability.from)).toBe(raceEras);
+      expect(extractAllFilterValues(firstCallArg(availability.where))).toEqual([
         20,
       ]);
-      expect(extractJoinColumns(firstCallArg(chains[3].where))).toContain(
-        'races.id',
-      );
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[3]).where)),
+      ).toContain('races.id');
     });
 
     it('narrows a league scope to the races available in an era of that league', async () => {
       const { chains } = await buildScoped();
       await service.countTeamsByRaceAscending({ leagueId: 9 }, 21);
       expect(chains).toHaveLength(4);
+      const availability = defined(chains[0]);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(availability.innerJoin, 0, 1)),
       ).toEqual(['eras.id', 'race_eras.era_id']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(availability.where))).toEqual([
         9,
       ]);
     });
@@ -234,22 +245,26 @@ describe('RacesQueriesService', () => {
       const { chains } = await buildUnscoped();
       await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
       expect(chains).toHaveLength(3);
-      expect(firstCallArg(chains[2].where)).toBeUndefined();
+      expect(firstCallArg(defined(chains[2]).where)).toBeUndefined();
     });
 
     it('finds each race latest match through match teams and team eras', async () => {
       const { db, chains } = await buildUnscoped();
       await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
-      expect(firstCallArg(chains[1].from)).toBe(matches);
-      expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.match_id', 'matches.id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 1, 1)),
-      ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 2, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
+      const latest = defined(chains[1]);
+      expect(firstCallArg(latest.from)).toBe(matches);
+      expect(extractJoinColumns(firstCallArg(latest.innerJoin, 0, 1))).toEqual([
+        'match_teams.match_id',
+        'matches.id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(latest.innerJoin, 1, 1))).toEqual([
+        'team_eras.id',
+        'match_teams.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(latest.innerJoin, 2, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
       const latestFields = firstCallArg(db.select, 1) as {
         latestMatch: unknown;
       };
@@ -259,7 +274,7 @@ describe('RacesQueriesService', () => {
     it('orders the descending toplist by count, then by the most recent match', async () => {
       const { chains } = await buildUnscoped();
       await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
-      const orderBy = chains[2].orderBy.mock.calls[0];
+      const orderBy = defined(chains[2]?.orderBy.mock.calls[0]);
       expect(sqlText(orderBy[0])).toContain('coalesce');
       expect(sqlText(orderBy[0])).toContain(' desc');
       expect(sqlText(orderBy[1])).toContain(' desc');
@@ -268,7 +283,7 @@ describe('RacesQueriesService', () => {
     it('orders the ascending toplist by count, then by the least recent match', async () => {
       const { chains } = await buildUnscoped();
       await service.countTeamsByRaceAscending(FACT_SCOPE_ALL_TIME, 21);
-      const orderBy = chains[2].orderBy.mock.calls[0];
+      const orderBy = defined(chains[2]?.orderBy.mock.calls[0]);
       expect(sqlText(orderBy[0])).toContain('coalesce');
       expect(sqlText(orderBy[0])).toContain(' asc');
       expect(sqlText(orderBy[0])).not.toContain(' desc');
@@ -279,11 +294,12 @@ describe('RacesQueriesService', () => {
     it('breaks remaining ties deterministically by race name, ascending, even on the descending toplist', async () => {
       const { chains } = await buildUnscoped();
       await service.countTeamsByRaceDescending(FACT_SCOPE_ALL_TIME, 21);
-      const orderBy = chains[2].orderBy.mock.calls[0];
+      const ranking = defined(chains[2]);
+      const orderBy = defined(ranking.orderBy.mock.calls[0]);
       expect(orderBy).toHaveLength(3);
-      expect(extractJoinColumns(firstCallArg(chains[2].orderBy, 0, 2))).toEqual(
-        ['races.name'],
-      );
+      expect(extractJoinColumns(firstCallArg(ranking.orderBy, 0, 2))).toEqual([
+        'races.name',
+      ]);
       expect(sqlText(orderBy[2])).toContain(' asc');
     });
   });
@@ -292,11 +308,13 @@ describe('RacesQueriesService', () => {
     it('countMatchesPlayedByRace filters by league via the eras join', async () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByRace({ leagueId: 9 }, 21);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
   });
 
@@ -305,7 +323,9 @@ describe('RacesQueriesService', () => {
       const { db, chains } = await build([{ count: 8 }]);
       await expect(service.countByEra(5)).resolves.toBe(8);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        5,
+      );
     });
   });
 
@@ -314,10 +334,12 @@ describe('RacesQueriesService', () => {
       const { db, chains } = await build([{ count: 12 }]);
       await expect(service.countByLeague(9)).resolves.toBe(12);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['eras.id', 'race_eras.era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'eras.id',
+        'race_eras.era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
   });
 
@@ -326,13 +348,16 @@ describe('RacesQueriesService', () => {
       const { db, chains } = await build([{ count: 5 }]);
       await expect(service.countByCompetition(7)).resolves.toBe(5);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'competition_teams.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'competition_teams.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
   });
 
@@ -358,7 +383,7 @@ describe('RacesQueriesService', () => {
       likePattern.escape.mockReturnValue('or');
       const { chains } = await build(rows);
       await expect(service.searchByNamePrefix('or', 25)).resolves.toEqual(rows);
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(25);
     });
 
     it('matches the escaped prefix followed by a wildcard', async () => {
@@ -368,8 +393,9 @@ describe('RacesQueriesService', () => {
       await service.searchByNamePrefix('50%_\\off', 25);
 
       expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      const condition = firstCallArg(chains[0].where) as {
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      const condition = firstCallArg(query.where) as {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
@@ -406,12 +432,13 @@ describe('RacesQueriesService', () => {
 
       await service.listEras(1);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['eras.name'],
-      );
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 0))).toEqual([
+        'eras.start_date',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 1))).toEqual([
+        'eras.name',
+      ]);
     });
   });
 
@@ -476,16 +503,17 @@ describe('RacesQueriesService', () => {
       // and(eq(raceId), eq(isStarPlayer, false)) carries two Params, so this
       // walks the whole condition tree rather than stopping at the first
       // match — see extractAllFilterValues's own doc comment.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         7,
         false,
       ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 2))).toEqual(
-        ['positions.name'],
-      );
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 0))).toEqual([
+        'eras.start_date',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 2))).toEqual([
+        'positions.name',
+      ]);
     });
   });
 
@@ -499,13 +527,13 @@ describe('RacesQueriesService', () => {
     it('getTopTeamsByMatchesPlayed counts only played matches', async () => {
       const { chains } = await build([]);
       await service.getTopTeamsByMatchesPlayed(1, 10);
-      expectPlayed(chains[0]);
+      expectPlayed(defined(chains[0]));
     });
 
     it('countMatchesPlayedByRace counts only played matches', async () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByRace(FACT_SCOPE_ALL_TIME, 21);
-      expectPlayed(chains[0]);
+      expectPlayed(defined(chains[0]));
     });
 
     it('the latest-match tiebreaker considers only played matches', async () => {
@@ -531,7 +559,7 @@ describe('RacesQueriesService', () => {
         unknown
       >;
       expect(Object.keys(selectArg)).toContain('id');
-      expect(chains[0].limit).toHaveBeenCalledWith(10);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(10);
     });
 
     it('returns an empty array when the race has no matches', async () => {

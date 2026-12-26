@@ -16,6 +16,7 @@ import {
   mockDb,
   PgDialect,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -77,7 +78,7 @@ describe('IncompleteImportPlayersService', () => {
     await service.findTeamsWithIncompletePlayers();
 
     expect(db.select).toHaveBeenCalledTimes(1);
-    expect(chains[0].from).toHaveBeenCalledWith(players);
+    expect(chains[0]?.from).toHaveBeenCalledWith(players);
   });
 
   it('joins team eras, teams, coaches, races, eras and positions', async () => {
@@ -85,8 +86,9 @@ describe('IncompleteImportPlayersService', () => {
 
     await service.findTeamsWithIncompletePlayers();
 
-    const joins = chains[0].innerJoin.mock.calls.map((_, index) =>
-      extractJoinColumns(firstCallArg(chains[0].innerJoin, index, 1)),
+    const chain = defined(chains[0]);
+    const joins = chain.innerJoin.mock.calls.map((_, index) =>
+      extractJoinColumns(firstCallArg(chain.innerJoin, index, 1)),
     );
     expect(joins).toEqual([
       ['team_eras.id', 'players.team_era_id'],
@@ -103,7 +105,7 @@ describe('IncompleteImportPlayersService', () => {
 
     await service.findTeamsWithIncompletePlayers();
 
-    const condition = firstCallArg(chains[0].where);
+    const condition = firstCallArg(defined(chains[0]).where);
     expect(extractJoinColumns(condition)).toEqual([
       'positions.is_star_player',
       'players.move',
@@ -137,7 +139,7 @@ describe('IncompleteImportPlayersService', () => {
     await service.findTeamsWithIncompletePlayers();
 
     const query = new PgDialect().sqlToQuery(
-      firstCallArg(chains[0].where) as SQL,
+      firstCallArg(defined(chains[0]).where) as SQL,
     );
     expect(query.sql).toBe(
       '(("game_data"."positions"."is_star_player" = $1) and ((' +
@@ -163,8 +165,9 @@ describe('IncompleteImportPlayersService', () => {
 
     await service.findTeamsWithIncompletePlayers();
 
-    expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-    expect(chains[0].groupBy.mock.calls[0]).toEqual([
+    const chain = defined(chains[0]);
+    expect(chain.groupBy).toHaveBeenCalledTimes(1);
+    expect(chain.groupBy.mock.calls[0]).toEqual([
       teamEras.id,
       teams.id,
       teams.name,

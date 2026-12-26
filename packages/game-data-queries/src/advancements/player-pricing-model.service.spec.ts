@@ -8,6 +8,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { AdvancementKind } from '@blood-bowl-tracker/domain-enums';
 import { AdvancementPricingModelService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -119,11 +120,12 @@ describe('PlayerPricingModelService', () => {
     await service.pricingModelForPlayer(PLAYER);
 
     expect(db.chains).toHaveLength(2);
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(PLAYER);
+    expect(extractFilterValues(firstCallArg(defined(db.chains[0]).where))).toBe(
+      PLAYER,
+    );
     // isNull(leagueId) carries no parameter, so only the rules set ids show.
-    expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-      CRP,
-      BB2020,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toEqual([CRP, BB2020]);
   });
 });

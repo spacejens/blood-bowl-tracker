@@ -26,7 +26,7 @@ describe('RulesSetsQueriesService', () => {
     it('returns the total row count', async () => {
       const { chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
-      expect(chains[0].from).toHaveBeenCalledTimes(1);
+      expect(chains[0]?.from).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -9,6 +9,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -53,14 +54,17 @@ describe('MatchOutcomeCountsService', () => {
         limit: 21,
       });
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.match_id', 'matches.id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['coaches.id', 'teams.coach_id']);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.match_id',
+        'matches.id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'coaches.id',
+        'teams.coach_id',
+      ]);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('filters a won count on the coach own match_teams row', async () => {
@@ -70,7 +74,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([
         'matches.played_at',
         'matches.winning_match_team_id',
         'match_teams.id',
@@ -84,7 +90,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([
         'matches.played_at',
         'matches.winning_match_team_id',
         'matches.winning_match_team_id',
@@ -99,10 +107,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
-        'matches.played_at',
-        'matches.winning_match_team_id',
-      ]);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['matches.played_at', 'matches.winning_match_team_id']);
     });
 
     it('applies the league, era and match-category scope filters', async () => {
@@ -122,15 +129,15 @@ describe('MatchOutcomeCountsService', () => {
         scope: { category: 'season_final' },
         limit: 21,
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        9,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        20,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
-        'season_final',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([9]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+      ).toEqual([20]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
+      ).toEqual(['season_final']);
     });
 
     it('ignores the competition scope', async () => {
@@ -140,10 +147,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: { leagueId: 9, competitionId: 30 },
         limit: 21,
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        9,
-      ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).not.toContain(
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([9]);
+      expect(extractJoinColumns(firstCallArg(query.where))).not.toContain(
         'matches.competition_id',
       );
     });
@@ -169,11 +175,13 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(4);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('filters a lost count on a non-null winner that is not the team own row', async () => {
@@ -183,7 +191,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([
         'matches.played_at',
         'matches.winning_match_team_id',
         'matches.winning_match_team_id',
@@ -212,11 +222,13 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['matches.id', 'match_teams.match_id']);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'matches.id',
+        'match_teams.match_id',
+      ]);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('filters a drawn count on a null winner', async () => {
@@ -226,10 +238,9 @@ describe('MatchOutcomeCountsService', () => {
         scope: FACT_SCOPE_ALL_TIME,
         limit: 21,
       });
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
-        'matches.played_at',
-        'matches.winning_match_team_id',
-      ]);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['matches.played_at', 'matches.winning_match_team_id']);
     });
   });
 

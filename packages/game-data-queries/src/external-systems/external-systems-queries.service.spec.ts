@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -33,9 +34,9 @@ describe('ExternalSystemsQueriesService', () => {
       const { db, chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
       expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'imported_data_source',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['imported_data_source']);
     });
   });
 
@@ -47,13 +48,12 @@ describe('ExternalSystemsQueriesService', () => {
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
         'external_systems.id',
         'eras_external_ids.external_system_id',
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         5,
         'imported_data_source',
       ]);
@@ -68,13 +68,12 @@ describe('ExternalSystemsQueriesService', () => {
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
         'external_systems.id',
         'competitions_external_ids.external_system_id',
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         7,
         'imported_data_source',
       ]);
@@ -89,16 +88,16 @@ describe('ExternalSystemsQueriesService', () => {
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
         'external_systems.id',
         'eras_external_ids.external_system_id',
       ]);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'eras_external_ids.era_id']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'eras_external_ids.era_id',
+      ]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         9,
         'imported_data_source',
       ]);
@@ -111,13 +110,12 @@ describe('ExternalSystemsQueriesService', () => {
 
       await expect(service.listNamesByEra(5)).resolves.toEqual(['BBL', 'TP']);
       expect(selectedKeys(db.selectDistinct)).toEqual(['name']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
         'external_systems.id',
         'eras_external_ids.external_system_id',
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         5,
         'imported_data_source',
       ]);
