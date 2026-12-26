@@ -1,6 +1,7 @@
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -57,7 +58,7 @@ describe('JourneymanStratificationService', () => {
       limit: 5,
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const { sql: rendered, params } = new PgDialect().sqlToQuery(where);
     expect(rendered).toContain('"is_journeyman"');
     // The boolean is bound, so assert the value too: an inverted filter
@@ -75,7 +76,7 @@ describe('JourneymanStratificationService', () => {
     expect(players).toEqual([{ source: 'tp', ...row }]);
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('tp');
     expect(query.base).toHaveBeenCalledWith(9);
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
+    expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(3);
   });
 
   it('rejects an unknown stratum id', async () => {

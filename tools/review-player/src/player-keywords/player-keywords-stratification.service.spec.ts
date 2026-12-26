@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -73,11 +74,12 @@ describe('PlayerKeywordsStratificationService', () => {
       source: 'bbl',
     });
 
-    expect(dbResult.chains[0].innerJoin).toHaveBeenCalledTimes(2);
-    expect(dbResult.chains[0].leftJoin).toHaveBeenCalledTimes(1);
-    expect(dbResult.chains[0].where).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(3);
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalled();
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.innerJoin).toHaveBeenCalledTimes(2);
+    expect(chain.leftJoin).toHaveBeenCalledTimes(1);
+    expect(chain.where).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(3);
+    expect(chain.orderBy).toHaveBeenCalled();
   });
 
   it('rejects an unknown stratum id', async () => {

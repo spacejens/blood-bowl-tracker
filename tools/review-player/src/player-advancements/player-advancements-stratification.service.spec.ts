@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -89,7 +90,7 @@ describe('PlayerAdvancementsStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered).toContain('is_elite');
     expect(rendered).toContain('ps.removed = false');
@@ -101,7 +102,8 @@ describe('PlayerAdvancementsStratificationService', () => {
       limit: 3,
       source: 'bbl',
     });
-    const randomWhere = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const chain = defined(dbResult.chains[0]);
+    const randomWhere = defined(chain.where.mock.calls[0]?.[0]) as SQL;
     const renderedRandom = new PgDialect().sqlToQuery(randomWhere).sql;
     expect(renderedRandom).toContain('random');
 
@@ -110,7 +112,7 @@ describe('PlayerAdvancementsStratificationService', () => {
       limit: 3,
       source: 'bbl',
     });
-    const chosenWhere = dbResult.chains[0].where.mock.calls[1][0] as SQL;
+    const chosenWhere = defined(chain.where.mock.calls[1]?.[0]) as SQL;
     const renderedChosen = new PgDialect().sqlToQuery(chosenWhere).sql;
     expect(renderedChosen).toContain('chosen');
   });
@@ -122,7 +124,7 @@ describe('PlayerAdvancementsStratificationService', () => {
       source: 'bbl',
     });
 
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     const rendered = new PgDialect().sqlToQuery(where).sql;
     expect(rendered).toContain('array_agg');
     expect(rendered.toLowerCase()).toContain('is distinct from');

@@ -4,6 +4,7 @@ import {
   TpIdOrderService,
 } from '@blood-bowl-tracker/read-tp-files';
 import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -742,7 +743,7 @@ describe('TpRawPlayerIndexService', () => {
 
   function matchWithStatus(fields: Record<string, unknown>) {
     const file = matchFile({ lineUpTotal: 7, events: [] });
-    Object.assign(file.inscriptionLocal.roster.lineUps[0], fields);
+    Object.assign(defined(file.inscriptionLocal.roster.lineUps[0]), fields);
     return file;
   }
 

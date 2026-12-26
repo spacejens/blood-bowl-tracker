@@ -32,13 +32,13 @@ export interface RawCharacteristicIncreases {
  * BBL mixes five pseudo-entries into the Skills cell, in the same colour as a
  * gained skill. Each marks one characteristic increase, not a skill.
  */
-const INCREASE_MARKERS: Record<string, PlayerCharacteristic> = {
-  '+MA': 'MA',
-  '+ST': 'ST',
-  '+AG': 'AG',
-  '+PA': 'PA',
-  '+AV': 'AV',
-};
+const INCREASE_MARKERS: ReadonlyMap<string, PlayerCharacteristic> = new Map([
+  ['+MA', 'MA'],
+  ['+ST', 'ST'],
+  ['+AG', 'AG'],
+  ['+PA', 'PA'],
+  ['+AV', 'AV'],
+]);
 
 /**
  * One skill from a player's Skills cell. BBL distinguishes only plain text (a
@@ -133,10 +133,11 @@ export class BblPlayerSkillsCellService {
         return;
       }
       const { name, attributeValue } = this.split(entry);
-      if (Object.hasOwn(INCREASE_MARKERS, name)) {
+      const characteristic = INCREASE_MARKERS.get(name);
+      if (characteristic !== undefined) {
         advancementCount += 1;
         increases.push({
-          characteristic: INCREASE_MARKERS[name],
+          characteristic,
           advancementOrder: advancementCount,
         });
         return;
@@ -209,10 +210,10 @@ export class BblPlayerSkillsCellService {
     name: string;
     attributeValue: string | undefined;
   } {
-    const match = PARENTHETICAL_VALUE.exec(entry);
-    return match === null
+    const [, name, attributeValue] = PARENTHETICAL_VALUE.exec(entry) ?? [];
+    return name === undefined
       ? { name: entry, attributeValue: undefined }
-      : { name: match[1], attributeValue: match[2] };
+      : { name, attributeValue };
   }
 
   private normalize(raw: string): string {

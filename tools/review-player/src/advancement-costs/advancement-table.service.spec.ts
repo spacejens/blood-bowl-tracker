@@ -2,6 +2,7 @@ import {
   HtmlService,
   SkillFormatService,
 } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -167,7 +168,7 @@ describe('AdvancementTableService', () => {
     };
 
     const html = service.render({
-      model: { ...MODEL, rows: [ROWS[0], hatredRow] },
+      model: { ...MODEL, rows: [defined(ROWS[0]), hatredRow] },
       skills: skillsMatch([
         [BLOCK, 'yes'],
         [HATRED, 'yes'],
@@ -309,7 +310,7 @@ describe('AdvancementTableService', () => {
         ...MODEL,
         rows: [
           {
-            ...MODEL.rows[2],
+            ...defined(MODEL.rows[2]),
             candidates: [
               { advancementKind: 'random_primary_skill', sppCost: 3 },
             ],

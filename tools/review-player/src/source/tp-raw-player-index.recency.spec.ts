@@ -4,6 +4,7 @@ import {
   TpIdOrderService,
 } from '@blood-bowl-tracker/read-tp-files';
 import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -131,9 +132,9 @@ describe('TpRawPlayerIndexService match recency', () => {
         ...ids.map((id) =>
           match({
             id,
-            total: totalOf[id],
+            total: defined(totalOf[id]),
             state: 1,
-            startInstant: startOf[id],
+            startInstant: defined(startOf[id]),
           }),
         ),
       );
@@ -169,9 +170,9 @@ describe('TpRawPlayerIndexService match recency', () => {
         ...ids.map((id) =>
           match({
             id,
-            total: totalOf[id],
+            total: defined(totalOf[id]),
             state: 1,
-            startInstant: startOf[id],
+            startInstant: defined(startOf[id]),
           }),
         ),
       );

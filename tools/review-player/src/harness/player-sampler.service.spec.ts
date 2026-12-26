@@ -67,7 +67,7 @@ describe('PlayerSamplerService', () => {
     const { items: players, gaps } = await service.sample();
 
     expect(players.map((player) => player.playerId)).toEqual([42, 43]);
-    expect(players[0].selectedFor).toEqual(['Random sample']);
+    expect(players[0]?.selectedFor).toEqual(['Random sample']);
     expect(gaps).toEqual([]);
     expect(stratifier.sampleStratum).toHaveBeenCalledWith({
       source: 'bbl',
@@ -109,7 +109,7 @@ describe('PlayerSamplerService', () => {
     const { items: players } = await service.sample();
 
     expect(players).toHaveLength(1);
-    expect(players[0].selectedFor).toEqual([
+    expect(players[0]?.selectedFor).toEqual([
       'Random sample',
       'SPP totals disagree',
     ]);
@@ -129,7 +129,7 @@ describe('PlayerSamplerService', () => {
 
     const { items: players } = await service.sample();
 
-    expect(players[0].selectedFor).toEqual(['override']);
+    expect(players[0]?.selectedFor).toEqual(['override']);
   });
 
   it('records no gap for an override that was found', async () => {
@@ -166,7 +166,7 @@ describe('PlayerSamplerService', () => {
     const { items: players } = await service.sample();
 
     expect(players).toHaveLength(1);
-    expect(players[0].selectedFor).toEqual(['Random sample']);
+    expect(players[0]?.selectedFor).toEqual(['Random sample']);
   });
 
   it('orders by source before name regardless of the order strata were sampled', async () => {

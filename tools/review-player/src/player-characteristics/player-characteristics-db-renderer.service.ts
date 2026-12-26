@@ -30,14 +30,17 @@ interface Line {
   armour: number | null;
 }
 
-/** The five display formats of the resolved rules set, in column order. */
-type Formats = [
-  CharacteristicFormat,
-  CharacteristicFormat,
-  CharacteristicFormat,
-  CharacteristicFormat,
-  CharacteristicFormat,
-];
+/** The characteristics in column order. */
+const COLUMNS = [
+  'move',
+  'strength',
+  'agility',
+  'passing',
+  'armour',
+] as const satisfies readonly (keyof Line)[];
+
+/** The display format of each characteristic in the resolved rules set. */
+type Formats = Record<keyof Line, CharacteristicFormat>;
 
 const HEADERS = ['Row', ...PLAYER_CHARACTERISTICS];
 const INCREASED = '▲';
@@ -93,13 +96,13 @@ export class PlayerCharacteristicsDbRendererService {
           'baseline to compare against.',
       );
     }
-    const formats: Formats = [
-      rulesSet.moveFormat,
-      rulesSet.strengthFormat,
-      rulesSet.agilityFormat,
-      rulesSet.passingFormat,
-      rulesSet.armourFormat,
-    ];
+    const formats: Formats = {
+      move: rulesSet.moveFormat,
+      strength: rulesSet.strengthFormat,
+      agility: rulesSet.agilityFormat,
+      passing: rulesSet.passingFormat,
+      armour: rulesSet.armourFormat,
+    };
     const baseline = await this.baselineFor(
       stored.positionId,
       rulesSet.rulesSetId,
@@ -127,13 +130,11 @@ export class PlayerCharacteristicsDbRendererService {
     formats: Formats;
   }): TableRow {
     const { player, baseline, formats } = input;
-    const values = this.values(player);
-    const baselineValues = this.values(baseline);
     // Cell 0 is the row label, so characteristic `index` is cell `index + 1`.
     const differingIndices: number[] = [];
-    const cells = values.map((value, index) => {
-      const marker = this.marker(value, baselineValues[index]);
-      const text = this.formats.format(value, formats[index]);
+    const cells = COLUMNS.map((column, index) => {
+      const marker = this.marker(player[column], baseline[column]);
+      const text = this.formats.format(player[column], formats[column]);
       if (marker === '') {
         return text;
       }
@@ -165,13 +166,9 @@ export class PlayerCharacteristicsDbRendererService {
   }
 
   private formatted(line: Line, formats: Formats): TableCell[] {
-    return this.values(line).map((value, index) =>
-      this.formats.format(value, formats[index]),
+    return COLUMNS.map((column) =>
+      this.formats.format(line[column], formats[column]),
     );
-  }
-
-  private values(line: Line): (number | null)[] {
-    return [line.move, line.strength, line.agility, line.passing, line.armour];
   }
 
   private async storedPlayer(playerId: number) {

@@ -5,6 +5,7 @@ import {
   CharacteristicFormatService,
   HtmlService,
 } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -206,8 +207,9 @@ describe('PlayerCharacteristicsDbRendererService', () => {
 
     await service.render(player);
 
-    expect(dbResult.chains[1].orderBy).toHaveBeenCalled();
-    expect(dbResult.chains[1].limit).toHaveBeenCalledWith(1);
+    const chain = defined(dbResult.chains[1]);
+    expect(chain.orderBy).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(1);
   });
 
   it('emphasises only the characteristic that changed, not the last column', async () => {

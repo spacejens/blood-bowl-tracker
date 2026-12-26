@@ -2,6 +2,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -83,7 +84,7 @@ describe('RandomPlayerStratificationService', () => {
       limit: 5,
     });
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
   });
 
   it('rejects an unknown stratum id', async () => {
@@ -104,7 +105,9 @@ describe('RandomPlayerStratificationService', () => {
       limit: 3,
     });
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0]?.[0],
+    ) as SQL;
     const { sql: rendered, params } = new PgDialect().sqlToQuery(condition);
     expect(rendered).toContain('"is_star_player"');
     // drizzle parameterizes the boolean, so the rendered SQL text alone is

@@ -1,6 +1,7 @@
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -46,7 +47,7 @@ describe('PlayerStatusStratificationService', () => {
 
   async function whereFor(stratumId: string) {
     await service.sampleStratum({ source: 'bbl', stratumId, limit: 5 });
-    const where = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const where = defined(dbResult.chains[0]?.where.mock.calls[0]?.[0]) as SQL;
     return new PgDialect().sqlToQuery(where);
   }
 
@@ -141,8 +142,9 @@ describe('PlayerStatusStratificationService', () => {
 
     expect(externalSystems.getSystemId).toHaveBeenCalledWith('tp');
     expect(query.base).toHaveBeenCalledWith(9);
-    expect(dbResult.chains[0].orderBy).toHaveBeenCalled();
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.orderBy).toHaveBeenCalled();
+    expect(chain.limit).toHaveBeenCalledWith(5);
   });
 
   it('tags each sampled row with the source it came from', async () => {

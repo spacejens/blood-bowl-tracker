@@ -28,7 +28,7 @@ describe('PlayerProjectionQueryService', () => {
     const rows = await service.base(3);
 
     expect(dbResult.chains).toHaveLength(1);
-    expect(dbResult.chains[0].innerJoin).toHaveBeenCalledTimes(5);
+    expect(dbResult.chains[0]?.innerJoin).toHaveBeenCalledTimes(5);
     expect(rows).toEqual([
       {
         playerId: 42,

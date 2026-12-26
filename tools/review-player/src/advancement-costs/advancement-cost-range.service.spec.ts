@@ -2,6 +2,7 @@ import type {
   AdvancementKind,
   SkillCategory,
 } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -57,7 +58,7 @@ const SKILL_IDS: Readonly<Record<string, number>> = {
 function skill(
   skillName: string,
   source: StoredPlayerSkill['source'],
-  skillId = SKILL_IDS[skillName],
+  skillId = defined(SKILL_IDS[skillName]),
 ): StoredPlayerSkill {
   return {
     skillId,
@@ -126,11 +127,11 @@ describe('AdvancementCostRangeService', () => {
       'Guard',
       '+AG',
     ]);
-    expect(model.rows[0].skill).toBe(block);
-    expect(model.rows[1].skill).toBe(guard);
-    expect(model.rows[2].increase).toBe(ag);
-    expect(model.rows[0].increase).toBeUndefined();
-    expect(model.rows[2].skill).toBeUndefined();
+    expect(model.rows[0]?.skill).toBe(block);
+    expect(model.rows[1]?.skill).toBe(guard);
+    expect(model.rows[2]?.increase).toBe(ag);
+    expect(defined(model.rows[0]).increase).toBeUndefined();
+    expect(defined(model.rows[2]).skill).toBeUndefined();
   });
 
   it('prices fixed-threshold advancements exactly, skills then increases', () => {
@@ -149,7 +150,7 @@ describe('AdvancementCostRangeService', () => {
         ['+MA', 3],
       ],
     );
-    expect(model.rows[2].candidates).toEqual([
+    expect(model.rows[2]?.candidates).toEqual([
       { advancementKind: 'table_roll', sppCost: 15 },
     ]);
     expect(model.range).toEqual({
@@ -172,11 +173,11 @@ describe('AdvancementCostRangeService', () => {
     );
 
     expect(model.fixedThresholds).toBe(false);
-    expect(model.rows[0].candidates).toEqual([
+    expect(model.rows[0]?.candidates).toEqual([
       { advancementKind: 'random_primary_skill', sppCost: 3 },
       { advancementKind: 'random_secondary_skill', sppCost: 6 },
     ]);
-    expect(model.rows[1].candidates).toEqual([
+    expect(model.rows[1]?.candidates).toEqual([
       { advancementKind: 'chosen_primary_skill', sppCost: 8 },
       { advancementKind: 'chosen_secondary_skill', sppCost: 14 },
     ]);
@@ -199,7 +200,7 @@ describe('AdvancementCostRangeService', () => {
       }),
     );
 
-    expect(model.rows[0].candidates).toEqual([
+    expect(model.rows[0]?.candidates).toEqual([
       { advancementKind: 'chosen_primary_skill', sppCost: 6 },
       { advancementKind: 'chosen_secondary_skill', sppCost: 12 },
     ]);
@@ -234,7 +235,7 @@ describe('AdvancementCostRangeService', () => {
       history({ skills: [skill('Block', 'chosen')] }),
     );
 
-    expect(model.rows[0].candidates).toEqual([
+    expect(model.rows[0]?.candidates).toEqual([
       { advancementKind: 'table_roll', sppCost: 6 },
     ]);
     expect(model.range?.spentMax).toBe(6);
@@ -274,7 +275,7 @@ describe('AdvancementCostRangeService', () => {
       }),
     );
 
-    expect(model.rows[0].candidates.map((c) => c.advancementKind)).toEqual([
+    expect(model.rows[0]?.candidates.map((c) => c.advancementKind)).toEqual([
       'random_primary_skill',
       'chosen_primary_skill',
       'random_secondary_skill',
@@ -297,7 +298,7 @@ describe('AdvancementCostRangeService', () => {
           ...overrides,
         }),
       );
-      return model.rows[0].candidates.map((c) => c.advancementKind);
+      return defined(model.rows[0]).candidates.map((c) => c.advancementKind);
     }
 
     it.each<[StoredPlayerSkill['source'], AdvancementKind[]]>([
@@ -410,7 +411,7 @@ describe('AdvancementCostRangeService', () => {
         }),
       );
 
-      expect(model.rows[0].candidates).toEqual([
+      expect(model.rows[0]?.candidates).toEqual([
         { advancementKind: 'table_roll', sppCost: 6 },
       ]);
     });
@@ -476,7 +477,7 @@ describe('AdvancementCostRangeService', () => {
       }),
     );
 
-    expect(model.rows[0].increaseOrder).toEqual({
+    expect(model.rows[0]?.increaseOrder).toEqual({
       known: true,
       confirmed: true,
     });
@@ -825,7 +826,7 @@ describe('AdvancementCostRangeService', () => {
     );
     const model = service.model(history({ sppTotal: 400, skills: seven }));
 
-    expect(model.rows[6].candidates).toEqual([]);
+    expect(model.rows[6]?.candidates).toEqual([]);
     expect(model.range).toBeUndefined();
     expect(model.unknownReason).toBe('unpriced_advancement');
   });
@@ -922,7 +923,7 @@ describe('AdvancementCostRangeService', () => {
       }),
     );
 
-    expect(model.rows[0].candidates).toEqual([
+    expect(model.rows[0]?.candidates).toEqual([
       { advancementKind: 'random_primary_skill', sppCost: 3 },
       { advancementKind: 'chosen_primary_skill', sppCost: 6 },
       { advancementKind: 'chosen_secondary_skill', sppCost: 12 },

@@ -2,6 +2,7 @@ import { DB, players as playersTable } from '@blood-bowl-tracker/db';
 import type { MockDbResult, SQL } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb, PgDialect } from '@blood-bowl-tracker/db/test-helpers';
 import { ExternalSystemLookupService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -86,7 +87,9 @@ describe('StarPlayerStratificationService', () => {
       limit: 3,
     });
 
-    const condition = dbResult.chains[0].where.mock.calls[0][0] as SQL;
+    const condition = defined(
+      dbResult.chains[0]?.where.mock.calls[0]?.[0],
+    ) as SQL;
     const { sql: rendered, params } = new PgDialect().sqlToQuery(condition);
     expect(rendered).toContain('"is_star_player"');
     // drizzle parameterizes the boolean, so the rendered SQL text alone is
@@ -105,7 +108,7 @@ describe('StarPlayerStratificationService', () => {
       limit: 5,
     });
 
-    expect(dbResult.chains[0].limit).toHaveBeenCalledWith(5);
+    expect(dbResult.chains[0]?.limit).toHaveBeenCalledWith(5);
   });
 
   it('rejects an unknown stratum id', async () => {
@@ -149,10 +152,9 @@ describe('StarPlayerStratificationService', () => {
     expect(players.map((p) => p.playerId)).toEqual([7, 9]);
     // The representative query groups by the star's position, so two hires of
     // the same star can never both be sampled.
-    expect(dbResult.chains[0].groupBy).toHaveBeenCalledTimes(1);
-    expect(dbResult.chains[0].groupBy).toHaveBeenCalledWith(
-      playersTable.positionId,
-    );
+    const chain = defined(dbResult.chains[0]);
+    expect(chain.groupBy).toHaveBeenCalledTimes(1);
+    expect(chain.groupBy).toHaveBeenCalledWith(playersTable.positionId);
   });
 
   it('drops a duplicate projection row for a player with two external ids in one system', async () => {
