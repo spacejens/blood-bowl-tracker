@@ -1,4 +1,5 @@
 import { ErasImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -98,14 +99,14 @@ describe('ErasProcessor', () => {
     expect(count).toBe(1);
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.eras[0].league,
+        ref: defined(data.eras[0]).league,
         kind: 'league',
         label: 'Cannot import era "Season 12"',
       }),
     );
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
       expect.objectContaining({
-        refs: data.eras[0].rulesSets,
+        refs: defined(data.eras[0]).rulesSets,
         kind: 'rulesSet',
       }),
     );
@@ -176,7 +177,7 @@ describe('ErasProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(eras.upsert.mock.calls[0][0]).toMatchObject({
+    expect(eras.upsert.mock.calls[0]?.[0]).toMatchObject({
       endDate: '2024-12-31',
     });
   });

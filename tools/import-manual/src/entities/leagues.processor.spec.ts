@@ -87,7 +87,7 @@ describe('LeaguesProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.toExternalIds).toHaveBeenCalledWith(
-      data.leagues[0].externalIds,
+      data.leagues[0]?.externalIds,
       ctx.systemIds,
     );
     expect(leagues.upsert).toHaveBeenCalledWith(

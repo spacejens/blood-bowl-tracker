@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/import';
 import { RulesSetsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -99,7 +100,7 @@ describe('RulesSetsProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.toExternalIds).toHaveBeenCalledWith(
-      data.rulesSets[0].externalIds,
+      data.rulesSets[0]?.externalIds,
       ctx.systemIds,
     );
     expect(rulesSets.upsert).toHaveBeenCalledWith(
@@ -149,7 +150,7 @@ describe('RulesSetsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(rulesSets.upsert.mock.calls[0][0].lastingInjuriesNeverHeal).toBe(
+    expect(rulesSets.upsert.mock.calls[0]?.[0].lastingInjuriesNeverHeal).toBe(
       true,
     );
   });
@@ -166,7 +167,7 @@ describe('RulesSetsProcessor', () => {
     await processor.process(makeContext(data));
 
     expect(
-      rulesSets.upsert.mock.calls[0][0].lastingInjuriesNeverHeal,
+      defined(rulesSets.upsert.mock.calls[0]?.[0]).lastingInjuriesNeverHeal,
     ).toBeUndefined();
   });
 });

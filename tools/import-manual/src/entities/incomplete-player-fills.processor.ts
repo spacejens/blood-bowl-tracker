@@ -94,7 +94,7 @@ export class IncompletePlayerFillsProcessor {
             characteristic: advancement.characteristic,
           };
         }
-        const skillId = skillIds[nextSkill];
+        const skillId = this.skillIdAt(skillIds, nextSkill);
         nextSkill += 1;
         return {
           kind: 'skill',
@@ -114,11 +114,20 @@ export class IncompletePlayerFillsProcessor {
       sppTotal: entry.sppTotal,
       unspentSpp: entry.unspentSpp,
       startingSkills: starting.map((skill, at) => ({
-        skillId: skillIds[at],
+        skillId: this.skillIdAt(skillIds, at),
         attributeValue: skill.attributeValue,
       })),
       advancements,
       ...(entry.journeyman === true ? { journeyman: true } : {}),
     };
+  }
+
+  /** The id of the skill reference at `index`; `resolveRefs` gives one per reference. */
+  private skillIdAt(skillIds: readonly number[], index: number): number {
+    const skillId = skillIds[index];
+    if (skillId === undefined) {
+      throw new Error(`No id was resolved for skill ${index + 1} of the fill.`);
+    }
+    return skillId;
   }
 }

@@ -1,4 +1,5 @@
 import { TrophiesImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -635,7 +636,7 @@ describe('TrophiesProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(trophies.upsert.mock.calls[0][0].grantsSkill).toBe(true);
+    expect(trophies.upsert.mock.calls[0]?.[0].grantsSkill).toBe(true);
   });
 
   it('passes an omitted skill grant through undefined, leaving the stored flag alone', async () => {
@@ -647,7 +648,9 @@ describe('TrophiesProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(trophies.upsert.mock.calls[0][0].grantsSkill).toBeUndefined();
+    expect(
+      defined(trophies.upsert.mock.calls[0]?.[0]).grantsSkill,
+    ).toBeUndefined();
   });
 
   it('forwards a stated sort order to the trophy upsert', async () => {
@@ -659,7 +662,7 @@ describe('TrophiesProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(trophies.upsert.mock.calls[0][0].sortOrder).toBe(320);
+    expect(trophies.upsert.mock.calls[0]?.[0].sortOrder).toBe(320);
   });
 
   it('passes an omitted sort order through undefined, leaving the stored value alone', async () => {
@@ -671,6 +674,8 @@ describe('TrophiesProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(trophies.upsert.mock.calls[0][0].sortOrder).toBeUndefined();
+    expect(
+      defined(trophies.upsert.mock.calls[0]?.[0]).sortOrder,
+    ).toBeUndefined();
   });
 });

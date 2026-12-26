@@ -1,4 +1,5 @@
 import { RacesImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -98,7 +99,7 @@ describe('RacesProcessor', () => {
     expect(count).toBe(1);
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
       expect.objectContaining({
-        refs: data.races[0].eras,
+        refs: defined(data.races[0]).eras,
         kind: 'era',
         label: 'Cannot import race "Necromantic Horror"',
       }),
@@ -136,7 +137,7 @@ describe('RacesProcessor', () => {
     const count = await processor.process(makeContext(data));
 
     expect(count).toBe(1);
-    expect(races.upsert.mock.calls[0][0]).toMatchObject({ eras: [] });
+    expect(races.upsert.mock.calls[0]?.[0]).toMatchObject({ eras: [] });
   });
 
   // Resolution-failure error counting is the resolver's own behaviour and is
@@ -200,7 +201,7 @@ describe('RacesProcessor', () => {
     const count = await processor.process(makeContext(data));
 
     expect(count).toBe(1);
-    expect(races.upsert.mock.calls[0][0]).toEqual({
+    expect(races.upsert.mock.calls[0]?.[0]).toEqual({
       name: 'Ogre',
       renameExisting: true,
       eras: [],

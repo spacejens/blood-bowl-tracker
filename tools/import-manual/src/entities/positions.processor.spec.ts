@@ -1,4 +1,5 @@
 import { PositionsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -119,13 +120,13 @@ describe('PositionsProcessor', () => {
     );
     expect(refResolver.resolveRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.positions[0].raceEras[0].race,
+        ref: defined(data.positions[0]?.raceEras[0]).race,
         kind: 'race',
       }),
     );
     expect(refResolver.resolveRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.positions[0].raceEras[0].era,
+        ref: defined(data.positions[0]?.raceEras[0]).era,
         kind: 'era',
       }),
     );
@@ -238,7 +239,7 @@ describe('PositionsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(positions.upsert.mock.calls[0][0]).toEqual({
+    expect(positions.upsert.mock.calls[0]?.[0]).toEqual({
       name: 'Blitzer',
       renameExisting: true,
       isStarPlayer: undefined,

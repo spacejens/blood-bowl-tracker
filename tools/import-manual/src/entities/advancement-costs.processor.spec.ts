@@ -1,4 +1,5 @@
 import { AdvancementCostsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -199,8 +200,8 @@ describe('AdvancementCostsProcessor', () => {
 
     await processor.process(makeContext([entry('CRP', 1, 6)]));
 
-    const [{ costs }] = costsImport.syncAdvancementCosts.mock.calls[0];
-    expect(Object.keys(costs[0]).sort()).toEqual([
+    const [{ costs }] = defined(costsImport.syncAdvancementCosts.mock.calls[0]);
+    expect(Object.keys(defined(costs[0])).sort()).toEqual([
       'advancementKind',
       'advancementNumber',
       'rulesSetId',

@@ -1,5 +1,6 @@
 import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import { ImportResultService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -53,7 +54,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 function emptyData(): ManualDataFile {
@@ -334,8 +335,8 @@ describe('ManualImportService', () => {
 
     expect(reader.read).toHaveBeenCalledWith('/data/dir');
     expect(externalSystems.bootstrap).toHaveBeenCalledTimes(1);
-    const rulesCtx = procs.rulesSets.process.mock.calls[0][0];
-    const teamsCtx = procs.teams.process.mock.calls[0][0];
+    const rulesCtx = defined(procs.rulesSets.process.mock.calls[0]?.[0]);
+    const teamsCtx = defined(procs.teams.process.mock.calls[0]?.[0]);
     expect(teamsCtx.errors).toBe(rulesCtx.errors);
     const ctx = rulesCtx;
     expect(ctx).not.toHaveProperty('idMap');

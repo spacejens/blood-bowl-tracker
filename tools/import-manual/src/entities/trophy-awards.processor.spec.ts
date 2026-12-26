@@ -3,6 +3,7 @@ import {
   TrophiesImportService,
   TrophyAwardsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -151,7 +152,7 @@ describe('TrophyAwardsProcessor', () => {
     expect(awards.upsert).not.toHaveBeenCalled();
     expect(refResolver.resolveRef).not.toHaveBeenCalled();
     expect(ctx.errors).toHaveLength(1);
-    const [recorded] = importResults.error.mock.calls[0];
+    const recorded = defined(importResults.error.mock.calls[0]?.[0]);
     expect(recorded.item).toBe(entry);
     expect(recorded.message).toContain('Season MVP');
   });
@@ -208,7 +209,9 @@ describe('TrophyAwardsProcessor', () => {
 
     await processor.process(ctx);
 
-    expect(awards.upsert.mock.calls[0][0].grantedSkillId).toBeUndefined();
+    expect(
+      defined(awards.upsert.mock.calls[0]?.[0]).grantedSkillId,
+    ).toBeUndefined();
   });
 
   it('skips the entry when its granted skill does not resolve', async () => {

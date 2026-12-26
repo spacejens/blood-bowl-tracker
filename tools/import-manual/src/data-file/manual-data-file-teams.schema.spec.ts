@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { ManualDataFileSchema } from './manual-data-file.schema';
@@ -18,15 +19,16 @@ describe('ManualDataFileSchema teams era externalIds', () => {
     expect(
       ManualDataFileSchema.parse({
         teams: [{ ...entry, eras: [{ ...era, externalIds: [uuid] }] }],
-      }).teams[0].eras,
+      }).teams[0]?.eras,
     ).toEqual([{ ...era, externalIds: [uuid] }]);
   });
 
   it('leaves an omitted era externalIds undefined', () => {
-    expect(
-      ManualDataFileSchema.parse({ teams: [{ ...entry, eras: [era] }] })
-        .teams[0].eras[0].externalIds,
-    ).toBeUndefined();
+    const parsed = ManualDataFileSchema.parse({
+      teams: [{ ...entry, eras: [era] }],
+    });
+
+    expect(defined(parsed.teams[0]?.eras[0]).externalIds).toBeUndefined();
   });
 
   it.each([

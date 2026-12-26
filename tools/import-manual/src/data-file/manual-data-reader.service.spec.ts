@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -487,7 +488,7 @@ describe('ManualDataReader', () => {
       ],
     });
 
-    const [cost] = (await reader.read(dir)).advancementCosts;
+    const cost = defined((await reader.read(dir)).advancementCosts[0]);
 
     expect(cost.league).toEqual({ system: 'tloeg.bbleague.se', id: 'tLoEG' });
     expect(cost.skill).toEqual({ system: 'Name', id: 'Fan Favourite' });

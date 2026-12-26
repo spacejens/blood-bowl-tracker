@@ -1,4 +1,5 @@
 import { CompetitionsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -117,11 +118,14 @@ describe('CompetitionsProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
-      expect.objectContaining({ ref: data.competitions[0].era, kind: 'era' }),
+      expect.objectContaining({
+        ref: defined(data.competitions[0]).era,
+        kind: 'era',
+      }),
     );
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.competitions[0].competitionGroup,
+        ref: defined(data.competitions[0]).competitionGroup,
         kind: 'competitionGroup',
       }),
     );
@@ -158,9 +162,9 @@ describe('CompetitionsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(competitions.upsertCompetitionResult.mock.calls[0][0]).toMatchObject(
-      { type: 'cup', eraId: 4 },
-    );
+    expect(
+      competitions.upsertCompetitionResult.mock.calls[0]?.[0],
+    ).toMatchObject({ type: 'cup', eraId: 4 });
   });
 
   it('passes the curated start and end dates through to the upsert', async () => {
@@ -184,9 +188,9 @@ describe('CompetitionsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(competitions.upsertCompetitionResult.mock.calls[0][0]).toMatchObject(
-      { startDate: '2011-09-09', endDate: '2011-12-18' },
-    );
+    expect(
+      competitions.upsertCompetitionResult.mock.calls[0]?.[0],
+    ).toMatchObject({ startDate: '2011-09-09', endDate: '2011-12-18' });
   });
 
   it('passes both dates through as undefined for an entry that omits them', async () => {
@@ -208,7 +212,9 @@ describe('CompetitionsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    const [upsert] = competitions.upsertCompetitionResult.mock.calls[0];
+    const upsert = defined(
+      competitions.upsertCompetitionResult.mock.calls[0]?.[0],
+    );
     expect(upsert.startDate).toBeUndefined();
     expect(upsert.endDate).toBeUndefined();
   });

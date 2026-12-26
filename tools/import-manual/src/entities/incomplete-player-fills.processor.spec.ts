@@ -1,5 +1,6 @@
 import { IncompletePlayerFillImportService } from '@blood-bowl-tracker/import';
 import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -147,7 +148,9 @@ describe('IncompletePlayerFillsProcessor', () => {
       ]),
     );
 
-    expect(fills.fill.mock.calls[0][0].characteristics.passing).toBeNull();
+    expect(
+      defined(fills.fill.mock.calls[0]?.[0]).characteristics.passing,
+    ).toBeNull();
   });
 
   it('counts a fill the server finds unchanged as accepted', async () => {
@@ -174,6 +177,16 @@ describe('IncompletePlayerFillsProcessor', () => {
     expect(fills.fill).not.toHaveBeenCalled();
   });
 
+  it('throws when fewer skill ids than references were resolved', async () => {
+    refResolver.resolveRef.mockResolvedValue(9);
+    refResolver.resolveRefs.mockResolvedValue([70, 71, 72]);
+
+    await expect(processor.process(makeContext([entry]))).rejects.toThrow(
+      'No id was resolved for skill 4 of the fill.',
+    );
+    expect(fills.fill).not.toHaveBeenCalled();
+  });
+
   it('carries on after a refused entry', async () => {
     refResolver.resolveRef.mockResolvedValue(9);
     refResolver.resolveRefs.mockResolvedValue([70, 71, 72, 73]);
@@ -192,7 +205,7 @@ describe('IncompletePlayerFillsProcessor', () => {
 
     await processor.process(makeContext([{ ...entry, journeyman: true }]));
 
-    expect(fills.fill.mock.calls[0][0].journeyman).toBe(true);
+    expect(fills.fill.mock.calls[0]?.[0].journeyman).toBe(true);
   });
 
   it('sends no journeyman field for an entry without one', async () => {
@@ -202,6 +215,8 @@ describe('IncompletePlayerFillsProcessor', () => {
 
     await processor.process(makeContext([entry]));
 
-    expect(fills.fill.mock.calls[0][0]).not.toHaveProperty('journeyman');
+    expect(defined(fills.fill.mock.calls[0]?.[0])).not.toHaveProperty(
+      'journeyman',
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { TeamsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -112,16 +113,22 @@ describe('TeamsProcessor', () => {
     );
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.teams[0].race,
+        ref: defined(data.teams[0]).race,
         kind: 'race',
         label: 'Cannot import team "Grave Diggers"',
       }),
     );
     expect(refResolver.resolveOptionalRef).toHaveBeenCalledWith(
-      expect.objectContaining({ ref: data.teams[0].coach, kind: 'coach' }),
+      expect.objectContaining({
+        ref: defined(data.teams[0]).coach,
+        kind: 'coach',
+      }),
     );
     expect(refResolver.resolveRefs).toHaveBeenCalledWith(
-      expect.objectContaining({ refs: data.teams[0].eras, kind: 'era' }),
+      expect.objectContaining({
+        refs: defined(data.teams[0]).eras,
+        kind: 'era',
+      }),
     );
   });
 
@@ -179,7 +186,7 @@ describe('TeamsProcessor', () => {
     const count = await processor.process(makeContext(data));
 
     expect(count).toBe(1);
-    expect(teams.upsert.mock.calls[0][0]).toMatchObject({ eras: [] });
+    expect(teams.upsert.mock.calls[0]?.[0]).toMatchObject({ eras: [] });
   });
 
   // Resolution-failure error counting is the resolver's own behaviour and is
@@ -351,7 +358,7 @@ describe('TeamsProcessor', () => {
 
     await processor.process(makeContext(data));
 
-    expect(Object.keys(teams.upsert.mock.calls[0][0])).not.toContain(
+    expect(Object.keys(defined(teams.upsert.mock.calls[0]?.[0]))).not.toContain(
       'eraExternalIds',
     );
     expect(refResolver.toExternalIds).toHaveBeenCalledTimes(1);

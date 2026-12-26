@@ -75,33 +75,31 @@ export class ReferenceResolverService {
   }
 
   /**
-   * Map an entry's declared external-id pairs to the API's
+   * Map one of an entry's declared external-id pairs to the API's
    * `ExternalId` shape. Throws on an unknown system name —
    * the external-system bootstrap registers every referenced name up front, so
    * an unknown name here means a bug in that bootstrap, not authored data.
-   */
-  toExternalIds(
-    refs: readonly ExternalRef[],
-    systemIds: ReadonlyMap<string, number>,
-  ): ExternalId[] {
-    return refs.map((ref) => {
-      const externalSystemId = systemIds.get(ref.system);
-      if (externalSystemId === undefined) {
-        throw new Error(`Unknown external system "${ref.system}".`);
-      }
-      return { externalSystemId, externalId: ref.id };
-    });
-  }
-
-  /**
-   * The single-ref counterpart of {@link toExternalIds}, with the same
-   * throw-on-unknown-system contract.
    */
   toExternalId(
     ref: ExternalRef,
     systemIds: ReadonlyMap<string, number>,
   ): ExternalId {
-    return this.toExternalIds([ref], systemIds)[0];
+    const externalSystemId = systemIds.get(ref.system);
+    if (externalSystemId === undefined) {
+      throw new Error(`Unknown external system "${ref.system}".`);
+    }
+    return { externalSystemId, externalId: ref.id };
+  }
+
+  /**
+   * The list counterpart of {@link toExternalId}, with the same
+   * throw-on-unknown-system contract.
+   */
+  toExternalIds(
+    refs: readonly ExternalRef[],
+    systemIds: ReadonlyMap<string, number>,
+  ): ExternalId[] {
+    return refs.map((ref) => this.toExternalId(ref, systemIds));
   }
 
   /**
@@ -143,10 +141,11 @@ export class ReferenceResolverService {
     );
     const ids: number[] = [];
     let ok = true;
-    for (const [index, id] of resolved.entries()) {
+    for (const [index, ref] of options.refs.entries()) {
+      const id = resolved[index];
       if (id === undefined) {
         ok = false;
-        options.errors.push(this.unresolvedError(options.refs[index], options));
+        options.errors.push(this.unresolvedError(ref, options));
       } else {
         ids.push(id);
       }

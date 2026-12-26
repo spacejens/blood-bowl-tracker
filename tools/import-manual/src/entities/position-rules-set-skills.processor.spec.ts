@@ -86,6 +86,18 @@ describe('PositionRulesSetSkillsProcessor', () => {
     );
   });
 
+  it('throws when fewer skill ids than references were resolved', async () => {
+    refResolver.resolveRef.mockResolvedValueOnce(3).mockResolvedValueOnce(4);
+    refResolver.resolveRefs.mockResolvedValue([5]);
+
+    await expect(processor.process(makeContext([entry]))).rejects.toThrow(
+      `No id was resolved for skill 2 of position "${entry.position.id}".`,
+    );
+    expect(
+      positionRulesSetSkillsImport.syncPositionRulesSetSkills,
+    ).not.toHaveBeenCalled();
+  });
+
   it('resolves a wrapped skill reference and attaches its attributeValue', async () => {
     refResolver.resolveRef.mockResolvedValueOnce(3).mockResolvedValueOnce(4);
     refResolver.resolveRefs.mockResolvedValue([5]);

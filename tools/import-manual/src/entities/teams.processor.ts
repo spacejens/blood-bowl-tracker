@@ -49,7 +49,7 @@ export class TeamsProcessor {
       // The schema allows an era's externalIds only when it is the entry's
       // one era, so they all name the team era that era resolves to.
       const eraExternalIds =
-        entry.eras.length === 1 ? entry.eras[0].externalIds : undefined;
+        entry.eras.length === 1 ? entry.eras[0]?.externalIds : undefined;
       const upserted = await this.teamsImport.upsert(
         {
           name: entry.name,
