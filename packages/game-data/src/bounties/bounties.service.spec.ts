@@ -288,6 +288,19 @@ describe('BountiesService', () => {
         reason: 'Killed our thrower',
       });
     });
+
+    it('throws when the insert returns no row', async () => {
+      await build([]);
+
+      await expect(
+        service.create({
+          playerId: 2,
+          payingTeamEraId: 3,
+          amount: 50000,
+          reason: 'Killed our thrower',
+        }),
+      ).rejects.toThrow('Insert into bounties did not return a row.');
+    });
   });
 
   describe('updateDetails', () => {

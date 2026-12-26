@@ -214,6 +214,17 @@ describe('upsertByExternalIds', () => {
     ]);
   });
 
+  it.each([
+    ['create', []],
+    ['update', [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }]],
+  ])('throws when the %s returns no row', async (_path, resolveRows) => {
+    const { db } = makeDb({ resolveRows, entityRow: undefined });
+
+    await expect(upsertByExternalIds(baseOpts(db))).rejects.toThrow(
+      'Writing to rules sets did not return a row.',
+    );
+  });
+
   it('throws the given conflict error when external ids match >1 owner', async () => {
     const { db, insert, update } = makeDb({
       resolveRows: [

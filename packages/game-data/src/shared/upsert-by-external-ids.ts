@@ -299,7 +299,12 @@ async function runUpsertAttempt<
       .where(eq(opts.entityIdColumn, ownerIds[0]))
       .returning()) as InferSelectModel<TEntityTable>[];
   }
-  const row = rows[0];
+  const row = rows.at(0);
+  if (row === undefined) {
+    throw new Error(
+      `Writing to ${opts.entityLabelPlural} did not return a row.`,
+    );
+  }
   const ownerId = (row as { id: number }).id;
 
   await insertMissingExternalIds({

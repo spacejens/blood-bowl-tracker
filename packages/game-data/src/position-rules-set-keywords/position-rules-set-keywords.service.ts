@@ -153,15 +153,13 @@ export class PositionRulesSetKeywordsService {
     // up positionally with `data.entries`, whether an entry was pre-existing
     // or newly inserted.
     const resultIds: number[] = new Array<number>(resolved.length);
-    const toInsert: NewPositionRulesSetKeyword[] = [];
-    const toInsertIndexes: number[] = [];
+    const toInsert: { index: number; row: NewPositionRulesSetKeyword }[] = [];
     for (const [index, row] of resolved.entries()) {
       const existing = existingIdByKey.get(
         `${row.positionRulesSetId}|${row.keywordId}`,
       );
       if (existing === undefined) {
-        toInsert.push(row);
-        toInsertIndexes.push(index);
+        toInsert.push({ index, row });
         continue;
       }
       resultIds[index] = existing;
@@ -176,7 +174,7 @@ export class PositionRulesSetKeywordsService {
     return this.db.transaction(async (tx) => {
       const inserted = await tx
         .insert(positionRulesSetKeywords)
-        .values(toInsert)
+        .values(toInsert.map(({ row }) => row))
         .returning({
           id: positionRulesSetKeywords.id,
           positionRulesSetId: positionRulesSetKeywords.positionRulesSetId,
@@ -190,7 +188,7 @@ export class PositionRulesSetKeywordsService {
           row.id,
         ]),
       );
-      toInsert.forEach((row, insertedIndex) => {
+      for (const { index, row } of toInsert) {
         const key = `${row.positionRulesSetId}|${row.keywordId}`;
         const id = insertedIdByKey.get(key);
         if (id === undefined) {
@@ -201,8 +199,8 @@ export class PositionRulesSetKeywordsService {
             `Insert into position_rules_set_keywords did not return a row for key ${key}`,
           );
         }
-        resultIds[toInsertIndexes[insertedIndex]] = id;
-      });
+        resultIds[index] = id;
+      }
       return { positionRulesSetKeywordIds: resultIds };
     });
   }

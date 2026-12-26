@@ -62,6 +62,16 @@ describe('PlayerCharacteristicsValidationService', () => {
     expect(dbMock.chains).toHaveLength(0);
   });
 
+  it('still reports a bad line for a player with no external id', async () => {
+    await build();
+
+    await expect(
+      service.validate({ move: 6, externalIds: [] }),
+    ).rejects.toThrow(
+      'a partial characteristic line was supplied for a player with no external id',
+    );
+  });
+
   it('looks the formats up by the supplied rules set id and accepts a valid line', async () => {
     const dbMock = await build([bb2020Formats]);
 

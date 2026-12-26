@@ -145,6 +145,14 @@ describe('PlayerLastingInjuryValidationService', () => {
     );
   });
 
+  it('still reports a bad line for a player with no external id', () => {
+    expect(() =>
+      service.validate({ ...base, missNextGame: true, externalIds: [] }),
+    ).toThrow(
+      'a partial lasting-injury line was supplied for a player with no external id',
+    );
+  });
+
   it('names the player and value when missNextGame is not a boolean', () => {
     expect(() =>
       service.validate({

@@ -53,9 +53,10 @@ export class TrophiesService {
       .from(trophies)
       .where(eq(trophies.name, name))
       .limit(2);
-    return rows.length === 1
-      ? { found: true, id: rows[0].id }
-      : { found: false };
+    const trophy = rows.length === 1 ? rows.at(0) : undefined;
+    return trophy === undefined
+      ? { found: false }
+      : { found: true, id: trophy.id };
   }
 
   /**
@@ -66,7 +67,7 @@ export class TrophiesService {
    * reports, not a trophy to invent.
    */
   async resolve(externalId: ExternalId): Promise<ResolveResult> {
-    const [result] = await resolveByExternalIds({
+    const results = await resolveByExternalIds({
       db: this.db,
       externalIdTable: trophyExternalIds,
       ownerIdColumn: trophyExternalIds.trophyId,
@@ -74,7 +75,7 @@ export class TrophiesService {
       externalIdColumn: trophyExternalIds.externalId,
       externalIds: [externalId],
     });
-    return result;
+    return results.at(0) ?? { found: false };
   }
 
   /**

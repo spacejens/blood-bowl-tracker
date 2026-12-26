@@ -289,6 +289,14 @@ describe('CompetitionEnrollmentService', () => {
     });
   });
 
+  it('throws when the external ids name a competition that has no row', async () => {
+    const { service } = await makeService([owner(1)], []);
+
+    await expect(service.validate(data)).rejects.toThrow(
+      'Competition 1 has external ids but no row of its own.',
+    );
+  });
+
   it('throws its own named error class', async () => {
     const { service } = await makeService([], [teamEra(100, { eraId: 21 })]);
 

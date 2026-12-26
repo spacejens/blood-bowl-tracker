@@ -40,6 +40,12 @@ interface SkillCategoryDiff {
   toUpdate: { id: number; access: SkillAccess; removed: boolean }[];
 }
 
+/** One entry with the `position_rules_sets` row its categories belong to. */
+interface AnchoredEntry {
+  entry: PositionRulesSetSkillCategoriesEntry;
+  positionRulesSetId: number;
+}
+
 const LEARNABLE = new Set<SkillCategory>(LEARNABLE_SKILL_CATEGORIES);
 
 /**
@@ -75,9 +81,12 @@ export class PositionRulesSetSkillCategoriesService {
       return { positionRulesSetSkillCategoryIds: [] };
     }
     this.validateEntries(data.entries);
-    const anchorIds = await this.resolveAnchors(data.entries);
-    const desired = data.entries.flatMap((entry, index) =>
-      this.desiredRows(entry, anchorIds[index]),
+    const anchored = await this.resolveAnchors(data.entries);
+    const desired = anchored.flatMap(({ entry, positionRulesSetId }) =>
+      this.desiredRows(entry, positionRulesSetId),
+    );
+    const anchorIds = anchored.map(
+      ({ positionRulesSetId }) => positionRulesSetId,
     );
 
     const storedRows: StoredRow[] = await this.db
@@ -163,12 +172,12 @@ export class PositionRulesSetSkillCategoriesService {
   }
 
   /**
-   * Each entry's `position_rules_sets` id, by entry index. One query scoped
-   * to the batch's positions and rules sets, matched in memory.
+   * Each entry with its `position_rules_sets` id. One query scoped to the
+   * batch's positions and rules sets, matched in memory.
    */
   private async resolveAnchors(
     entries: PositionRulesSetSkillCategoriesEntry[],
-  ): Promise<number[]> {
+  ): Promise<AnchoredEntry[]> {
     const rulesSetIds = [...new Set(entries.map((e) => e.rulesSetId))];
     const positionIds = [...new Set(entries.map((e) => e.positionId))];
     const rows = await this.db
@@ -188,13 +197,15 @@ export class PositionRulesSetSkillCategoriesService {
       rows.map((row) => [`${row.positionId}|${row.rulesSetId}`, row.id]),
     );
     return entries.map((entry) => {
-      const id = idByPair.get(`${entry.positionId}|${entry.rulesSetId}`);
-      if (id === undefined) {
+      const positionRulesSetId = idByPair.get(
+        `${entry.positionId}|${entry.rulesSetId}`,
+      );
+      if (positionRulesSetId === undefined) {
         throw new PositionSkillCategoryValidationError(
           `Position ${entry.positionId} has no characteristics recorded under rules set ${entry.rulesSetId}, so it cannot carry skill categories there`,
         );
       }
-      return id;
+      return { entry, positionRulesSetId };
     });
   }
 

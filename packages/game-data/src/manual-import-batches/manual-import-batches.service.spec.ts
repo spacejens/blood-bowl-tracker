@@ -76,4 +76,14 @@ describe('ManualImportBatchesService', () => {
       `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
     );
   });
+
+  it('throws when the name is taken but no batch of that name is found', async () => {
+    const { service } = await makeService([], []);
+
+    await expect(
+      service.record({ name: row.name, contentHash: HASH }),
+    ).rejects.toThrow(
+      `Batch ${row.name} was not recorded because its name is taken, but no batch of that name was found.`,
+    );
+  });
 });

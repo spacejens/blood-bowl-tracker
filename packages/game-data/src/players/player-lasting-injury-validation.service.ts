@@ -80,7 +80,10 @@ export class PlayerLastingInjuryValidationService {
    * the one the importer reporting the failure recognizes.
    */
   private playerSubject(data: UpsertPlayer): string {
-    const [first] = data.externalIds;
+    const first = data.externalIds.at(0);
+    if (first === undefined) {
+      return 'a player with no external id';
+    }
     return `player ${first.externalSystemId}:${first.externalId}`;
   }
 }

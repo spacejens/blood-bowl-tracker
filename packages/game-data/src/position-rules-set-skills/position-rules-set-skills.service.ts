@@ -207,16 +207,17 @@ export class PositionRulesSetSkillsService {
     // line up positionally with `data.entries`, regardless of which entries
     // were pre-existing, updated, or newly inserted.
     const resultIds: number[] = new Array<number>(resolved.length);
-    const toInsert: NewPositionRulesSetSkill[] = [];
-    const toInsertIndexes: number[] = [];
+    const toInsert: { index: number; row: NewPositionRulesSetSkill }[] = [];
     const toUpdate: { id: number; attributeValue: string | null }[] = [];
     for (const [index, row] of resolved.entries()) {
       const existing = existingRowByKey.get(
         `${row.positionRulesSetId}|${row.skillId}`,
       );
       if (existing === undefined) {
-        toInsert.push({ ...row, attributeValue: row.attributeValue ?? null });
-        toInsertIndexes.push(index);
+        toInsert.push({
+          index,
+          row: { ...row, attributeValue: row.attributeValue ?? null },
+        });
         continue;
       }
       resultIds[index] = existing.id;
@@ -249,7 +250,7 @@ export class PositionRulesSetSkillsService {
 
       const inserted = await tx
         .insert(positionRulesSetSkills)
-        .values(toInsert)
+        .values(toInsert.map(({ row }) => row))
         .returning({
           id: positionRulesSetSkills.id,
           positionRulesSetId: positionRulesSetSkills.positionRulesSetId,
@@ -264,7 +265,7 @@ export class PositionRulesSetSkillsService {
           row.id,
         ]),
       );
-      toInsert.forEach((row, insertedIndex) => {
+      for (const { index, row } of toInsert) {
         const key = `${row.positionRulesSetId}|${row.skillId}`;
         const id = insertedIdByKey.get(key);
         if (id === undefined) {
@@ -275,8 +276,8 @@ export class PositionRulesSetSkillsService {
             `Insert into position_rules_set_skills did not return a row for key ${key}`,
           );
         }
-        resultIds[toInsertIndexes[insertedIndex]] = id;
-      });
+        resultIds[index] = id;
+      }
       return { positionRulesSetSkillIds: resultIds };
     });
   }
