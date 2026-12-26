@@ -76,6 +76,9 @@ describe('ReviewService', () => {
     await service.run();
 
     expect(builder.build.mock.calls[0][0].items[0].item.result).toBeUndefined();
+    expect(builder.build.mock.calls[0][0].items[0].item).not.toHaveProperty(
+      'result',
+    );
   });
 
   it('runs the shared review loop end to end', async () => {

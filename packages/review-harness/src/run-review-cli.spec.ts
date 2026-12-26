@@ -19,7 +19,9 @@ type RunApp = (options: CapturedRunAppOptions) => Promise<void>;
 // cli-shared's runApp is replaced by a wrapper delegating to the current
 // test's mock, installed fresh in beforeEach.
 const cliShared = vi.hoisted(() => {
-  const state: { current?: Mock<RunApp> } = {};
+  const state: { current: Mock<RunApp> | undefined } = {
+    current: undefined,
+  };
   return {
     state,
     get: (): Mock<RunApp> => {

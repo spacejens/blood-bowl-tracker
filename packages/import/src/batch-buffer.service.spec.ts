@@ -56,7 +56,9 @@ describe('BatchBufferService', () => {
       errors,
       buildErrorMessage: (item, message) =>
         `Failed to import thing "${item.name}": ${message}`,
-      chunkSize: options.chunkSize,
+      ...(options.chunkSize !== undefined && {
+        chunkSize: options.chunkSize,
+      }),
     });
     return { buffer, errors };
   }

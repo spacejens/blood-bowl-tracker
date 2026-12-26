@@ -196,6 +196,22 @@ describe('RosterParserService', () => {
     ).toBeUndefined();
   });
 
+  it('has no key for an optional group or date the file does not support', () => {
+    const roster = service.parse(rosterBody());
+
+    expect(roster).not.toHaveProperty('lastMatchFinishedAt');
+    for (const key of [
+      'careerCounts',
+      'characteristics',
+      'lastingInjuries',
+      'positionTemplate',
+      'characteristicModifiers',
+      'skills',
+    ]) {
+      expect(roster.players[0]).not.toHaveProperty(key);
+    }
+  });
+
   it('rejects a fractional starPlayerPoints', () => {
     expect(() =>
       service.parse(
