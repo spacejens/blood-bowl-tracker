@@ -265,7 +265,7 @@ describe('TpAwardsReaderService', () => {
 
     await service.getAwardsByDirectory(errors);
 
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Could not parse awards file "awards_broken_awards.json" in "third-era/broken": plain text failure',
     );
   });

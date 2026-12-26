@@ -9,6 +9,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import type { TpTournament } from '@blood-bowl-tracker/parse-tp';
 import { TournamentParserService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,7 +51,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 async function makeService({
@@ -279,7 +280,7 @@ describe('TpErasImportService', () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, resultSpy } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
         tournamentFile('Third era', 'tournament_b.json', 20),
@@ -301,7 +302,7 @@ describe('TpErasImportService', () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, tournamentParser, sourceReader } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
         tournamentFile('Third era', 'tournament_a_coach-stats.json', 99),
@@ -328,7 +329,7 @@ describe('TpErasImportService', () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, resultSpy, tournamentParser } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 20),
         tournamentFile('Third era', 'tournament_b.json', 21),
@@ -371,7 +372,7 @@ describe('TpErasImportService', () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, resultSpy, tournamentParser } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         tournamentFile('Third era', 'tournament_a.json', 0),
         tournamentFile('Third era', 'tournament_b.json', 0),
@@ -387,14 +388,14 @@ describe('TpErasImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('codes (9, 100)');
+    expect(errors[0]?.message).toContain('codes (9, 100)');
   });
 
   it('records a diagnostic error but still upserts when a tournament file fails to parse', async () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, resultSpy, tournamentParser } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         {
           era: 'Third era',
@@ -463,7 +464,7 @@ describe('TpErasImportService', () => {
     const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
     const { service, resultSpy, tournamentParser } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: makeFiles([
         {
           era: 'Third era',
@@ -499,10 +500,9 @@ describe('TpErasImportService', () => {
     const { imported, errors } = resultArgs(resultSpy);
     expect(imported).toBe(1);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain(
-      '2 tournament file(s) could not be parsed',
-    );
-    expect(errors[0].message).toContain(
+    const error = defined(errors[0]);
+    expect(error.message).toContain('2 tournament file(s) could not be parsed');
+    expect(error.message).toContain(
       '(third-era/comp/tournament_broken1.json: Invalid TP tournament JSON: missing ruleSet; third-era/comp/tournament_broken2.json: Invalid TP tournament JSON: missing ruleSet)',
     );
   });
@@ -518,7 +518,7 @@ describe('TpErasImportService', () => {
       error: new Error('Unexpected end of JSON input'),
     } as const;
     const { service, resultSpy, tournamentParser } = await makeService({
-      getEras: () => [eras[0]],
+      getEras: () => [defined(eras[0])],
       files: async function* (_type, onUnreadable) {
         await Promise.resolve();
         onUnreadable?.({ ...unreadable, filename: 'tournament_broken.json' });
@@ -559,8 +559,9 @@ describe('TpErasImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('league.eras');
-    expect(errors[0].item).toEqual({
+    const error = defined(errors[0]);
+    expect(error.message).toContain('league.eras');
+    expect(error.item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(bootstrap).not.toHaveBeenCalled();
@@ -587,7 +588,7 @@ describe('TpErasImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(upsertEra).not.toHaveBeenCalled();
@@ -608,6 +609,6 @@ describe('TpErasImportService', () => {
 
     const { result } = await service.importEras();
 
-    expect(result).toBe(resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(resultSpy.mock.results[0]).value);
   });
 });

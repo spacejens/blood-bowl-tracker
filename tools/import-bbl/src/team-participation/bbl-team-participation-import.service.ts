@@ -1,5 +1,4 @@
 import type {
-  UpsertCompetition,
   UpsertMatch,
   UpsertRace,
   UpsertTeam,
@@ -21,6 +20,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblMatchDetailReaderService } from '../matches/bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
 import type { BblMatch } from '../matches/match-list-page-parser';
@@ -31,13 +31,13 @@ import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.se
 import { BblCompetitionStandingsReaderService } from './bbl-competition-standings-reader.service';
 
 export interface ImportTeamParticipationOptions {
-  competitionsByBblId: Map<string, UpsertCompetition>;
+  competitionsByBblId: Map<string, BblUpsertCompetition>;
   teamsByCode: Map<string, UpsertTeam>;
   racesByRaceId: Map<number, UpsertRace>;
 }
 
 interface CollectTeamIdsOptions {
-  competitionsByBblId: Map<string, UpsertCompetition>;
+  competitionsByBblId: Map<string, BblUpsertCompetition>;
   matchesByCompetitionId: Map<string, BblMatch[]>;
   matchTeamsByBblId: Map<string, BblMatchDetails>;
   errors: ImportError[];
@@ -45,7 +45,7 @@ interface CollectTeamIdsOptions {
 
 interface SyncMatchTeamsOptions {
   competitionBblId: string;
-  competition: UpsertCompetition;
+  competition: BblUpsertCompetition;
   matches: BblMatch[];
   matchTeamsByBblId: Map<string, BblMatchDetails>;
   teamEraIdByTeamId: Map<string, number>;

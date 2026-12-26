@@ -105,7 +105,7 @@ describe('CompetitionTrophyPageParser', () => {
     it('strips the trailing non-breaking space from a label', () => {
       expect(
         parser.extractRows(page(teamTable(trophyRow('Snöbollskrieg', 'vil'))))
-          .teamTrophies[0].label,
+          .teamTrophies[0]?.label,
       ).toBe('Snöbollskrieg');
     });
 
@@ -123,7 +123,7 @@ describe('CompetitionTrophyPageParser', () => {
 
     it('turns a non-breaking space inside a label into a regular space', () => {
       const html = teamTable(trophyRow('Major&nbsp;1st', 'sew'));
-      expect(parser.extractRows(page(html)).teamTrophies[0].label).toBe(
+      expect(parser.extractRows(page(html)).teamTrophies[0]?.label).toBe(
         'Major 1st',
       );
     });

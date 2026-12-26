@@ -182,7 +182,7 @@ describe('SkillMasterNameCollectionService', () => {
     const errors: ImportError[] = [];
     await service.collect(errors);
 
-    expect(errors[0].message).toContain('plain failure');
+    expect(errors[0]?.message).toContain('plain failure');
   });
 
   it('reports a non-Error scan failure by its string form', async () => {
@@ -198,7 +198,7 @@ describe('SkillMasterNameCollectionService', () => {
     const errors: ImportError[] = [];
     await service.collect(errors);
 
-    expect(errors[0].message).toContain('plain scan failure');
+    expect(errors[0]?.message).toContain('plain scan failure');
   });
 
   it('keeps a skill elite when only one scanned file marks it so', async () => {

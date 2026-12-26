@@ -1,4 +1,3 @@
-import type { UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
@@ -7,11 +6,13 @@ import {
   ResolvedReferences,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import {
   LOOKUP_TRANSPORT_ERROR,
   mockKeyOf,
@@ -34,7 +35,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 const detail = (bblId: string, name: string): BblMatchDetails => ({
@@ -168,7 +169,7 @@ const match: BblMatch = {
   date: new Date(Date.UTC(2021, 8, 25)),
 };
 
-const competition: UpsertCompetition = {
+const competition: BblUpsertCompetition = {
   name: 'Major Season 3',
   type: 'season',
   eraId: 200,
@@ -236,7 +237,7 @@ describe('BblMatchesImportService', () => {
       { '89': detail('89', 'Match 5') },
       new Map([['5', 42]]),
     );
-    const competitionsByBblId = new Map([
+    const competitionsByBblId = new Map<string, BblUpsertCompetition>([
       [
         '5',
         {
@@ -507,7 +508,7 @@ describe('BblMatchesImportService', () => {
 
     const { result } = await service.importMatches(new Map());
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   describe('category resolution', () => {
@@ -516,7 +517,7 @@ describe('BblMatchesImportService', () => {
       date: new Date(Date.UTC(2022, 5, 1)),
     };
 
-    const cupCompetition: UpsertCompetition = {
+    const cupCompetition: BblUpsertCompetition = {
       name: 'Cup Season 3',
       type: 'cup',
       eraId: 200,
@@ -526,7 +527,7 @@ describe('BblMatchesImportService', () => {
 
     let mocks: Mocks;
     let service: BblMatchesImportService;
-    let competitionsByBblId: Map<string, UpsertCompetition>;
+    let competitionsByBblId: Map<string, BblUpsertCompetition>;
 
     beforeEach(async () => {
       ({ service, mocks } = await makeService(

@@ -3,6 +3,7 @@ import type {
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
 import { ApiUnreachableError } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import type { Mocks } from './bbl-match-events-import.test-helpers';
@@ -64,8 +65,8 @@ describe('BblMatchEventsImportService', () => {
       actingTeamEraId: HOME_TEAM_ERA_ID,
       actingPlayerId: 11,
     });
-    expect(captured[0].consequenceType).toBeUndefined();
-    expect(captured[2].actingPlayerId).toBe(13);
+    expect(defined(captured[0]).consequenceType).toBeUndefined();
+    expect(captured[2]?.actingPlayerId).toBe(13);
   });
 
   it('scenario 2: a merged action+consequence event maps both sides to their team eras and players', async () => {
@@ -140,7 +141,7 @@ describe('BblMatchEventsImportService', () => {
       actingTeamEraId: HOME_TEAM_ERA_ID,
       actingPlayerId: 1,
     });
-    expect(captured[0].consequenceType).toBeUndefined();
+    expect(defined(captured[0]).consequenceType).toBeUndefined();
     expect(captured[1]).toMatchObject({
       actionType: 'serious_injury',
       actingPlayerId: 2,
@@ -151,7 +152,7 @@ describe('BblMatchEventsImportService', () => {
       consequenceTeamEraId: AWAY_TEAM_ERA_ID,
       consequencePlayerId: 3,
     });
-    expect(captured[2].actionType).toBeUndefined();
+    expect(defined(captured[2]).actionType).toBeUndefined();
     expect(externalIds(captured)).toEqual([
       '89-hme-serious-0',
       '89-hme-serious-1',
@@ -213,7 +214,7 @@ describe('BblMatchEventsImportService', () => {
       ],
       computeSppValue: true,
     });
-    expect(captured[0].consequencePlayerId).toBeUndefined();
+    expect(defined(captured[0]).consequencePlayerId).toBeUndefined();
   });
 
   it('scenario 6: asks the server to compute an spp value for every emitted event', async () => {
@@ -263,10 +264,13 @@ describe('BblMatchEventsImportService', () => {
     expect(captured).toHaveLength(1);
     // Omitted, not undefined-valued or null: the server then keeps whatever
     // player a previous run linked.
-    expect(captured[0]).not.toHaveProperty('actingPlayerId');
-    expect(captured[0].externalIds[0].externalId).toBe('89-hme-td-0');
+    const event = defined(captured[0]);
+    expect(event).not.toHaveProperty('actingPlayerId');
+    expect(event.externalIds[0]?.externalId).toBe('89-hme-td-0');
     expect(mocks.warningSpy).toHaveBeenCalledTimes(1);
-    expect(resultArgs.errors).toEqual([mocks.warningSpy.mock.results[0].value]);
+    expect(resultArgs.errors).toEqual([
+      defined(mocks.warningSpy.mock.results[0]).value,
+    ]);
   });
 
   it('omits the consequence player id when its pid has no imported id', async () => {
@@ -309,7 +313,7 @@ describe('BblMatchEventsImportService', () => {
       },
     );
 
-    expect(captured[0].actingPlayerId).toBe(77);
+    expect(captured[0]?.actingPlayerId).toBe(77);
     expect(mocks.warningSpy).not.toHaveBeenCalled();
     expect(resultArgs.errors).toEqual([]);
   });
@@ -350,7 +354,7 @@ describe('BblMatchEventsImportService', () => {
     expect(captured).toHaveLength(0);
     expect(mocks.matchEventsImport.addToBatch).not.toHaveBeenCalled();
     expect(resultArgs.errors).toHaveLength(1);
-    expect(resultArgs.errors[0].message).toContain('no imported match id');
+    expect(resultArgs.errors[0]?.message).toContain('no imported match id');
     // The match is skipped before correlation is even consulted.
     expect(mocks.correlation.combineOccurrences).not.toHaveBeenCalled();
   });
@@ -376,6 +380,22 @@ describe('BblMatchEventsImportService', () => {
     expect(mocks.correlation.correlateEvents).not.toHaveBeenCalled();
   });
 
+  it('records an error for an event with neither an action nor a consequence', async () => {
+    const { captured, resultArgs: args } = await runImport(
+      makeEvents({}),
+      {},
+      { correlatedEvents: [{}] },
+    );
+
+    expect(captured).toEqual([]);
+    expect(args.errors).toEqual([
+      {
+        item: { competition: competition.name, match: MATCH_BBL_ID },
+        message: `Failed to import events for match "${MATCH_BBL_ID}": An event has neither an action nor a consequence.`,
+      },
+    ]);
+  });
+
   it('opens one batch for the run and flushes the trailing chunk once', async () => {
     const { resultArgs, mocks } = await runImport(
       makeEvents({}),
@@ -395,7 +415,7 @@ describe('BblMatchEventsImportService', () => {
     expect(mocks.matchEventsImport.createBatch).toHaveBeenCalledTimes(1);
     expect(mocks.matchEventsImport.flushBatch).toHaveBeenCalledTimes(1);
     expect(mocks.matchEventsImport.flushBatch).toHaveBeenCalledWith(
-      mocks.matchEventsImport.createBatch.mock.results[0].value,
+      defined(mocks.matchEventsImport.createBatch.mock.results[0]).value,
     );
     expect(resultArgs.imported).toBeGreaterThan(0);
   });
@@ -435,7 +455,8 @@ describe('BblMatchEventsImportService', () => {
       (c) => c.actionType === 'journeymen_signings',
     );
     expect(journeyman).toHaveLength(1);
-    expect(journeyman[0]).toEqual({
+    const signing = defined(journeyman[0]);
+    expect(signing).toEqual({
       matchId: MATCH_DB_ID,
       actionType: 'journeymen_signings',
       actingTeamEraId: HOME_TEAM_ERA_ID,
@@ -445,7 +466,7 @@ describe('BblMatchEventsImportService', () => {
       ],
       computeSppValue: true,
     });
-    expect(journeyman[0].actingPlayerId).toBeUndefined();
+    expect(signing.actingPlayerId).toBeUndefined();
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
@@ -467,7 +488,7 @@ describe('BblMatchEventsImportService', () => {
       playerIdsByPid: new Map(),
     });
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('writes the unidentified kinds and avoided-casualty fields onto the upsert', async () => {
@@ -540,7 +561,7 @@ describe('BblMatchEventsImportService', () => {
       consequenceAvoidedBy: 'regeneration',
       consequenceAvoidedSeverity: 'death',
     });
-    expect(captured[0].externalIds).toEqual([
+    expect(captured[0]?.externalIds).toEqual([
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-hme-death-0' },
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-awy-cas-avoided-0' },
     ]);
@@ -577,16 +598,16 @@ describe('BblMatchEventsImportService', () => {
       },
     );
 
-    expect(captured[0].externalIds).toEqual([
+    expect(captured[0]?.externalIds).toEqual([
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-hme-cas-0' },
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-awy-cas-0' },
     ]);
     // Action-only: exactly one id, from the next index of the shared counter.
-    expect(captured[1].externalIds).toEqual([
+    expect(captured[1]?.externalIds).toEqual([
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-hme-cas-1' },
     ]);
     // Consequence-only: exactly one id, likewise.
-    expect(captured[2].externalIds).toEqual([
+    expect(captured[2]?.externalIds).toEqual([
       { externalSystemId: BBL_SYSTEM_ID, externalId: '89-awy-cas-1' },
     ]);
   });
@@ -634,12 +655,14 @@ describe('BblMatchEventsImportService', () => {
     );
 
     expect(resultArgs.errors).toHaveLength(2);
-    expect(resultArgs.errors[0].message).toContain('victim eaten by the crowd');
-    expect(resultArgs.errors[0].message).toContain('Killers');
-    expect(resultArgs.errors[0].message).toContain(
+    expect(resultArgs.errors[0]?.message).toContain(
+      'victim eaten by the crowd',
+    );
+    expect(resultArgs.errors[0]?.message).toContain('Killers');
+    expect(resultArgs.errors[0]?.message).toContain(
       'the text is not a known annotation',
     );
-    expect(resultArgs.errors[1].message).toContain(
+    expect(resultArgs.errors[1]?.message).toContain(
       'the annotation cannot apply to this kind of row',
     );
   });
@@ -813,7 +836,7 @@ describe('BblMatchEventsImportService', () => {
       );
 
       expect(args.errors).toHaveLength(1);
-      expect(args.errors[0].item).toEqual({
+      expect(args.errors[0]?.item).toEqual({
         match: MATCH_BBL_ID,
         row: 'Killers',
       });
@@ -919,8 +942,8 @@ describe('BblMatchEventsImportService', () => {
 
       expect(mocks.teamsImport.upsert).toHaveBeenCalledTimes(2);
       expect(captured).toHaveLength(2);
-      expect(captured[0].actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
-      expect(captured[1].actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
+      expect(captured[0]?.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
+      expect(captured[1]?.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
     });
 
     it('remembers an unresolvable team and reports it only once per competition', async () => {

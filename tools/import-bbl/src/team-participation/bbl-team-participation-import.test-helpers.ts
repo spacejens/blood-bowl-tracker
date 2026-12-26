@@ -1,7 +1,6 @@
 // Test-only helper. Do not import from production code.
 import type {
   TeamEra,
-  UpsertCompetition,
   UpsertMatch,
   UpsertRace,
   UpsertTeam,
@@ -16,10 +15,12 @@ import {
   ResolvedReferencesService,
   TeamsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblMatchDetailReaderService } from '../matches/bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
 import type { MatchMergeResolution } from '../matches/match-merge.service';
@@ -38,7 +39,7 @@ export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /** A resolution with no merged pairs: every match uses its own raw date. */
@@ -227,7 +228,7 @@ export const away: UpsertTeam = {
   externalIds: [{ externalSystemId: 1, externalId: 'vor' }],
 };
 
-export const competition: UpsertCompetition = {
+export const competition: BblUpsertCompetition = {
   name: 'Major Season 1',
   type: 'season',
   eraId: 200,

@@ -9,6 +9,7 @@ import {
   TrophiesImportService,
   TrophyAwardsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -33,7 +34,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 interface Mocks {
@@ -186,7 +187,7 @@ describe('BblTrophyAwardsImportService', () => {
       expect.anything(),
     );
     expect(resultArgs(mocks.resultSpy).imported).toBe(1);
-    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(outcome.result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it("records a player award under the player's own team era", async () => {
@@ -317,7 +318,7 @@ describe('BblTrophyAwardsImportService', () => {
 
     const outcome = await service.importTrophyAwards(options());
 
-    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(outcome.result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
     expect(mocks.trophyAwardsImport.upsert).not.toHaveBeenCalled();
     expect(mocks.trophyReader.getRowsByCompetitionId).not.toHaveBeenCalled();
   });
@@ -358,8 +359,8 @@ describe('BblTrophyAwardsImportService', () => {
     const { errors, imported } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toHaveLength(2);
-    expect(errors[0].message).toContain('sew');
-    expect(errors[1].message).toContain('nsl');
+    expect(errors[0]?.message).toContain('sew');
+    expect(errors[1]?.message).toContain('nsl');
   });
 
   it('records a skip error for an unresolvable pid', async () => {
@@ -459,7 +460,7 @@ describe('BblTrophyAwardsImportService', () => {
     // for any external id matching no curated trophy).
     mocks.trophiesImport.upsert.mockImplementation((data) =>
       Promise.resolve(
-        data.externalIds[0].externalId.startsWith('Made Up Prize')
+        defined(data.externalIds[0]).externalId.startsWith('Made Up Prize')
           ? undefined
           : ({ id: 100 } as never),
       ),
@@ -483,7 +484,7 @@ describe('BblTrophyAwardsImportService', () => {
     // bare-label fallback, both memoized under the same group-scoped key.
     expect(
       mocks.trophiesImport.upsert.mock.calls.filter(([data]) =>
-        data.externalIds[0].externalId.startsWith('Made Up Prize'),
+        defined(data.externalIds[0]).externalId.startsWith('Made Up Prize'),
       ),
     ).toHaveLength(2);
     // Competition 2's other, resolvable row still got written, proving the
@@ -546,7 +547,7 @@ describe('BblTrophyAwardsImportService', () => {
       error.message.includes('2 further'),
     );
     expect(summaryErrors).toHaveLength(1);
-    expect(summaryErrors[0].message).toContain(
+    expect(summaryErrors[0]?.message).toContain(
       '"Made Up Prize" label in competition group "Major Season"',
     );
   });
@@ -557,7 +558,8 @@ describe('BblTrophyAwardsImportService', () => {
     );
     mocks.trophiesImport.upsert.mockImplementation((data) =>
       Promise.resolve(
-        data.externalIds[0].externalId === 'Deadliest Player-Major Season'
+        defined(data.externalIds[0]).externalId ===
+          'Deadliest Player-Major Season'
           ? ({ id: 201 } as never)
           : undefined,
       ),
@@ -588,7 +590,7 @@ describe('BblTrophyAwardsImportService', () => {
     );
     mocks.trophiesImport.upsert.mockImplementation((data) =>
       Promise.resolve(
-        data.externalIds[0].externalId === 'Major 1st'
+        defined(data.externalIds[0]).externalId === 'Major 1st'
           ? ({ id: 300 } as never)
           : undefined,
       ),
@@ -629,7 +631,7 @@ describe('BblTrophyAwardsImportService', () => {
       ]),
     );
     mocks.trophiesImport.upsert.mockImplementation((data) => {
-      const externalId = data.externalIds[0].externalId;
+      const externalId = defined(data.externalIds[0]).externalId;
       if (externalId === 'Deadliest Player-Major Season') {
         return Promise.resolve({ id: 201 } as never);
       }

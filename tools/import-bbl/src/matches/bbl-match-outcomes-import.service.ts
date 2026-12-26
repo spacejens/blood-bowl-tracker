@@ -1,7 +1,4 @@
-import type {
-  MatchOutcomeHint,
-  UpsertCompetition,
-} from '@blood-bowl-tracker/api-contract';
+import type { MatchOutcomeHint } from '@blood-bowl-tracker/api-contract';
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
@@ -12,6 +9,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblCompetitionTrophyReaderService } from './bbl-competition-trophy-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
 import type { CompetitionTrophyPlacements } from './competition-trophy-page-parser';
@@ -19,7 +17,7 @@ import { MatchMergeService } from './match-merge.service';
 import { MatchResultConfigService } from './match-result-config.service';
 
 export interface ImportBblMatchOutcomesOptions {
-  competitionsByBblId: Map<string, UpsertCompetition>;
+  competitionsByBblId: Map<string, BblUpsertCompetition>;
   matchIdsByBblId: Map<string, number>;
   categoriesByBblId: Map<string, MatchCategory>;
   teamEraIdsByCompetitionBblId: Map<string, Map<string, number>>;

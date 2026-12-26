@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -66,9 +67,9 @@ describe('MatchEventCorrelationService candidate selection', () => {
 
       expect(events).toHaveLength(2);
       expect(events[0]).toMatchObject({ actionType: 'touchdown' });
-      expect(events[0].consequenceType).toBeUndefined();
+      expect(defined(events[0]).consequenceType).toBeUndefined();
       expect(events[1]).toMatchObject({ consequenceType: 'death' });
-      expect(events[1].actionType).toBeUndefined();
+      expect(defined(events[1]).actionType).toBeUndefined();
     });
 
     it('does not merge a death action with a consequence of another severity', () => {
@@ -85,9 +86,9 @@ describe('MatchEventCorrelationService candidate selection', () => {
 
       expect(events).toHaveLength(2);
       expect(events[0]).toMatchObject({ actionType: 'death' });
-      expect(events[0].consequenceType).toBeUndefined();
+      expect(defined(events[0]).consequenceType).toBeUndefined();
       expect(events[1]).toMatchObject({ consequenceType: 'badly_hurt' });
-      expect(events[1].actionType).toBeUndefined();
+      expect(defined(events[1]).actionType).toBeUndefined();
     });
 
     it('drops a whole pairing when only some of its consequences are also claimed by another team', () => {

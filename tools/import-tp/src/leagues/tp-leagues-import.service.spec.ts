@@ -7,6 +7,7 @@ import {
   TP_EXTERNAL_SYSTEM,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 async function makeService({
@@ -142,10 +143,11 @@ describe('TpLeaguesImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe(
+    const error = defined(errors[0]);
+    expect(error.message).toBe(
       'league.name is not set in import-tp-config.json5',
     );
-    expect(errors[0].item).toEqual({
+    expect(error.item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(upsert).not.toHaveBeenCalled();
@@ -167,7 +169,7 @@ describe('TpLeaguesImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('league.name is not set');
+    expect(errors[0]?.message).toBe('league.name is not set');
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -190,8 +192,9 @@ describe('TpLeaguesImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('network timeout');
-    expect(errors[0].item).toEqual({
+    const error = defined(errors[0]);
+    expect(error.message).toBe('network timeout');
+    expect(error.item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(upsert).not.toHaveBeenCalled();
@@ -208,6 +211,6 @@ describe('TpLeaguesImportService', () => {
 
     const { result } = await service.importLeague();
 
-    expect(result).toBe(resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(resultSpy.mock.results[0]).value);
   });
 });

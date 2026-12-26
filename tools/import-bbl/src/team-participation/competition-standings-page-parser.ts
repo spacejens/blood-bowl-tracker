@@ -27,8 +27,8 @@ export class CompetitionStandingsPageParser {
     const teamIds = new Set<string>();
     $('table.tblist tr.trlist').each((_index, rowEl) => {
       const onclick = $(rowEl).find('[onclick]').first().attr('onclick') ?? '';
-      const match = GOTOTEAM.exec(onclick);
-      if (!match) {
+      const teamCode = GOTOTEAM.exec(onclick)?.[1];
+      if (teamCode === undefined) {
         errors.push(
           this.importResults.error({
             item: { page: page.params },
@@ -37,7 +37,7 @@ export class CompetitionStandingsPageParser {
         );
         return;
       }
-      teamIds.add(match[1]);
+      teamIds.add(teamCode);
     });
     return teamIds;
   }

@@ -1,4 +1,5 @@
 import { BBL_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
@@ -863,7 +864,7 @@ describe('BblPositionsImportService', () => {
       teamRaceIdsByCode,
     );
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('records a page-parse error and continues when a player page throws during pre-scan, instead of aborting the whole run', async () => {
@@ -908,7 +909,7 @@ describe('BblPositionsImportService', () => {
     // The listed race for the position on the `pt` page still imported
     // normally -- a malformed player page during pre-scan must not abort the
     // whole positions-import run.
-    expect(outcome.result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(outcome.result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
     expect(mocks.positionsImport.upsert).toHaveBeenCalledTimes(1);
     expect(resultArgs(mocks.resultSpy).imported).toBe(1);
   });

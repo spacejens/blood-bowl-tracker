@@ -13,27 +13,27 @@ describe('leaguesShellSchema', () => {
     const parsed = leaguesShellSchema.parse([
       { name: 'tLoEG', eras: [VALID_ERA] },
     ]);
-    expect(parsed[0].name).toBe('tLoEG');
-    expect(parsed[0].eras).toHaveLength(1);
+    expect(parsed[0]?.name).toBe('tLoEG');
+    expect(parsed[0]?.eras).toHaveLength(1);
   });
 
   it('rejects a non-array and an empty array at the root', () => {
     expect(leaguesShellSchema.safeParse({}).success).toBe(false);
     expect(leaguesShellSchema.safeParse([]).success).toBe(false);
-    expect(leaguesShellSchema.safeParse([]).error?.issues[0].path).toEqual([]);
+    expect(leaguesShellSchema.safeParse([]).error?.issues[0]?.path).toEqual([]);
   });
 
   it('rejects a blank name at its own path', () => {
     const result = leaguesShellSchema.safeParse([
       { name: '', eras: [VALID_ERA] },
     ]);
-    expect(result.error?.issues[0].path).toEqual([0, 'name']);
+    expect(result.error?.issues[0]?.path).toEqual([0, 'name']);
   });
 
   it('rejects a missing or empty eras array at its own path', () => {
     const result = leaguesShellSchema.safeParse([{ name: 'tLoEG', eras: [] }]);
-    expect(result.error?.issues[0].path).toEqual([0, 'eras']);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual([0, 'eras']);
+    expect(result.error?.issues[0]?.message).toBe(
       'must be a non-empty array of eras.',
     );
   });
@@ -52,8 +52,8 @@ describe('eraConfigSchema', () => {
 
   it('rejects a non-object era at the root', () => {
     const result = eraConfigSchema.safeParse('nope');
-    expect(result.error?.issues[0].path).toEqual([]);
-    expect(result.error?.issues[0].message).toBe('must be an object.');
+    expect(result.error?.issues[0]?.path).toEqual([]);
+    expect(result.error?.issues[0]?.message).toBe('must be an object.');
   });
 
   it('rejects a blank identity.name', () => {
@@ -61,7 +61,7 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       identity: { name: ' ' },
     });
-    expect(result.error?.issues[0].path).toEqual(['identity', 'name']);
+    expect(result.error?.issues[0]?.path).toEqual(['identity', 'name']);
   });
 
   it('parses a config still carrying rulesSets, startDate and endDate, dropping those keys', () => {
@@ -83,8 +83,11 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       dates: { autoAssignByDate: 'yes' },
     });
-    expect(result.error?.issues[0].path).toEqual(['dates', 'autoAssignByDate']);
-    expect(result.error?.issues[0].message).toBe('must be a boolean.');
+    expect(result.error?.issues[0]?.path).toEqual([
+      'dates',
+      'autoAssignByDate',
+    ]);
+    expect(result.error?.issues[0]?.message).toBe('must be a boolean.');
   });
 
   it('reports players.autoAssignByPlayerId before any other players field', () => {
@@ -92,7 +95,7 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       players: { autoAssignByPlayerId: 'yes', firstPlayerId: 'x' },
     });
-    expect(result.error?.issues[0].path).toEqual([
+    expect(result.error?.issues[0]?.path).toEqual([
       'players',
       'autoAssignByPlayerId',
     ]);
@@ -103,8 +106,10 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       players: { autoAssignByPlayerId: true },
     });
-    expect(result.error?.issues[0].path).toEqual(['players', 'firstPlayerId']);
-    expect(result.error?.issues[0].message).toBe('must be a positive integer.');
+    expect(result.error?.issues[0]?.path).toEqual(['players', 'firstPlayerId']);
+    expect(result.error?.issues[0]?.message).toBe(
+      'must be a positive integer.',
+    );
   });
 
   it('rejects a non-numeric firstPlayerId with the "when present" message', () => {
@@ -112,8 +117,8 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       players: { autoAssignByPlayerId: true, firstPlayerId: 'x' },
     });
-    expect(result.error?.issues[0].path).toEqual(['players', 'firstPlayerId']);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual(['players', 'firstPlayerId']);
+    expect(result.error?.issues[0]?.message).toBe(
       'must be a positive integer when present.',
     );
   });
@@ -127,8 +132,8 @@ describe('eraConfigSchema', () => {
         lastPlayerId: 'x',
       },
     });
-    expect(result.error?.issues[0].path).toEqual(['players', 'lastPlayerId']);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual(['players', 'lastPlayerId']);
+    expect(result.error?.issues[0]?.message).toBe(
       'must be a positive integer when present.',
     );
   });
@@ -146,8 +151,8 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       players: { autoAssignByPlayerId: false, lastPlayerId: 10 },
     });
-    expect(result.error?.issues[0].path).toEqual(['players', 'lastPlayerId']);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual(['players', 'lastPlayerId']);
+    expect(result.error?.issues[0]?.message).toBe(
       'requires firstPlayerId to be set.',
     );
   });
@@ -161,8 +166,8 @@ describe('eraConfigSchema', () => {
         lastPlayerId: 5,
       },
     });
-    expect(result.error?.issues[0].path).toEqual(['players', 'firstPlayerId']);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual(['players', 'firstPlayerId']);
+    expect(result.error?.issues[0]?.message).toBe(
       'must be less than or equal to lastPlayerId.',
     );
   });
@@ -188,7 +193,7 @@ describe('eraConfigSchema', () => {
         playerIdOverrides: [1, 0],
       },
     });
-    expect(result.error?.issues[0].path).toEqual([
+    expect(result.error?.issues[0]?.path).toEqual([
       'players',
       'playerIdOverrides',
       1,
@@ -209,19 +214,19 @@ describe('eraConfigSchema', () => {
         ],
       },
     });
-    expect(parsed.competitions?.overrides?.[0].type).toBe('season');
+    expect(parsed.competitions?.overrides?.[0]?.type).toBe('season');
 
     const result = eraConfigSchema.safeParse({
       ...VALID_ERA,
       competitions: { overrides: [{ bblId: '35', type: 'tournament' }] },
     });
-    expect(result.error?.issues[0].path).toEqual([
+    expect(result.error?.issues[0]?.path).toEqual([
       'competitions',
       'overrides',
       0,
       'type',
     ]);
-    expect(result.error?.issues[0].message).toBe('must be "season" or "cup".');
+    expect(result.error?.issues[0]?.message).toBe('must be "season" or "cup".');
   });
 
   it('rejects a competitions.override endDate with no startDate, and an endDate before startDate', () => {
@@ -231,7 +236,7 @@ describe('eraConfigSchema', () => {
         competitions: {
           overrides: [{ bblId: '1', type: 'cup', endDate: '2011-12-18' }],
         },
-      }).error?.issues[0].message,
+      }).error?.issues[0]?.message,
     ).toBe('requires startDate to also be set.');
     expect(
       eraConfigSchema.safeParse({
@@ -246,7 +251,7 @@ describe('eraConfigSchema', () => {
             },
           ],
         },
-      }).error?.issues[0].message,
+      }).error?.issues[0]?.message,
     ).toBe('must not be before startDate.');
   });
 
@@ -272,7 +277,7 @@ describe('eraConfigSchema', () => {
       eraConfigSchema.safeParse({
         ...VALID_ERA,
         teams: { teamCodeOverrides: ['ABC', '  '] },
-      }).error?.issues[0].path,
+      }).error?.issues[0]?.path,
     ).toEqual(['teams', 'teamCodeOverrides', 1]);
   });
 
@@ -287,7 +292,7 @@ describe('eraConfigSchema', () => {
       eraConfigSchema.safeParse({
         ...VALID_ERA,
         teams: { teamCodeOverrides: [''] },
-      }).error?.issues[0].path,
+      }).error?.issues[0]?.path,
     ).toEqual(['teams', 'teamCodeOverrides', 0]);
   });
 
@@ -305,7 +310,7 @@ describe('eraConfigSchema', () => {
     expect(parsed.matches?.resultOverrides).toHaveLength(1);
     expect(
       eraConfigSchema.safeParse({ ...VALID_ERA, matches: { merges: 'no' } })
-        .error?.issues[0].path,
+        .error?.issues[0]?.path,
     ).toEqual(['matches', 'merges']);
   });
 
@@ -314,11 +319,15 @@ describe('eraConfigSchema', () => {
       ...VALID_ERA,
       positions: [{ positionId: '7', raceId: '3', available: false }],
     });
-    expect(parsed.positions?.[0].available).toBe(false);
+    expect(parsed.positions?.[0]?.available).toBe(false);
     const result = eraConfigSchema.safeParse({
       ...VALID_ERA,
       positions: [{ positionId: '7', raceId: '3', available: 'no' }],
     });
-    expect(result.error?.issues[0].path).toEqual(['positions', 0, 'available']);
+    expect(result.error?.issues[0]?.path).toEqual([
+      'positions',
+      0,
+      'available',
+    ]);
   });
 });

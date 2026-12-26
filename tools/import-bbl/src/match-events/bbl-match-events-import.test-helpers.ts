@@ -1,6 +1,5 @@
 import type {
   TeamEra,
-  UpsertCompetition,
   UpsertMatchEvent,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
@@ -11,10 +10,12 @@ import {
   TeamsImportService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
 import type { BblMatchEvents } from '../matches/match-events-page-parser';
 import type { MatchMergeResolution } from '../matches/match-merge.service';
@@ -39,7 +40,7 @@ export const BBL_SYSTEM_ID = 1;
  *
  * Fixture data shared across the match-events-import specs.
  */
-export const competition: UpsertCompetition = {
+export const competition: BblUpsertCompetition = {
   name: 'Major Season 3',
   type: 'season',
   eraId: 200,
@@ -141,7 +142,7 @@ export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /**
@@ -344,5 +345,5 @@ export async function runImport(
  * Test-only helper. Do not import from production code.
  */
 export function externalIds(captured: UpsertMatchEvent[]): string[] {
-  return captured.map((c) => c.externalIds[0].externalId);
+  return captured.map((c) => defined(c.externalIds[0]).externalId);
 }

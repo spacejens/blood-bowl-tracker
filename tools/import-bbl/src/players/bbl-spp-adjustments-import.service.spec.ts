@@ -4,6 +4,7 @@ import {
   ImportResultService,
   SppAdjustmentsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -32,7 +33,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 describe('BblSppAdjustmentsImportService', () => {
@@ -76,7 +77,9 @@ describe('BblSppAdjustmentsImportService', () => {
       },
       [],
     );
-    const [{ players }] = adjustments.syncScrapedSppAdjustments.mock.calls[0];
+    const { players } = defined(
+      adjustments.syncScrapedSppAdjustments.mock.calls[0]?.[0],
+    );
     expect(players[1]).toHaveProperty('scrapedTotal', null);
     expect(players[1]).not.toHaveProperty('reportedUnspentSpp');
     expect(resultArgs(importResults)).toEqual({ imported: 2, errors: [] });
@@ -125,8 +128,8 @@ describe('BblSppAdjustmentsImportService', () => {
     expect(adjustments.syncScrapedSppAdjustments).toHaveBeenCalledTimes(2);
     const [firstCall, secondCall] =
       adjustments.syncScrapedSppAdjustments.mock.calls;
-    expect(firstCall[0].players).toHaveLength(DEFAULT_BATCH_CHUNK_SIZE);
-    expect(secondCall[0].players).toHaveLength(3);
+    expect(firstCall?.[0].players).toHaveLength(DEFAULT_BATCH_CHUNK_SIZE);
+    expect(secondCall?.[0].players).toHaveLength(3);
     expect(resultArgs(importResults).imported).toBe(
       DEFAULT_BATCH_CHUNK_SIZE + 3,
     );

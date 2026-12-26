@@ -6,6 +6,7 @@ import {
   LeaguesImportService,
   NameExternalIdService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +22,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 interface Mocks {
@@ -188,8 +189,8 @@ describe('BblLeaguesImportService', () => {
 
     const { errors } = resultArgs(mocks.resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('network timeout');
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.message).toBe('network timeout');
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(mocks.leaguesImport.upsert).not.toHaveBeenCalled();
@@ -206,6 +207,6 @@ describe('BblLeaguesImportService', () => {
 
     const { result } = await service.importLeagues();
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 });

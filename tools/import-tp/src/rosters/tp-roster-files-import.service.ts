@@ -277,6 +277,11 @@ export class TpRosterFilesImportService {
       });
       const entry =
         tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
+      if (entry === undefined) {
+        throw new Error(
+          `No roster copy was chosen among those read as ${bucketTpIds.join(', ')}.`,
+        );
+      }
       return { entry, bucketTpIds };
     });
   }

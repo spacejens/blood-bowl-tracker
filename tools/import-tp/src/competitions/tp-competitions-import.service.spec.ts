@@ -9,6 +9,7 @@ import {
   ImportRunnerService,
 } from '@blood-bowl-tracker/import';
 import type { TpMatch, TpRoster } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -135,7 +136,7 @@ describe('TpCompetitionsImportService', () => {
       ],
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     expect(options.item).toEqual({ competition: 18442 });
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import competition 18442: boom',
@@ -183,7 +184,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpCompetitions.import.mockResolvedValue(IMPORTED);
     await options.upsert();
     expect(client.tpCompetitions.import).toHaveBeenCalledWith(
@@ -205,7 +206,7 @@ describe('TpCompetitionsImportService', () => {
       ],
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpCompetitions.import.mockResolvedValue(IMPORTED);
     await options.upsert();
     expect(client.tpCompetitions.import).toHaveBeenCalledWith(
@@ -220,7 +221,7 @@ describe('TpCompetitionsImportService', () => {
       rosters: [],
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpCompetitions.import.mockResolvedValue(IMPORTED);
     await options.upsert();
     expect(client.tpCompetitions.import).toHaveBeenCalledWith(
@@ -252,7 +253,9 @@ describe('TpCompetitionsImportService', () => {
       [{ imported: 1, errors: [] }],
     ]);
     expect(outcome.importedTpIds).toEqual([18442]);
-    expect(outcome.competitionResult).toBe(resultSpy.mock.results[0].value);
+    expect(outcome.competitionResult).toBe(
+      defined(resultSpy.mock.results[0]).value,
+    );
   });
 
   it('counts nothing for a call that failed outright, recording the error in the competition stage', async () => {

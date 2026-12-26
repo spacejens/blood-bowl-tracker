@@ -15,14 +15,14 @@ describe('leagueEntriesSchema', () => {
     const parsed = leagueEntriesSchema.parse([
       { name: 'tLoEG', eras: [{ anything: true }] },
     ]);
-    expect(parsed[0].name).toBe('tLoEG');
+    expect(parsed[0]?.name).toBe('tLoEG');
   });
 
   it('rejects a non-array with a root-level issue', () => {
     const result = leagueEntriesSchema.safeParse('tLoEG');
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual([]);
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.path).toEqual([]);
+    expect(result.error?.issues[0]?.message).toBe(
       'must be a non-empty array of leagues.',
     );
   });
@@ -30,21 +30,23 @@ describe('leagueEntriesSchema', () => {
   it('rejects an empty array with a root-level issue', () => {
     const result = leagueEntriesSchema.safeParse([]);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual([]);
+    expect(result.error?.issues[0]?.path).toEqual([]);
   });
 
   it('rejects a non-object entry, pointing at its index', () => {
     const result = leagueEntriesSchema.safeParse(['tLoEG']);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual([0]);
-    expect(result.error?.issues[0].message).toBe('must be an object.');
+    expect(result.error?.issues[0]?.path).toEqual([0]);
+    expect(result.error?.issues[0]?.message).toBe('must be an object.');
   });
 
   it('rejects a blank name, pointing at the field', () => {
     const result = leagueEntriesSchema.safeParse([{ name: '   ' }]);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual([0, 'name']);
-    expect(result.error?.issues[0].message).toBe('must be a non-empty string.');
+    expect(result.error?.issues[0]?.path).toEqual([0, 'name']);
+    expect(result.error?.issues[0]?.message).toBe(
+      'must be a non-empty string.',
+    );
   });
 
   it('rejects a missing name', () => {

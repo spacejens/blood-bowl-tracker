@@ -3,6 +3,7 @@ import {
   ReferenceLookupService,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +55,7 @@ describe('TpCompetitionIdResolverService', () => {
       imported: 0,
       errors: [],
     });
-    expect(outcome.result).toBe(resultSpy.mock.results[0].value);
+    expect(outcome.result).toBe(defined(resultSpy.mock.results[0]).value);
   });
 
   it('records an error and omits a competition that does not resolve', async () => {

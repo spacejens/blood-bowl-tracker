@@ -1,4 +1,3 @@
-import type { UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type {
   CompetitionType,
   MatchCategory,
@@ -12,6 +11,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { UpsertFieldNarrowingService } from '../shared/upsert-field-narrowing.service';
 import { BblMatchDetailReaderService } from './bbl-match-detail-reader.service';
 import { BblMatchListReaderService } from './bbl-match-list-reader.service';
@@ -66,7 +66,7 @@ export class BblMatchesImportService {
    * match without reclassifying.
    */
   async importMatches(
-    competitionsByBblId: Map<string, UpsertCompetition>,
+    competitionsByBblId: Map<string, BblUpsertCompetition>,
   ): Promise<{
     result: ImportResult;
     matchIdsByBblId: Map<string, number>;

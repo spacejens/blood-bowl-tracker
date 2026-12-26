@@ -1,5 +1,6 @@
 import type { UpsertTeam } from '@blood-bowl-tracker/api-contract';
 import { BBL_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
@@ -581,11 +582,11 @@ describe('BblPlayersImportService', () => {
     expect(errors).toHaveLength(1);
     // Message is passed through with this caller's prefix: the exact match
     // fails if production stops surfacing the real error text.
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Failed to upsert external system: network timeout',
     );
     // Players bootstraps only the BBL external system (no Name system).
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME],
     });
     expect(playerIdsByPid.size).toBe(0);
@@ -789,7 +790,7 @@ describe('BblPlayersImportService', () => {
 
     // The run resolves rather than rejecting, and still returns the mocked
     // result unchanged.
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
     const { imported, errors } = resultArgs(mocks.resultSpy);
     // Exactly one error: the pre-pass's catch is silent (no push), so only
     // the main loop's catch records it.
@@ -839,7 +840,7 @@ describe('BblPlayersImportService', () => {
 
     const { result } = await service.importPlayers(importOptions);
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('returns each upserted player’s scraped SPP figures', async () => {

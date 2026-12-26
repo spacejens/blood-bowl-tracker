@@ -2,6 +2,7 @@ import {
   TpFileNameService,
   TpFilesReaderService,
 } from '@blood-bowl-tracker/read-tp-files';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -56,7 +57,7 @@ function stubLayout(
   tpFiles.readJson.mockImplementation((_dataDir, segments) =>
     Promise.resolve({
       path: segments.join('/'),
-      content: layout.files[segments[2]],
+      content: layout.files[defined(segments[2])],
     }),
   );
 }
@@ -120,7 +121,7 @@ describe('TpSourceReader', () => {
 
     const [file] = await collect(reader.files());
 
-    expect(file.era).toBe('Fourth era');
+    expect(file?.era).toBe('Fourth era');
   });
 
   it('classifies a file outside the known kinds as other', async () => {
@@ -132,7 +133,7 @@ describe('TpSourceReader', () => {
 
     const [file] = await collect(reader.files());
 
-    expect(file.type).toBe('other');
+    expect(file?.type).toBe('other');
   });
 
   it('yields only the requested file type, without reading the others', async () => {
@@ -326,7 +327,7 @@ describe('TpSourceReader', () => {
       files: { 'tournament_x_coach-stats.json': {} },
     });
 
-    const [file] = await collect(reader.files());
+    const file = defined((await collect(reader.files()))[0]);
 
     expect(file.type).toBe('tournament');
     expect(reader.isBaseTournamentFile(file.filename)).toBe(false);
@@ -349,7 +350,7 @@ describe('TpSourceReader', () => {
       const files = await collect(reader.files());
 
       expect(files.map((f) => f.filename)).toEqual(['match_1.json']);
-      expect(files[0].folder).toBe(folder);
+      expect(files[0]?.folder).toBe(folder);
       expect(tpFiles.hasEraDirectory).toHaveBeenCalledWith(
         parent,
         'fourth-era',

@@ -55,12 +55,11 @@ export class TpCoachesImportService {
     let imported = 0;
     const errors: ImportError[] = [];
 
-    const systemNames = [
+    const bootstrap = await this.externalSystemBootstrap.bootstrap([
       TP_EXTERNAL_SYSTEM,
       NAME_EXTERNAL_SYSTEM,
       NAF_EXTERNAL_SYSTEM,
-    ];
-    const bootstrap = await this.externalSystemBootstrap.bootstrap(systemNames);
+    ]);
     if (!bootstrap.ok) {
       errors.push(bootstrap.error);
       return { result: this.importResults.result({ imported, errors }) };

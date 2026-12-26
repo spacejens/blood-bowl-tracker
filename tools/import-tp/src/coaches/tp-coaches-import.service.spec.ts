@@ -9,6 +9,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import type { TpCoach } from '@blood-bowl-tracker/parse-tp';
 import { InscriptionsParserService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,7 +50,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 async function makeService({
@@ -379,7 +380,7 @@ describe('TpCoachesImportService', () => {
 
     const { errors } = resultArgs(resultSpy);
     expect(errors).toHaveLength(1);
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name', 'NAF'],
     });
     expect(upsertCoach).not.toHaveBeenCalled();
@@ -466,8 +467,8 @@ describe('TpCoachesImportService', () => {
 
     expect(resultArgs(first.resultSpy).imported).toBe(1);
     expect(resultArgs(second.resultSpy).imported).toBe(1);
-    expect(first.upsertCoach.mock.calls[0][0]).toEqual(
-      second.upsertCoach.mock.calls[0][0],
+    expect(defined(first.upsertCoach.mock.calls[0]?.[0])).toEqual(
+      defined(second.upsertCoach.mock.calls[0]?.[0]),
     );
   });
 
@@ -486,6 +487,6 @@ describe('TpCoachesImportService', () => {
 
     const { result } = await service.importCoaches();
 
-    expect(result).toBe(resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(resultSpy.mock.results[0]).value);
   });
 });

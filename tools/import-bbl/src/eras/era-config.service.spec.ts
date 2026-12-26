@@ -1,4 +1,5 @@
 import { ConfigErrorMessageService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -55,15 +56,17 @@ describe('EraConfigService', () => {
     const service = await makeService(validEras);
     const eras = service.getEras();
     expect(eras).toHaveLength(2);
-    expect(eras[0].identity).toEqual({ name: 'Living rulebook' });
-    expect(eras[0].dates).toEqual({ autoAssignByDate: true });
-    expect(eras[0].players).toEqual({
+    const first = defined(eras[0]);
+    expect(first.identity).toEqual({ name: 'Living rulebook' });
+    expect(first.dates).toEqual({ autoAssignByDate: true });
+    expect(first.players).toEqual({
       firstPlayerId: 1,
       lastPlayerId: 5000,
       autoAssignByPlayerId: true,
     });
-    expect(eras[1].players.lastPlayerId).toBeUndefined();
-    expect(eras[1].players.firstPlayerId).toBe(5001);
+    const second = defined(eras[1]);
+    expect(second.players.lastPlayerId).toBeUndefined();
+    expect(second.players.firstPlayerId).toBe(5001);
   });
 
   it('loads a config still carrying rulesSets, startDate and endDate, leaving those keys out', async () => {
@@ -78,7 +81,7 @@ describe('EraConfigService', () => {
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
       },
     ]);
-    const [era] = service.getEras();
+    const era = defined(service.getEras()[0]);
     expect(era.identity).toEqual({ name: 'First era' });
     expect(era.dates).toEqual({ autoAssignByDate: true });
   });
@@ -153,10 +156,10 @@ describe('EraConfigService', () => {
     const service = await makeServiceForLeagues(leagues);
     const eras = service.getEras();
     expect(eras).toHaveLength(2);
-    expect(eras[0].identity.name).toBe('First era');
-    expect(eras[0].leagueName).toBe('tLoEG');
-    expect(eras[1].identity.name).toBe('GBBL 1');
-    expect(eras[1].leagueName).toBe('GBBL');
+    expect(eras[0]?.identity.name).toBe('First era');
+    expect(eras[0]?.leagueName).toBe('tLoEG');
+    expect(eras[1]?.identity.name).toBe('GBBL 1');
+    expect(eras[1]?.leagueName).toBe('GBBL');
   });
 
   it('throws when a league entry has an empty name', async () => {
@@ -265,7 +268,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    const era = service.getEras()[0];
+    const era = defined(service.getEras()[0]);
     expect(era.players.firstPlayerId).toBeUndefined();
     expect(era.players.lastPlayerId).toBeUndefined();
     expect(era.players.autoAssignByPlayerId).toBe(false);
@@ -347,8 +350,8 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].players.playerIdOverrides).toEqual([4907, 4909]);
-    expect(result[1].players.playerIdOverrides).toBeUndefined();
+    expect(result[0]?.players.playerIdOverrides).toEqual([4907, 4909]);
+    expect(defined(result[1]).players.playerIdOverrides).toBeUndefined();
   });
 
   it('rejects playerIdOverrides containing a non-positive-integer', async () => {
@@ -424,7 +427,7 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].competitions?.overrides).toEqual([
+    expect(result[0]?.competitions?.overrides).toEqual([
       {
         bblId: '74',
         type: 'season',
@@ -434,7 +437,7 @@ describe('EraConfigService', () => {
       { bblId: '30', type: 'cup' },
       { bblId: '33', type: 'cup', startDate: '2016-11-19' },
     ]);
-    expect(result[1].competitions).toBeUndefined();
+    expect(defined(result[1]).competitions).toBeUndefined();
   });
 
   it('rejects competitions.overrides that is not an array', async () => {
@@ -634,8 +637,8 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].teams?.teamCodeOverrides).toEqual(['rad', 'sl-']);
-    expect(result[1].teams).toBeUndefined();
+    expect(result[0]?.teams?.teamCodeOverrides).toEqual(['rad', 'sl-']);
+    expect(defined(result[1]).teams).toBeUndefined();
   });
 
   it('rejects the same team code overridden into more than one era', async () => {
@@ -681,8 +684,8 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].matches?.merges).toEqual([['1061', '1062']]);
-    expect(result[1].matches).toBeUndefined();
+    expect(result[0]?.matches?.merges).toEqual([['1061', '1062']]);
+    expect(defined(result[1]).matches).toBeUndefined();
   });
 
   it('rejects a matches group whose merges is not an array', async () => {
@@ -711,7 +714,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(service.getEras()[0].matches?.categoryOverrides).toEqual([
+    expect(service.getEras()[0]?.matches?.categoryOverrides).toEqual([
       { matchId: '1', category: 'cup_final' },
     ]);
   });
@@ -729,8 +732,9 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].matches?.merges).toBeUndefined();
-    expect(result[0].matches?.categoryOverrides).toEqual([
+    const era = defined(result[0]);
+    expect(era.matches?.merges).toBeUndefined();
+    expect(era.matches?.categoryOverrides).toEqual([
       { matchId: '1', category: 'cup_final' },
     ]);
   });
@@ -763,7 +767,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(service.getEras()[0].matches?.resultOverrides).toEqual([
+    expect(service.getEras()[0]?.matches?.resultOverrides).toEqual([
       { matchId: '1', winnerTeamCode: 'sew' },
     ]);
   });
@@ -781,8 +785,9 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].matches?.merges).toBeUndefined();
-    expect(result[0].matches?.resultOverrides).toEqual([
+    const era = defined(result[0]);
+    expect(era.matches?.merges).toBeUndefined();
+    expect(era.matches?.resultOverrides).toEqual([
       { matchId: '1', winnerTeamCode: 'draw' },
     ]);
   });
@@ -822,10 +827,10 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     const result = service.getEras();
-    expect(result[0].positions).toEqual([
+    expect(result[0]?.positions).toEqual([
       { positionId: '12', raceId: '3', available: false },
     ]);
-    expect(result[1].positions).toBeUndefined();
+    expect(defined(result[1]).positions).toBeUndefined();
   });
 
   it('rejects a non-array positions', async () => {

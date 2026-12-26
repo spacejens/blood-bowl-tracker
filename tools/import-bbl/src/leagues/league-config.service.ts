@@ -28,7 +28,7 @@ export class LeagueConfigService {
     const parsed = leagueEntriesSchema.safeParse(raw);
     if (!parsed.success) {
       throw new Error(
-        parsed.error.issues[0].path.length === 0
+        parsed.error.issues.at(0)?.path.length === 0
           ? 'leagues in import-bbl-config.json5 must be a non-empty array of leagues.'
           : this.messages.format('leagues', parsed.error),
       );

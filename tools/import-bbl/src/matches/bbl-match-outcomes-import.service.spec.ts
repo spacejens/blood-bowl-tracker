@@ -1,7 +1,4 @@
-import type {
-  ResolveMatchOutcomesResult,
-  UpsertCompetition,
-} from '@blood-bowl-tracker/api-contract';
+import type { ResolveMatchOutcomesResult } from '@blood-bowl-tracker/api-contract';
 import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
@@ -9,11 +6,13 @@ import {
   ReferenceLookupService,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import {
   LOOKUP_TRANSPORT_ERROR,
   mockReferenceLookup,
@@ -36,7 +35,7 @@ const MATCH_DB_ID = 11;
 /** The numeric id the mocked bootstrap would assign to the BBL external system. */
 const BBL_SYSTEM_ID = 1;
 
-const COMPETITION: UpsertCompetition = {
+const COMPETITION: BblUpsertCompetition = {
   name: 'Major Season 3',
   type: 'season',
   eraId: 200,
@@ -53,7 +52,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /** A resolution with no merged pairs: every match resolves independently. */
@@ -191,7 +190,7 @@ describe('BblMatchOutcomesImportService', () => {
 
     const { result } = await service.importMatchOutcomes(defaultOptions());
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('sends the trophy winner as a tie-break for a cup final', async () => {

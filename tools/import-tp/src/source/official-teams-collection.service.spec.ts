@@ -2,6 +2,7 @@ import type { ImportError } from '@blood-bowl-tracker/import';
 import { ImportResultService } from '@blood-bowl-tracker/import';
 import { OfficialTeamsParserService } from '@blood-bowl-tracker/parse-tp';
 import { TpFilesReaderService } from '@blood-bowl-tracker/read-tp-files';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -65,7 +66,7 @@ describe('OfficialTeamsCollectionService', () => {
   function seed(layout: Record<string, string[]>): void {
     files.listTeamsRulesSets.mockResolvedValue(Object.keys(layout));
     files.listTeamsFiles.mockImplementation((_dataDir, rulesSet) =>
-      Promise.resolve(layout[rulesSet]),
+      Promise.resolve(defined(layout[rulesSet])),
     );
     files.readJson.mockImplementation((_dataDir, segments) =>
       Promise.resolve({ path: segments.join('/'), content: {} }),
@@ -133,7 +134,7 @@ describe('OfficialTeamsCollectionService', () => {
 
     expect(entries).toEqual([{ race: AMAZON, rulesSet: 'BB2020' }]);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Failed to parse TP file x');
+    expect(errors[0]?.message).toContain('Failed to parse TP file x');
   });
 
   it('skips a file that vanished between listing and reading', async () => {
@@ -153,7 +154,7 @@ describe('OfficialTeamsCollectionService', () => {
 
     await service.collect(errors);
 
-    expect(errors[0].message).toContain('plain failure');
+    expect(errors[0]?.message).toContain('plain failure');
   });
 
   it('returns nothing and no error when the teams directory is missing', async () => {
@@ -181,7 +182,7 @@ describe('OfficialTeamsCollectionService', () => {
 
     await service.collect(errors);
 
-    expect(errors[0].message).toContain('plain listing failure');
+    expect(errors[0]?.message).toContain('plain listing failure');
   });
 
   it('records one error and keeps other rules sets when a rules set cannot be listed', async () => {
@@ -213,6 +214,6 @@ describe('OfficialTeamsCollectionService', () => {
 
     await service.collect(errors);
 
-    expect(errors[0].message).toContain('plain rules set failure');
+    expect(errors[0]?.message).toContain('plain rules set failure');
   });
 });

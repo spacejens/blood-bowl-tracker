@@ -12,6 +12,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -97,6 +98,7 @@ describe('TpRosterFilesImportService', () => {
   let importRunner: MockProxy<ImportRunnerService>;
   let resultSpy: MockInstance<ImportResultService['result']>;
   let ids: TpIdShapeService;
+  let precedence: RosterCopyPrecedenceService;
 
   beforeEach(async () => {
     client = mockDeep<ApiClient>();
@@ -119,6 +121,7 @@ describe('TpRosterFilesImportService', () => {
     }).compile();
     service = moduleRef.get(TpRosterFilesImportService);
     ids = moduleRef.get(TpIdShapeService);
+    precedence = moduleRef.get(RosterCopyPrecedenceService);
     resultSpy = vi.spyOn(moduleRef.get(ImportResultService), 'result');
   });
 
@@ -132,7 +135,7 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map(),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpRosters.import.mockResolvedValue(outcome());
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith({
@@ -169,7 +172,7 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map(),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpRosters.import.mockResolvedValue(outcome());
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith(
@@ -192,7 +195,7 @@ describe('TpRosterFilesImportService', () => {
       legacyIdsByUuid: new Map([[uuid, '220540']]),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     client.tpRosters.import.mockResolvedValue(outcome());
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith(
@@ -218,15 +221,15 @@ describe('TpRosterFilesImportService', () => {
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith(
       expect.objectContaining({ roster: { raw: uuid }, legacyTpId: '220540' }),
     );
     // The bucket's numeric id is already sent as the old id.
-    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
-      'aliasTpIds',
-    );
+    expect(
+      defined(client.tpRosters.import.mock.calls[0]?.[0]),
+    ).not.toHaveProperty('aliasTpIds');
   });
 
   it("sends the bucket's UUIDs as alias ids when a numeric copy wins it", async () => {
@@ -249,9 +252,9 @@ describe('TpRosterFilesImportService', () => {
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
-    const sent = client.tpRosters.import.mock.calls[0][0];
+    const sent = defined(client.tpRosters.import.mock.calls[0]?.[0]);
     expect(sent).toEqual(
       expect.objectContaining({
         roster: { raw: '220540' },
@@ -307,9 +310,9 @@ describe('TpRosterFilesImportService', () => {
       ]),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
-    const sent = client.tpRosters.import.mock.calls[0][0];
+    const sent = defined(client.tpRosters.import.mock.calls[0]?.[0]);
     expect(sent).not.toHaveProperty('legacyTpId');
     expect(sent).toEqual(expect.objectContaining({ aliasTpIds: [uuid] }));
     expect(sent).not.toHaveProperty('eraAliasTpIds');
@@ -330,7 +333,7 @@ describe('TpRosterFilesImportService', () => {
       ]),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
     expect(client.tpRosters.import).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -352,14 +355,11 @@ describe('TpRosterFilesImportService', () => {
       ]),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
-    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
-      'legacyTpId',
-    );
-    expect(client.tpRosters.import.mock.calls[0][0]).not.toHaveProperty(
-      'aliasTpIds',
-    );
+    const sent = defined(client.tpRosters.import.mock.calls[0]?.[0]);
+    expect(sent).not.toHaveProperty('legacyTpId');
+    expect(sent).not.toHaveProperty('aliasTpIds');
   });
 
   it('keeps the highest reported total per player across outcomes', async () => {
@@ -766,6 +766,18 @@ describe('TpRosterFilesImportService', () => {
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws when no copy of a roster is chosen', async () => {
+    vi.spyOn(precedence, 'newest').mockReturnValue([]);
+
+    await expect(
+      service.importRosterFiles({
+        rosters: [entry('1', 'Fourth era', 'league-a')],
+        matchEmbeddedPlayersByRosterId: new Map(),
+        legacyIdsByUuid: new Map(),
+      }),
+    ).rejects.toThrow('No roster copy was chosen among those read as 1.');
   });
 
   it('sends the same roster once per era', async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import {
   competition,
   home,
@@ -181,7 +182,7 @@ describe('BblTeamParticipationImportService edge cases', () => {
   });
 
   it('records one team-era id per era for a team in competitions of two eras', async () => {
-    const otherEra = {
+    const otherEra: BblUpsertCompetition = {
       ...competition,
       name: 'Major Season 2',
       eraId: 300,

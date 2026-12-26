@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -19,7 +20,7 @@ describe('eraDataShellSchema', () => {
     for (const value of [[], 'nope', undefined, { eras: [] }]) {
       const result = eraDataShellSchema.safeParse(value);
       expect(result.success).toBe(false);
-      expect(result.error?.issues[0].message).toBe(
+      expect(result.error?.issues[0]?.message).toBe(
         'must be a non-empty array of eras.',
       );
     }
@@ -42,8 +43,9 @@ describe('eraDataConfigSchema', () => {
 
   it('rejects a non-object at the root', () => {
     const result = eraDataConfigSchema.safeParse(7);
-    expect(result.error?.issues[0].path).toEqual([]);
-    expect(result.error?.issues[0].message).toBe('must be an object.');
+    const issue = defined(result.error?.issues[0]);
+    expect(issue.path).toEqual([]);
+    expect(issue.message).toBe('must be an object.');
   });
 
   it('rejects a blank identity.name', () => {
@@ -51,7 +53,7 @@ describe('eraDataConfigSchema', () => {
       ...VALID,
       identity: { name: '' },
     });
-    expect(result.error?.issues[0].path).toEqual(['identity', 'name']);
+    expect(result.error?.issues[0]?.path).toEqual(['identity', 'name']);
   });
 
   it('rejects a blank dataSubdir', () => {
@@ -59,7 +61,8 @@ describe('eraDataConfigSchema', () => {
       ...VALID,
       dataSubdir: '  ',
     });
-    expect(result.error?.issues[0].path).toEqual(['dataSubdir']);
-    expect(result.error?.issues[0].message).toBe('must be a non-empty string.');
+    const issue = defined(result.error?.issues[0]);
+    expect(issue.path).toEqual(['dataSubdir']);
+    expect(issue.message).toBe('must be a non-empty string.');
   });
 });

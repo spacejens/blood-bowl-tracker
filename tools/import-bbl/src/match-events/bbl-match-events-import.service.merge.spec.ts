@@ -3,6 +3,7 @@ import type {
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
 import type { BatchBuffer } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { BblMatchEvents } from '../matches/match-events-page-parser';
@@ -69,7 +70,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       Promise.resolve(
         makeTeamRecord([
           {
-            id: eraIdByName[data.name!.toLowerCase()],
+            id: defined(eraIdByName[data.name!.toLowerCase()]),
             eraId: data.eras.at(0) ?? 0,
           },
         ]),
@@ -176,7 +177,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       consequencePlayerId: 901,
     });
     // External id uses the ACTION's source bblId + team code.
-    expect(captured[0].externalIds[0].externalId).toBe('1061-a1-serious-0');
+    expect(captured[0]?.externalIds[0]?.externalId).toBe('1061-a1-serious-0');
     // The secondary match is not processed on its own (no standalone events).
     expect(captured).toHaveLength(1);
   });
@@ -213,7 +214,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       Promise.resolve(
         makeTeamRecord([
           {
-            id: eraIdByName[data.name!.toLowerCase()],
+            id: defined(eraIdByName[data.name!.toLowerCase()]),
             eraId: data.eras.at(0) ?? 0,
           },
         ]),
@@ -308,9 +309,8 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       consequenceTeamEraId: 103,
       consequencePlayerId: 901,
     });
-    expect(captured[0].actionType).toBeUndefined();
-    expect(captured[0].externalIds[0].externalId).toBe(
-      '1062-b1-miss-next-game-0',
-    );
+    const event = defined(captured[0]);
+    expect(event.actionType).toBeUndefined();
+    expect(event.externalIds[0]?.externalId).toBe('1062-b1-miss-next-game-0');
   });
 });

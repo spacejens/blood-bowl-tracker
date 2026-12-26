@@ -47,22 +47,22 @@ export class MatchListPageParser {
 
     $('[title]').each((_index, element) => {
       const title = $(element).attr('title') ?? '';
-      const match = RESULT_ADDED.exec(title);
-      if (!match) {
+      const added = RESULT_ADDED.exec(title);
+      const monthName = added?.[1];
+      const day = added?.[2];
+      const year = added?.[3];
+      if (monthName === undefined || day === undefined || year === undefined) {
         return;
       }
-      const month = MONTHS[match[1]];
+      const month = MONTHS[monthName];
       if (month === undefined) {
         return;
       }
-      const link = MATCH_LINK.exec($(element).attr('onclick') ?? '');
-      if (!link) {
+      const bblId = MATCH_LINK.exec($(element).attr('onclick') ?? '')?.[1];
+      if (bblId === undefined) {
         return;
       }
-      const bblId = link[1];
-      const date = new Date(
-        Date.UTC(Number(match[3]), month, Number(match[2])),
-      );
+      const date = new Date(Date.UTC(Number(year), month, Number(day)));
       matches.push({ bblId, date });
     });
 

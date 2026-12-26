@@ -13,6 +13,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -145,7 +146,7 @@ describe('TpMatchFilesImportService', () => {
       'match',
       expect.any(Function),
     );
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     expect(options.item).toEqual({ match: '1', competition: 18442 });
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import match 1: boom',
@@ -223,10 +224,12 @@ describe('TpMatchFilesImportService', () => {
           ],
         ]),
       });
-      const [options] = importRunner.recordUpsertResult.mock.calls[0];
+      const options = defined(
+        importRunner.recordUpsertResult.mock.calls[0]?.[0],
+      );
       await options.upsert();
 
-      expect(client.tpMatches.import.mock.calls[0][0].stagesUncertain).toBe(
+      expect(client.tpMatches.import.mock.calls[0]?.[0].stagesUncertain).toBe(
         uncertain,
       );
     },
@@ -263,10 +266,12 @@ describe('TpMatchFilesImportService', () => {
         ],
       ]),
     });
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
 
-    expect(client.tpMatches.import.mock.calls[0][0].stagesUncertain).toBe(true);
+    expect(client.tpMatches.import.mock.calls[0]?.[0].stagesUncertain).toBe(
+      true,
+    );
   });
 
   it("sums every stage's imported count and errors across files, in stage order", async () => {
@@ -335,11 +340,11 @@ describe('TpMatchFilesImportService', () => {
         ],
       ]),
     });
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
 
     expect(
-      client.tpMatches.import.mock.calls[0][0].playoffPlaces,
+      defined(client.tpMatches.import.mock.calls[0]?.[0]).playoffPlaces,
     ).toBeUndefined();
   });
 
@@ -411,10 +416,10 @@ describe('TpMatchFilesImportService', () => {
       matchesByCompetitionTpId: new Map([[18442, [semifinal, final]]]),
       legacyIdsByUuid: new Map([[uuid, '220540']]),
     });
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     await options.upsert();
 
-    const sent = client.tpMatches.import.mock.calls[0][0];
+    const sent = defined(client.tpMatches.import.mock.calls[0]?.[0]);
     expect(
       sent.bracket.map(({ homeTeamTpId, awayTeamTpId }) => [
         homeTeamTpId,
@@ -488,7 +493,7 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(resultSpy.mock.calls[0][0]).toEqual({
+    expect(resultSpy.mock.calls[0]?.[0]).toEqual({
       imported: 0,
       errors: [],
     });
@@ -531,7 +536,7 @@ describe('TpMatchFilesImportService', () => {
     await service.importMatchFiles(OPTIONS);
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(1);
-    expect(resultSpy.mock.calls[0][0]).toEqual({ imported: 1, errors: [] });
+    expect(resultSpy.mock.calls[0]?.[0]).toEqual({ imported: 1, errors: [] });
   });
 
   it('records one error when the file scan fails part-way', async () => {
@@ -543,7 +548,7 @@ describe('TpMatchFilesImportService', () => {
 
     await service.importMatchFiles(OPTIONS);
 
-    expect(resultSpy.mock.calls[0][0]).toEqual({
+    expect(resultSpy.mock.calls[0]?.[0]).toEqual({
       imported: 0,
       errors: [
         {

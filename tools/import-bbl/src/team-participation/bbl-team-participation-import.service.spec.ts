@@ -1,11 +1,9 @@
-import type {
-  UpsertCompetition,
-  UpsertMatch,
-  UpsertTeam,
-} from '@blood-bowl-tracker/api-contract';
+import type { UpsertMatch, UpsertTeam } from '@blood-bowl-tracker/api-contract';
 import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import {
   LOOKUP_TRANSPORT_ERROR,
   mockTransportFailedLookup,
@@ -109,7 +107,7 @@ describe('BblTeamParticipationImportService', () => {
   });
 
   it('re-upserts each race that participated, with the set of eras it appeared in', async () => {
-    const otherEraCompetition: UpsertCompetition = {
+    const otherEraCompetition: BblUpsertCompetition = {
       ...competition,
       name: 'Major Season 2',
       eraId: 999,
@@ -329,7 +327,7 @@ describe('BblTeamParticipationImportService', () => {
       message:
         'Failed to import competition "Major Season 1": Cannot enroll team era 1002 (team "Vorgash New Order") in competition "Major Season 1": coach "Bob" already has team era 1001 (team "Sewerton Scavengers") in it',
     };
-    const cup: UpsertCompetition = {
+    const cup: BblUpsertCompetition = {
       ...competition,
       name: 'Chaos Cup 1',
       type: 'cup',
@@ -594,7 +592,7 @@ describe('BblTeamParticipationImportService', () => {
           id: 0,
           eras: [
             {
-              id: eraIdByCode[data.externalIds[0].externalId],
+              id: defined(eraIdByCode[defined(data.externalIds[0]).externalId]),
               eraId: data.eras.at(0) ?? 0,
             },
           ],
@@ -742,6 +740,6 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 });

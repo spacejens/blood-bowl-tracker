@@ -103,10 +103,9 @@ export class CompetitionTrophyPageParser {
 
     const placements: CompetitionTrophyPlacements = {};
     for (const [placement, codes] of codesByPlacement) {
-      if (codes.size === 1) {
-        placements[placement as keyof CompetitionTrophyPlacements] = [
-          ...codes,
-        ][0];
+      const code = [...codes].at(0);
+      if (codes.size === 1 && code !== undefined) {
+        placements[placement as keyof CompetitionTrophyPlacements] = code;
       }
     }
     return placements;
@@ -133,8 +132,8 @@ export class CompetitionTrophyPageParser {
     }
     table.find('tr.trlist').each((_index, rowEl) => {
       const row = $(rowEl);
-      const link = linkPattern.exec(row.attr('onclick') ?? '');
-      if (!link) {
+      const linkedId = linkPattern.exec(row.attr('onclick') ?? '')?.[1];
+      if (linkedId === undefined) {
         return;
       }
       const label = row
@@ -152,7 +151,7 @@ export class CompetitionTrophyPageParser {
       if (label === '') {
         return;
       }
-      found.push([label, link[1].normalize('NFC')]);
+      found.push([label, linkedId.normalize('NFC')]);
     });
     return found;
   }

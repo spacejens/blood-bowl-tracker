@@ -61,7 +61,7 @@ describe('TpMissingTrophyAwardsImportService', () => {
 
     await service.importMissingTrophyAwards([11]);
 
-    expect(importResults.result.mock.calls[0][0]).toMatchObject({
+    expect(importResults.result.mock.calls[0]?.[0]).toMatchObject({
       imported: 3,
     });
   });
@@ -77,7 +77,7 @@ describe('TpMissingTrophyAwardsImportService', () => {
 
     await service.importMissingTrophyAwards([11, 12]);
 
-    expect(importResults.result.mock.calls[0][0]).toMatchObject({
+    expect(importResults.result.mock.calls[0]?.[0]).toMatchObject({
       imported: 1,
     });
   });
@@ -86,7 +86,7 @@ describe('TpMissingTrophyAwardsImportService', () => {
     await service.importMissingTrophyAwards([]);
 
     expect(missing.computeMissing).not.toHaveBeenCalled();
-    expect(importResults.result.mock.calls[0][0]).toMatchObject({
+    expect(importResults.result.mock.calls[0]?.[0]).toMatchObject({
       imported: 0,
       errors: [],
     });

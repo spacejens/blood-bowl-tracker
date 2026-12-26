@@ -92,7 +92,7 @@ describe('BblSourceReader', () => {
 
     const [page] = await collect(reader.pages('tm'));
 
-    expect(page.load()('td').text()).toBe('Goran Ake');
+    expect(page?.load()('td').text()).toBe('Goran Ake');
   });
 
   it('reads each matching file out of the configured data directory', async () => {

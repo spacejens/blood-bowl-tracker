@@ -6,6 +6,7 @@ import {
   ExternalSystemBootstrapService,
   ImportResultService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { load } from 'cheerio';
 import { type MockInstance, vi } from 'vitest';
@@ -53,7 +54,7 @@ export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /** Test-only helper. Player 4482's active card. */

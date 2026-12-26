@@ -193,14 +193,15 @@ export class BblPositionRaceErasImportService {
             ...(positionId === undefined ? [positionIds] : []),
             ...(eraId === undefined ? [resolvedEraIds] : []),
           ];
+          const failedLookup =
+            race !== undefined &&
+            missedLookups.every((lookup) => lookup.failedTransport)
+              ? missedLookups.at(0)
+              : undefined;
           errors.push(
-            race === undefined ||
-              !missedLookups.every((lookup) => lookup.failedTransport)
+            failedLookup === undefined
               ? error
-              : this.resolvedReferences.unresolvedError(
-                  missedLookups[0],
-                  error,
-                ),
+              : this.resolvedReferences.unresolvedError(failedLookup, error),
           );
           continue;
         }
