@@ -217,8 +217,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     const race = await service.raceFor('Dwarf_BB2025');
 
-    expect(race?.positions[0]).toBeDefined();
-    expect(race?.positions[0]?.tpPositionId).toBeUndefined();
+    const position = defined(race?.positions[0]);
+    expect(position.tpPositionId).toBeUndefined();
   });
 
   it('deduplicates a position repeated within one rules set', async () => {
@@ -443,9 +443,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
   it('sets raceName to undefined when the roster carries no name', async () => {
     write('BB2025', { rosterMasters: [roster({ name: 42 })] });
 
-    const race = await service.raceFor('Dwarf_BB2025');
-    expect(race).toBeDefined();
-    expect(race?.raceName).toBeUndefined();
+    const race = defined(await service.raceFor('Dwarf_BB2025'));
+    expect(race.raceName).toBeUndefined();
   });
 
   it('skips a file whose JSON does not parse', async () => {
@@ -811,8 +810,8 @@ describe('TpRawOfficialTeamsIndexService', () => {
 
     expect(race?.positions[0]?.positionTypes).toBe(12);
     expect(race?.positions[0]?.specialRuleName).toBe('Brawlin');
-    expect(race?.positions[1]).toBeDefined();
-    expect(race?.positions[1]?.specialRuleName).toBeUndefined();
+    const second = defined(race?.positions[1]);
+    expect(second.specialRuleName).toBeUndefined();
   });
 
   it('keeps only the numeric entries of a race array as keyword codes', async () => {

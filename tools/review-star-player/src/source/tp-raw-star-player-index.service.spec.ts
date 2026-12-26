@@ -1,5 +1,6 @@
 import { TpFilesReaderService } from '@blood-bowl-tracker/read-tp-files';
 import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -319,8 +320,8 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]).toBeDefined();
-    expect(star?.entries[0]?.specialRuleName).toBeUndefined();
+    const entry = defined(star?.entries[0]);
+    expect(entry.specialRuleName).toBeUndefined();
   });
 
   it('returns undefined for a star TP does not carry', async () => {
@@ -373,8 +374,8 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]).toBeDefined();
-    expect(star?.entries[0]?.characteristics).toBeUndefined();
+    const entry = defined(star?.entries[0]);
+    expect(entry.characteristics).toBeUndefined();
   });
 
   it('propagates a non-ENOENT error reading the teams directory', async () => {
@@ -545,10 +546,10 @@ describe('TpRawStarPlayerIndexService', () => {
 
     const star = await service.starFor('Eldril Sidewinder');
 
-    expect(star?.entries[0]).toBeDefined();
-    expect(star?.entries[0]?.positionTypes).toBeUndefined();
-    expect(star?.entries[0]?.isBigGuy).toBe(false);
-    expect(star?.entries[0]?.keywordCodes).toEqual([]);
+    const entry = defined(star?.entries[0]);
+    expect(entry.positionTypes).toBeUndefined();
+    expect(entry.isBigGuy).toBe(false);
+    expect(entry.keywordCodes).toEqual([]);
   });
 
   it('yields no positional codes rather than throwing for a non-numeric positionTypes', async () => {

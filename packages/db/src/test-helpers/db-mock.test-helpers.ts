@@ -47,7 +47,9 @@ export type ChainMethod =
  * next to the compiled output so `dist/test-helpers/` is ESM too.
  *
  * The methods in {@link ChainMethod} are typed as always present, because the
- * mock creates them on demand. Any other name is typed as possibly missing.
+ * mock creates them on demand. Any other name is typed as possibly missing, so
+ * add a builder method to {@link ChainMethod} when code under test starts using
+ * it.
  */
 export type QueryChain = Record<ChainMethod, Mock> &
   Record<string, Mock> & {

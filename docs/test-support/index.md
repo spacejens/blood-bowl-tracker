@@ -26,6 +26,8 @@ missing (`noUncheckedIndexedAccess`), and tests read those constantly:
   package, because it only holds pure functions called from specs.
 - A helper tied to one package's types stays with that package, as `mockDb`
   does in [db](../db/index.md).
+- The exported test helpers of `packages/db` must not import it, because they
+  are built into `dist` and used by other workspaces that do not list it.
 
 ## Development
 
