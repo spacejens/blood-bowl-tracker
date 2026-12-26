@@ -120,12 +120,21 @@ export class TeamSppInMatchToplistService {
     return rows.map((row, index) => ({
       ...row,
       name: row.teamName,
-      teamSuffix: own[index].contextSuffix,
+      teamSuffix: this.suffixAt(own, index),
       opponents: row.opponents.map((opponent) => ({
         ...opponent,
-        suffix: opponentSuffixes[next++].contextSuffix,
+        suffix: this.suffixAt(opponentSuffixes, next++),
       })),
     }));
+  }
+
+  /** The suffix of the looked-up row at `index`. */
+  private suffixAt(rows: { contextSuffix: string }[], index: number): string {
+    const row = rows.at(index);
+    if (row === undefined) {
+      throw new Error(`No context suffix was looked up for row ${index}`);
+    }
+    return row.contextSuffix;
   }
 
   /**

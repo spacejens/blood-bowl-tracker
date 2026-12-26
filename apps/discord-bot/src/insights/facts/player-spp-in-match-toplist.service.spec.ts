@@ -177,6 +177,20 @@ describe('PlayerSppInMatchToplistService.resolve', () => {
     expect(fetched).toEqual([]);
   });
 
+  it('rejects when a row has no looked-up suffix', async () => {
+    playersQueries.topPlayersBySppInMatch.mockResolvedValue([griffRow]);
+    playerContext.attachSuffixes.mockResolvedValue([]);
+    teamContext.attachSuffixes.mockResolvedValue([]);
+    leaderboard.resolveToplist.mockImplementation(async (options) => {
+      await options.fetchRows(TOPLIST_FETCH_LIMIT);
+      return 'canned';
+    });
+
+    await expect(service.resolve({})).rejects.toThrow(
+      'No context suffix was looked up for row 0',
+    );
+  });
+
   it('decorates the player team and every opposing team with race and coach', async () => {
     const mergedRow: PlayerSppInMatchRow = {
       ...griffRow,

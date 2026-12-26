@@ -311,9 +311,15 @@ export class BountySettlementAnnouncerService {
     bounties: readonly SettledPlayerBounty[],
   ): Promise<{ body: RESTPostAPIChannelMessageJSONBody; title: string }> {
     const { player } = target;
-    const outcome = this.settledOutcome(bounties[0]);
+    const first = bounties.at(0);
+    if (first === undefined) {
+      throw new Error(
+        `No bounties to announce as settled for player ${player.id}`,
+      );
+    }
+    const outcome = this.settledOutcome(first);
     const claimant =
-      outcome === 'claimed' ? await this.findClaimant(bounties[0]) : undefined;
+      outcome === 'claimed' ? await this.findClaimant(first) : undefined;
     const body = this.message.build({
       player: {
         id: player.id,

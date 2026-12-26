@@ -194,4 +194,12 @@ describe('InsightsCommandService — random pick', () => {
       factTreeDeps.teamToplist.resolveLastingInjuriesSuffered,
     ).toHaveBeenCalled();
   });
+
+  it('rejects a random fact when no leaf supports the scope', async () => {
+    const { service, factTreeNavigation } = harness;
+    factTreeNavigation.collectLeaves.mockReturnValue([]);
+    await expect(service.resolveRandomFact({})).rejects.toThrow(
+      'No fact supports the requested scope',
+    );
+  });
 });

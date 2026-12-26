@@ -61,6 +61,33 @@ interface StatsSummaryValues {
 }
 
 /**
+ * Result of the all-time view's `Promise.all` count query. Element order must
+ * match that array exactly: leagues, externalSystems, rulesSets, races,
+ * positions, skills, keywords, coaches, eras, competitions, seasons, cups,
+ * competitionGroups, trophies, teams, players, matches, matchEvents.
+ */
+type AllTimeCounts = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+/**
  * Result of the era view's `Promise.all` count query. Element order must match
  * that array exactly: externalSystems, races, positions, skills, keywords,
  * coaches, competitions, seasons, cups, competitionGroups, trophies, teams,
@@ -204,7 +231,7 @@ export class StatsSummaryFactsService {
   private async resolveAllTimeStats(): Promise<
     string | InteractionReplyOptions
   > {
-    const counts = await this.databaseTimeout.run<number[] | null>(
+    const counts = await this.databaseTimeout.run<AllTimeCounts | null>(
       Promise.all([
         this.leaguesQueries.countAll(),
         this.externalSystemsQueries.countAll(),

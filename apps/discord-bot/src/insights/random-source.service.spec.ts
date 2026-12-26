@@ -49,4 +49,10 @@ describe('RandomSourceService', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.999999);
     expect(service.pick(['a', 'b', 'c'])).toBe('c');
   });
+
+  it('refuses to pick from an empty array', () => {
+    expect(() => service.pick([])).toThrow(
+      'Cannot pick an element of an empty array',
+    );
+  });
 });

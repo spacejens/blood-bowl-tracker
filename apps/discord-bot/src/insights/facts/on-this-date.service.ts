@@ -126,12 +126,8 @@ export class OnThisDateFactsService {
     ];
 
     const { shown: rankedVictims, remainder } = this.rankVictims(victims);
-    const killedVictims =
+    const candidates: RankedVictim[] =
       await this.onThisDate.getKillersForVictims(rankedVictims);
-    const candidates: RankedVictim[] = rankedVictims.map((victim, index) => ({
-      ...victim,
-      killer: killedVictims[index].killer,
-    }));
 
     const { lines: victimLines, shown } = this.buildVictimSection({
       victims: candidates,

@@ -20,6 +20,8 @@ interface PageDraft {
 /** The state shared while laying coach blocks out across pages. */
 interface PagingContext {
   pages: PageDraft[];
+  /** The page being filled, the last of `pages`. */
+  page: PageDraft;
   header: string;
   budget: number;
 }
@@ -50,8 +52,8 @@ export class IncompleteImportReportService {
     }
     const groups = this.groupByCoach(rows);
     const header = this.header(rows, groups.length);
-    const context: PagingContext = { pages: [], header, budget };
-    this.startPage(context);
+    const page = this.emptyPage(header);
+    const context: PagingContext = { pages: [page], page, header, budget };
     for (const group of groups) {
       this.placeCoach(
         context,
@@ -115,7 +117,7 @@ export class IncompleteImportReportService {
     teamLines: string[],
   ): void {
     const block = ['', heading, ...teamLines];
-    let page = context.pages[context.pages.length - 1];
+    let page = context.page;
     if (this.fits(page, block, context.budget)) {
       this.append(page, block);
       return;
@@ -138,9 +140,15 @@ export class IncompleteImportReportService {
   }
 
   private startPage(context: PagingContext): PageDraft {
-    const page = { lines: [context.header], length: context.header.length };
+    const page = this.emptyPage(context.header);
     context.pages.push(page);
+    context.page = page;
     return page;
+  }
+
+  /** A page holding only the report's header. */
+  private emptyPage(header: string): PageDraft {
+    return { lines: [header], length: header.length };
   }
 
   /** Whether `lines` fit on `page`, counting one newline before each. */

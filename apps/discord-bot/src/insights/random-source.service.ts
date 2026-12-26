@@ -22,6 +22,10 @@ export class RandomSourceService {
 
   /** One uniformly chosen element. The caller must pass a non-empty array. */
   pick<T>(items: readonly T[]): T {
-    return items[Math.floor(this.next() * items.length)];
+    const picked = items.at(Math.floor(this.next() * items.length));
+    if (picked === undefined) {
+      throw new Error('Cannot pick an element of an empty array');
+    }
+    return picked;
   }
 }

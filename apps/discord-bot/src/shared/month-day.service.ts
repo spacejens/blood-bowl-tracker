@@ -52,11 +52,17 @@ export class MonthDayService {
    */
   parse(value: string): MonthDay | undefined {
     const match = MONTH_DAY_PATTERN.exec(value);
-    const month = match === null ? 0 : Number(match[1]);
-    const day = match === null ? 0 : Number(match[2]);
-    const valid =
-      month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[month];
-    return valid ? { month, day } : undefined;
+    if (match === null) {
+      return undefined;
+    }
+    const month = Number(match[1]);
+    const day = Number(match[2]);
+    // Month 0 has no days, and a month above 12 has no entry.
+    const daysInMonth = DAYS_IN_MONTH.at(month);
+    if (daysInMonth === undefined || day < 1 || day > daysInMonth) {
+      return undefined;
+    }
+    return { month, day };
   }
 
   /**

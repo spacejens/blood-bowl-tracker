@@ -427,6 +427,15 @@ describe('OnThisDateService', () => {
       expect(result[0]).toEqual({ ...victimRow, killer: teamKiller });
     });
 
+    it('keeps the fields a caller added to a victim', async () => {
+      await build();
+      playerDeath.getKillerInfo.mockResolvedValue(teamKiller);
+      const result = await service.getKillersForVictims([
+        { ...victimRow, rank: 1 },
+      ]);
+      expect(result).toEqual([{ ...victimRow, rank: 1, killer: teamKiller }]);
+    });
+
     it('keeps a victim whose killer cannot be resolved', async () => {
       await build();
       const result = await service.getKillersForVictims([victimRow]);
