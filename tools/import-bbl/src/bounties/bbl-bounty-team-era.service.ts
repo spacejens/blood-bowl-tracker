@@ -51,8 +51,9 @@ export class BblBountyTeamEraService {
     if (exact !== undefined) {
       return exact.id;
     }
-    if (teamEras.length === 1) {
-      return teamEras[0].id;
+    const firstTeamEra = teamEras.at(0);
+    if (firstTeamEra !== undefined && teamEras.length === 1) {
+      return firstTeamEra.id;
     }
     return this.nearest(teamEras, request);
   }

@@ -1,4 +1,3 @@
-import type { UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import type { ImportError, ImportResult } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
@@ -7,6 +6,8 @@ import {
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
+
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 
 /**
  * The final step of a BBL import: for each imported competition, ask the
@@ -35,7 +36,7 @@ export class BblMissingTrophyAwardsImportService {
   ) {}
 
   async importMissingTrophyAwards(
-    competitionsByBblId: ReadonlyMap<string, UpsertCompetition>,
+    competitionsByBblId: ReadonlyMap<string, BblUpsertCompetition>,
   ): Promise<{ result: ImportResult }> {
     let imported = 0;
     const errors: ImportError[] = [];

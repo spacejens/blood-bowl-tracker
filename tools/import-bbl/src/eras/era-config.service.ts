@@ -62,7 +62,7 @@ export class EraConfigService {
     const leagues = leaguesShellSchema.safeParse(leaguesRaw);
     if (!leagues.success) {
       throw new Error(
-        leagues.error.issues[0].path.length === 0
+        leagues.error.issues.at(0)?.path.length === 0
           ? 'leagues in import-bbl-config.json5 must be a non-empty array of leagues.'
           : this.messages.format('leagues', leagues.error),
       );

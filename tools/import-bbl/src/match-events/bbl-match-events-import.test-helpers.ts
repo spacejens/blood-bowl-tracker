@@ -1,6 +1,5 @@
 import type {
   TeamEra,
-  UpsertCompetition,
   UpsertMatchEvent,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
@@ -15,6 +14,7 @@ import { Test } from '@nestjs/testing';
 import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
 import type { BblMatchEvents } from '../matches/match-events-page-parser';
 import type { MatchMergeResolution } from '../matches/match-merge.service';
@@ -39,7 +39,7 @@ export const BBL_SYSTEM_ID = 1;
  *
  * Fixture data shared across the match-events-import specs.
  */
-export const competition: UpsertCompetition = {
+export const competition: BblUpsertCompetition = {
   name: 'Major Season 3',
   type: 'season',
   eraId: 200,

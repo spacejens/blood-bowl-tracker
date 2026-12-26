@@ -1,4 +1,8 @@
-import type { Era, UpsertCompetition } from '@blood-bowl-tracker/api-contract';
+import type {
+  Era,
+  ExternalId,
+  UpsertCompetition,
+} from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type {
@@ -35,6 +39,14 @@ const PLAYED_LIST_PAGE_TYPE = 'se';
 const STANDINGS_LIST_PAGE_TYPE = 'sr';
 
 /**
+ * A competition payload as this importer builds it: its only external id is
+ * its BBL id, so later steps can read the BBL system's id from it.
+ */
+export interface BblUpsertCompetition extends UpsertCompetition {
+  externalIds: [ExternalId];
+}
+
+/**
  * One imported competition as this service reports it: the upsert payload it
  * built and the curated competition group the server resolved it into.
  *
@@ -47,11 +59,12 @@ const STANDINGS_LIST_PAGE_TYPE = 'sr';
  * TpCompetitionTrophyAwardsService.
  *
  * Reported alongside `competitionsByBblId` rather than replacing it: the other
- * importer steps consuming that map only ever need the `UpsertCompetition`, and
- * changing their shared type for one consumer's sake would churn all of them.
+ * importer steps consuming that map only ever need the `BblUpsertCompetition`,
+ * and changing their shared type for one consumer's sake would churn all of
+ * them.
  */
 export interface BblCompetitionEntry {
-  upsert: UpsertCompetition;
+  upsert: BblUpsertCompetition;
   competitionGroupId: number;
 }
 
@@ -126,12 +139,12 @@ export class BblCompetitionsImportService {
    */
   async importCompetitions({ erasByName }: ImportCompetitionsOptions): Promise<{
     result: ImportResult;
-    competitionsByBblId: Map<string, UpsertCompetition>;
+    competitionsByBblId: Map<string, BblUpsertCompetition>;
     competitionEntriesByBblId: Map<string, BblCompetitionEntry>;
   }> {
     let imported = 0;
     const errors: ImportError[] = [];
-    const competitionsByBblId = new Map<string, UpsertCompetition>();
+    const competitionsByBblId = new Map<string, BblUpsertCompetition>();
     const competitionEntriesByBblId = new Map<string, BblCompetitionEntry>();
 
     let eras: EraConfig[];
@@ -220,7 +233,7 @@ export class BblCompetitionsImportService {
         continue;
       }
 
-      const competitionData: UpsertCompetition = {
+      const competitionData: BblUpsertCompetition = {
         name: competition.name,
         type: resolved.type,
         eraId: resolved.eraId,

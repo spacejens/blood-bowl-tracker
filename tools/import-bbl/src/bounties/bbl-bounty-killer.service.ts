@@ -22,11 +22,10 @@ export class BblBountyKillerService {
     const victimDeaths = evidence.deaths.filter(
       (death) => death.victimPid === evidence.victimPid,
     );
-    if (victimDeaths.length !== 1) {
-      return undefined;
-    }
-    const [death] = victimDeaths;
+    const death = victimDeaths.at(0);
     if (
+      death === undefined ||
+      victimDeaths.length > 1 ||
       death.causerPid === undefined ||
       death.causerTeamCode !== evidence.collectingTeamCode
     ) {

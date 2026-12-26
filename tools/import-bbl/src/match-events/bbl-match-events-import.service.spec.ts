@@ -376,6 +376,22 @@ describe('BblMatchEventsImportService', () => {
     expect(mocks.correlation.correlateEvents).not.toHaveBeenCalled();
   });
 
+  it('records an error for an event with neither an action nor a consequence', async () => {
+    const { captured, resultArgs: args } = await runImport(
+      makeEvents({}),
+      {},
+      { correlatedEvents: [{}] },
+    );
+
+    expect(captured).toEqual([]);
+    expect(args.errors).toEqual([
+      {
+        item: { competition: competition.name, match: MATCH_BBL_ID },
+        message: `Failed to import events for match "${MATCH_BBL_ID}": An event has neither an action nor a consequence.`,
+      },
+    ]);
+  });
+
   it('opens one batch for the run and flushes the trailing chunk once', async () => {
     const { resultArgs, mocks } = await runImport(
       makeEvents({}),

@@ -1,5 +1,4 @@
 import type {
-  UpsertCompetition,
   UpsertMatchEvent,
   UpsertTeam,
 } from '@blood-bowl-tracker/api-contract';
@@ -16,6 +15,7 @@ import {
 } from '@blood-bowl-tracker/import';
 import { Injectable } from '@nestjs/common';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { BblMatchListReaderService } from '../matches/bbl-match-list-reader.service';
 import type { BblMatchEvents } from '../matches/match-events-page-parser';
 import { MatchMergeService } from '../matches/match-merge.service';
@@ -52,7 +52,7 @@ interface EmitEventsOptions {
 }
 
 interface ImportMatchEventsOptions {
-  competitionsByBblId: Map<string, UpsertCompetition>;
+  competitionsByBblId: Map<string, BblUpsertCompetition>;
   teamsByCode: Map<string, UpsertTeam>;
   matchIdsByBblId: Map<string, number>;
   playerIdsByPid: Map<string, number>;
@@ -60,7 +60,7 @@ interface ImportMatchEventsOptions {
 
 interface ResolveTeamEraIdOptions {
   code: string;
-  competition: UpsertCompetition;
+  competition: BblUpsertCompetition;
   teamsByCode: Map<string, UpsertTeam>;
   teamEraIdByCode: Map<string, number | undefined>;
   errors: ImportError[];
@@ -283,7 +283,11 @@ export class BblMatchEventsImportService {
           category: CONSEQUENCE_CATEGORY[event.consequenceType],
         });
       }
-      const sourceBblId = sides[0].sourceBblId;
+      const firstSide = sides.at(0);
+      if (firstSide === undefined) {
+        throw new Error('An event has neither an action nor a consequence.');
+      }
+      const { sourceBblId } = firstSide;
 
       const externalIds = sides.map((side) => {
         const counterKey = `${side.teamCode}-${side.category}`;

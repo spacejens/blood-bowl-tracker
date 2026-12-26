@@ -1,7 +1,4 @@
-import type {
-  ResolveMatchOutcomesResult,
-  UpsertCompetition,
-} from '@blood-bowl-tracker/api-contract';
+import type { ResolveMatchOutcomesResult } from '@blood-bowl-tracker/api-contract';
 import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   ImportResultService,
@@ -14,6 +11,7 @@ import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import {
   LOOKUP_TRANSPORT_ERROR,
   mockReferenceLookup,
@@ -36,7 +34,7 @@ const MATCH_DB_ID = 11;
 /** The numeric id the mocked bootstrap would assign to the BBL external system. */
 const BBL_SYSTEM_ID = 1;
 
-const COMPETITION: UpsertCompetition = {
+const COMPETITION: BblUpsertCompetition = {
   name: 'Major Season 3',
   type: 'season',
   eraId: 200,

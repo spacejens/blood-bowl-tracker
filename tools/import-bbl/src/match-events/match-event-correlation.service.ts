@@ -165,14 +165,24 @@ export interface EmittedEvent {
  * One acting team's candidate action/consequence pairing within one severity
  * group, computed without consuming anything so that every acting team's
  * claim on a consequence can be compared against every other's before any
- * merge is committed. `actionIndices` and `consequenceIndices` are indices
- * into `CombinedOccurrences.actions` / `.consequences`, equal in length, and
- * paired by position.
+ * merge is committed. `pairs` are in occurrence order, and each index points
+ * into `CombinedOccurrences.actions` or `.consequences`.
  */
 interface TentativePairing {
   actingTeamCode: string;
-  actionIndices: number[];
-  consequenceIndices: number[];
+  pairs: OccurrencePair[];
+}
+
+/** An occurrence with its index in the list it came from. */
+interface Indexed<T> {
+  index: number;
+  occurrence: T;
+}
+
+/** An action and the consequence it is paired with. */
+interface OccurrencePair {
+  action: Indexed<TeamCodedAction>;
+  consequence: Indexed<TeamCodedConsequence>;
 }
 
 /**
@@ -287,12 +297,11 @@ export class MatchEventCorrelationService {
         if (pairing === undefined) {
           continue;
         }
-        for (let pair = 0; pair < pairing.actionIndices.length; pair++) {
-          const action = combined.actions[pairing.actionIndices[pair]];
-          const consequence =
-            combined.consequences[pairing.consequenceIndices[pair]];
-          actionConsumed[pairing.actionIndices[pair]] = true;
-          consequenceConsumed[pairing.consequenceIndices[pair]] = true;
+        for (const pair of pairing.pairs) {
+          const action = pair.action.occurrence;
+          const consequence = pair.consequence.occurrence;
+          actionConsumed[pair.action.index] = true;
+          consequenceConsumed[pair.consequence.index] = true;
           merged.push({
             actionType: action.viaFoul ? 'foul' : action.actionType,
             actingTeamCode,
@@ -354,31 +363,40 @@ export class MatchEventCorrelationService {
   ): TentativePairing[] {
     const tentative: TentativePairing[] = [];
     for (const actingTeamCode of combined.teamCodes) {
-      const actionIndices = combined.actions.flatMap((a, i) =>
-        a.teamCode === actingTeamCode && a.actionType === group.action
-          ? [i]
-          : [],
-      );
-      const consequenceIndices = combined.consequences.flatMap((c, i) =>
-        c.teamCode !== actingTeamCode &&
-        group.consequences.has(c.consequenceType)
-          ? [i]
-          : [],
-      );
-      const pairCount = actionIndices.length;
+      const actions = combined.actions
+        .map((occurrence, index) => ({ index, occurrence }))
+        .filter(
+          ({ occurrence }) =>
+            occurrence.teamCode === actingTeamCode &&
+            occurrence.actionType === group.action,
+        );
+      const consequences = combined.consequences
+        .map((occurrence, index) => ({ index, occurrence }))
+        .filter(
+          ({ occurrence }) =>
+            occurrence.teamCode !== actingTeamCode &&
+            group.consequences.has(occurrence.consequenceType),
+        );
+      // Paired by position. With unequal counts some are left without a
+      // partner, which the count check below rejects.
+      const pairs = actions.flatMap((action, i): OccurrencePair[] => {
+        const consequence = consequences.at(i);
+        return consequence === undefined ? [] : [{ action, consequence }];
+      });
       const pairingIsUnambiguous =
-        pairCount > 0 &&
-        consequenceIndices.length === pairCount &&
+        pairs.length > 0 &&
+        pairs.length === actions.length &&
+        pairs.length === consequences.length &&
         (this.allIdentical(
-          actionIndices.map((i) => this.actionKey(combined.actions[i])),
+          actions.map(({ occurrence }) => this.actionKey(occurrence)),
         ) ||
           this.allIdentical(
-            consequenceIndices.map((i) =>
-              this.consequenceKey(combined.consequences[i]),
+            consequences.map(({ occurrence }) =>
+              this.consequenceKey(occurrence),
             ),
           ));
       if (pairingIsUnambiguous) {
-        tentative.push({ actingTeamCode, actionIndices, consequenceIndices });
+        tentative.push({ actingTeamCode, pairs });
       }
     }
     return tentative;
@@ -402,12 +420,14 @@ export class MatchEventCorrelationService {
   private withoutConflicts(pairings: TentativePairing[]): TentativePairing[] {
     const claims = new Map<number, number>();
     for (const pairing of pairings) {
-      for (const index of pairing.consequenceIndices) {
-        claims.set(index, (claims.get(index) ?? 0) + 1);
+      for (const { consequence } of pairing.pairs) {
+        claims.set(consequence.index, (claims.get(consequence.index) ?? 0) + 1);
       }
     }
     return pairings.filter((pairing) =>
-      pairing.consequenceIndices.every((index) => claims.get(index) === 1),
+      pairing.pairs.every(
+        ({ consequence }) => claims.get(consequence.index) === 1,
+      ),
     );
   }
 

@@ -1,4 +1,3 @@
-import type { UpsertCompetition } from '@blood-bowl-tracker/api-contract';
 import {
   ImportResultService,
   MissingTrophyAwardsImportService,
@@ -11,6 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
 import { LOOKUP_TRANSPORT_ERROR } from '../shared/reference-lookup-mock.test-helpers';
 import { BblMissingTrophyAwardsImportService } from './bbl-missing-trophy-awards-import.service';
 
@@ -23,18 +23,18 @@ const EXTERNAL_SYSTEM_ID = 5;
 const KEY_101 = 'canned-key-101';
 const KEY_102 = 'canned-key-102';
 
-// `BblCompetitionEntry`'s underlying `UpsertCompetition` carries no resolved
-// database id of its own, so every test resolves ids through the mocked
-// `ReferenceLookupService`, mirroring how the service itself does.
-function competition(bblId: string): UpsertCompetition {
+// `BblCompetitionEntry`'s underlying `BblUpsertCompetition` carries no
+// resolved database id of its own, so every test resolves ids through the
+// mocked `ReferenceLookupService`, mirroring how the service itself does.
+function competition(bblId: string): BblUpsertCompetition {
   return {
     externalIds: [{ externalSystemId: EXTERNAL_SYSTEM_ID, externalId: bblId }],
-  } as UpsertCompetition;
+  } as BblUpsertCompetition;
 }
 
 function competitionsByBblId(
   ...bblIds: string[]
-): Map<string, UpsertCompetition> {
+): Map<string, BblUpsertCompetition> {
   return new Map(bblIds.map((bblId) => [bblId, competition(bblId)]));
 }
 
