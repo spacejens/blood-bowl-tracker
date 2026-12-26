@@ -10,6 +10,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -45,9 +46,9 @@ describe('TrophyRuleCurationSyncService', () => {
 
     // 0 the stored-row read, 1 the insert.
     expect(chains).toHaveLength(2);
-    expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
+    expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(1);
     expect(db.insert).toHaveBeenCalledWith(trophyAwardRuleMatchEventTypes);
-    expect(firstCallArg(chains[1].values)).toEqual([
+    expect(firstCallArg(defined(chains[1]).values)).toEqual([
       { trophyId: 1, actionType: 'foul', consequenceType: null },
       { trophyId: 1, actionType: null, consequenceType: 'casualty' },
     ]);
@@ -81,8 +82,10 @@ describe('TrophyRuleCurationSyncService', () => {
 
     expect(chains).toHaveLength(2);
     expect(db.update).toHaveBeenCalledWith(trophyAwardRuleMatchEventTypes);
-    expect(firstCallArg(chains[1].set)).toEqual({ removed: true });
-    expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([6]);
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ removed: true });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+    ).toEqual([6]);
     expect(db.delete).not.toHaveBeenCalled();
   });
 
@@ -97,8 +100,10 @@ describe('TrophyRuleCurationSyncService', () => {
     });
 
     expect(chains).toHaveLength(2);
-    expect(firstCallArg(chains[1].set)).toEqual({ removed: false });
-    expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([6]);
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ removed: false });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+    ).toEqual([6]);
     expect(db.insert).not.toHaveBeenCalled();
   });
 
@@ -114,7 +119,7 @@ describe('TrophyRuleCurationSyncService', () => {
     expect(db.insert).toHaveBeenCalledWith(
       trophyAwardRuleExcludedMatchEventTypes,
     );
-    expect(firstCallArg(chains[1].values)).toEqual([
+    expect(firstCallArg(defined(chains[1]).values)).toEqual([
       { trophyId: 1, actionType: 'mvp_award', consequenceType: null },
     ]);
   });
@@ -144,10 +149,14 @@ describe('TrophyRuleCurationSyncService', () => {
     expect(db.update).toHaveBeenCalledWith(
       trophyAwardRuleExcludedMatchEventTypes,
     );
-    expect(firstCallArg(chains[1].set)).toEqual({ removed: false });
-    expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([3]);
-    expect(firstCallArg(chains[2].set)).toEqual({ removed: true });
-    expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([4]);
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ removed: false });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+    ).toEqual([3]);
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({ removed: true });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
+    ).toEqual([4]);
   });
 
   it('inserts a duplicated curated entry only once', async () => {
@@ -162,7 +171,7 @@ describe('TrophyRuleCurationSyncService', () => {
     });
 
     expect(chains).toHaveLength(2);
-    expect(firstCallArg(chains[1].values)).toEqual([
+    expect(firstCallArg(defined(chains[1]).values)).toEqual([
       { trophyId: 1, actionType: 'foul', consequenceType: null },
     ]);
   });
@@ -184,11 +193,13 @@ describe('TrophyRuleCurationSyncService', () => {
     // 0 read, 1 insert of the new id, 2 removal of the dropped one.
     expect(chains).toHaveLength(3);
     expect(db.insert).toHaveBeenCalledWith(trophyAwardRuleEligiblePositions);
-    expect(firstCallArg(chains[1].values)).toEqual([
+    expect(firstCallArg(defined(chains[1]).values)).toEqual([
       { trophyId: 1, positionNameExternalId: 'Ogre: Ogre Blocker' },
     ]);
-    expect(firstCallArg(chains[2].set)).toEqual({ removed: true });
-    expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([8]);
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({ removed: true });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
+    ).toEqual([8]);
   });
 
   it('leaves every table alone when a computed kind omits its arrays', async () => {
@@ -229,8 +240,8 @@ describe('TrophyRuleCurationSyncService', () => {
 
     expect(chains).toHaveLength(5);
     expect(db.insert).not.toHaveBeenCalled();
-    expect(firstCallArg(chains[1].set)).toEqual({ removed: true });
-    expect(firstCallArg(chains[4].set)).toEqual({ removed: true });
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ removed: true });
+    expect(firstCallArg(defined(chains[4]).set)).toEqual({ removed: true });
   });
 
   it('flags every stored rule row removed when the trophy takes its winners from the source', async () => {
@@ -249,6 +260,6 @@ describe('TrophyRuleCurationSyncService', () => {
 
     expect(chains).toHaveLength(4);
     expect(db.insert).not.toHaveBeenCalled();
-    expect(firstCallArg(chains[1].set)).toEqual({ removed: true });
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ removed: true });
   });
 });

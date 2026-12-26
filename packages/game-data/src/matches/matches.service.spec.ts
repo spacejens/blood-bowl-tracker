@@ -19,6 +19,7 @@ import {
   PgDialect,
   SQL,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -87,7 +88,7 @@ describe('MatchesService', () => {
 
       await service.upsert(baseData);
 
-      expect(firstCallArg(chains[2].values)).toEqual({
+      expect(firstCallArg(defined(chains[2]).values)).toEqual({
         competitionId: 20,
         playedAt: new Date('2021-09-25'),
         scheduledAt: null,
@@ -113,7 +114,7 @@ describe('MatchesService', () => {
       expect(result.created).toBe(false);
       expect(chains).toHaveLength(4);
       expect(db.update).toHaveBeenCalledWith(matches);
-      expect(firstCallArg(chains[2].set)).toEqual({
+      expect(firstCallArg(defined(chains[2]).set)).toEqual({
         competitionId: 20,
         playedAt: new Date('2021-09-25'),
         scheduledAt: null,
@@ -164,7 +165,7 @@ describe('MatchesService', () => {
         await expect(
           service.upsert(twoIds, { exclusiveExternalSystemId: 1 }),
         ).resolves.toMatchObject({ created: false });
-        expect(chains[4].from).toHaveBeenCalledWith(matchExternalIds);
+        expect(chains[4]?.from).toHaveBeenCalledWith(matchExternalIds);
         expect(transaction).toHaveBeenCalledTimes(1);
       });
 
@@ -216,7 +217,7 @@ describe('MatchesService', () => {
       });
 
       expect(chains).toHaveLength(5);
-      expect(firstCallArg(chains[3].values)).toEqual([
+      expect(firstCallArg(defined(chains[3]).values)).toEqual([
         { matchId: 1, externalSystemId: 2, externalId: '90' },
       ]);
     });
@@ -249,7 +250,7 @@ describe('MatchesService', () => {
       });
 
       expect(chains).toHaveLength(6);
-      expect(firstCallArg(chains[5].values)).toEqual([
+      expect(firstCallArg(defined(chains[5]).values)).toEqual([
         { matchId: 1, teamEraId: 101 },
       ]);
       expect(result.match.teamEraIds).toEqual([100, 101]);
@@ -286,7 +287,9 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({ name: 'Semi-final' });
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
+        name: 'Semi-final',
+      });
     });
 
     it('writes the category through to the insert values', async () => {
@@ -301,7 +304,7 @@ describe('MatchesService', () => {
         teamEraIds: [],
       });
 
-      expect(firstCallArg(chains[2].values)).toEqual(
+      expect(firstCallArg(defined(chains[2]).values)).toEqual(
         expect.objectContaining({ category: 'season_final' }),
       );
     });
@@ -436,7 +439,10 @@ describe('MatchesService', () => {
         scheduledAt: new Date('2027-01-05T19:00:00Z'),
       });
 
-      const values = firstCallArg(chains[2].values) as Record<string, unknown>;
+      const values = firstCallArg(defined(chains[2]).values) as Record<
+        string,
+        unknown
+      >;
       expect(values.scheduledAt).toEqual(new Date('2027-01-05T19:00:00Z'));
       expect(values).not.toHaveProperty('playedAt');
     });
@@ -453,7 +459,7 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         playedAt: new Date('2027-01-05T21:00:00Z'),
         scheduledAt: null,
         removed: false,
@@ -472,7 +478,9 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({ name: 'Semi-final' });
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
+        name: 'Semi-final',
+      });
     });
 
     it('updates scheduledAt through a CASE on the stored played_at, not a plain value', async () => {
@@ -487,7 +495,10 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      const set = firstCallArg(chains[1].set) as Record<string, unknown>;
+      const set = firstCallArg(defined(chains[1]).set) as Record<
+        string,
+        unknown
+      >;
       expect(is(set.scheduledAt, SQL)).toBe(true);
       const rendered = new PgDialect().sqlToQuery(
         set.scheduledAt as SQL<unknown>,
@@ -521,7 +532,7 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         scheduledAt: null,
         removed: false,
       });
@@ -540,7 +551,7 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         playedAt: new Date('2027-01-05T21:00:00Z'),
         scheduledAt: null,
         removed: false,
@@ -562,7 +573,9 @@ describe('MatchesService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '89' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toMatchObject({ removed: false });
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+        removed: false,
+      });
     });
   });
 
@@ -582,7 +595,10 @@ describe('MatchesService', () => {
       await service.findByFixture(options);
 
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -626,12 +642,12 @@ describe('MatchesService', () => {
         id: matches.id,
         playedAt: playedAtOf(matches),
       });
-      expect(chains[0].from).toHaveBeenCalledWith(matches);
-      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchTeams);
-      expect(chains[0].groupBy).toHaveBeenCalled();
-      expect(chains[0].having).toHaveBeenCalled();
-      expect(chains[1].from).toHaveBeenCalledWith(matchTeams);
-      expect(chains[2].from).toHaveBeenCalledWith(matchExternalIds);
+      expect(chains[0]?.from).toHaveBeenCalledWith(matches);
+      expect(chains[0]?.innerJoin.mock.calls[0]?.[0]).toBe(matchTeams);
+      expect(chains[0]?.groupBy).toHaveBeenCalled();
+      expect(chains[0]?.having).toHaveBeenCalled();
+      expect(chains[1]?.from).toHaveBeenCalledWith(matchTeams);
+      expect(chains[2]?.from).toHaveBeenCalledWith(matchExternalIds);
     });
 
     it('returns a match with no external ids under the system as an empty list', async () => {
@@ -687,9 +703,9 @@ describe('MatchesService', () => {
       expect(db.select).toHaveBeenCalledWith({
         externalId: matchExternalIds.externalId,
       });
-      expect(chains[0].from).toHaveBeenCalledWith(matches);
-      expect(chains[0].innerJoin.mock.calls[0][0]).toBe(matchExternalIds);
-      const where = firstCallArg(chains[0].where);
+      expect(chains[0]?.from).toHaveBeenCalledWith(matches);
+      expect(chains[0]?.innerJoin.mock.calls[0]?.[0]).toBe(matchExternalIds);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(containsCondition(where, isUnplayed(matches))).toBe(true);
       expect(extractJoinColumns(where)).not.toContain('matches.removed');
       expect(extractJoinColumns(where)).toEqual(
@@ -714,7 +730,7 @@ describe('MatchesService', () => {
         found: true,
         id: 7,
       });
-      expect(chains[0].from).toHaveBeenCalledWith(matchExternalIds);
+      expect(chains[0]?.from).toHaveBeenCalledWith(matchExternalIds);
     });
 
     it('reports not found for an external id no match carries', async () => {

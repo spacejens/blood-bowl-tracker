@@ -16,6 +16,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -154,7 +155,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute(SPP_OPTIONS);
 
     expect(
-      extractAllFilterValues(firstCallArg(db.chains[2].where)),
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
     ).not.toContain(7);
   });
 
@@ -164,7 +165,10 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute(SPP_OPTIONS);
 
     expect(
-      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(db.chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
   });
 
@@ -174,7 +178,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute(SPP_OPTIONS);
 
     const whereValues = extractAllFilterValues(
-      firstCallArg(db.chains[0].where),
+      firstCallArg(defined(db.chains[0]).where),
     );
     expect(whereValues).toContain(1);
     expect(whereValues).not.toContain(7);
@@ -185,9 +189,9 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     await service.compute(SPP_OPTIONS);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toContain(
-      176,
-    );
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+    ).toContain(176);
   });
 
   it('accumulates with a window function ordered by match date, then event id', async () => {
@@ -208,7 +212,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute(SPP_OPTIONS);
 
     expect(db.db.selectDistinctOn).toHaveBeenCalledTimes(1);
-    const orderBy = db.chains[2].orderBy;
+    const orderBy = defined(db.chains[2]).orderBy;
     expect(orderBy).toHaveBeenCalledTimes(1);
     expect(orderBy.mock.calls[0]).toHaveLength(3);
   });
@@ -234,7 +238,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     expect(runningTotalText(db)).not.toContain('coalesce(');
 
     const whereValues = extractAllFilterValues(
-      firstCallArg(db.chains[0].where),
+      firstCallArg(defined(db.chains[0]).where),
     );
     expect(whereValues).toContain('casualty');
     expect(whereValues).toContain('death');
@@ -247,11 +251,15 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     await service.compute(SPP_OPTIONS);
 
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('not ');
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists ');
-    expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toContain(
-      40,
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'not ',
     );
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'exists ',
+    );
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toContain(40);
   });
 
   it('narrows the candidate pool to a rule’s eligible positions', async () => {
@@ -263,7 +271,7 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute({ ...SPP_OPTIONS, eligiblePositionIds: [21, 22] });
 
     expect(positionFilter.build).toHaveBeenCalledWith([21, 22]);
-    const where = firstCallArg(db.chains[0].where);
+    const where = firstCallArg(defined(db.chains[0]).where);
     expect(extractAllFilterValues(where)).toEqual(
       expect.arrayContaining([21, 22]),
     );
@@ -276,7 +284,9 @@ describe('CareerThresholdTrophyRuleService', () => {
     await service.compute({ ...SPP_OPTIONS, eligiblePositionIds: [] });
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'false',
+    );
   });
 
   it('joins the acting player and team for an acting rule', async () => {
@@ -309,12 +319,12 @@ describe('CareerThresholdTrophyRuleService', () => {
     const count = await makeService();
     await count.service.compute(COUNT_OPTIONS);
 
-    expect(columnsIn(firstCallArg(spp.db.chains[0].where))).toContain(
+    expect(columnsIn(firstCallArg(defined(spp.db.chains[0]).where))).toContain(
       'match_events.spp_value',
     );
-    expect(columnsIn(firstCallArg(count.db.chains[0].where))).not.toContain(
-      'match_events.spp_value',
-    );
+    expect(
+      columnsIn(firstCallArg(defined(count.db.chains[0]).where)),
+    ).not.toContain('match_events.spp_value');
   });
 
   it('leaves star players out of the candidates', async () => {
@@ -322,9 +332,9 @@ describe('CareerThresholdTrophyRuleService', () => {
 
     await service.compute(SPP_OPTIONS);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
-      false,
-    );
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toContain(false);
   });
 
   it('exposes the player and event ids under distinct aliases from the named subquery', async () => {
@@ -336,12 +346,14 @@ describe('CareerThresholdTrophyRuleService', () => {
       string,
       { fieldAlias?: string; sql?: unknown }
     >;
-    expect(fields.playerId.fieldAlias).toBe('player_id');
-    expect(columnsIn(fields.playerId.sql)).toEqual(['players.id']);
-    expect(fields.eventId.fieldAlias).toBe('event_id');
-    expect(columnsIn(fields.eventId.sql)).toEqual(['match_events.id']);
-    expect(fields.runningTotal.fieldAlias).toBe('running_total');
-    expect(db.chains[0].as).toHaveBeenCalledWith('threshold_progress');
+    const playerId = defined(fields.playerId);
+    const eventId = defined(fields.eventId);
+    expect(playerId.fieldAlias).toBe('player_id');
+    expect(columnsIn(playerId.sql)).toEqual(['players.id']);
+    expect(eventId.fieldAlias).toBe('event_id');
+    expect(columnsIn(eventId.sql)).toEqual(['match_events.id']);
+    expect(fields.runningTotal?.fieldAlias).toBe('running_total');
+    expect(db.chains[0]?.as).toHaveBeenCalledWith('threshold_progress');
   });
 
   it('selects one row per player, keyed on the player id, and a literal one for the already-awarded check', async () => {

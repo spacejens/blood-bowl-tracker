@@ -121,17 +121,24 @@ export class CompetitionEnrollmentService {
     if (ownerIds.length > 1) {
       return { kind: 'ambiguous' };
     }
-    if (ownerIds.length === 0) {
+    const competitionId = ownerIds.at(0);
+    if (competitionId === undefined) {
       return { kind: 'new' };
     }
-    const [competition] = await this.db
+    const rows = await this.db
       .select({
         id: competitions.id,
         name: competitions.name,
         eraId: competitions.eraId,
       })
       .from(competitions)
-      .where(eq(competitions.id, ownerIds[0]));
+      .where(eq(competitions.id, competitionId));
+    const competition = rows.at(0);
+    if (competition === undefined) {
+      throw new Error(
+        `Competition ${competitionId} has external ids but no row of its own.`,
+      );
+    }
     return { kind: 'existing', competition };
   }
 

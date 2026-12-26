@@ -48,7 +48,7 @@ export class PlayerFillSpendCheckService {
       return ' has no reported spend to check the advancements against';
     }
     const rows = input.planned.map((row, at): AdvancementRow => ({
-      id: at + 1,
+      id: this.rowId(at),
       skillId: row.skillId,
       source: row.source,
       isFreeExtra: row.isFreeExtra,
@@ -57,9 +57,9 @@ export class PlayerFillSpendCheckService {
     }));
     const order: SpendCheckOrder = {
       playerId: input.playerId,
-      rowIdsInOrder: rows
-        .filter((_row, at) => input.planned[at].paidNumber !== null)
-        .map((row) => row.id),
+      rowIdsInOrder: input.planned.flatMap((row, at) =>
+        row.paidNumber === null ? [] : [this.rowId(at)],
+      ),
       freeRowIds: new Set(
         rows.filter((row) => row.isFreeExtra).map((row) => row.id),
       ),
@@ -69,6 +69,11 @@ export class PlayerFillSpendCheckService {
       order,
       await this.rulesSetInputs(input.playerId, rows),
     );
+  }
+
+  /** The stand-in id of the planned row at `index`: 1 to n. */
+  private rowId(index: number): number {
+    return index + 1;
   }
 
   /** The era's pricing inputs with the planned rows and their categories. */

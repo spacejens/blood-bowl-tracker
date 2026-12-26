@@ -5,6 +5,7 @@ import type {
   QueryOutcome,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -62,7 +63,7 @@ describe('TeamsService team-era external ids', () => {
 
     expect(chains).toHaveLength(7);
     expect(db.insert).toHaveBeenCalledWith(teamEraExternalIds);
-    expect(firstCallArg(chains[6].values)).toEqual([
+    expect(firstCallArg(defined(chains[6]).values)).toEqual([
       { teamEraId: 100, ...ROSTER },
     ]);
   });
@@ -80,7 +81,7 @@ describe('TeamsService team-era external ids', () => {
     await service.upsert(data);
 
     expect(chains).toHaveLength(6);
-    expect(firstCallArg(chains[5].values)).toEqual([
+    expect(firstCallArg(defined(chains[5]).values)).toEqual([
       { teamEraId: 100, ...ROSTER },
     ]);
   });
@@ -97,7 +98,7 @@ describe('TeamsService team-era external ids', () => {
 
     await service.upsert({ ...data, eraExternalIds: [ROSTER, LEGACY] });
 
-    expect(firstCallArg(chains[5].values)).toEqual([
+    expect(firstCallArg(defined(chains[5]).values)).toEqual([
       { teamEraId: 100, ...LEGACY },
     ]);
   });
@@ -164,7 +165,7 @@ describe('TeamsService team-era external ids', () => {
 
     await service.upsert({ ...data, eraExternalIds: [ROSTER, LEGACY] });
 
-    expect(firstCallArg(chains[5].values)).toEqual([
+    expect(firstCallArg(defined(chains[5]).values)).toEqual([
       { teamEraId: 100, ...LEGACY },
     ]);
   });
@@ -199,7 +200,7 @@ describe('TeamsService team-era external ids', () => {
         service.upsert({ ...data, eraExternalIds: [ROSTER, LEGACY] }),
       ).resolves.toBeDefined();
 
-      expect(firstCallArg(chains[9].values)).toEqual([
+      expect(firstCallArg(defined(chains[9]).values)).toEqual([
         { teamEraId: 100, ...LEGACY },
       ]);
       expect(warn).toHaveBeenCalledWith(

@@ -138,7 +138,7 @@ export class BountiesService {
    * active. A plain insert, as history tracking requires.
    */
   async create(data: NewBounty): Promise<Bounty> {
-    const [bounty] = await this.db
+    const inserted = await this.db
       .insert(bounties)
       .values({
         playerId: data.playerId,
@@ -147,6 +147,10 @@ export class BountiesService {
         reason: data.reason,
       })
       .returning();
+    const bounty = inserted.at(0);
+    if (bounty === undefined) {
+      throw new Error('Insert into bounties did not return a row.');
+    }
     return bounty;
   }
 
@@ -291,8 +295,8 @@ export class BountiesService {
 
   /** Resolve one external-id pair to the bounty that already declares it. */
   async resolve(externalId: ExternalId): Promise<ResolveResult> {
-    const [result] = await this.resolveBatch([externalId]);
-    return result;
+    const results = await this.resolveBatch([externalId]);
+    return results.at(0) ?? { found: false };
   }
 
   resolveBatch(externalIds: readonly ExternalId[]): Promise<ResolveResult[]> {

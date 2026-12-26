@@ -37,15 +37,15 @@ export class CuratedAdvancementOrderMatcherService {
     for (const entry of [...entries].sort(
       (a, b) => this.order(a) - this.order(b),
     )) {
-      const at = unused.findIndex((row) => this.matches(entry, row));
-      if (at === -1) {
+      const match = unused.find((row) => this.matches(entry, row));
+      if (match === undefined) {
         return {
           ok: false,
           problem: `has no paid advancement matching ${this.describe(entry)}`,
         };
       }
-      rowIdsInOrder.push(unused[at].id);
-      unused.splice(at, 1);
+      rowIdsInOrder.push(match.id);
+      unused.splice(unused.indexOf(match), 1);
     }
     if (unused.length > 0) {
       return {

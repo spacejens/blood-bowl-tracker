@@ -16,6 +16,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -111,7 +112,10 @@ describe('MaxSppSumTrophyRuleService', () => {
     });
 
     expect(
-      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(db.chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
   });
 
@@ -127,7 +131,9 @@ describe('MaxSppSumTrophyRuleService', () => {
       tieCutoff: 4,
     });
 
-    const values = extractAllFilterValues(firstCallArg(db.chains[0].where));
+    const values = extractAllFilterValues(
+      firstCallArg(defined(db.chains[0]).where),
+    );
     expect(values).toContain('mvp_award');
     expect(values).toContain(9);
   });
@@ -150,7 +156,7 @@ describe('MaxSppSumTrophyRuleService', () => {
     });
 
     expect(positionFilter.build).toHaveBeenCalledWith([21, 22]);
-    const where = firstCallArg(db.chains[0].where);
+    const where = firstCallArg(defined(db.chains[0]).where);
     expect(extractAllFilterValues(where)).toEqual(
       expect.arrayContaining([21, 22]),
     );
@@ -170,9 +176,9 @@ describe('MaxSppSumTrophyRuleService', () => {
     });
 
     expect(positionFilter.build).toHaveBeenCalledWith(undefined);
-    expect(extractJoinColumns(firstCallArg(db.chains[0].where))).not.toContain(
-      'positions.id',
-    );
+    expect(
+      extractJoinColumns(firstCallArg(defined(db.chains[0]).where)),
+    ).not.toContain('positions.id');
   });
 
   it('awards nobody when a restriction resolved to no position at all', async () => {
@@ -188,7 +194,9 @@ describe('MaxSppSumTrophyRuleService', () => {
     });
 
     expect(positionFilter.build).toHaveBeenCalledWith([]);
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('false');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'false',
+    );
   });
 
   it('joins the acting player and team for an acting rule', async () => {
@@ -241,10 +249,10 @@ describe('MaxSppSumTrophyRuleService', () => {
       tieCutoff: 4,
     });
 
-    expect(db.chains[0].limit).toHaveBeenCalledWith(5);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toContain(
-      false,
-    );
+    expect(db.chains[0]?.limit).toHaveBeenCalledWith(5);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toContain(false);
   });
 
   it('sums the SPP values and adds no exclusion when no type is excluded', async () => {
@@ -261,7 +269,7 @@ describe('MaxSppSumTrophyRuleService', () => {
 
     const fields = firstCallArg(db.db.select) as { eventCount: unknown };
     expect(sqlText(fields.eventCount)).toContain('coalesce(sum(');
-    expect(sqlText(firstCallArg(db.chains[0].where))).not.toContain(
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).not.toContain(
       'coalesce(',
     );
   });
@@ -278,6 +286,8 @@ describe('MaxSppSumTrophyRuleService', () => {
       tieCutoff: 4,
     });
 
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('coalesce(');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'coalesce(',
+    );
   });
 });

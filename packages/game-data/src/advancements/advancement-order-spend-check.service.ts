@@ -137,9 +137,14 @@ export class AdvancementOrderSpendCheckService {
       })),
     );
     const newlyFree = new Set<number>();
-    resolved.forEach((entry, at) => {
+    unflagged.forEach(({ row }, at) => {
+      const entry = resolved.at(at);
+      if (entry === undefined) {
+        throw new Error(
+          `The free-extra rules gave no answer for advancement row ${row.id}.`,
+        );
+      }
       if (entry.isFreeExtra === true) {
-        const { row } = unflagged[at];
         newlyFree.add(row.id);
         this.group(byPlayer, row.playerId).flagEntries.push(entry);
       }

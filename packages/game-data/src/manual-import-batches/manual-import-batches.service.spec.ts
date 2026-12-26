@@ -4,6 +4,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -43,7 +44,7 @@ describe('ManualImportBatchesService', () => {
     ).resolves.toEqual({ batch: row, created: true });
     expect(db.db.insert).toHaveBeenCalledTimes(1);
     expect(db.db.select).not.toHaveBeenCalled();
-    expect(db.chains[0].onConflictDoNothing).toHaveBeenCalledWith({
+    expect(db.chains[0]?.onConflictDoNothing).toHaveBeenCalledWith({
       target: manualImportBatches.name,
     });
   });
@@ -55,9 +56,9 @@ describe('ManualImportBatchesService', () => {
     await expect(
       service.record({ name: row.name, contentHash: HASH }),
     ).resolves.toEqual({ batch: row, created: false });
-    expect(extractFilterValues(firstCallArg(db.chains[1].where))).toContain(
-      row.name,
-    );
+    expect(
+      extractFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toContain(row.name);
   });
 
   it('rejects a batch already recorded with different content', async () => {
@@ -74,6 +75,16 @@ describe('ManualImportBatchesService', () => {
     await expect(rejection).rejects.toHaveProperty(
       'message',
       `Batch ${row.name} is already recorded with content hash ${HASH}, not ${'b'.repeat(64)}.`,
+    );
+  });
+
+  it('throws when the name is taken but no batch of that name is found', async () => {
+    const { service } = await makeService([], []);
+
+    await expect(
+      service.record({ name: row.name, contentHash: HASH }),
+    ).rejects.toThrow(
+      `Batch ${row.name} was not recorded because its name is taken, but no batch of that name was found.`,
     );
   });
 });

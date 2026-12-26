@@ -49,8 +49,8 @@ export class PlayersService {
    * resolvable entity service spells it.
    */
   async resolve(externalId: ExternalId): Promise<ResolveResult> {
-    const [result] = await this.resolveBatch([externalId]);
-    return result;
+    const results = await this.resolveBatch([externalId]);
+    return results.at(0) ?? { found: false };
   }
 
   /**

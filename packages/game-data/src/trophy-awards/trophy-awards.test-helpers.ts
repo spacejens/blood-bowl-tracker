@@ -3,6 +3,7 @@ import {
   DrizzleQueryError,
   extractJoinColumns,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 
 /**
  * The shape production actually throws: a real `DrizzleQueryError` (imported
@@ -31,7 +32,7 @@ export function uniqueViolation(
 
 /** Every column the candidate query's joins compare, in join order. */
 export function joinColumns(db: MockDbResult): string[] {
-  return db.chains[0].innerJoin.mock.calls.flatMap((call) =>
+  return defined(db.chains[0]).innerJoin.mock.calls.flatMap((call) =>
     extractJoinColumns(call[1]),
   );
 }

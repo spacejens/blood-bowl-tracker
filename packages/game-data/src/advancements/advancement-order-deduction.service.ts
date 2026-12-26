@@ -67,11 +67,10 @@ export class AdvancementOrderDeductionService {
     if (newRowIds.length === 0 || newRowIds.length > MAX_DEDUCED) {
       return undefined;
     }
-    const numbers = newRowIds.map((_id, at) => firstNumber + at);
-    const fitting = this.permutations(numbers)
+    const fitting = this.permutations(newRowIds)
       .map(
         (order): Assignment =>
-          new Map(newRowIds.map((id, at) => [id, order[at]])),
+          new Map(order.map((id, at) => [id, firstNumber + at])),
       )
       .filter(
         (assignment) =>
@@ -101,7 +100,9 @@ export class AdvancementOrderDeductionService {
       const number = assignment.get(id);
       return number === undefined ? [] : [number];
     });
-    return numbers.every((number, at) => at === 0 || number > numbers[at - 1]);
+    return numbers.every((number, at) =>
+      numbers.slice(at + 1).every((later) => later > number),
+    );
   }
 
   /** Whether some rules set prices the pinned history at exactly the spend. */

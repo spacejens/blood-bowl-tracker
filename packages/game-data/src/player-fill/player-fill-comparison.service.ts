@@ -55,18 +55,17 @@ export class PlayerFillComparisonService {
         (check) =>
           `stored ${check.label} ${String(check.stored)}, the entry says ${String(check.entry)}`,
       );
-    const unmatched = input.planned.map((_row, at) => at);
-    const matches = this.matchRows(input.rows, input.planned, unmatched);
+    const unmatched = [...input.planned];
+    const matches = this.matchRows(input.rows, unmatched);
     let rowsExact = true;
-    for (const [index, row] of input.rows.entries()) {
-      const at = matches[index];
-      if (at === undefined) {
+    for (const row of input.rows) {
+      const planned = matches.get(row);
+      if (planned === undefined) {
         contradictions.push(
           `${this.describe(row)} is stored but not in the entry`,
         );
         continue;
       }
-      const planned = input.planned[at];
       const problem = this.rowProblem(row, planned);
       if (problem !== undefined) {
         contradictions.push(problem);
@@ -127,51 +126,45 @@ export class PlayerFillComparisonService {
   }
 
   /**
-   * Pairs each stored row with a planned one (by stored-row index), taking
-   * confirmed rows first so an unconfirmed row never uses up the planned row
-   * whose paid number a confirmed row needs. Removes the paired rows from
-   * `unmatched`.
+   * Pairs each stored row with a planned one where it can, taking confirmed
+   * rows first so an unconfirmed row never uses up the planned row whose paid
+   * number a confirmed row needs. Removes the paired rows from `unmatched`.
    */
   private matchRows(
     rows: StoredFillRow[],
-    planned: PlannedFillRow[],
-    unmatched: number[],
-  ): (number | undefined)[] {
-    const matches: (number | undefined)[] = rows.map(() => undefined);
-    const byConfirmed = rows
-      .map((_row, index) => index)
-      .sort(
-        (a, b) =>
-          Number(rows[b].orderConfirmed) - Number(rows[a].orderConfirmed),
-      );
-    for (const index of byConfirmed) {
-      const at = this.matchIndex(rows[index], planned, unmatched);
-      if (at !== undefined) {
-        unmatched.splice(unmatched.indexOf(at), 1);
-        matches[index] = at;
+    unmatched: PlannedFillRow[],
+  ): Map<StoredFillRow, PlannedFillRow> {
+    const matches = new Map<StoredFillRow, PlannedFillRow>();
+    const confirmedFirst = [...rows].sort(
+      (a, b) => Number(b.orderConfirmed) - Number(a.orderConfirmed),
+    );
+    for (const row of confirmedFirst) {
+      const planned = this.findMatch(row, unmatched);
+      if (planned !== undefined) {
+        unmatched.splice(unmatched.indexOf(planned), 1);
+        matches.set(row, planned);
       }
     }
     return matches;
   }
 
   /** The unmatched planned row this stored row pairs with, if any. */
-  private matchIndex(
+  private findMatch(
     row: StoredFillRow,
-    planned: PlannedFillRow[],
-    unmatched: number[],
-  ): number | undefined {
-    const candidates = unmatched.filter((at) =>
-      this.sameAdvancement(row, planned[at]),
+    unmatched: PlannedFillRow[],
+  ): PlannedFillRow | undefined {
+    const candidates = unmatched.filter((planned) =>
+      this.sameAdvancement(row, planned),
     );
     if (row.orderConfirmed) {
       const numbered = candidates.find(
-        (at) => planned[at].paidNumber === row.advancementOrder,
+        (planned) => planned.paidNumber === row.advancementOrder,
       );
       if (numbered !== undefined) {
         return numbered;
       }
     }
-    return candidates[0];
+    return candidates.at(0);
   }
 
   private sameAdvancement(

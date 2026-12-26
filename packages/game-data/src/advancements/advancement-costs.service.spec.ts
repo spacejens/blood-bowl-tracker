@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -85,12 +86,12 @@ describe('AdvancementCostsService', () => {
 
       await service.sync({ costs: [cost(1, 6, 1), cost(1, 6, 2)] });
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1, 2,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1, 2,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, 2]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1, 2]);
     });
 
     it('bulk-inserts costs with no existing row and returns their ids', async () => {
@@ -101,11 +102,11 @@ describe('AdvancementCostsService', () => {
 
       expect(result).toEqual({ advancementCostIds: [11, 12] });
       expect(db.chains).toHaveLength(3);
-      expect(firstCallArg(db.chains[2].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
         stored(cost(1, 6)),
         stored(cost(2, 10)),
       ]);
-      expect(db.chains[2].onConflictDoUpdate).not.toHaveBeenCalled();
+      expect(defined(db.chains[2]).onConflictDoUpdate).not.toHaveBeenCalled();
     });
 
     it('updates matched rows by id instead of inserting them', async () => {
@@ -123,20 +124,20 @@ describe('AdvancementCostsService', () => {
 
       expect(result).toEqual({ advancementCostIds: [11, 12] });
       expect(db.chains).toHaveLength(4);
-      expect(firstCallArg(db.chains[2].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[2]).set)).toEqual({
         sppCost: 7,
         skillId: null,
       });
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        11,
-      ]);
-      expect(firstCallArg(db.chains[3].set)).toEqual({
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([11]);
+      expect(firstCallArg(defined(db.chains[3]).set)).toEqual({
         sppCost: 11,
         skillId: null,
       });
-      expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toEqual([
-        12,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[3]).where)),
+      ).toEqual([12]);
     });
 
     it('does not match a row with a different advancement number or rules set', async () => {
@@ -150,7 +151,9 @@ describe('AdvancementCostsService', () => {
       const result = await service.sync({ costs: [cost(1, 6)] });
 
       expect(result).toEqual({ advancementCostIds: [13] });
-      expect(firstCallArg(db.chains[2].values)).toEqual([stored(cost(1, 6))]);
+      expect(firstCallArg(defined(db.chains[2]).values)).toEqual([
+        stored(cost(1, 6)),
+      ]);
     });
 
     it('performs the writes inside a single transaction', async () => {
@@ -219,13 +222,15 @@ describe('AdvancementCostsService', () => {
 
       expect(result).toEqual({ advancementCostIds: [21] });
       expect(db.chains).toHaveLength(5);
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        3,
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([3]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([40]);
+      expect(firstCallArg(defined(db.chains[4]).values)).toEqual([
+        grantedSkill(),
       ]);
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        40,
-      ]);
-      expect(firstCallArg(db.chains[4].values)).toEqual([grantedSkill()]);
     });
 
     it('keeps a league cost apart from the rules-set cost with the same number and kind', async () => {
@@ -242,7 +247,7 @@ describe('AdvancementCostsService', () => {
       const result = await service.sync({ costs: [leagueTableRoll] });
 
       expect(result).toEqual({ advancementCostIds: [12] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { ...leagueTableRoll, skillId: null },
       ]);
     });
@@ -265,7 +270,7 @@ describe('AdvancementCostsService', () => {
       const result = await service.sync({ costs: [grantedSkill()] });
 
       expect(result).toEqual({ advancementCostIds: [21] });
-      expect(firstCallArg(db.chains[4].set)).toEqual({
+      expect(firstCallArg(defined(db.chains[4]).set)).toEqual({
         sppCost: 125,
         skillId: 40,
       });

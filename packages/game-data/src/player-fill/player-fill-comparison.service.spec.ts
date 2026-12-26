@@ -1,4 +1,5 @@
 import type { FillIncompletePlayer } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -325,7 +326,7 @@ describe('PlayerFillComparisonService', () => {
 
     it('lets a confirmed repeated skill claim its number before an earlier unconfirmed one', () => {
       const twice: PlannedFillRow[] = [1, 2].map((paidNumber) => ({
-        ...planned[1],
+        ...defined(planned[1]),
         paidNumber,
       }));
 
@@ -473,8 +474,8 @@ describe('PlayerFillComparisonService', () => {
 
   it('pairs an unconfirmed stored row with the first planned row in array order, whatever its free-extra status', () => {
     const paidThenFree: PlannedFillRow[] = [
-      planned[1],
-      { ...planned[1], isFreeExtra: true, paidNumber: null },
+      defined(planned[1]),
+      { ...defined(planned[1]), isFreeExtra: true, paidNumber: null },
     ];
 
     expect(

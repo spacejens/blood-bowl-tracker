@@ -9,6 +9,7 @@ import {
   rulesSets,
 } from '@blood-bowl-tracker/db';
 import { DrizzleQueryError } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MissingRequiredFieldError } from './missing-required-field-error';
@@ -212,6 +213,17 @@ describe('upsertByExternalIds', () => {
     expect(insertValues).toHaveBeenNthCalledWith(2, [
       { rulesSetId: 7, externalSystemId: 1, externalId: 'a' },
     ]);
+  });
+
+  it.each([
+    ['create', []],
+    ['update', [{ ownerId: 5, externalSystemId: 1, externalId: 'a' }]],
+  ])('throws when the %s returns no row', async (_path, resolveRows) => {
+    const { db } = makeDb({ resolveRows, entityRow: undefined });
+
+    await expect(upsertByExternalIds(baseOpts(db))).rejects.toThrow(
+      'Upsert of rules sets found no row.',
+    );
   });
 
   it('throws the given conflict error when external ids match >1 owner', async () => {
@@ -469,7 +481,7 @@ describe('upsertByExternalIds', () => {
       );
       // ...and it runs after the external-id insert, not before it.
       expect(insertValues.mock.invocationCallOrder[1]).toBeLessThan(
-        afterUpsert.mock.invocationCallOrder[0],
+        defined(afterUpsert.mock.invocationCallOrder[0]),
       );
     });
 

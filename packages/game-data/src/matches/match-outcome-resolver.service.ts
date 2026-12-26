@@ -103,10 +103,11 @@ export class MatchOutcomeResolverService {
 
     const best = Math.max(...match.teams.map((team) => team.score));
     const leaders = match.teams.filter((team) => team.score === best);
-    if (leaders.length === 1) {
+    const soleLeader = leaders.length === 1 ? leaders.at(0) : undefined;
+    if (soleLeader !== undefined) {
       return {
         matchId: match.matchId,
-        winningMatchTeamId: leaders[0].matchTeamId,
+        winningMatchTeamId: soleLeader.matchTeamId,
       };
     }
 
@@ -169,6 +170,6 @@ export class MatchOutcomeResolverService {
     const advanced = leaders.filter((team) =>
       advancedTeamEraIds.has(team.teamEraId),
     );
-    return advanced.length === 1 ? advanced[0].matchTeamId : undefined;
+    return advanced.length === 1 ? advanced.at(0)?.matchTeamId : undefined;
   }
 }

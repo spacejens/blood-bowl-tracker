@@ -6,6 +6,7 @@ import { DB, players } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -528,7 +529,7 @@ describe('PlayerFillService', () => {
       { keepUnspentSpp: true, tx: db.db },
     );
     expect(db.db.update).toHaveBeenCalledWith(players);
-    expect(db.chains[1].set).toHaveBeenCalledWith({
+    expect(db.chains[1]?.set).toHaveBeenCalledWith({
       move: 6,
       strength: 3,
       agility: 3,
@@ -566,8 +567,8 @@ describe('PlayerFillService', () => {
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(db.db.select).toHaveBeenCalledTimes(1);
-    expect(db.chains[0].from).toHaveBeenCalledWith(players);
-    expect(db.chains[0].for).toHaveBeenCalledWith('update');
+    expect(db.chains[0]?.from).toHaveBeenCalledWith(players);
+    expect(db.chains[0]?.for).toHaveBeenCalledWith('update');
     expect(statusEvents.publishIfChanged).toHaveBeenCalledWith(
       { playerId: 9, from: 'active', to: 'dead' },
       db.db,
@@ -600,7 +601,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).toHaveBeenCalledWith([9]);
-    expect(db.chains[1].set).toHaveBeenCalledWith(
+    expect(db.chains[1]?.set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 0 }),
     );
   });
@@ -613,7 +614,7 @@ describe('PlayerFillService', () => {
     await service.fill(fill);
 
     expect(sppTotals.totalsForPlayers).not.toHaveBeenCalled();
-    expect(db.chains[1].set).toHaveBeenCalledWith(
+    expect(db.chains[1]?.set).toHaveBeenCalledWith(
       expect.objectContaining({ sppAdjustment: 1 }),
     );
   });
@@ -640,7 +641,7 @@ describe('PlayerFillService', () => {
       line: fill.characteristics,
       increases: ['AV'],
     });
-    expect(db.chains[1].set).toHaveBeenCalledWith(
+    expect(db.chains[1]?.set).toHaveBeenCalledWith(
       expect.objectContaining({
         moveReductionCount: 0,
         armourReductionCount: 1,
@@ -665,7 +666,7 @@ describe('PlayerFillService', () => {
 
     await service.fill(fill);
 
-    expect(db.chains[1].set).toHaveBeenCalledWith(
+    expect(db.chains[1]?.set).toHaveBeenCalledWith(
       expect.objectContaining({
         moveReductionCount: 1,
         strengthReductionCount: 2,
@@ -790,7 +791,7 @@ describe('PlayerFillService journeyman entries', () => {
     });
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(loner.ensureStartingLoner).toHaveBeenCalledWith(9, { tx: db.db });
-    const synced = playerSkills.sync.mock.calls[0][0].entries;
+    const synced = defined(playerSkills.sync.mock.calls[0]?.[0]).entries;
     expect(synced.map((entry) => entry.skillId)).toEqual([70, 71]);
     expect(db.db.update).toHaveBeenCalledWith(players);
   });
@@ -802,7 +803,7 @@ describe('PlayerFillService journeyman entries', () => {
 
     await service.fill(journeymanFill);
 
-    const planned = spendCheck.problem.mock.calls[0][0].planned;
+    const planned = defined(spendCheck.problem.mock.calls[0]?.[0]).planned;
     expect(planned.map((row) => row.skillId)).toEqual([70, 71]);
   });
 

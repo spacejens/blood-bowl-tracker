@@ -70,8 +70,8 @@ export class ErasService {
    * caller can reference an era imported in an earlier run, phase or tool.
    */
   async resolve(externalId: ExternalId): Promise<ResolveResult> {
-    const [result] = await this.resolveBatch([externalId]);
-    return result;
+    const results = await this.resolveBatch([externalId]);
+    return results.at(0) ?? { found: false };
   }
 
   resolveBatch(externalIds: readonly ExternalId[]): Promise<ResolveResult[]> {

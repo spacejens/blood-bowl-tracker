@@ -68,7 +68,7 @@ describe('MatchEventsService game events', () => {
       actionType: 'death',
     });
 
-    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(chains[2]?.for).toHaveBeenCalledWith('update');
     expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
       { row: deathRow, previous, killerTeamEraId: 500 },
       expect.anything(),
@@ -102,7 +102,7 @@ describe('MatchEventsService game events', () => {
 
     await service.upsert({ ...base, consequencePlayerId: 5 });
 
-    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(chains[2]?.for).toHaveBeenCalledWith('update');
     expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
       { row: deathRow, previous, killerTeamEraId: 500 },
       expect.anything(),
@@ -120,7 +120,7 @@ describe('MatchEventsService game events', () => {
 
     await service.upsert({ ...base, actingPlayerId: 9 });
 
-    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(chains[2]?.for).toHaveBeenCalledWith('update');
     expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
       { row: deathRow, previous, killerTeamEraId: 500 },
       expect.anything(),
@@ -138,7 +138,7 @@ describe('MatchEventsService game events', () => {
 
     await service.upsert({ ...base, actingTeamEraId: 500 });
 
-    expect(chains[2].for).toHaveBeenCalledWith('update');
+    expect(chains[2]?.for).toHaveBeenCalledWith('update');
     expect(killedEvents.publishIfNewDeath).toHaveBeenCalledWith(
       { row: deathRow, previous, killerTeamEraId: 500 },
       expect.anything(),

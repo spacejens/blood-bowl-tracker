@@ -1,6 +1,7 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -138,7 +139,9 @@ describe('PlayerFillSpendCheckService', () => {
       ).resolves.toBeUndefined();
 
       expect(unspentSpp.advancementInputsForPlayers).toHaveBeenCalledWith([9]);
-      const [order, rulesSets] = spendCheck.plannedSpendProblem.mock.calls[0];
+      const [order, rulesSets] = defined(
+        spendCheck.plannedSpendProblem.mock.calls[0],
+      );
       expect(order).toEqual({
         playerId: 9,
         rowIdsInOrder: [2, 4],
@@ -174,7 +177,7 @@ describe('PlayerFillSpendCheckService', () => {
     ).resolves.toBe(
       ' has no rules set that prices advancements, so the order cannot be checked against the SPP reported as spent',
     );
-    expect(spendCheck.plannedSpendProblem.mock.calls[0][1]).toEqual([]);
+    expect(spendCheck.plannedSpendProblem.mock.calls[0]?.[1]).toEqual([]);
     expect(db.db.select).not.toHaveBeenCalled();
   });
 
@@ -186,7 +189,7 @@ describe('PlayerFillSpendCheckService', () => {
 
     await service.problem({
       playerId: 9,
-      planned: [planned[3]],
+      planned: [defined(planned[3])],
       sppTotal: 8,
       unspentSpp: 2,
     });

@@ -10,6 +10,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -112,7 +113,7 @@ describe('TrophiesService', () => {
       leagueId: 7,
     });
 
-    expect(firstCallArg(chains[1].values)).toMatchObject({
+    expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
       competitionGroupId: null,
       leagueId: 7,
     });
@@ -126,7 +127,9 @@ describe('TrophiesService', () => {
 
     await service.upsert({ ...baseData, grantsSkill: true });
 
-    expect(firstCallArg(chains[1].set)).toMatchObject({ grantsSkill: true });
+    expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+      grantsSkill: true,
+    });
   });
 
   it('leaves grantsSkill out of the update when the payload omits it', async () => {
@@ -137,7 +140,9 @@ describe('TrophiesService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].set)).not.toHaveProperty('grantsSkill');
+    expect(firstCallArg(defined(chains[1]).set)).not.toHaveProperty(
+      'grantsSkill',
+    );
   });
 
   it('inserts no grantsSkill for a new trophy whose payload omits it, so the column default applies', async () => {
@@ -145,7 +150,9 @@ describe('TrophiesService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].values)).not.toHaveProperty('grantsSkill');
+    expect(firstCallArg(defined(chains[1]).values)).not.toHaveProperty(
+      'grantsSkill',
+    );
   });
 
   it('writes a stated sortOrder on the update path', async () => {
@@ -156,7 +163,9 @@ describe('TrophiesService', () => {
 
     await service.upsert({ ...baseData, sortOrder: 120 });
 
-    expect(firstCallArg(chains[1].set)).toMatchObject({ sortOrder: 120 });
+    expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+      sortOrder: 120,
+    });
   });
 
   it('leaves sortOrder out of the update when the payload omits it', async () => {
@@ -167,7 +176,9 @@ describe('TrophiesService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].set)).not.toHaveProperty('sortOrder');
+    expect(firstCallArg(defined(chains[1]).set)).not.toHaveProperty(
+      'sortOrder',
+    );
   });
 
   it('inserts a new team trophy without a sortOrder at the team starting value', async () => {
@@ -175,7 +186,9 @@ describe('TrophiesService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 1000 });
+    expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+      sortOrder: 1000,
+    });
   });
 
   it('inserts a new player trophy without a sortOrder at the player starting value', async () => {
@@ -183,7 +196,9 @@ describe('TrophiesService', () => {
 
     await service.upsert({ ...baseData, recipientKind: 'player' });
 
-    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 2000 });
+    expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+      sortOrder: 2000,
+    });
   });
 
   it('inserts a stated sortOrder over the starting value', async () => {
@@ -191,7 +206,9 @@ describe('TrophiesService', () => {
 
     await service.upsert({ ...baseData, sortOrder: 10 });
 
-    expect(firstCallArg(chains[1].values)).toMatchObject({ sortOrder: 10 });
+    expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+      sortOrder: 10,
+    });
   });
 
   it('hands the rule curation to the sync service on the upsert transaction', async () => {
@@ -226,7 +243,7 @@ describe('TrophiesService', () => {
         found: true,
         id: 31,
       });
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
         'Season MVP',
       );
       // Confirms the match is a real `eq()`, not merely a value check: a
@@ -234,7 +251,7 @@ describe('TrophiesService', () => {
       // accidental case-insensitive swap (a prefix search
       // already uses ilike) would silently break the "exact and
       // case-sensitive" guarantee this method's doc comment promises.
-      const sql = sqlText(firstCallArg(chains[0].where));
+      const sql = sqlText(firstCallArg(defined(chains[0]).where));
       expect(sql).toContain('=');
       expect(sql.toLowerCase()).not.toContain('ilike');
       expect(sql.toLowerCase()).not.toContain('lower');

@@ -59,10 +59,16 @@ export class ManualImportBatchesService {
     if (inserted !== undefined) {
       return { batch: inserted, created: true };
     }
-    const [existing] = await this.db
+    const recorded = await this.db
       .select(columns)
       .from(manualImportBatches)
       .where(eq(manualImportBatches.name, data.name));
+    const existing = recorded.at(0);
+    if (existing === undefined) {
+      throw new Error(
+        `Batch ${data.name} was not recorded because its name is taken, but no batch of that name was found.`,
+      );
+    }
     if (existing.contentHash !== data.contentHash) {
       throw new ManualImportBatchContentMismatchError(
         `Batch ${data.name} is already recorded with content hash ${existing.contentHash}, not ${data.contentHash}.`,

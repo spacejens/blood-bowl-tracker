@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -67,7 +68,7 @@ describe('PositionsService', () => {
 
     await service.upsert({ ...data, isStarPlayer: true });
 
-    expect(firstCallArg(chains[1].values)).toEqual({
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({
       name: 'Lineman',
       isStarPlayer: true,
     });
@@ -123,7 +124,7 @@ describe('PositionsService', () => {
       ],
     });
 
-    expect(firstCallArg(chains[2].set)).toEqual({ name: 'Blitzer' });
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({ name: 'Blitzer' });
   });
 
   it('keeps the stored name when an update does not ask to rename', async () => {
@@ -139,7 +140,9 @@ describe('PositionsService', () => {
       externalIds: [{ externalSystemId: 1, externalId: '10-7' }],
     });
 
-    expect(firstCallArg(chains[2].set)).toEqual({ isStarPlayer: false });
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({
+      isStarPlayer: false,
+    });
   });
 
   it('renames on update when the payload asks to', async () => {
@@ -156,7 +159,7 @@ describe('PositionsService', () => {
       externalIds: [{ externalSystemId: 1, externalId: '10-7' }],
     });
 
-    expect(firstCallArg(chains[2].set)).toEqual({
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({
       name: 'Curated',
       isStarPlayer: false,
     });
@@ -181,7 +184,9 @@ describe('PositionsService', () => {
       ],
     });
 
-    expect(firstCallArg(chains[2].set)).toEqual({ isStarPlayer: false });
+    expect(firstCallArg(defined(chains[2]).set)).toEqual({
+      isStarPlayer: false,
+    });
   });
 
   it('inserts only the external IDs that are new for an existing position', async () => {
@@ -193,7 +198,7 @@ describe('PositionsService', () => {
 
     await service.upsert(data);
 
-    expect(firstCallArg(chains[3].values)).toEqual([
+    expect(firstCallArg(defined(chains[3]).values)).toEqual([
       { positionId: 1, externalSystemId: 2, externalId: 'Orc: Lineman' },
     ]);
   });
@@ -271,8 +276,10 @@ describe('PositionsService', () => {
 
       expect(result).toEqual({ positionId: 1, raceEraIds: [100, 101] });
       expect(chains).toHaveLength(4);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
-      expect(firstCallArg(chains[3].values)).toEqual([
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        1,
+      );
+      expect(firstCallArg(defined(chains[3]).values)).toEqual([
         { positionId: 1, raceEraId: 100 },
         { positionId: 1, raceEraId: 101 },
       ]);
@@ -298,7 +305,7 @@ describe('PositionsService', () => {
 
       expect(result).toEqual({ positionId: 1, raceEraIds: [100, 101] });
       expect(chains).toHaveLength(4);
-      expect(firstCallArg(chains[3].values)).toEqual([
+      expect(firstCallArg(defined(chains[3]).values)).toEqual([
         { positionId: 1, raceEraId: 101 },
       ]);
     });
@@ -376,7 +383,7 @@ describe('PositionsService', () => {
       });
 
       expect(result).toEqual({ positionId: 1, raceEraIds: [100] });
-      expect(firstCallArg(chains[3].values)).toEqual([
+      expect(firstCallArg(defined(chains[3]).values)).toEqual([
         { positionId: 1, raceEraId: 100 },
       ]);
     });

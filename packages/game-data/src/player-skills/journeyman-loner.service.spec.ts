@@ -13,6 +13,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -100,11 +101,11 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       expect(db.transaction).toHaveBeenCalledTimes(1);
-      expect(db.chains[1].from).toHaveBeenCalledWith(players);
-      expect(db.chains[1].for).toHaveBeenCalledWith('no key update');
-      expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        1,
-      ]);
+      expect(db.chains[1]?.from).toHaveBeenCalledWith(players);
+      expect(db.chains[1]?.for).toHaveBeenCalledWith('no key update');
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([1]);
     });
 
     it('does nothing once the stored marker is cleared', async () => {
@@ -135,7 +136,7 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       expect(db.db.insert).toHaveBeenCalledWith(playerAdvancements);
-      expect(db.chains[4].values).toHaveBeenCalledWith({
+      expect(db.chains[4]?.values).toHaveBeenCalledWith({
         playerId: 1,
         skillId: 7,
         source: 'starting',
@@ -149,10 +150,10 @@ describe('JourneymanLonerService', () => {
 
       await service.ensureStartingLoner(1);
 
-      const order = firstCallArg(db.chains[0].orderBy);
+      const order = firstCallArg(defined(db.chains[0]).orderBy);
       expect(extractJoinColumns(order)).toEqual(['skills.id']);
       expect(sqlText(order)).toContain(' asc');
-      expect(db.chains[4].values).toHaveBeenCalledWith({
+      expect(db.chains[4]?.values).toHaveBeenCalledWith({
         playerId: 1,
         skillId: 7,
         source: 'starting',
@@ -172,11 +173,9 @@ describe('JourneymanLonerService', () => {
       const service = await makeService(db);
 
       await expect(service.ensureStartingLoner(1)).resolves.toBeUndefined();
-      expect(extractAllFilterValues(firstCallArg(db.chains[5].where))).toEqual([
-        1,
-        'starting',
-        false,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[5]).where)),
+      ).toEqual([1, 'starting', false]);
     });
 
     it('rethrows a unique violation that left no active starting Loner', async () => {
@@ -207,10 +206,10 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       // Chain 3 is the subquery naming every skill called Loner.
-      expect(db.chains[3].from).toHaveBeenCalledWith(skills);
-      expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toEqual([
-        'Loner',
-      ]);
+      expect(db.chains[3]?.from).toHaveBeenCalledWith(skills);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[3]).where)),
+      ).toEqual(['Loner']);
     });
 
     it('writes nothing when an active starting Loner exists', async () => {
@@ -232,10 +231,10 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       expect(db.db.update).toHaveBeenCalledTimes(1);
-      expect(db.chains[4].set).toHaveBeenCalledWith({ removed: false });
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        10,
-      ]);
+      expect(db.chains[4]?.set).toHaveBeenCalledWith({ removed: false });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([10]);
       expect(db.db.insert).not.toHaveBeenCalled();
     });
 
@@ -247,7 +246,7 @@ describe('JourneymanLonerService', () => {
 
       await service.ensureStartingLoner(1);
 
-      expect(db.chains[4].set).toHaveBeenCalledWith({
+      expect(db.chains[4]?.set).toHaveBeenCalledWith({
         source: 'starting',
         advancementOrder: null,
         orderConfirmed: false,
@@ -304,9 +303,9 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       expect(db.db.update).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        11,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([11]);
       expect(slots.closeUnconfirmed).toHaveBeenCalledWith(expect.anything(), {
         playerId: 1,
         slots: [1],
@@ -329,9 +328,9 @@ describe('JourneymanLonerService', () => {
       await service.ensureStartingLoner(1);
 
       expect(db.db.update).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        11,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([11]);
     });
 
     it("closes a confirmed paid Loner's slot in the paid numbering", async () => {
@@ -370,9 +369,9 @@ describe('JourneymanLonerService', () => {
         expect(db.transaction).not.toHaveBeenCalled();
         expect(tx.transaction).not.toHaveBeenCalled();
         expect(db.chains).toHaveLength(1);
-        expect(tx.chains[0].for).toHaveBeenCalledWith('no key update');
+        expect(tx.chains[0]?.for).toHaveBeenCalledWith('no key update');
         expect(tx.db.insert).toHaveBeenCalledWith(playerAdvancements);
-        expect(tx.chains[3].values).toHaveBeenCalledWith({
+        expect(tx.chains[3]?.values).toHaveBeenCalledWith({
           playerId: 1,
           skillId: 7,
           source: 'starting',
@@ -410,11 +409,11 @@ describe('JourneymanLonerService', () => {
       const service = await makeService(db);
 
       await expect(service.findLonerSkillIds()).resolves.toEqual([7, 9]);
-      expect(db.chains[0].from).toHaveBeenCalledWith(skills);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        'Loner',
-      ]);
-      const order = firstCallArg(db.chains[0].orderBy);
+      expect(db.chains[0]?.from).toHaveBeenCalledWith(skills);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual(['Loner']);
+      const order = firstCallArg(defined(db.chains[0]).orderBy);
       expect(extractJoinColumns(order)).toEqual(['skills.id']);
       expect(sqlText(order)).toContain(' asc');
     });
@@ -437,12 +436,10 @@ describe('JourneymanLonerService', () => {
       expect(db.db.update).not.toHaveBeenCalled();
       // The unlocked pre-read and its Loner subquery only.
       expect(db.chains).toHaveLength(2);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1,
-        'starting',
-        false,
-      ]);
-      expect(db.chains[0].for).not.toHaveBeenCalled();
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, 'starting', false]);
+      expect(defined(db.chains[0]).for).not.toHaveBeenCalled();
     });
 
     it('takes the locked path when an active starting Loner exists', async () => {
@@ -452,7 +449,7 @@ describe('JourneymanLonerService', () => {
       await service.retireStartingLoner(1);
 
       expect(db.transaction).toHaveBeenCalledTimes(1);
-      expect(db.chains[2].from).toHaveBeenCalledWith(players);
+      expect(db.chains[2]?.from).toHaveBeenCalledWith(players);
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
     });
 
@@ -466,13 +463,10 @@ describe('JourneymanLonerService', () => {
       // update, and the update's Loner subquery.
       expect(db.chains).toHaveLength(5);
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
-      expect(db.chains[3].set).toHaveBeenCalledWith({ removed: true });
-      expect(extractAllFilterValues(firstCallArg(db.chains[3].where))).toEqual([
-        1,
-        'starting',
-        false,
-        true,
-      ]);
+      expect(db.chains[3]?.set).toHaveBeenCalledWith({ removed: true });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[3]).where)),
+      ).toEqual([1, 'starting', false, true]);
       expect(db.transaction).toHaveBeenCalledTimes(1);
     });
 
@@ -482,11 +476,11 @@ describe('JourneymanLonerService', () => {
 
       await service.retireStartingLoner(1);
 
-      expect(db.chains[2].from).toHaveBeenCalledWith(players);
-      expect(db.chains[2].for).toHaveBeenCalledWith('no key update');
-      expect(extractAllFilterValues(firstCallArg(db.chains[2].where))).toEqual([
-        1,
-      ]);
+      expect(db.chains[2]?.from).toHaveBeenCalledWith(players);
+      expect(db.chains[2]?.for).toHaveBeenCalledWith('no key update');
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[2]).where)),
+      ).toEqual([1]);
     });
 
     it('does nothing while the stored marker is set', async () => {
@@ -514,8 +508,12 @@ describe('JourneymanLonerService', () => {
 
       await service.retireStartingLoner(1);
 
-      expect(sqlText(firstCallArg(db.chains[3].where))).toContain('not exists');
-      expect(extractJoinColumns(firstCallArg(db.chains[3].where))).toEqual(
+      expect(sqlText(firstCallArg(defined(db.chains[3]).where))).toContain(
+        'not exists',
+      );
+      expect(
+        extractJoinColumns(firstCallArg(defined(db.chains[3]).where)),
+      ).toEqual(
         expect.arrayContaining([
           'position_rules_set_skills.skill_id',
           'players.position_id',
@@ -530,7 +528,7 @@ describe('JourneymanLonerService', () => {
 
       await service.retireStartingLoner(1);
 
-      const where = firstCallArg(db.chains[3].where);
+      const where = firstCallArg(defined(db.chains[3]).where);
       expect(extractJoinColumns(where)).toEqual(
         expect.arrayContaining(['positions.is_star_player', 'positions.id']),
       );
@@ -548,10 +546,10 @@ describe('JourneymanLonerService', () => {
 
       await service.retireStartingLoner(1);
 
-      expect(db.chains[4].from).toHaveBeenCalledWith(skills);
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        'Loner',
-      ]);
+      expect(db.chains[4]?.from).toHaveBeenCalledWith(skills);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual(['Loner']);
     });
 
     it('never closes a slot: a starting row holds no number', async () => {
@@ -589,10 +587,10 @@ describe('JourneymanLonerService', () => {
       ]);
 
       expect(db.db.update).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        10,
-      ]);
-      expect(db.chains[4].set).toHaveBeenCalledWith({ removed: false });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([10]);
+      expect(db.chains[4]?.set).toHaveBeenCalledWith({ removed: false });
     });
 
     it('does not revive an active gained Loner as the removed starting one', async () => {
@@ -600,10 +598,10 @@ describe('JourneymanLonerService', () => {
         loner({ id: 11, source: 'chosen', advancementOrder: 1 }),
       ]);
 
-      expect(extractAllFilterValues(firstCallArg(db.chains[4].where))).toEqual([
-        11,
-      ]);
-      expect(db.chains[4].set).toHaveBeenCalledWith(
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[4]).where)),
+      ).toEqual([11]);
+      expect(db.chains[4]?.set).toHaveBeenCalledWith(
         expect.objectContaining({ source: 'starting' }),
       );
     });

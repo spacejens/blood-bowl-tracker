@@ -4,6 +4,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -78,9 +79,9 @@ describe('SkillsService.namesByExternalId', () => {
       ]),
     );
     expect(chains).toHaveLength(1);
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-      expect.arrayContaining([1, '154', '103', '999']),
-    );
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual(expect.arrayContaining([1, '154', '103', '999']));
   });
 
   it('returns no names without querying for an empty request', async () => {

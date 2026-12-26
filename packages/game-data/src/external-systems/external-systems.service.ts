@@ -13,19 +13,25 @@ export class ExternalSystemsService {
   async upsert(
     data: NewExternalSystem,
   ): Promise<{ system: ExternalSystem; created: boolean }> {
-    const existing = await this.db
+    const stored = await this.db
       .select()
       .from(externalSystems)
       .where(eq(externalSystems.name, data.name));
-
-    if (existing[0]) {
-      return { system: existing[0], created: false };
+    const existing = stored.at(0);
+    if (existing !== undefined) {
+      return { system: existing, created: false };
     }
 
-    const result = await this.db
+    const inserted = await this.db
       .insert(externalSystems)
       .values(data)
       .returning();
-    return { system: result[0], created: true };
+    const system = inserted.at(0);
+    if (system === undefined) {
+      throw new Error(
+        `Insert into external_systems did not return a row for ${data.name}.`,
+      );
+    }
+    return { system, created: true };
   }
 }

@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -79,7 +80,9 @@ describe('RacesService', () => {
         [],
       );
       const result = await service.upsert(baseData);
-      expect(firstCallArg(chains[4].values)).toEqual([{ raceId: 1, eraId: 6 }]);
+      expect(firstCallArg(defined(chains[4]).values)).toEqual([
+        { raceId: 1, eraId: 6 },
+      ]);
       expect(result.race.eras).toEqual([5, 6]);
       expect(db.insert).toHaveBeenCalledWith(raceEras);
     });
@@ -143,7 +146,7 @@ describe('RacesService', () => {
 
       await service.upsert({ ...baseData, name: 'Orcs', renameExisting: true });
 
-      expect(firstCallArg(chains[1].set)).toEqual({ name: 'Orcs' });
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({ name: 'Orcs' });
     });
 
     it('throws RaceUpsertConflictError when external IDs match different races', async () => {
@@ -197,7 +200,7 @@ describe('RacesService', () => {
 
       await service.listOngoingEras(7);
 
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([7]);
       const text = sqlText(where);
       expect(text.match(/is null/g)).toHaveLength(1);
@@ -210,7 +213,7 @@ describe('RacesService', () => {
 
       await service.listOngoingEras(7);
 
-      const text = sqlText(firstCallArg(chains[0].where));
+      const text = sqlText(firstCallArg(defined(chains[0]).where));
       expect(text.match(/ <= \(now\(\) at time zone 'UTC'\)/g)).toHaveLength(1);
     });
 
@@ -219,12 +222,12 @@ describe('RacesService', () => {
 
       await service.listOngoingEras(7);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['eras.start_date'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['eras.name'],
-      );
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).orderBy, 0, 0)),
+      ).toEqual(['eras.start_date']);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).orderBy, 0, 1)),
+      ).toEqual(['eras.name']);
     });
   });
 });

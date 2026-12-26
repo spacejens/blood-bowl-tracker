@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -116,7 +117,7 @@ describe('CompetitionsService', () => {
 
       await service.upsert(createData);
 
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         name: 'Major Season 24',
         type: 'season',
         eraId: 20,
@@ -131,7 +132,7 @@ describe('CompetitionsService', () => {
 
       await service.upsert({ ...createData, endDate: undefined });
 
-      expect(firstCallArg(chains[1].values)).toStrictEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toStrictEqual({
         name: 'Major Season 24',
         type: 'season',
         eraId: 20,
@@ -146,7 +147,7 @@ describe('CompetitionsService', () => {
       await service.upsert({ ...createData, startDate: undefined });
 
       expect(db.insert).toHaveBeenCalledWith(competitions);
-      expect(firstCallArg(chains[1].values)).toStrictEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toStrictEqual({
         name: 'Major Season 24',
         type: 'season',
         eraId: 20,
@@ -179,7 +180,7 @@ describe('CompetitionsService', () => {
         endDate: undefined,
       });
 
-      expect(firstCallArg(chains[1].set)).toStrictEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toStrictEqual({
         name: 'Major Season 24',
         type: 'season',
         eraId: 20,
@@ -194,7 +195,9 @@ describe('CompetitionsService', () => {
 
       await service.upsert({ ...baseData, endDate: null });
 
-      expect(firstCallArg(chains[1].set)).toMatchObject({ endDate: null });
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+        endDate: null,
+      });
     });
 
     it('updates the matching competition when exactly one external ID matches', async () => {
@@ -233,7 +236,7 @@ describe('CompetitionsService', () => {
 
       const result = await service.upsert(createData);
 
-      expect(firstCallArg(chains[4].values)).toEqual([
+      expect(firstCallArg(defined(chains[4]).values)).toEqual([
         { competitionId: 1, teamEraId: 101 },
       ]);
       expect(result.competition.teamEraIds).toEqual([100, 101]);
@@ -259,7 +262,7 @@ describe('CompetitionsService', () => {
 
       await service.upsert({ ...baseData, competitionGroupId: 4 });
 
-      expect(firstCallArg(chains[1].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
         competitionGroupId: 4,
       });
     });
@@ -277,7 +280,9 @@ describe('CompetitionsService', () => {
         externalIds: [{ externalSystemId: 1, externalId: '35' }],
       });
 
-      expect(firstCallArg(chains[1].set)).toEqual({ name: 'Major Season 12' });
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
+        name: 'Major Season 12',
+      });
     });
 
     it('leaves the name out of an update that does not ask to rename', async () => {
@@ -293,7 +298,7 @@ describe('CompetitionsService', () => {
       await service.upsert({ ...baseData, name: 'Raw Source Name' });
 
       expect(db.update).toHaveBeenCalledWith(competitions);
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         type: 'season',
         eraId: 20,
         startDate: '2024-01-15',
@@ -317,7 +322,7 @@ describe('CompetitionsService', () => {
         renameExisting: true,
       });
 
-      expect(firstCallArg(chains[1].set)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
         name: 'Major Season 24',
       });
     });
@@ -374,11 +379,13 @@ describe('CompetitionsService', () => {
       const { db, chains } = await build(rows);
 
       await expect(service.listNamesAndTypesByGroup(3)).resolves.toEqual(rows);
-      expect(chains[0].from).toHaveBeenCalledWith(competitions);
+      expect(chains[0]?.from).toHaveBeenCalledWith(competitions);
       expect(
         Object.keys(firstCallArg(db.select) as Record<string, unknown>).sort(),
       ).toEqual(['id', 'name', 'type']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(3);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        3,
+      );
     });
   });
 
@@ -387,8 +394,10 @@ describe('CompetitionsService', () => {
       const { chains } = await build([{ competitionGroupId: 3 }]);
 
       await expect(service.findGroupIdById(12)).resolves.toBe(3);
-      expect(chains[0].from).toHaveBeenCalledWith(competitions);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(12);
+      expect(chains[0]?.from).toHaveBeenCalledWith(competitions);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        12,
+      );
     });
 
     it('returns undefined when no competition matches', async () => {
@@ -403,8 +412,10 @@ describe('CompetitionsService', () => {
       const { chains } = await build([{ id: 5 }]);
 
       await expect(service.hasTeams(12)).resolves.toBe(true);
-      expect(chains[0].from).toHaveBeenCalledWith(competitionTeams);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(12);
+      expect(chains[0]?.from).toHaveBeenCalledWith(competitionTeams);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        12,
+      );
     });
 
     it('is false when the competition has no team rows', async () => {

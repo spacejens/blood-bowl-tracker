@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -71,7 +72,7 @@ describe('RulesSetsService', () => {
       externalIds: [{ externalSystemId: 1, externalId: 'BB2020' }],
     });
 
-    expect(firstCallArg(chains[1].values)).toEqual({
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({
       name: 'BB2020',
       moveFormat: 'bare',
       strengthFormat: 'bare',
@@ -102,7 +103,7 @@ describe('RulesSetsService', () => {
 
     await service.upsert({ ...baseData, lastingInjuriesNeverHeal: true });
 
-    expect(firstCallArg(chains[1].set)).toMatchObject({
+    expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
       lastingInjuriesNeverHeal: true,
     });
   });
@@ -112,7 +113,7 @@ describe('RulesSetsService', () => {
 
     await service.upsert({ ...baseData, lastingInjuriesNeverHeal: true });
 
-    expect(firstCallArg(chains[1].values)).toMatchObject({
+    expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
       lastingInjuriesNeverHeal: true,
     });
   });
@@ -125,7 +126,7 @@ describe('RulesSetsService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].set)).not.toHaveProperty(
+    expect(firstCallArg(defined(chains[1]).set)).not.toHaveProperty(
       'lastingInjuriesNeverHeal',
     );
   });
@@ -135,7 +136,7 @@ describe('RulesSetsService', () => {
 
     await service.upsert(baseData);
 
-    expect(firstCallArg(chains[1].values)).not.toHaveProperty(
+    expect(firstCallArg(defined(chains[1]).values)).not.toHaveProperty(
       'lastingInjuriesNeverHeal',
     );
   });
@@ -190,12 +191,12 @@ describe('RulesSetsService', () => {
 
       await service.listByEra(40);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        40,
-      ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy))).toEqual([
-        'rules_sets.id',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([40]);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).orderBy)),
+      ).toEqual(['rules_sets.id']);
     });
   });
 });

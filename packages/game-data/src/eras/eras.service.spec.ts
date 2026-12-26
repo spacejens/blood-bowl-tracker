@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -71,7 +72,7 @@ describe('ErasService', () => {
         },
         created: true,
       });
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         name: 'BB2020',
         leagueId: 10,
         startDate: '2021-09-01',
@@ -85,7 +86,7 @@ describe('ErasService', () => {
 
       await service.upsert({ ...baseData, endDate: undefined });
 
-      expect(firstCallArg(chains[1].values)).toEqual({
+      expect(firstCallArg(defined(chains[1]).values)).toEqual({
         name: 'BB2020',
         leagueId: 10,
         startDate: '2021-09-01',
@@ -101,7 +102,7 @@ describe('ErasService', () => {
 
       await service.upsert({ ...baseData, endDate: undefined });
 
-      expect(firstCallArg(chains[1].set)).toEqual({
+      expect(firstCallArg(defined(chains[1]).set)).toEqual({
         name: 'BB2020',
         leagueId: 10,
         startDate: '2021-09-01',
@@ -116,7 +117,9 @@ describe('ErasService', () => {
 
       await service.upsert({ ...baseData, endDate: null });
 
-      expect(firstCallArg(chains[1].set)).toMatchObject({ endDate: null });
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+        endDate: null,
+      });
     });
 
     it('updates the matching era when exactly one external ID matches', async () => {
@@ -157,7 +160,7 @@ describe('ErasService', () => {
 
       const result = await service.upsert(baseData);
 
-      expect(firstCallArg(chains[4].values)).toEqual([
+      expect(firstCallArg(defined(chains[4]).values)).toEqual([
         { eraId: 1, rulesSetId: 21 },
       ]);
       expect(result.era.rulesSetIds).toEqual([20, 21]);
@@ -197,7 +200,7 @@ describe('ErasService', () => {
 
     expect(result.era.rulesSetIds).toEqual([2, 5]);
     expect(result.era.rulesSetNames).toEqual(['CRP', 'BB2016']);
-    expect(chains[5].orderBy).toHaveBeenCalledWith(asc(eraRulesSets.id));
+    expect(chains[5]?.orderBy).toHaveBeenCalledWith(asc(eraRulesSets.id));
   });
 
   describe('listByRulesSetAndExternalSystem', () => {
@@ -217,15 +220,15 @@ describe('ErasService', () => {
 
       expect(db.selectDistinct).toHaveBeenCalledTimes(1);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(defined(chains[0]).innerJoin, 0, 1)),
       ).toEqual(['eras.id', 'era_rules_sets.era_id']);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+        extractJoinColumns(firstCallArg(defined(chains[0]).innerJoin, 1, 1)),
       ).toEqual(['eras_external_ids.era_id', 'eras.id']);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        20, 1,
-      ]);
-      expect(chains[0].orderBy).toHaveBeenCalledWith(eras.id);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([20, 1]);
+      expect(chains[0]?.orderBy).toHaveBeenCalledWith(eras.id);
     });
 
     it('answers an empty list when no era qualifies', async () => {

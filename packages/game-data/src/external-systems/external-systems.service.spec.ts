@@ -48,4 +48,14 @@ describe('ExternalSystemsService', () => {
     expect(result).toEqual({ system: fakeSystem, created: true });
     expect(db.insert).toHaveBeenCalled();
   });
+
+  it('throws when the insert returns no row', async () => {
+    await build([], []);
+
+    await expect(
+      service.upsert({ name: 'NAF', category: 'referenced_not_imported' }),
+    ).rejects.toThrow(
+      'Insert into external_systems did not return a row for NAF.',
+    );
+  });
 });

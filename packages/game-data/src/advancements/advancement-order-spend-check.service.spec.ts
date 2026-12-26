@@ -146,7 +146,7 @@ describe('AdvancementOrderSpendCheckService', () => {
 
         const result = await service.storedWithFreeExtras([1, 2, 3]);
 
-        expect(db.chains[0].from).toHaveBeenCalledWith(playerAdvancements);
+        expect(db.chains[0]?.from).toHaveBeenCalledWith(playerAdvancements);
         expect(result).toEqual(
           new Map([
             [
@@ -161,6 +161,15 @@ describe('AdvancementOrderSpendCheckService', () => {
           ]),
         );
       });
+    });
+
+    it('throws when the free-extra rules leave a gained skill unanswered', async () => {
+      service = await compile(mockDb([row(11)]));
+      reads.resolveFreeExtras.mockResolvedValue([]);
+
+      await expect(service.storedWithFreeExtras([1])).rejects.toThrow(
+        'The free-extra rules gave no answer for advancement row 11.',
+      );
     });
 
     describe('with a gained skill the free-extra rules make free', () => {

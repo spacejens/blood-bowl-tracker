@@ -179,7 +179,7 @@ export class MatchesService {
    * looking for it any other way.
    */
   async resolve(externalId: ExternalId): Promise<ResolveResult> {
-    const [result] = await resolveByExternalIds({
+    const results = await resolveByExternalIds({
       db: this.db,
       externalIdTable: matchExternalIds,
       ownerIdColumn: matchExternalIds.matchId,
@@ -187,7 +187,7 @@ export class MatchesService {
       externalIdColumn: matchExternalIds.externalId,
       externalIds: [externalId],
     });
-    return result;
+    return results.at(0) ?? { found: false };
   }
 
   /**

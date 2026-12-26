@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -177,10 +178,10 @@ describe('PlayerFillReductionsRecordService', () => {
       increases: ['AV'],
     });
     expect(db.db.update).toHaveBeenCalledWith(players);
-    expect(db.chains[0].set).toHaveBeenCalledWith(DERIVED);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      9, 0, 0, 0, 0, 0,
-    ]);
+    expect(db.chains[0]?.set).toHaveBeenCalledWith(DERIVED);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([9, 0, 0, 0, 0, 0]);
   });
 
   it('answers unchanged when a concurrent write left no row to update', async () => {

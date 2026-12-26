@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -333,9 +334,9 @@ describe('MissingTrophyAwardsService', () => {
 
     // 3 included types, 4 excluded types, 5 curated eligible positions.
     for (const index of [3, 4, 5]) {
-      expect(extractAllFilterValues(firstCallArg(chains[index].where))).toEqual(
-        [11, false],
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[index]).where)),
+      ).toEqual([11, false]);
     }
   });
 

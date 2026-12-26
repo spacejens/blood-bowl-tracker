@@ -2,6 +2,7 @@ import type { SyncPlayerSkills } from '@blood-bowl-tracker/api-contract';
 import { DB, players } from '@blood-bowl-tracker/db';
 import type { MockDbResult } from '@blood-bowl-tracker/db/test-helpers';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -112,7 +113,7 @@ describe('CuratedAdvancementOrderService', () => {
     playerSkills.sync.mockResolvedValue({ playerSkillIds: [12, 11] });
 
     expect(await service.sync(data)).toEqual({ playerSkillIds: [12, 11] });
-    expect(db.chains[0].from).toHaveBeenCalledWith(players);
+    expect(db.chains[0]?.from).toHaveBeenCalledWith(players);
     expect(spendCheck.reportedSpend).toHaveBeenCalledWith({
       sppTotal: 20,
       unspentSpp: 6,
@@ -254,7 +255,7 @@ describe('CuratedAdvancementOrderService', () => {
     );
     spendCheck.reportedSpend.mockReturnValue({ kind: 'spent', spent: 14 });
     spendCheck.storedWithFreeExtras.mockResolvedValue(
-      storedOf([storedRows[0]]),
+      storedOf([defined(storedRows[0])]),
     );
 
     await expect(service.sync(data)).rejects.toThrow(

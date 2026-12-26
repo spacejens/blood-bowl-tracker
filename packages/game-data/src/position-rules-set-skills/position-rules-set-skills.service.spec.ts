@@ -7,6 +7,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -96,7 +97,7 @@ describe('PositionRulesSetSkillsService', () => {
       const result = await service.sync({ entries: [entry] });
 
       expect(result).toEqual({ positionRulesSetSkillIds: [51] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { positionRulesSetId: 21, skillId: 7, attributeValue: null },
       ]);
       expect(db.transaction).toHaveBeenCalled();
@@ -116,7 +117,7 @@ describe('PositionRulesSetSkillsService', () => {
       });
 
       expect(result).toEqual({ positionRulesSetSkillIds: [51] });
-      expect(firstCallArg(db.chains[3].values)).toEqual([
+      expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
         { positionRulesSetId: 21, skillId: 7, attributeValue: '4+' },
       ]);
     });
@@ -155,7 +156,7 @@ describe('PositionRulesSetSkillsService', () => {
       expect(db.transaction).toHaveBeenCalled();
       // No new row is inserted -- only the existing one is updated.
       expect(db.chains).toHaveLength(4);
-      const update = db.chains[3];
+      const update = defined(db.chains[3]);
       expect(update.set).toHaveBeenCalledWith({ attributeValue: '4+' });
     });
 
@@ -320,12 +321,12 @@ describe('PositionRulesSetSkillsService', () => {
 
       await service.sync({ entries: [entry] });
 
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        4,
-      ]);
-      expect(extractFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-        4,
-      ]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([4]);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[1]).where)),
+      ).toEqual([4]);
     });
 
     it('scopes the anchor query to the batch positions, not every position under the rules set', async () => {
@@ -343,7 +344,7 @@ describe('PositionRulesSetSkillsService', () => {
       // `and(inArray(rulesSetId, [4]), inArray(positionId, [3]))`, so walking
       // the whole condition tree yields both filter values in clause order:
       // rules set 4, then position 3.
-      const anchorWhereCondition = firstCallArg(db.chains[0].where);
+      const anchorWhereCondition = firstCallArg(defined(db.chains[0]).where);
       expect(extractAllFilterValues(anchorWhereCondition)).toEqual([4, 3]);
       // Pin the values to their columns too, so a clause transposed onto the
       // wrong column (e.g. rulesSetId filtered by positionIds) can't hide
@@ -379,7 +380,9 @@ describe('PositionRulesSetSkillsService', () => {
           category: 'general',
         },
       ]);
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(3);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(3);
     });
 
     it("returns a starting skill's attribute value when it has one", async () => {
@@ -442,7 +445,7 @@ describe('PositionRulesSetSkillsService', () => {
       // rules_sets, skills, then skill_rules_sets — so the new one is call
       // index 3, and its condition is the second argument.
       expect(
-        extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 3, 1)),
+        extractJoinColumns(firstCallArg(defined(db.chains[0]).innerJoin, 3, 1)),
       ).toEqual([
         'skill_rules_sets.skill_id',
         'position_rules_set_skills.skill_id',

@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB, skills } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -47,7 +48,7 @@ describe('SkillsService', () => {
     expect(chains).toHaveLength(3);
     expect(db.insert).toHaveBeenCalledWith(skills);
     expect(db.update).not.toHaveBeenCalled();
-    expect(firstCallArg(chains[1].values)).toEqual({ name: 'Block' });
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({ name: 'Block' });
   });
 
   it('updates the matched skill when one external ID already exists', async () => {
@@ -70,7 +71,7 @@ describe('SkillsService', () => {
   });
 
   it('keeps the stored name when an update does not ask to rename', async () => {
-    const externalId = data.externalIds[0];
+    const externalId = defined(data.externalIds[0]);
     const { db, chains } = await build(
       [{ ownerId: 1, ...externalId }],
       [fakeSkill],

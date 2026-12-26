@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -211,14 +212,16 @@ describe('UnspentSppDecisionService.refreshFixedThreshold', () => {
     expect(unspent.modelledForPlayers).toHaveBeenCalledWith([1, 2, 3, 4, 5]);
     expect(db.chains).toHaveLength(2);
     expect(db.db.update).toHaveBeenCalledWith(players);
-    expect(firstCallArg(db.chains[0].set)).toEqual({ unspentSpp: 4 });
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1, 3,
-    ]);
-    expect(firstCallArg(db.chains[1].set)).toEqual({ unspentSpp: null });
-    expect(extractAllFilterValues(firstCallArg(db.chains[1].where))).toEqual([
-      2,
-    ]);
+    expect(firstCallArg(defined(db.chains[0]).set)).toEqual({ unspentSpp: 4 });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1, 3]);
+    expect(firstCallArg(defined(db.chains[1]).set)).toEqual({
+      unspentSpp: null,
+    });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[1]).where)),
+    ).toEqual([2]);
   });
 
   it('groups a negative exact value with the players stored as null', async () => {
@@ -229,10 +232,12 @@ describe('UnspentSppDecisionService.refreshFixedThreshold', () => {
     await service.refreshFixedThreshold([1]);
 
     expect(db.chains).toHaveLength(1);
-    expect(firstCallArg(db.chains[0].set)).toEqual({ unspentSpp: null });
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      1,
-    ]);
+    expect(firstCallArg(defined(db.chains[0]).set)).toEqual({
+      unspentSpp: null,
+    });
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([1]);
   });
 
   it('groups an unknown result with the players stored as null', async () => {
@@ -249,6 +254,8 @@ describe('UnspentSppDecisionService.refreshFixedThreshold', () => {
     await service.refreshFixedThreshold([1]);
 
     expect(db.chains).toHaveLength(1);
-    expect(firstCallArg(db.chains[0].set)).toEqual({ unspentSpp: null });
+    expect(firstCallArg(defined(db.chains[0]).set)).toEqual({
+      unspentSpp: null,
+    });
   });
 });

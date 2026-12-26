@@ -6,6 +6,7 @@ import {
   PgDialect,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { GameEventPublisherService } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -36,7 +37,7 @@ describe('EraEndEventsService', () => {
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(db.db.update).toHaveBeenCalledWith(eras);
-    expect(db.chains[0].set).toHaveBeenCalledWith({ endEventPublished: true });
+    expect(db.chains[0]?.set).toHaveBeenCalledWith({ endEventPublished: true });
     expect(publisher.publish.mock.calls).toEqual([
       [{ type: 'era_ended', payload: { eraId: 3 } }, db.db],
       [{ type: 'era_ended', payload: { eraId: 4 } }, db.db],
@@ -49,7 +50,7 @@ describe('EraEndEventsService', () => {
     await service.publishEndedEras('2026-12-11');
 
     const query = new PgDialect().sqlToQuery(
-      firstCallArg(db.chains[0].where) as SQL,
+      firstCallArg(defined(db.chains[0]).where) as SQL,
     );
     expect(query.sql).toBe(
       '(("game_data"."eras"."end_date" < $1) and ("game_data"."eras"."end_event_published" = $2))',

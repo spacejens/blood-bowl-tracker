@@ -1,4 +1,5 @@
 import { firstCallArg, mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { makeService } from './player-skills.test-helpers';
@@ -27,7 +28,7 @@ describe('PlayerSkillsService and a gained Loner', () => {
       ],
     });
 
-    expect(firstCallArg(db.chains[3].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
       expect.objectContaining({ attributeValue: '4+', isFreeExtra: true }),
     ]);
   });
@@ -43,7 +44,7 @@ describe('PlayerSkillsService and a gained Loner', () => {
 
     await service.sync({ entries: [{ ...entry, attributeValue: '4+' }] });
 
-    expect(firstCallArg(db.chains[3].values)).toEqual([
+    expect(firstCallArg(defined(db.chains[3]).values)).toEqual([
       expect.not.objectContaining({ isFreeExtra: true }),
     ]);
   });

@@ -5,6 +5,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -35,14 +36,10 @@ describe('PaidAdvancementSlotsService', () => {
       await service.close(db.db, { playerId: 1, slots: [2] });
 
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
-      expect(db.chains[0].set).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1,
-        true,
-        false,
-        false,
-        2,
-      ]);
+      expect(db.chains[0]?.set).toHaveBeenCalledTimes(1);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, true, false, false, 2]);
     });
 
     it('lowers the number by one for each closed slot below it', async () => {
@@ -50,7 +47,7 @@ describe('PaidAdvancementSlotsService', () => {
 
       await service.close(db.db, { playerId: 1, slots: [4, 2] });
 
-      const set = firstCallArg(db.chains[0].set) as {
+      const set = firstCallArg(defined(db.chains[0]).set) as {
         advancementOrder: unknown;
       };
       expect(sqlText(set.advancementOrder)).toBe(
@@ -65,13 +62,9 @@ describe('PaidAdvancementSlotsService', () => {
       await service.close(db.db, { playerId: 1, slots: [4, 2] });
 
       expect(db.chains).toHaveLength(1);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1,
-        true,
-        false,
-        false,
-        2,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, true, false, false, 2]);
     });
   });
 
@@ -91,13 +84,9 @@ describe('PaidAdvancementSlotsService', () => {
 
       expect(db.chains).toHaveLength(1);
       expect(db.db.update).toHaveBeenCalledWith(playerAdvancements);
-      expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-        1,
-        false,
-        false,
-        'starting',
-        1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toEqual([1, false, false, 'starting', 1]);
     });
   });
 });

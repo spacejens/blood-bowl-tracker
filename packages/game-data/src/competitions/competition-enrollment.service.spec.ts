@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -68,9 +69,9 @@ describe('CompetitionEnrollmentService', () => {
 
       await expect(service.validate(data)).resolves.toBeUndefined();
       expect(chains).toHaveLength(2);
-      expect(extractFilterValues(firstCallArg(chains[1].where))).toEqual([
-        100, 101,
-      ]);
+      expect(
+        extractFilterValues(firstCallArg(defined(chains[1]).where)),
+      ).toEqual([100, 101]);
     });
 
     it('rejects a team era of another era', async () => {
@@ -180,9 +181,15 @@ describe('CompetitionEnrollmentService', () => {
 
       await expect(service.validate(data)).resolves.toBeUndefined();
       expect(chains).toHaveLength(4);
-      expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(1);
-      expect(extractFilterValues(firstCallArg(chains[2].where))).toBe(1);
-      expect(extractFilterValues(firstCallArg(chains[3].where))).toEqual([101]);
+      expect(extractFilterValues(firstCallArg(defined(chains[1]).where))).toBe(
+        1,
+      );
+      expect(extractFilterValues(firstCallArg(defined(chains[2]).where))).toBe(
+        1,
+      );
+      expect(
+        extractFilterValues(firstCallArg(defined(chains[3]).where)),
+      ).toEqual([101]);
     });
 
     it('rejects a new team era whose coach already has an enrolled one', async () => {
@@ -287,6 +294,14 @@ describe('CompetitionEnrollmentService', () => {
         service.validate({ ...data, eraId: 21, teamEraIds: [100] }),
       ).resolves.toBeUndefined();
     });
+  });
+
+  it('throws when the external ids name a competition that has no row', async () => {
+    const { service } = await makeService([owner(1)], []);
+
+    await expect(service.validate(data)).rejects.toThrow(
+      'Competition 1 has external ids but no row of its own.',
+    );
   });
 
   it('throws its own named error class', async () => {
