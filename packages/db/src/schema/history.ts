@@ -82,7 +82,8 @@ export interface HistoryTrackedTableOptions<
  * Builds the columns every tracked table gets in addition to its own. The
  * return type is inferred on purpose, so that `TrackedColumns` follows this
  * code: the compiler accepts a restated drizzle column type even when it is
- * wrong.
+ * wrong. Add every injected column here: one added where the columns are
+ * merged instead is left out of the table's type without a compile error.
  */
 function trackingColumns() {
   return {
