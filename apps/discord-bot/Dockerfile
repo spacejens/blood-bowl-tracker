@@ -24,6 +24,7 @@ COPY packages/logging/package.json packages/logging/
 COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
 COPY packages/scrape-tp/package.json packages/scrape-tp/
+COPY packages/test-support/package.json packages/test-support/
 COPY packages/tp-paths/package.json packages/tp-paths/
 
 RUN pnpm install --frozen-lockfile
@@ -58,6 +59,7 @@ COPY packages/logging/package.json packages/logging/
 COPY packages/parse-tp/package.json packages/parse-tp/
 COPY packages/parse-tp-feed/package.json packages/parse-tp-feed/
 COPY packages/scrape-tp/package.json packages/scrape-tp/
+COPY packages/test-support/package.json packages/test-support/
 COPY packages/tp-paths/package.json packages/tp-paths/
 
 RUN pnpm install --frozen-lockfile --prod
