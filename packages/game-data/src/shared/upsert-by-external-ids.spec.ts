@@ -222,7 +222,7 @@ describe('upsertByExternalIds', () => {
     const { db } = makeDb({ resolveRows, entityRow: undefined });
 
     await expect(upsertByExternalIds(baseOpts(db))).rejects.toThrow(
-      'Writing to rules sets did not return a row.',
+      'Upsert of rules sets found no row.',
     );
   });
 

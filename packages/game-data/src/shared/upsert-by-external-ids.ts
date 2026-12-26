@@ -301,9 +301,7 @@ async function runUpsertAttempt<
   }
   const row = rows.at(0);
   if (row === undefined) {
-    throw new Error(
-      `Writing to ${opts.entityLabelPlural} did not return a row.`,
-    );
+    throw new Error(`Upsert of ${opts.entityLabelPlural} found no row.`);
   }
   const ownerId = (row as { id: number }).id;
 
