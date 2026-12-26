@@ -134,7 +134,7 @@ describe('SppOngoingEstimateService', () => {
     awardValues.resolveSppValue.mockResolvedValue(3);
 
     const estimates = await service.estimateForPlayers([
-      { playerId: 1 },
+      { playerId: 1, careerCounts: undefined },
       { playerId: 2, careerCounts: counts({ touchdown: 1 }) },
     ]);
 
@@ -144,7 +144,9 @@ describe('SppOngoingEstimateService', () => {
   });
 
   it('issues no count query when nobody has career counts', async () => {
-    const estimates = await service.estimateForPlayers([{ playerId: 1 }]);
+    const estimates = await service.estimateForPlayers([
+      { playerId: 1, careerCounts: undefined },
+    ]);
 
     expect(estimates).toEqual(new Map());
     expect(eventCounts.importedCountsForPlayers).not.toHaveBeenCalled();

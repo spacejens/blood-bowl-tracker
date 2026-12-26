@@ -145,12 +145,12 @@ export class MatchesService {
       // "scheduled" notice must not make it not-yet-played again), so on
       // update the stored played_at decides, within the one UPDATE. Clearing
       // the time needs no such check: null suits a match in either state.
-      updateOnlyValues:
-        data.scheduledAt === undefined || data.scheduledAt === null
-          ? undefined
-          : {
-              scheduledAt: sql`CASE WHEN ${matches.playedAt} IS NULL THEN ${sql.param(data.scheduledAt, matches.scheduledAt)}::timestamptz ELSE NULL END`,
-            },
+      ...(data.scheduledAt !== undefined &&
+        data.scheduledAt !== null && {
+          updateOnlyValues: {
+            scheduledAt: sql`CASE WHEN ${matches.playedAt} IS NULL THEN ${sql.param(data.scheduledAt, matches.scheduledAt)}::timestamptz ELSE NULL END`,
+          },
+        }),
       externalIdTable: matchExternalIds,
       ownerIdColumn: matchExternalIds.matchId,
       externalSystemIdColumn: matchExternalIds.externalSystemId,
@@ -159,15 +159,14 @@ export class MatchesService {
       ConflictErrorClass: MatchUpsertConflictError,
       entityLabelPlural: 'matches',
       buildExternalIdRow: (matchId, externalId) => ({ matchId, ...externalId }),
-      afterUpsert:
-        exclusiveExternalSystemId === undefined
-          ? undefined
-          : (tx, row) =>
-              this.assertOnlySentExternalIds(tx, {
-                matchId: row.id,
-                externalSystemId: exclusiveExternalSystemId,
-                sent: data.externalIds,
-              }),
+      ...(exclusiveExternalSystemId !== undefined && {
+        afterUpsert: (tx, row) =>
+          this.assertOnlySentExternalIds(tx, {
+            matchId: row.id,
+            externalSystemId: exclusiveExternalSystemId,
+            sent: data.externalIds,
+          }),
+      }),
     });
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
