@@ -133,9 +133,9 @@ describe('CaptureCoderabbitCommentService', () => {
       commentId: 101,
       updatedAt: IN_PROGRESS.updatedAt,
     });
-    expect(result.observations[0].layout.processingBanner).toBe(true);
-    expect(result.observations[1].layout.statusBlockVerdict).toBe(true);
-    expect(typeof result.observations[0].observedAt).toBe('string');
+    expect(result.observations[0]?.layout.processingBanner).toBe(true);
+    expect(result.observations[1]?.layout.statusBlockVerdict).toBe(true);
+    expect(typeof result.observations[0]?.observedAt).toBe('string');
   });
 
   it('records the same body under two comment ids as two observations', async () => {

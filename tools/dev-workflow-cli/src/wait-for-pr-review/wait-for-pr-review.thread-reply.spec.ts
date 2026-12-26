@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -64,7 +65,9 @@ describe('WaitForPrReviewService thread replies', () => {
       threadReplyComment: THREAD_REPLY,
     });
     expect(threadReplies.pendingReply).toHaveBeenCalledTimes(1);
-    const [query, timeoutMs] = threadReplies.pendingReply.mock.calls[0];
+    const [query, timeoutMs] = defined(
+      threadReplies.pendingReply.mock.calls[0],
+    );
     expect(query).toMatchObject({
       prNumber: '392',
       sinceEpochSeconds: OPTIONS.sinceEpochSeconds,
@@ -82,7 +85,7 @@ describe('WaitForPrReviewService thread replies', () => {
       excludeThreadReplyId: 'PRRC_reply0',
     });
 
-    const [query] = threadReplies.pendingReply.mock.calls[0];
+    const [query] = defined(threadReplies.pendingReply.mock.calls[0]);
     expect(query).toMatchObject({ excludeThreadReplyId: 'PRRC_reply0' });
   });
 

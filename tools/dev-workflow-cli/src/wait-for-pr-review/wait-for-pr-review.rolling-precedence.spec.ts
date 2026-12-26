@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -191,7 +192,9 @@ describe('WaitForPrReviewService rolling-comment precedence', () => {
       .filter(([, args]) => args[0] === 'pr' && args[1] === 'view')
       .map(([, args]) => args);
     expect(prViewArgs.length).toBeGreaterThanOrEqual(2);
-    expect(jqProgramOf(prViewArgs[0])).not.toContain('.id !=');
-    expect(jqProgramOf(prViewArgs[1])).toContain('.id != "PRR_empty1"');
+    expect(jqProgramOf(defined(prViewArgs[0]))).not.toContain('.id !=');
+    expect(jqProgramOf(defined(prViewArgs[1]))).toContain(
+      '.id != "PRR_empty1"',
+    );
   });
 });

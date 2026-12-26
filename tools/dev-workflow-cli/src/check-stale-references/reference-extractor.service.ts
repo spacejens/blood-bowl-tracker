@@ -108,14 +108,14 @@ export class ReferenceExtractorService {
     const references: ExtractedReference[] = [];
     let openFence: string | undefined;
     text.split('\n').forEach((content, index) => {
-      const fence = FENCE.exec(content);
-      if (fence) {
+      const [, run, info] = FENCE.exec(content) ?? [];
+      if (run !== undefined && info !== undefined) {
         if (openFence === undefined) {
-          if (this.opensFence(fence[1], fence[2])) {
-            openFence = fence[1];
+          if (this.opensFence(run, info)) {
+            openFence = run;
             return;
           }
-        } else if (this.closesFence(openFence, fence[1], fence[2])) {
+        } else if (this.closesFence(openFence, run, info)) {
           openFence = undefined;
           return;
         }
@@ -123,7 +123,7 @@ export class ReferenceExtractorService {
       const code =
         openFence !== undefined
           ? [content]
-          : [...content.matchAll(BACKTICK_SPAN)].map((match) => match[1]);
+          : this.firstGroups(content, BACKTICK_SPAN);
       const seen = new Set<string>();
       for (const candidate of code.flatMap((span) => this.candidatesIn(span))) {
         const key = `${candidate.kind}\u0000${candidate.reference}`;
@@ -203,14 +203,21 @@ export class ReferenceExtractorService {
   }
 
   private scriptsIn(code: string): readonly string[] {
-    return [...code.matchAll(SCRIPT)]
-      .map((match) => match[1].replace(/[.:]+$/, ''))
+    return this.firstGroups(code, SCRIPT)
+      .map((script) => script.replace(/[.:]+$/, ''))
       .filter((script) => !PNPM_BUILTINS.has(script));
   }
 
   private workspacesIn(code: string): readonly string[] {
-    return [...code.matchAll(WORKSPACE)].map(
-      (match) => `@blood-bowl-tracker/${match[1]}`,
+    return this.firstGroups(code, WORKSPACE).map(
+      (name) => `@blood-bowl-tracker/${name}`,
     );
+  }
+
+  /** The first group of every match of `pattern` in `text`. */
+  private firstGroups(text: string, pattern: RegExp): string[] {
+    return [...text.matchAll(pattern)]
+      .map((match) => match[1])
+      .filter((group) => group !== undefined);
   }
 }

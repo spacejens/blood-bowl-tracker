@@ -28,11 +28,11 @@ export class FetchDiscordMessageService {
   async run(messageLink: string): Promise<unknown> {
     // Runs before any Discord call, so before the token is read: this is about the link itself,
     // independent of any credential or connection.
-    const match = MESSAGE_LINK_PATTERN.exec(messageLink);
-    if (match === null) {
+    const [, , channelId, messageId] =
+      MESSAGE_LINK_PATTERN.exec(messageLink) ?? [];
+    if (channelId === undefined || messageId === undefined) {
       throw new Error(`${MESSAGE_LINK_USAGE}, got '${messageLink}'.`);
     }
-    const [, , channelId, messageId] = match;
     return await this.discordRest.getMessage(channelId, messageId);
   }
 }

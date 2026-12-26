@@ -1,12 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
-/**
- * Splits a `diff` content line into its `< `/`> ` prefix and its body. The
- * body is `[\s\S]*` rather than `.*` so a trailing carriage return (a CRLF
- * file) stays part of the body: `.` does not match `\r`, and a line the
- * pattern rejected would pass through unredacted.
- */
-const DIFF_CONTENT_LINE = /^([<>] )([\s\S]*)$/;
+/** A `diff` line that carries file content starts with one of these. */
+const DIFF_CONTENT_PREFIX = /^[<>] /;
+const PREFIX_LENGTH = 2;
 
 /** `.env`-style assignment, e.g. `DATABASE_URL=postgres://...`. */
 const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/;
@@ -37,26 +33,26 @@ export class DriftDiffRedactionService {
   }
 
   private redactLine(line: string): string {
-    const parts = DIFF_CONTENT_LINE.exec(line);
-    if (parts === null) {
+    if (!DIFF_CONTENT_PREFIX.test(line)) {
       // Hunk header (`2c2`), separator (`---`): never file content.
       return line;
     }
-    const [, prefix, body] = parts;
+    const prefix = line.slice(0, PREFIX_LENGTH);
+    const body = line.slice(PREFIX_LENGTH);
     if (STRUCTURAL_BODIES.has(body.trim())) {
       return line;
     }
-    const envKey = ENV_ASSIGNMENT.exec(body);
-    if (envKey !== null) {
-      return `${prefix}${envKey[1]} (value changed)`;
+    const envKey = ENV_ASSIGNMENT.exec(body)?.[1];
+    if (envKey !== undefined) {
+      return `${prefix}${envKey} (value changed)`;
     }
-    const jsonKey = JSON5_KEY.exec(body);
-    if (jsonKey !== null) {
+    const jsonKey = JSON5_KEY.exec(body)?.[2];
+    if (jsonKey !== undefined) {
       // Preserve the original indentation so a redacted line still lines up
       // with its surrounding structural (unredacted) JSON5 punctuation.
       // Whitespace cannot carry a secret, so this is safe to keep.
       const indent = /^\s*/.exec(body)?.[0] ?? '';
-      return `${prefix}${indent}${jsonKey[2]} (value changed)`;
+      return `${prefix}${indent}${jsonKey} (value changed)`;
     }
     // Fail closed: an unrecognized line may continue a secret value.
     return `${prefix}(content changed)`;

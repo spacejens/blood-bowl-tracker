@@ -220,12 +220,12 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
 
 describe.each(CALLED_CASES)('$file pre-flight when called', (workflow) => {
   const keys = Object.keys(workflow.githubNames);
-  const secretKeys = keys.filter((key) =>
-    workflow.githubNames[key].startsWith('secrets.'),
-  );
-  const varKeys = keys.filter((key) =>
-    workflow.githubNames[key].startsWith('vars.'),
-  );
+  const keysFrom = (context: string): string[] =>
+    Object.entries(workflow.githubNames)
+      .filter(([, githubName]) => githubName.startsWith(context))
+      .map(([key]) => key);
+  const secretKeys = keysFrom('secrets.');
+  const varKeys = keysFrom('vars.');
   const CALLER = 'Deploy';
   let runner: BashScriptRunnerService;
   let script: string;

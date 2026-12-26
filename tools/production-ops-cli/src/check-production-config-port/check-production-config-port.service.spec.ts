@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -97,9 +98,10 @@ describe('CheckProductionConfigPortService', () => {
     const result = await service.run('http://localhost:3001');
 
     expect(result.stale).toHaveLength(1);
-    expect(result.stale[0].path).toBe(badPath);
-    expect(result.stale[0].actualApiBaseUrl).toBeUndefined();
-    expect(result.stale[0].parseError).toBeDefined();
+    const stale = defined(result.stale[0]);
+    expect(stale.path).toBe(badPath);
+    expect(stale.actualApiBaseUrl).toBeUndefined();
+    expect(stale.parseError).toBeDefined();
   });
 
   it('reports a config whose top-level content is not an object as stale, with an undefined apiBaseUrl', async () => {

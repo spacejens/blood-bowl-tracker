@@ -24,13 +24,13 @@ export class CaptureCoderabbitCommentArgsService {
     }
     const flags = new Map<string, number>();
     for (const arg of argv.slice(4)) {
-      const match = FLAG_PATTERN.exec(arg);
-      if (match === null) {
+      const [, flag, value] = FLAG_PATTERN.exec(arg) ?? [];
+      if (flag === undefined || value === undefined) {
         throw new Error(
           `${CAPTURE_CODERABBIT_COMMENT_USAGE} (unrecognised argument '${arg}')`,
         );
       }
-      flags.set(match[1], Number(match[2]));
+      flags.set(flag, Number(value));
     }
     const intervalMs = flags.get('interval-ms');
     if (intervalMs !== undefined && intervalMs < MIN_INTERVAL_MS) {

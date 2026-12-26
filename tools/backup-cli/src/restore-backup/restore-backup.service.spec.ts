@@ -1,5 +1,6 @@
 import { LocalDatabaseGuardService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/production-access';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -115,9 +116,9 @@ describe('RestoreBackupService', () => {
   it('downloads before wiping, and wipes before restoring', async () => {
     await service.run({});
 
-    const downloaded = download.run.mock.invocationCallOrder[0];
-    const wiped = wipe.wipe.mock.invocationCallOrder[0];
-    const restored = pgRestore.restore.mock.invocationCallOrder[0];
+    const downloaded = defined(download.run.mock.invocationCallOrder[0]);
+    const wiped = defined(wipe.wipe.mock.invocationCallOrder[0]);
+    const restored = defined(pgRestore.restore.mock.invocationCallOrder[0]);
     expect(downloaded).toBeLessThan(wiped);
     expect(wiped).toBeLessThan(restored);
   });
@@ -126,9 +127,9 @@ describe('RestoreBackupService', () => {
     await service.run({});
 
     expect(rebase.rebase).toHaveBeenCalledWith(TARGET);
-    const restored = pgRestore.restore.mock.invocationCallOrder[0];
-    const rebased = rebase.rebase.mock.invocationCallOrder[0];
-    const read = query.appliedMigrations.mock.invocationCallOrder[0];
+    const restored = defined(pgRestore.restore.mock.invocationCallOrder[0]);
+    const rebased = defined(rebase.rebase.mock.invocationCallOrder[0]);
+    const read = defined(query.appliedMigrations.mock.invocationCallOrder[0]);
     expect(restored).toBeLessThan(rebased);
     expect(rebased).toBeLessThan(read);
   });

@@ -145,10 +145,11 @@ export function prViewWithHeadCommit(
  */
 export function jqProgramOf(args: readonly string[]): string {
   const index = args.indexOf('--jq');
-  if (index === -1 || index + 1 >= args.length) {
+  const program = index === -1 ? undefined : args[index + 1];
+  if (program === undefined) {
     throw new Error(`No --jq program in args: ${JSON.stringify(args)}`);
   }
-  return args[index + 1];
+  return program;
 }
 
 /**

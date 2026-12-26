@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -61,7 +62,7 @@ describe('WaitForPrReviewService command-reply exclusion', () => {
 
     await runWait({ ...OPTIONS, timeoutMs: 30_000, intervalMs: 30_000 });
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     const subFilter = extractRateLimitFilter(jqProgramOf(args));
     expect(subFilter).toContain(
       'contains("<!-- This is an auto-generated reply by CodeRabbit -->") | not',
@@ -75,7 +76,7 @@ describe('WaitForPrReviewService command-reply exclusion', () => {
 
     await runWait({ ...OPTIONS, timeoutMs: 30_000, intervalMs: 30_000 });
 
-    const [, args] = processRunner.run.mock.calls[0];
+    const [, args] = defined(processRunner.run.mock.calls[0]);
     const subFilter = extractCommentUpdateFailedFilter(jqProgramOf(args));
     expect(subFilter).toContain(
       'contains("<!-- This is an auto-generated reply by CodeRabbit -->") | not',

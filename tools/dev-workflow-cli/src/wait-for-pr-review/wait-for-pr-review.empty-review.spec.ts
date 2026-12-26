@@ -1,4 +1,5 @@
 import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -196,8 +197,10 @@ describe('WaitForPrReviewService empty-body artifact reviews', () => {
     const prViewCalls = processRunner.run.mock.calls.filter(
       ([, args]) => args[0] === 'pr',
     );
-    expect(jqProgramOf(prViewCalls[0][1])).not.toContain('.id !=');
-    expect(jqProgramOf(prViewCalls[1][1])).toContain('.id != "PRR_empty1"');
+    expect(jqProgramOf(defined(prViewCalls[0])[1])).not.toContain('.id !=');
+    expect(jqProgramOf(defined(prViewCalls[1])[1])).toContain(
+      '.id != "PRR_empty1"',
+    );
     // The artifact is verified once, not re-verified on every later poll.
     expect(reviewComments.hasGenuineInlineComments).toHaveBeenCalledTimes(1);
   });
@@ -218,9 +221,11 @@ describe('WaitForPrReviewService empty-body artifact reviews', () => {
     const prViewCalls = processRunner.run.mock.calls.filter(
       ([, args]) => args[0] === 'pr',
     );
-    expect(jqProgramOf(prViewCalls[0][1])).toContain('.id != "PRR_previous"');
-    expect(jqProgramOf(prViewCalls[1][1])).toContain('.id != "PRR_previous"');
-    expect(jqProgramOf(prViewCalls[1][1])).toContain('.id != "PRR_empty1"');
+    const first = jqProgramOf(defined(prViewCalls[0])[1]);
+    const second = jqProgramOf(defined(prViewCalls[1])[1]);
+    expect(first).toContain('.id != "PRR_previous"');
+    expect(second).toContain('.id != "PRR_previous"');
+    expect(second).toContain('.id != "PRR_empty1"');
   });
 
   it('does not let a discarded artifact drop the caller-supplied exclusion, letting an already-handled review re-match', async () => {

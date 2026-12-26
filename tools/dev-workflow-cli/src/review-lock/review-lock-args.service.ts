@@ -54,14 +54,16 @@ export class ReviewLockArgsService {
     minimum: number,
   ): number | undefined {
     const prefix = `--${name}=`;
-    const matches = flags.filter((arg) => arg.startsWith(prefix));
-    if (matches.length === 0) {
+    const [match, ...duplicates] = flags.filter((arg) =>
+      arg.startsWith(prefix),
+    );
+    if (match === undefined) {
       return undefined;
     }
-    if (matches.length > 1) {
+    if (duplicates.length > 0) {
       throw new Error(`${REVIEW_LOCK_USAGE} (duplicate --${name} flag)`);
     }
-    const rawValue = matches[0].slice(prefix.length);
+    const rawValue = match.slice(prefix.length);
     if (rawValue.trim() === '') {
       throw new Error(`${REVIEW_LOCK_USAGE} (bad --${name} value)`);
     }

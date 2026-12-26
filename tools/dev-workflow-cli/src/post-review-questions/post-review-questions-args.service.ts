@@ -35,11 +35,11 @@ export class PostReviewQuestionsArgsService {
 
     const questions = reviewQuestionsSchema.safeParse(parsed);
     if (!questions.success) {
-      const issue = questions.error.issues[0];
+      const badIndex = questions.error.issues[0]?.path[0];
       throw new Error(
-        issue.path.length === 0
+        badIndex === undefined
           ? `${POST_REVIEW_QUESTIONS_USAGE} (not an array)`
-          : `${POST_REVIEW_QUESTIONS_USAGE} (bad question at index ${String(issue.path[0])})`,
+          : `${POST_REVIEW_QUESTIONS_USAGE} (bad question at index ${String(badIndex)})`,
       );
     }
 

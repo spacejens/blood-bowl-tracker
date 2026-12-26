@@ -17,6 +17,7 @@ import {
   ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -66,7 +67,7 @@ describe('BackupStorageService', () => {
   });
 
   function sentCommand(index: number): unknown {
-    return client.send.mock.calls[index][0];
+    return defined(client.send.mock.calls[index])[0];
   }
 
   describe('upload', () => {

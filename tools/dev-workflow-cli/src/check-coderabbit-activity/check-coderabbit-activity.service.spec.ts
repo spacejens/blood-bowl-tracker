@@ -1,4 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -87,7 +88,7 @@ describe('CheckCoderabbitActivityService', () => {
 
     expect(processRunner.run).toHaveBeenCalledTimes(1);
     expect(processRunner.run.mock.calls[0]?.[0]).toBe('gh');
-    const args = processRunner.run.mock.calls[0]?.[1];
+    const args = defined(processRunner.run.mock.calls[0]?.[1]);
     expect(args[5]).toBe('--jq');
     expect(args.slice(0, 5)).toEqual([
       'pr',

@@ -1,4 +1,5 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -109,7 +110,7 @@ describe('ThreadReplyService', () => {
 
     await service.pendingReply(QUERY, 5_000);
 
-    const [command, args, timeoutMs] = processRunner.run.mock.calls[0];
+    const [command, args, timeoutMs] = defined(processRunner.run.mock.calls[0]);
     expect(command).toBe('gh');
     expect(args.slice(0, 4)).toEqual([
       'api',
