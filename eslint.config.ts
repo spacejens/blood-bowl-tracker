@@ -108,6 +108,11 @@ export default tseslint.config(
             'tools/review-star-player/test/*.ts',
             'tools/review-star-player/vitest.config.ts',
           ],
+          // The compiler options for the files listed above, which no
+          // workspace's own tsconfig.json includes. tsconfig.base.json cannot
+          // be named here directly: it matches no files at the root, which is
+          // an error unless `files` is explicitly empty.
+          defaultProject: 'tsconfig.eslint.json',
           // typescript-eslint caps the synthetic default project at 8 files
           // and then refuses to lint, because a large default project is slow.
           // packages/game-data/test alone is past that: it holds one e2e spec
