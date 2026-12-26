@@ -74,6 +74,7 @@ export default tseslint.config(
             'packages/review-harness/vitest.config.ts',
             'packages/scrape-tp/test/*.ts',
             'packages/scrape-tp/vitest.config.ts',
+            'packages/test-support/vitest.config.ts',
             'packages/tp-paths/test/*.ts',
             'packages/tp-paths/vitest.config.ts',
             'tools/download-tp/test/*.ts',

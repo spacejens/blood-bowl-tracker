@@ -57,6 +57,7 @@ Which side of the API each kind of workspace sits on. Unlike "Data flow" above, 
   - `packages/import-shared` — the import rules bulk and live imports share (see [import-shared](import-shared/index.md)).
   - `packages/game-rules` — pure game rules (see [game-rules](game-rules/index.md)).
   - `packages/discord-client` — the bot's Discord transport, whose `DiscordRestFactoryModule` is the one place a discord.js REST client is built, so the client-side `packages/production-access` shares it (see [discord-client](discord-client/index.md)).
+  - `packages/test-support` — test-only helpers, a development dependency only (see [test-support](test-support/index.md)).
 
 ## Tool/app relationships
 
@@ -151,6 +152,9 @@ main entry point never pulls Vitest into a consumer's runtime graph).
 `packages/db` is the shared home because it is a package every consumer already
 depends on and it carries nothing network-facing, so promoting the helper there
 crosses no dependency-direction rule.
+
+Helpers that belong to no particular package, such as `defined()`, live in
+`packages/test-support` (see [test-support](test-support/index.md)).
 
 ## Database
 
@@ -255,6 +259,7 @@ not shipped as part of any app).
 - **`packages/read-tp-files`** — mechanical access to `tools/download-tp`'s files. See [read-tp-files](read-tp-files/index.md).
 - **`packages/review-harness`** — the generic scaffolding behind the review tools. See [review-harness](review-harness/index.md).
 - **`packages/scrape-tp`** — fetching TP's API over plain HTTP. See [scrape-tp](scrape-tp/index.md).
+- **`packages/test-support`** — small test-only helpers shared by specs in every workspace. See [test-support](test-support/index.md).
 - **`packages/tp-paths`** — TP's URL paths and TP page classification. See [tp-paths](tp-paths/index.md).
 
 ### Tools
