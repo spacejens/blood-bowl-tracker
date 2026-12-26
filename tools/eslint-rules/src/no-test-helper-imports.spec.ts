@@ -73,6 +73,11 @@ describe('no-test-helper-imports', () => {
         code: "import { defined } from '@blood-bowl-tracker/test-support';",
         filename: 'packages/game-data/test/global-setup.ts',
       },
+      // A package whose name merely starts like it is not affected.
+      {
+        code: "import { x } from '@blood-bowl-tracker/test-support-extra';",
+        filename: 'foo.service.ts',
+      },
     ],
     invalid: [
       // A production file importing a test helper is exactly what the rule

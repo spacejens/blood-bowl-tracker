@@ -42,9 +42,10 @@ const MESSAGE =
 
 /**
  * Forbids production (non-test) code from importing `*.test-helpers.ts`
- * modules or the `@blood-bowl-tracker/test-support` package. Test helpers are excluded from coverage and meant only for use by
- * `*.spec.ts` / `*.e2e-spec.ts` files (and other test helpers); production
- * code depending on them would smuggle test-only logic into the real build.
+ * modules or the `@blood-bowl-tracker/test-support` package. Test helpers
+ * are excluded from coverage and meant only for use by `*.spec.ts` /
+ * `*.e2e-spec.ts` files (and other test helpers); production code depending
+ * on them would smuggle test-only logic into the real build.
  *
  * Deliberately self-aware via `context.filename`: it skips reporting when the
  * importing file is itself a test file, rather than relying on
