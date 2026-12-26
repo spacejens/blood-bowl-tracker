@@ -55,6 +55,9 @@ export class UsageTrackingService {
           errorMessage: input.errorMessage ?? null,
         })
         .returning({ id: interactionEvents.id });
+      if (event === undefined) {
+        throw new Error('Inserting the interaction event returned no row.');
+      }
 
       if (input.parameters.length > 0) {
         await tx.insert(interactionEventParameters).values(

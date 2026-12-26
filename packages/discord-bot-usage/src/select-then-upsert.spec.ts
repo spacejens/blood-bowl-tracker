@@ -1,5 +1,6 @@
 import { eq, guilds } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { selectThenUpsert } from './select-then-upsert';
@@ -28,10 +29,27 @@ describe('selectThenUpsert', () => {
 
     expect(id).toBe(7);
     expect(db.chains).toHaveLength(2);
-    expect(db.chains[1].values.mock.calls[0][0]).toEqual({
+    const chain = defined(db.chains[1]);
+    expect(chain.values?.mock.calls[0]?.[0]).toEqual({
       discordId: 'g1',
       name: 'The Pitch',
     });
+  });
+
+  it('throws when the insert returns no row', async () => {
+    // Query 0: the select (finds nothing). Query 1: the insert.
+    const db = mockDb([], []);
+
+    await expect(
+      selectThenUpsert({
+        tx: db.db,
+        table: guilds,
+        idColumn: guilds.id,
+        where: eq(guilds.discordId, 'g1'),
+        values: { discordId: 'g1', name: 'The Pitch' },
+      }),
+    ).rejects.toThrow('The insert returned no row.');
+    expect(db.chains).toHaveLength(2);
   });
 
   it('updates and returns the existing id when a row already matches the condition', async () => {
@@ -48,7 +66,8 @@ describe('selectThenUpsert', () => {
 
     expect(id).toBe(7);
     expect(db.chains).toHaveLength(2);
-    expect(db.chains[1].set.mock.calls[0][0]).toEqual({
+    const chain = defined(db.chains[1]);
+    expect(chain.set?.mock.calls[0]?.[0]).toEqual({
       discordId: 'g1',
       name: 'Renamed',
     });
@@ -197,7 +216,8 @@ describe('selectThenUpsert', () => {
       where: eq(guilds.discordId, 'g1'),
       values: { discordId: 'g1', name: 'The Pitch' },
     });
-    expect(insertDb.chains[1].onConflictDoUpdate).not.toHaveBeenCalled();
+    const insertChain = defined(insertDb.chains[1]);
+    expect(insertChain.onConflictDoUpdate).not.toHaveBeenCalled();
 
     const updateDb = mockDb([{ id: 1 }], []);
     await selectThenUpsert({
@@ -207,6 +227,7 @@ describe('selectThenUpsert', () => {
       where: eq(guilds.discordId, 'g1'),
       values: { discordId: 'g1', name: 'The Pitch' },
     });
-    expect(updateDb.chains[0].onConflictDoUpdate).not.toHaveBeenCalled();
+    const updateChain = defined(updateDb.chains[0]);
+    expect(updateChain.onConflictDoUpdate).not.toHaveBeenCalled();
   });
 });
