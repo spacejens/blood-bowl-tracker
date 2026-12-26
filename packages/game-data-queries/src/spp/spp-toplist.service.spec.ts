@@ -11,6 +11,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -39,8 +40,9 @@ describe('SppToplistService.topPlayersBySppSum', () => {
     await expect(
       service.topPlayersBySppSum({ competitionId: 30 }, 21),
     ).resolves.toEqual(rows);
-    expect(db.chains[0].limit).toHaveBeenCalledWith(21);
-    expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
+    const query = defined(db.chains[0]);
+    expect(query.limit).toHaveBeenCalledWith(21);
+    expect(query.groupBy).toHaveBeenCalledTimes(1);
   });
 
   it('counts only played matches', async () => {
@@ -50,7 +52,10 @@ describe('SppToplistService.topPlayersBySppSum', () => {
     await service.topPlayersBySppSum({ competitionId: 30 }, 21);
 
     expect(
-      containsCondition(firstCallArg(db.chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(db.chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
   });
 
@@ -62,10 +67,9 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     // Only the competition id: SPP-earning events are not one fixed type set,
     // so unlike every count* query there is no inArray(actionType, ...) here.
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      30,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([30, false]);
   });
 
   it('filters by match category', async () => {
@@ -74,10 +78,9 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     await service.topPlayersBySppSum({ category: 'season_final' }, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      'season_final',
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual(['season_final', false]);
   });
 
   it('excludes players whose scoped sum is zero via HAVING', async () => {
@@ -86,12 +89,13 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     await service.topPlayersBySppSum({ competitionId: 30 }, 21);
 
-    expect(db.chains[0].having).toHaveBeenCalledTimes(1);
+    const query = defined(db.chains[0]);
+    expect(query.having).toHaveBeenCalledTimes(1);
     // ne(sqlExpr, 0) inlines the literal 0 as a raw SQL chunk rather than a
     // Param (drizzle only parameterizes comparisons against a Column), so
     // extractAllFilterValues (which only recognizes Param) can't see it —
     // walk the condition's own queryChunks for the raw literal instead.
-    const condition = firstCallArg(db.chains[0].having);
+    const condition = firstCallArg(query.having);
     expect(is(condition, SQL)).toBe(true);
     expect((condition as SQL).queryChunks).toContainEqual(0);
   });
@@ -102,8 +106,9 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     await service.topPlayersBySppSum({ competitionId: 30 }, 21);
 
-    expect(db.chains[0].orderBy).toHaveBeenCalledTimes(1);
-    const orderBy = sqlText(firstCallArg(db.chains[0].orderBy));
+    const query = defined(db.chains[0]);
+    expect(query.orderBy).toHaveBeenCalledTimes(1);
+    const orderBy = sqlText(firstCallArg(query.orderBy));
     expect(orderBy).toContain('coalesce(sum(');
     expect(orderBy).toContain(' desc');
   });
@@ -114,13 +119,16 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     await service.topPlayersBySppSum({ competitionId: 30 }, 21);
 
-    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(6);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 0, 1)),
-    ).toEqual(['players.id', 'match_events.acting_player_id']);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 1, 1)),
-    ).toEqual(['match_teams.id', 'match_events.acting_match_team_id']);
+    const query = defined(db.chains[0]);
+    expect(query.innerJoin).toHaveBeenCalledTimes(6);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+      'players.id',
+      'match_events.acting_player_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+      'match_teams.id',
+      'match_events.acting_match_team_id',
+    ]);
   });
 
   it('excludes star players from the scoped ranking', async () => {
@@ -129,11 +137,13 @@ describe('SppToplistService.topPlayersBySppSum', () => {
 
     await service.topPlayersBySppSum({ competitionId: 30 }, 21);
 
-    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(6);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 5, 1)),
-    ).toEqual(['positions.id', 'players.position_id']);
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
+    const query = defined(db.chains[0]);
+    expect(query.innerJoin).toHaveBeenCalledTimes(6);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+      'positions.id',
+      'players.position_id',
+    ]);
+    expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
       30,
       false,
     ]);

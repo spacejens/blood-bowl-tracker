@@ -12,6 +12,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -84,17 +85,17 @@ describe('TrophiesQueriesService', () => {
         rows,
       );
 
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
-      expect(chains[0].orderBy).toHaveBeenCalledWith(trophies.name);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['competition_groups.id', 'trophies.competition_group_id']);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(25);
+      expect(query.orderBy).toHaveBeenCalledWith(trophies.name);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'competition_groups.id',
+        'trophies.competition_group_id',
+      ]);
       // The league is joined through the trophy's own league or, failing that,
       // its competition group's league.
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
-      ).toEqual([
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 1, 1))).toEqual([
         'leagues.id',
         'trophies.league_id',
         'competition_groups.league_id',
@@ -108,9 +109,10 @@ describe('TrophiesQueriesService', () => {
       await service.searchByNamePrefix('50%_\\off', 25);
 
       expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
       // The escaped pattern value is passed as a raw SQL parameter chunk.
-      const condition = firstCallArg(chains[0].where) as {
+      const condition = firstCallArg(query.where) as {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
@@ -154,10 +156,12 @@ describe('TrophiesQueriesService', () => {
 
       await expect(service.findById(7)).resolves.toEqual(header);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['competition_groups.id', 'trophies.competition_group_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'competition_groups.id',
+        'trophies.competition_group_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
     });
 
     it('carries the award rule columns in the deepdive header', async () => {
@@ -226,8 +230,9 @@ describe('TrophiesQueriesService', () => {
 
       expect(header).toMatchObject({ leagueId: 7, leagueName: 'tLoEG' });
       // Both scope joins are outer, so a row with either scope survives.
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
+      const query = defined(chains[0]);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.innerJoin).not.toHaveBeenCalled();
     });
   });
 
@@ -245,8 +250,9 @@ describe('TrophiesQueriesService', () => {
         'name',
         'sortOrder',
       ]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(4);
-      expectCatalogOrder(chains[0]);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(4);
+      expectCatalogOrder(query);
     });
 
     it('returns an empty array when the group awards no trophies', async () => {
@@ -282,26 +288,29 @@ describe('TrophiesQueriesService', () => {
       const { db, chains } = await build(rows);
       await expect(service.listAllWithLeague({})).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['competition_groups.id', 'trophies.competition_group_id']);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'competition_groups.id',
+        'trophies.competition_group_id',
+      ]);
+      expect(query.innerJoin).not.toHaveBeenCalled();
     });
 
     it('selects each trophy sort order and leaves ordering to the caller', async () => {
       const { db, chains } = await build(rows);
       await service.listAllWithLeague({});
       expect(selectedKeys(db.select)).toContain('sortOrder');
-      expect(chains[0].orderBy).not.toHaveBeenCalled();
+      expect(defined(chains[0]).orderBy).not.toHaveBeenCalled();
     });
 
     it("filters by either the competition group's league id or the trophy's own when the scope carries a leagueId", async () => {
       const { chains } = await build(rows);
       await service.listAllWithLeague({ leagueId: 42 });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         42, 42,
       ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'competition_groups.league_id',
         'trophies.league_id',
       ]);
@@ -310,8 +319,9 @@ describe('TrophiesQueriesService', () => {
     it('applies no league filter when the scope has no leagueId', async () => {
       const { chains } = await build(rows);
       await service.listAllWithLeague({});
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(firstCallArg(chains[0].where)).toBeUndefined();
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(firstCallArg(query.where)).toBeUndefined();
     });
 
     it('resolves to an empty list when the catalog is empty', async () => {
@@ -326,9 +336,9 @@ describe('TrophiesQueriesService', () => {
 
       // The filter is an OR over the group's league and the trophy's own,
       // so the league id appears on both sides.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        7, 7,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([7, 7]);
     });
 
     it('applies no filter to the catalog when the scope is all-time', async () => {
@@ -336,7 +346,7 @@ describe('TrophiesQueriesService', () => {
 
       await service.listAllWithLeague({});
 
-      expect(firstCallArg(chains[0].where)).toBeUndefined();
+      expect(firstCallArg(defined(chains[0]).where)).toBeUndefined();
     });
 
     it('returns the trophy catalog with both scope names', async () => {
@@ -493,8 +503,9 @@ describe('TrophiesQueriesService', () => {
         'name',
         'sortOrder',
       ]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
-      expectCatalogOrder(chains[0]);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
+      expectCatalogOrder(query);
     });
   });
 
@@ -511,12 +522,12 @@ describe('TrophiesQueriesService', () => {
       await expect(service.countByLeague(9)).resolves.toBe(21);
 
       // or(eq(competitionGroups.leagueId, 9), eq(trophies.leagueId, 9))
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        9, 9,
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([9, 9]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'competition_groups.id',
+        'trophies.competition_group_id',
       ]);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['competition_groups.id', 'trophies.competition_group_id']);
     });
 
     it('counts trophies of the competition groups that run competitions in the era, plus any trophy scoped directly to one of those groups’ leagues', async () => {
@@ -528,17 +539,21 @@ describe('TrophiesQueriesService', () => {
       await expect(service.countByEra(5)).resolves.toBe(12);
 
       expect(chains).toHaveLength(3);
-      expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(5);
-      expect(extractFilterValues(firstCallArg(chains[2].where))).toBe(5);
+      const countQuery = defined(chains[0]);
+      const leagueQuery = defined(chains[2]);
+      expect(extractFilterValues(firstCallArg(defined(chains[1]).where))).toBe(
+        5,
+      );
+      expect(extractFilterValues(firstCallArg(leagueQuery.where))).toBe(5);
       expect(
-        extractJoinColumns(firstCallArg(chains[2].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(leagueQuery.innerJoin, 0, 1)),
       ).toEqual(['competition_groups.id', 'competitions.competition_group_id']);
       // or(inArray(trophies.competitionGroupId, ...), inArray(trophies.leagueId, ...))
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(countQuery.where))).toEqual([
         'trophies.competition_group_id',
         'trophies.league_id',
       ]);
-      expect(sqlText(firstCallArg(chains[0].where)).toLowerCase()).toContain(
+      expect(sqlText(firstCallArg(countQuery.where)).toLowerCase()).toContain(
         ' or ',
       );
       expect(selectedKeys(db.select, 1)).toEqual(['competitionGroupId']);
@@ -554,16 +569,20 @@ describe('TrophiesQueriesService', () => {
       await expect(service.countByCompetition(7)).resolves.toBe(4);
 
       expect(chains).toHaveLength(3);
-      expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(7);
-      expect(extractFilterValues(firstCallArg(chains[2].where))).toBe(7);
+      const countQuery = defined(chains[0]);
+      const leagueQuery = defined(chains[2]);
+      expect(extractFilterValues(firstCallArg(defined(chains[1]).where))).toBe(
+        7,
+      );
+      expect(extractFilterValues(firstCallArg(leagueQuery.where))).toBe(7);
       expect(
-        extractJoinColumns(firstCallArg(chains[2].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(leagueQuery.innerJoin, 0, 1)),
       ).toEqual(['competition_groups.id', 'competitions.competition_group_id']);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(countQuery.where))).toEqual([
         'trophies.competition_group_id',
         'trophies.league_id',
       ]);
-      expect(sqlText(firstCallArg(chains[0].where)).toLowerCase()).toContain(
+      expect(sqlText(firstCallArg(countQuery.where)).toLowerCase()).toContain(
         ' or ',
       );
       expect(selectedKeys(db.select, 1)).toEqual(['competitionGroupId']);

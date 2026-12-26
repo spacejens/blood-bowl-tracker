@@ -18,11 +18,12 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { BountyToplistQueriesService } from '../src/bounties/bounty-toplist-queries.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const SETTLED = new Date('2020-06-01T00:00:00Z');
 
@@ -63,40 +64,61 @@ describe('BountyToplistQueriesService (real Postgres)', () => {
     const [era1, era2, era3] = await db
       .insert(eras)
       .values([
-        { name: 'Era 1', leagueId: league.id, startDate: '2020-01-01' },
-        { name: 'Era 2', leagueId: league.id, startDate: '2021-01-01' },
-        { name: 'Era 3', leagueId: league2.id, startDate: '2021-01-01' },
+        {
+          name: 'Era 1',
+          leagueId: defined(league).id,
+          startDate: '2020-01-01',
+        },
+        {
+          name: 'Era 2',
+          leagueId: defined(league).id,
+          startDate: '2021-01-01',
+        },
+        {
+          name: 'Era 3',
+          leagueId: defined(league2).id,
+          startDate: '2021-01-01',
+        },
       ])
       .returning();
     const [alice, bob] = await db
       .insert(coaches)
       .values([{ name: 'Alice' }, { name: 'Bob' }])
       .returning();
-    const [race] = await db.insert(races).values({ name: 'Human' }).returning();
+    const race = await insertOne(
+      db.insert(races).values({ name: 'Human' }).returning(),
+    );
     const [reavers, grinders, hammers, wanderers] = await db
       .insert(teams)
       .values([
-        { name: 'Reavers', raceId: race.id, coachId: alice.id },
-        { name: 'Grinders', raceId: race.id, coachId: bob.id },
-        { name: 'Hammers', raceId: race.id, coachId: alice.id },
-        { name: 'Wanderers', raceId: race.id, coachId: bob.id },
+        { name: 'Reavers', raceId: race.id, coachId: defined(alice).id },
+        { name: 'Grinders', raceId: race.id, coachId: defined(bob).id },
+        { name: 'Hammers', raceId: race.id, coachId: defined(alice).id },
+        { name: 'Wanderers', raceId: race.id, coachId: defined(bob).id },
       ])
       .returning();
-    const [reaversE1, grindersE1, grindersE2, hammersE2, wanderersE3] = await db
+    const teamEraRows = await db
       .insert(teamEras)
       .values([
-        { teamId: reavers.id, eraId: era1.id },
-        { teamId: grinders.id, eraId: era1.id },
-        { teamId: grinders.id, eraId: era2.id },
-        { teamId: hammers.id, eraId: era2.id },
-        { teamId: wanderers.id, eraId: era3.id },
+        { teamId: defined(reavers).id, eraId: defined(era1).id },
+        { teamId: defined(grinders).id, eraId: defined(era1).id },
+        { teamId: defined(grinders).id, eraId: defined(era2).id },
+        { teamId: defined(hammers).id, eraId: defined(era2).id },
+        { teamId: defined(wanderers).id, eraId: defined(era3).id },
       ])
       .returning();
-    const [position] = await db
-      .insert(positions)
-      .values({ name: 'Blitzer', isStarPlayer: false })
-      .returning();
-    const [griff, zug, morg, skrag] = await db
+    const reaversE1 = defined(teamEraRows[0]);
+    const grindersE1 = defined(teamEraRows[1]);
+    const grindersE2 = defined(teamEraRows[2]);
+    const hammersE2 = defined(teamEraRows[3]);
+    const wanderersE3 = defined(teamEraRows[4]);
+    const position = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'Blitzer', isStarPlayer: false })
+        .returning(),
+    );
+    const playerRows = await db
       .insert(players)
       .values([
         { name: 'Griff', teamEraId: reaversE1.id, positionId: position.id },
@@ -105,6 +127,10 @@ describe('BountyToplistQueriesService (real Postgres)', () => {
         { name: 'Skrag', teamEraId: wanderersE3.id, positionId: position.id },
       ])
       .returning();
+    const griff = defined(playerRows[0]);
+    const zug = defined(playerRows[1]);
+    const morg = defined(playerRows[2]);
+    const skrag = defined(playerRows[3]);
     await db.insert(bounties).values([
       {
         playerId: griff.id,
@@ -178,16 +204,16 @@ describe('BountyToplistQueriesService (real Postgres)', () => {
       },
     ]);
     ids = {
-      leagueId: league.id,
-      league2Id: league2.id,
-      era1Id: era1.id,
-      era2Id: era2.id,
-      aliceId: alice.id,
-      bobId: bob.id,
-      reaversId: reavers.id,
-      grindersId: grinders.id,
-      hammersId: hammers.id,
-      wanderersId: wanderers.id,
+      leagueId: defined(league).id,
+      league2Id: defined(league2).id,
+      era1Id: defined(era1).id,
+      era2Id: defined(era2).id,
+      aliceId: defined(alice).id,
+      bobId: defined(bob).id,
+      reaversId: defined(reavers).id,
+      grindersId: defined(grinders).id,
+      hammersId: defined(hammers).id,
+      wanderersId: defined(wanderers).id,
       griffId: griff.id,
       zugId: zug.id,
       morgId: morg.id,

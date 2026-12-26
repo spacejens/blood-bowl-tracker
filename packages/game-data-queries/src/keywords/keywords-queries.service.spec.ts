@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -33,10 +34,9 @@ describe('KeywordsQueriesService', () => {
     await expect(service.countByEra(5)).resolves.toBe(31);
     expect(selectedKeys(db.db.select)).toEqual(['count']);
 
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(5);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 0, 1)),
-    ).toEqual([
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
       'position_rules_sets.id',
       'position_rules_set_keywords.position_rules_set_id',
     ]);
@@ -48,10 +48,12 @@ describe('KeywordsQueriesService', () => {
     await expect(service.countByLeague(9)).resolves.toBe(44);
     expect(selectedKeys(db.db.select)).toEqual(['count']);
 
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(9);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 2, 1)),
-    ).toEqual(['eras.id', 'era_rules_sets.era_id']);
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'eras.id',
+      'era_rules_sets.era_id',
+    ]);
   });
 
   it("counts keywords through the competition's own era, filtered by competition id", async () => {
@@ -60,9 +62,11 @@ describe('KeywordsQueriesService', () => {
     await expect(service.countByCompetition(7)).resolves.toBe(31);
     expect(selectedKeys(db.db.select)).toEqual(['count']);
 
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
-    expect(
-      extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 2, 1)),
-    ).toEqual(['competitions.era_id', 'era_rules_sets.era_id']);
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'competitions.era_id',
+      'era_rules_sets.era_id',
+    ]);
   });
 });

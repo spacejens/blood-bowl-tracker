@@ -12,6 +12,7 @@ import {
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 
@@ -137,11 +138,11 @@ export class CompetitionGroupsQueriesService {
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(competitionGroups)
       .where(eq(competitionGroups.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -150,10 +151,10 @@ export class CompetitionGroupsQueriesService {
    * least one competition in the era.
    */
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(competitions.competitionGroupId) })
       .from(competitions)
       .where(eq(competitions.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

@@ -8,6 +8,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { SETTLED_BOUNTY_OUTCOMES } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -61,7 +62,9 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([detail]);
 
       await expect(service.findById(7)).resolves.toEqual(detail);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        7,
+      );
     });
 
     it('returns undefined when no bounty has that id', async () => {
@@ -77,8 +80,9 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([detail, second]);
 
       await expect(service.findByPlayer(2)).resolves.toEqual([detail, second]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(2);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(2);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
 
     it('returns an empty list for a player with no bounties', async () => {
@@ -105,13 +109,14 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.searchActiveByPlayerNamePrefix('G_', 25),
       ).resolves.toEqual([labelled]);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(extractAllFilterValues(where)).toContain('active');
       expect(rawChunks(where)).toContain('G\\_%');
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(query.limit).toHaveBeenCalledWith(25);
+      expect(query.innerJoin).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -120,9 +125,10 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([labelled]);
 
       await expect(service.findLabelledById(7)).resolves.toEqual(labelled);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
+      expect(query.innerJoin).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
     });
 
     it('returns undefined when no bounty has that id', async () => {
@@ -139,9 +145,9 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.findTeamEraId({ teamId: 4, eraId: 5 }),
       ).resolves.toBe(12);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        expect.arrayContaining([4, 5]),
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(expect.arrayContaining([4, 5]));
     });
 
     it('returns undefined when the team has no team era in that era', async () => {
@@ -166,12 +172,13 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([active]);
 
       await expect(service.findActiveByPlayer(2)).resolves.toEqual([active]);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual(
         expect.arrayContaining([2, 'active']),
       );
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
 
     it('returns a bounty with no paying team, its team fields null', async () => {
@@ -187,11 +194,10 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([{ announcementMessageId: '111' }]);
 
       await expect(service.findAnnouncementMessageId(2)).resolves.toBe('111');
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toContain(
-        2,
-      );
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].limit).toHaveBeenCalledWith(1);
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toContain(2);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(query.limit).toHaveBeenCalledWith(1);
     });
 
     it('returns undefined when no bounty of the player holds one', async () => {
@@ -215,12 +221,13 @@ describe('BountiesQueriesService', () => {
       const { chains } = await build([row]);
 
       await expect(service.findDeepdiveSummary(2)).resolves.toEqual([row]);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(extractAllFilterValues(where)).toEqual(
         expect.arrayContaining([2, 'active', ...SETTLED_BOUNTY_OUTCOMES]),
       );
       expect(extractAllFilterValues(where)).not.toContain('removed');
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -244,7 +251,8 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.findSettledAt({ playerId: 2, settledAt }),
       ).resolves.toEqual([settled]);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(extractAllFilterValues(where)).toEqual(
         expect.arrayContaining([
           2,
@@ -262,9 +270,9 @@ describe('BountiesQueriesService', () => {
           'bounties.outcome',
         ]),
       );
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -275,14 +283,15 @@ describe('BountiesQueriesService', () => {
       await expect(service.findBySettlementMessageId('555')).resolves.toEqual([
         settled,
       ]);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(extractAllFilterValues(where)).toEqual(
         expect.arrayContaining(['555', ...SETTLED_BOUNTY_OUTCOMES]),
       );
       expect(extractAllFilterValues(where)).not.toContain('removed');
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(2);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -294,7 +303,8 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.findPlayerIdsToSettleInEra({ eraId: 8, settledAt }),
       ).resolves.toEqual([2, 5]);
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(extractAllFilterValues(where)).toEqual(
         expect.arrayContaining([8, 'active', 'escaped_era_ended', settledAt]),
       );
@@ -306,14 +316,14 @@ describe('BountiesQueriesService', () => {
         ]),
       );
       expect(
-        chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
+        query.innerJoin.mock.calls.map((call: unknown[]) =>
           extractJoinColumns(call[1]),
         ),
       ).toEqual([
         ['players.id', 'bounties.player_id'],
         ['team_eras.id', 'players.team_era_id'],
       ]);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -334,10 +344,13 @@ describe('BountiesQueriesService', () => {
       await expect(
         service.findClaimant({ teamEraId: 9, playerId: 3 }),
       ).resolves.toEqual({ teamId: 4, teamName: 'Reavers', player });
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
-      expect(extractFilterValues(firstCallArg(chains[1].where))).toBe(3);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        9,
+      );
+      const playerQuery = defined(chains[1]);
+      expect(extractFilterValues(firstCallArg(playerQuery.where))).toBe(3);
       expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(playerQuery.innerJoin, 0, 1)),
       ).toEqual(['positions.id', 'players.position_id']);
     });
 

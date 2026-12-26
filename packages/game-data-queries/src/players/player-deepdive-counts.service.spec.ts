@@ -19,6 +19,7 @@ import {
   THROW_TEAM_MATE_TYPES,
   TOUCHDOWN_TYPES,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -70,9 +71,11 @@ describe('PlayerDeepdiveCountsService', () => {
       const dbCounts = [6, 2, 1, 7, 3, 2];
       matchEventCounts.countMatchEventsForPlayer.mockImplementation(() =>
         Promise.resolve(
-          simpleCounts[
-            matchEventCounts.countMatchEventsForPlayer.mock.calls.length - 1
-          ],
+          defined(
+            simpleCounts[
+              matchEventCounts.countMatchEventsForPlayer.mock.calls.length - 1
+            ],
+          ),
         ),
       );
       const { db } = await build(...dbCounts.map((n) => [{ count: n }]));
@@ -139,21 +142,22 @@ describe('PlayerDeepdiveCountsService', () => {
 
       await service.getDeepdiveCategoryCounts(1);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        1,
-        ...CASUALTY_CAUSED_TYPES,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        1,
-        ...SERIOUS_INJURY_CAUSED_TYPES,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(chains[3].where))).toEqual([
+      const casualtyTotal = defined(chains[0]);
+      const seriousInjuries = defined(chains[1]);
+      const foulTotal = defined(chains[3]);
+      expect(extractAllFilterValues(firstCallArg(casualtyTotal.where))).toEqual(
+        [1, ...CASUALTY_CAUSED_TYPES],
+      );
+      expect(
+        extractAllFilterValues(firstCallArg(seriousInjuries.where)),
+      ).toEqual([1, ...SERIOUS_INJURY_CAUSED_TYPES]);
+      expect(extractAllFilterValues(firstCallArg(foulTotal.where))).toEqual([
         1,
         ...FOUL_TYPES,
       ]);
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
-      expect(chains[1].innerJoin).not.toHaveBeenCalled();
-      expect(chains[3].innerJoin).not.toHaveBeenCalled();
+      expect(casualtyTotal.innerJoin).not.toHaveBeenCalled();
+      expect(seriousInjuries.innerJoin).not.toHaveBeenCalled();
+      expect(foulTotal.innerJoin).not.toHaveBeenCalled();
     });
 
     it('counts casualties.killed via countDeathOutcome: a confirmed death, a prevented death, or an unpaired death action, unjoined', async () => {
@@ -166,14 +170,15 @@ describe('PlayerDeepdiveCountsService', () => {
 
       await service.getDeepdiveCategoryCounts(1);
 
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
+      const query = defined(chains[2]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         1,
         'death',
         'death',
         'casualty_avoided',
         'death',
       ]);
-      expect(chains[2].innerJoin).not.toHaveBeenCalled();
+      expect(query.innerJoin).not.toHaveBeenCalled();
     });
 
     it('counts fouls.seriousInjuries and fouls.killed via countFoulOutcome, matching a confirmed or prevented outcome, unjoined', async () => {
@@ -192,22 +197,26 @@ describe('PlayerDeepdiveCountsService', () => {
       // miss_next_game, or a stat_reduction_* consequence — never the
       // literal 'serious_injury', which the imported data never uses for a
       // foul-caused injury.
-      expect(extractAllFilterValues(firstCallArg(chains[4].where))).toEqual([
+      const seriousInjuries = defined(chains[4]);
+      const killed = defined(chains[5]);
+      expect(
+        extractAllFilterValues(firstCallArg(seriousInjuries.where)),
+      ).toEqual([
         1,
         'foul',
         ...SERIOUS_INJURY_SUFFERED_TYPES,
         'casualty_avoided',
         ...SERIOUS_INJURY_SUFFERED_TYPES,
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[5].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(killed.where))).toEqual([
         1,
         'foul',
         'death',
         'casualty_avoided',
         'death',
       ]);
-      expect(chains[4].innerJoin).not.toHaveBeenCalled();
-      expect(chains[5].innerJoin).not.toHaveBeenCalled();
+      expect(seriousInjuries.innerJoin).not.toHaveBeenCalled();
+      expect(killed.innerJoin).not.toHaveBeenCalled();
     });
   });
 });

@@ -43,13 +43,14 @@ import {
   SkillValidationError,
 } from '@blood-bowl-tracker/game-data';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { IncompleteImportPlayersService } from '../src/players/incomplete-import-players.service';
 import { PlayersQueriesModule } from '../src/players/players-queries.module';
 import { makeDbModule } from './db-module';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface Seed {
   playerId: number;
@@ -67,28 +68,42 @@ interface Seed {
  * criterion matches. A chosen primary skill costs 6 SPP as advancement 1.
  */
 async function seed(db: Db): Promise<Seed> {
-  const [tp] = await db
-    .insert(externalSystems)
-    .values({ name: TP_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' })
-    .returning();
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [bb2020] = await db
-    .insert(rulesSets)
-    .values({ name: 'BB2020', passingFormat: 'plus' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Third', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
+  const tp = await insertOne(
+    db
+      .insert(externalSystems)
+      .values({
+        name: TP_EXTERNAL_SYSTEM_NAME,
+        category: 'imported_data_source',
+      })
+      .returning(),
+  );
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const bb2020 = await insertOne(
+    db
+      .insert(rulesSets)
+      .values({ name: 'BB2020', passingFormat: 'plus' })
+      .returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'Third', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
   await db
     .insert(eraRulesSets)
     .values({ eraId: era.id, rulesSetId: bb2020.id });
-  const [block] = await db.insert(skills).values({ name: 'Block' }).returning();
-  const [dodge] = await db.insert(skills).values({ name: 'Dodge' }).returning();
-  const [hatred] = await db
-    .insert(skills)
-    .values({ name: 'Hatred' })
-    .returning();
+  const block = await insertOne(
+    db.insert(skills).values({ name: 'Block' }).returning(),
+  );
+  const dodge = await insertOne(
+    db.insert(skills).values({ name: 'Dodge' }).returning(),
+  );
+  const hatred = await insertOne(
+    db.insert(skills).values({ name: 'Hatred' }).returning(),
+  );
   await db.insert(skillRulesSets).values([
     { skillId: block.id, rulesSetId: bb2020.id, category: 'general' },
     { skillId: dodge.id, rulesSetId: bb2020.id, category: 'agility' },
@@ -107,22 +122,26 @@ async function seed(db: Db): Promise<Seed> {
       sppCost,
     })),
   ]);
-  const [lineman] = await db
-    .insert(positions)
-    .values({ name: 'Lineman', isStarPlayer: false })
-    .returning();
-  const [linemanBb2020] = await db
-    .insert(positionRulesSets)
-    .values({
-      positionId: lineman.id,
-      rulesSetId: bb2020.id,
-      move: 6,
-      strength: 3,
-      agility: 3,
-      passing: 4,
-      armour: 9,
-    })
-    .returning();
+  const lineman = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Lineman', isStarPlayer: false })
+      .returning(),
+  );
+  const linemanBb2020 = await insertOne(
+    db
+      .insert(positionRulesSets)
+      .values({
+        positionId: lineman.id,
+        rulesSetId: bb2020.id,
+        move: 6,
+        strength: 3,
+        agility: 3,
+        passing: 4,
+        armour: 9,
+      })
+      .returning(),
+  );
   await db.insert(positionRulesSetSkillCategories).values([
     {
       positionRulesSetId: linemanBb2020.id,
@@ -135,24 +154,31 @@ async function seed(db: Db): Promise<Seed> {
       access: 'primary',
     },
   ]);
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'Human' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [player] = await db
-    .insert(players)
-    .values({
-      name: 'Incomplete',
-      teamEraId: teamEra.id,
-      positionId: lineman.id,
-    })
-    .returning();
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Human' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const player = await insertOne(
+    db
+      .insert(players)
+      .values({
+        name: 'Incomplete',
+        teamEraId: teamEra.id,
+        positionId: lineman.id,
+      })
+      .returning(),
+  );
   await db.insert(playerExternalIds).values({
     playerId: player.id,
     externalSystemId: tp.id,
@@ -220,13 +246,12 @@ describe('Filling in a missing TP player (real Postgres)', () => {
       .where(eq(playerAdvancements.playerId, seeded.playerId))
       .orderBy(asc(playerAdvancements.id));
 
-  const storedPlayer = async () => {
-    const [player] = await db
-      .select()
-      .from(players)
-      .where(eq(players.id, seeded.playerId));
-    return player;
-  };
+  const storedPlayer = async () =>
+    defined(
+      (
+        await db.select().from(players).where(eq(players.id, seeded.playerId))
+      )[0],
+    );
 
   /** Whether a manual fill would still find data missing on the player. */
   const hasMissingData = async () => {

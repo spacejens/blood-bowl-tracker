@@ -31,6 +31,8 @@ import {
 } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from './aggregate-row';
+
 /**
  * A role paired with the type set that role's filter operates over. Modelled
  * as a discriminated union (rather than independent `role` and `types`
@@ -258,7 +260,7 @@ export class MatchEventCountsService {
     options: CountMatchEventsForPlayerOptions,
   ): Promise<number> {
     const { playerId, selector, scope = {} } = options;
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(
@@ -289,7 +291,7 @@ export class MatchEventCountsService {
           eq(players.id, playerId),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**

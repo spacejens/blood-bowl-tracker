@@ -20,11 +20,12 @@ import {
   BBL_EXTERNAL_SYSTEM_NAME,
   TP_EXTERNAL_SYSTEM_NAME,
 } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { IncompleteImportPlayersService } from '../src/players/incomplete-import-players.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface Seed {
   tpSystemId: number;
@@ -43,21 +44,30 @@ async function seed(db: Db): Promise<Seed> {
       { name: BBL_EXTERNAL_SYSTEM_NAME, category: 'imported_data_source' },
     ])
     .returning();
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Third', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'Human' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'Third', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Human' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
   const [lineman, star] = await db
     .insert(positions)
     .values([
@@ -66,11 +76,11 @@ async function seed(db: Db): Promise<Seed> {
     ])
     .returning();
   return {
-    tpSystemId: tp.id,
-    bblSystemId: bbl.id,
+    tpSystemId: defined(tp).id,
+    bblSystemId: defined(bbl).id,
     teamEraId: teamEra.id,
-    linemanId: lineman.id,
-    starId: star.id,
+    linemanId: defined(lineman).id,
+    starId: defined(star).id,
   };
 }
 
@@ -84,23 +94,25 @@ describe('Counting players with incomplete import data (real Postgres)', () => {
     externalSystemIds: number[],
     overrides: Partial<typeof players.$inferInsert> = {},
   ) => {
-    const [player] = await db
-      .insert(players)
-      .values({
-        name: 'Player',
-        teamEraId: seeded.teamEraId,
-        positionId: seeded.linemanId,
-        move: 6,
-        strength: 3,
-        agility: 3,
-        passing: 4,
-        armour: 9,
-        sppTotal: 8,
-        sppAdjustment: 0,
-        status: 'active',
-        ...overrides,
-      })
-      .returning();
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({
+          name: 'Player',
+          teamEraId: seeded.teamEraId,
+          positionId: seeded.linemanId,
+          move: 6,
+          strength: 3,
+          agility: 3,
+          passing: 4,
+          armour: 9,
+          sppTotal: 8,
+          sppAdjustment: 0,
+          status: 'active',
+          ...overrides,
+        })
+        .returning(),
+    );
     await db.insert(playerExternalIds).values(
       externalSystemIds.map((externalSystemId) => ({
         playerId: player.id,

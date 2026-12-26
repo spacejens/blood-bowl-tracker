@@ -24,6 +24,7 @@ import type {
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 
@@ -351,7 +352,7 @@ export class TrophiesQueriesService {
    * inner join would drop every league-direct trophy.
    */
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(trophies.id) })
       .from(trophies)
       .leftJoin(
@@ -364,7 +365,7 @@ export class TrophiesQueriesService {
           eq(trophies.leagueId, leagueId),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -376,7 +377,7 @@ export class TrophiesQueriesService {
    * in, not only trophies whose own catalog entry names a group.
    */
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(trophies.id) })
       .from(trophies)
       .where(
@@ -401,7 +402,7 @@ export class TrophiesQueriesService {
           ),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -411,7 +412,7 @@ export class TrophiesQueriesService {
    * `countByEra`.
    */
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(trophies.id) })
       .from(trophies)
       .where(
@@ -436,7 +437,7 @@ export class TrophiesQueriesService {
           ),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }
 

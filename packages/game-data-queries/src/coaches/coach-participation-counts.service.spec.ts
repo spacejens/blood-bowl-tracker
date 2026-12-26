@@ -13,6 +13,7 @@ import {
   StringChunk,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -72,7 +73,10 @@ describe('CoachParticipationCountsService', () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByCoach(FACT_SCOPE_ALL_TIME, 21);
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -81,7 +85,7 @@ describe('CoachParticipationCountsService', () => {
       await service.countCompetitionsByCoach({ category: 'cup_final' }, 21);
       expect(
         containsCondition(
-          firstCallArg(chains[0].innerJoin, 6, 1),
+          firstCallArg(defined(chains[0]).innerJoin, 6, 1),
           isPlayed(matches),
         ),
       ).toBe(true);
@@ -106,12 +110,14 @@ describe('CoachParticipationCountsService', () => {
       await expect(
         service.countMatchesPlayedByCoach({ eraId: 20 }, 21),
       ).resolves.toEqual(rows);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.match_id', 'matches.id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.match_id',
+        'matches.id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(20);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('countTeamsByCoach joins team_eras when an eraId is given', async () => {
@@ -121,10 +127,13 @@ describe('CoachParticipationCountsService', () => {
         service.countTeamsByCoach({ eraId: 20 }, 21),
       ).resolves.toEqual(rows);
       // Era path adds a second innerJoin (teams + teamEras) vs. one when unfiltered.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['team_eras.team_id', 'teams.id', 'team_eras.era_id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'team_eras.team_id',
+        'teams.id',
+        'team_eras.era_id',
+      ]);
       const selectedFields = firstCallArg(db.select, 0, 0) as {
         count: unknown;
       };
@@ -149,12 +158,14 @@ describe('CoachParticipationCountsService', () => {
       await expect(
         service.countCompetitionsByCoach({ eraId: 20 }, 21),
       ).resolves.toEqual(rows);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['competition_teams.competition_id', 'competitions.id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(20);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'competition_teams.competition_id',
+        'competitions.id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(20);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('countErasByCoach returns the rows the query resolves to', async () => {
@@ -166,32 +177,35 @@ describe('CoachParticipationCountsService', () => {
       const { db, chains } = await build(rows);
       await expect(service.countErasByCoach(21)).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('countMatchesPlayedByCoach filters by the match category', async () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByCoach({ category: 'season_final' }, 21);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'season_final',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['season_final']);
     });
 
     it('countCompetitionsByCoach does not join matches when no category is given', async () => {
       const { chains } = await build([]);
       await service.countCompetitionsByCoach({ eraId: 20 }, 21);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
+      expect(chains[0]?.innerJoin).toHaveBeenCalledTimes(5);
     });
 
     it('countCompetitionsByCoach counts only competitions with a match of the given category', async () => {
       const { chains } = await build([]);
       await service.countCompetitionsByCoach({ category: 'cup_final' }, 21);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(7);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(7);
       expect(
-        extractAllFilterValues(firstCallArg(chains[0].innerJoin, 6, 1)),
+        extractAllFilterValues(firstCallArg(query.innerJoin, 6, 1)),
       ).toContain('cup_final');
     });
   });
@@ -200,21 +214,25 @@ describe('CoachParticipationCountsService', () => {
     it('countMatchesPlayedByCoach filters by league via the eras join', async () => {
       const { chains } = await build([]);
       await service.countMatchesPlayedByCoach({ leagueId: 9 }, 21);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
 
     it('countCompetitionsByCoach filters by league via the eras join', async () => {
       const { chains } = await build([]);
       await service.countCompetitionsByCoach({ leagueId: 9 }, 21);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
 
     it('countTeamsByCoach counts teams the coach ran in an era of the league', async () => {
@@ -224,10 +242,13 @@ describe('CoachParticipationCountsService', () => {
         service.countTeamsByCoach({ leagueId: 9 }, 21),
       ).resolves.toEqual(rows);
       // League path adds two innerJoins (teams + teamEras + eras) vs. one unfiltered.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id', 'eras.league_id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(3);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+        'eras.league_id',
+      ]);
     });
 
     it('countTeamsByCoach does not double-count a team with teamEras rows in two eras of the same league', async () => {

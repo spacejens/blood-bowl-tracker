@@ -12,6 +12,7 @@ import {
   StringChunk,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -74,12 +75,14 @@ describe('PositionsQueriesService', () => {
     it('counts distinct positions available in the era via positions_race_eras', async () => {
       const { chains } = await build([{ count: 40 }]);
       await expect(service.countByEra(5)).resolves.toBe(40);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['race_eras.id', 'positions_race_eras.race_era_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'race_eras.id',
+        'positions_race_eras.race_era_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
     });
   });
 
@@ -87,15 +90,18 @@ describe('PositionsQueriesService', () => {
     it('counts distinct positions available in the league via positions_race_eras', async () => {
       const { chains } = await build([{ count: 60 }]);
       await expect(service.countByLeague(9)).resolves.toBe(60);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['race_eras.id', 'positions_race_eras.race_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'race_eras.era_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'race_eras.id',
+        'positions_race_eras.race_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'race_eras.era_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
   });
 
@@ -103,26 +109,28 @@ describe('PositionsQueriesService', () => {
     it('counts distinct positions available for each team-era in the competition', async () => {
       const { chains } = await build([{ count: 25 }]);
       await expect(service.countByCompetition(7)).resolves.toBe(25);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'competition_teams.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(4);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'competition_teams.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
         'race_eras.race_id',
         'teams.race_id',
         'race_eras.era_id',
         'team_eras.era_id',
       ]);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['positions_race_eras.race_era_id', 'race_eras.id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'positions_race_eras.race_era_id',
+        'race_eras.id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
   });
 
@@ -178,7 +186,9 @@ describe('PositionsQueriesService', () => {
 
       await service.findById(7);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        7,
+      );
     });
   });
 
@@ -194,7 +204,9 @@ describe('PositionsQueriesService', () => {
 
       await service.countPlayers(7);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        7,
+      );
     });
   });
 
@@ -227,7 +239,7 @@ describe('PositionsQueriesService', () => {
 
       await service.countPlayersByPosition(FACT_SCOPE_ALL_TIME, 21);
 
-      expect(firstCallArg(chains[0].limit)).toBe(21);
+      expect(firstCallArg(defined(chains[0]).limit)).toBe(21);
     });
 
     it('excludes star positions', async () => {
@@ -235,11 +247,12 @@ describe('PositionsQueriesService', () => {
 
       await service.countPlayersByPosition(FACT_SCOPE_ALL_TIME, 21);
 
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'positions.is_star_player',
       ]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(false);
     });
 
     it('aggregates the race name with min(), so a position with more than one distinct race name resolves to one row', async () => {
@@ -272,10 +285,12 @@ describe('PositionsQueriesService', () => {
 
       await service.countPlayersByPosition(FACT_SCOPE_ALL_TIME, 21);
 
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['players.position_id', 'positions.id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(4);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'players.position_id',
+        'positions.id',
+      ]);
     });
 
     it('scopes to an era through the player own team era', async () => {
@@ -288,14 +303,17 @@ describe('PositionsQueriesService', () => {
         service.countPlayersByPosition({ eraId: 20 }, 21),
       ).resolves.toEqual(eraRows);
       // Era path adds one innerJoin (team_eras) on top of the four unscoped ones.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['team_eras.id', 'players.team_era_id', 'team_eras.era_id']);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'team_eras.id',
+        'players.team_era_id',
+        'team_eras.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'positions.is_star_player',
       ]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(false);
     });
 
     it('scopes to a league through the eras of the player own team era', async () => {
@@ -308,17 +326,21 @@ describe('PositionsQueriesService', () => {
         service.countPlayersByPosition({ leagueId: 9 }, 21),
       ).resolves.toEqual(leagueRows);
       // League path adds two innerJoins (team_eras + eras) on top of the four.
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['team_eras.id', 'players.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id', 'eras.league_id']);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(6);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'team_eras.id',
+        'players.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+        'eras.league_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'positions.is_star_player',
       ]);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(false);
     });
 
     it('groups by the position alone (not by race), and orders by the player count descending', async () => {
@@ -326,17 +348,18 @@ describe('PositionsQueriesService', () => {
 
       await service.countPlayersByPosition(FACT_SCOPE_ALL_TIME, 21);
 
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].groupBy.mock.calls[0]).toHaveLength(2);
-      expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 0))).toEqual(
-        ['positions.id'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 1))).toEqual(
-        ['positions.name'],
-      );
+      const query = defined(chains[0]);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
+      expect(query.groupBy.mock.calls[0]).toHaveLength(2);
+      expect(extractJoinColumns(firstCallArg(query.groupBy, 0, 0))).toEqual([
+        'positions.id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.groupBy, 0, 1))).toEqual([
+        'positions.name',
+      ]);
 
-      const orderByArg = firstCallArg(chains[0].orderBy);
+      const orderByArg = firstCallArg(query.orderBy);
       expect(extractJoinColumns(orderByArg)).toEqual(['players.id']);
       expect(sqlText(orderByArg)).toContain('distinct');
       expect(sqlText(orderByArg)).toContain(' desc');
@@ -352,7 +375,7 @@ describe('PositionsQueriesService', () => {
       const { chains } = await build(rows);
 
       await expect(service.listTopPlayersBySpp(1, 10)).resolves.toEqual(rows);
-      expect(firstCallArg(chains[0].limit)).toBe(10);
+      expect(firstCallArg(defined(chains[0]).limit)).toBe(10);
     });
 
     it('orders by SPP total descending, then by player name', async () => {
@@ -360,12 +383,13 @@ describe('PositionsQueriesService', () => {
 
       await service.listTopPlayersBySpp(1, 10);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['players.spp_total'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['players.name'],
-      );
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 0))).toEqual([
+        'players.spp_total',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 1))).toEqual([
+        'players.name',
+      ]);
     });
   });
 
@@ -384,8 +408,9 @@ describe('PositionsQueriesService', () => {
       // pattern reached `where()` at all and that the escape step ran on the
       // raw typed prefix.
       expect(likePattern.escape).toHaveBeenCalledWith('50%');
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(firstCallArg(chains[0].limit)).toBe(25);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(firstCallArg(query.limit)).toBe(25);
     });
 
     it('returns one row per position/race pair the query resolves to', async () => {
@@ -421,11 +446,12 @@ describe('PositionsQueriesService', () => {
 
       await service.searchByNamePrefixWithRace('Li', 25);
 
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toContain(
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.where))).toContain(
         'positions.is_star_player',
       );
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(false);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(false);
     });
 
     it('reaches the race through positions_race_eras and race_eras', async () => {
@@ -434,16 +460,20 @@ describe('PositionsQueriesService', () => {
 
       await service.searchByNamePrefixWithRace('Li', 25);
 
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['positions_race_eras.position_id', 'positions.id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['race_eras.id', 'positions_race_eras.race_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['races.id', 'race_eras.race_id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(3);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'positions_race_eras.position_id',
+        'positions.id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'race_eras.id',
+        'positions_race_eras.race_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'races.id',
+        'race_eras.race_id',
+      ]);
     });
 
     it('orders by position name, then race name, and limits after the fan-out', async () => {
@@ -452,17 +482,18 @@ describe('PositionsQueriesService', () => {
 
       await service.searchByNamePrefixWithRace('Li', 25);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 0))).toEqual(
-        ['positions.name'],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].orderBy, 0, 1))).toEqual(
-        ['races.name'],
-      );
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 0))).toEqual([
+        'positions.name',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy, 0, 1))).toEqual([
+        'races.name',
+      ]);
       // One statement, so the LIMIT necessarily applies to the joined,
       // deduplicated result — a multi-race position consumes one slot per
       // race rather than one slot total.
       expect(chains).toHaveLength(1);
-      expect(firstCallArg(chains[0].limit)).toBe(25);
+      expect(firstCallArg(query.limit)).toBe(25);
     });
   });
 });

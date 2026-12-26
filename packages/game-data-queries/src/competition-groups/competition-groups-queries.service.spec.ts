@@ -5,6 +5,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -43,8 +44,9 @@ describe('CompetitionGroupsQueriesService', () => {
       { id: 1, name: 'Chaos Cup' },
       { id: 2, name: 'Major Season' },
     ]);
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
-    expect(db.chains[0].orderBy).toHaveBeenCalled();
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
+    expect(query.orderBy).toHaveBeenCalled();
   });
 
   describe('findByIdWithLeague', () => {
@@ -58,10 +60,12 @@ describe('CompetitionGroupsQueriesService', () => {
       const { service, db } = await makeService([row]);
 
       await expect(service.findByIdWithLeague(7)).resolves.toEqual(row);
-      expect(
-        extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 0, 1)),
-      ).toEqual(['leagues.id', 'competition_groups.league_id']);
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(7);
+      const query = defined(db.chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'leagues.id',
+        'competition_groups.league_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
 
     it('selects the league id so callers can scope from it', async () => {
@@ -99,18 +103,21 @@ describe('CompetitionGroupsQueriesService', () => {
         rows,
       );
       expect(db.db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 0, 1)),
-      ).toEqual(['leagues.id', 'competition_groups.league_id']);
-      expect(
-        extractJoinColumns(firstCallArg(db.chains[0].leftJoin, 0, 1)),
-      ).toEqual(['competitions.competition_group_id', 'competition_groups.id']);
+      const query = defined(db.chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'leagues.id',
+        'competition_groups.league_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'competitions.competition_group_id',
+        'competition_groups.id',
+      ]);
     });
 
     it('groups by competition group id and league name', async () => {
       const { service, db } = await makeService(rows);
       await service.listAllWithLeagueAndCount({});
-      expect(db.chains[0].groupBy).toHaveBeenCalledWith(
+      expect(db.chains[0]?.groupBy).toHaveBeenCalledWith(
         expect.anything(),
         expect.anything(),
       );
@@ -119,14 +126,17 @@ describe('CompetitionGroupsQueriesService', () => {
     it('filters by league id when the scope carries a leagueId', async () => {
       const { service, db } = await makeService(rows);
       await service.listAllWithLeagueAndCount({ leagueId: 42 });
-      expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(42);
+      expect(
+        extractFilterValues(firstCallArg(defined(db.chains[0]).where)),
+      ).toBe(42);
     });
 
     it('applies no league filter when the scope has no leagueId', async () => {
       const { service, db } = await makeService(rows);
       await service.listAllWithLeagueAndCount({});
-      expect(db.chains[0].where).toHaveBeenCalledTimes(1);
-      expect(firstCallArg(db.chains[0].where)).toBeUndefined();
+      const query = defined(db.chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(firstCallArg(query.where)).toBeUndefined();
     });
   });
 
@@ -138,11 +148,13 @@ describe('CompetitionGroupsQueriesService', () => {
       await expect(service.searchByNamePrefix('Cha', 25)).resolves.toEqual(
         rows,
       );
-      expect(db.chains[0].limit).toHaveBeenCalledWith(25);
-      expect(db.chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(db.chains[0].innerJoin, 0, 1)),
-      ).toEqual(['leagues.id', 'competition_groups.league_id']);
+      const query = defined(db.chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(25);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'leagues.id',
+        'competition_groups.league_id',
+      ]);
     });
 
     it('escapes LIKE metacharacters in the prefix', async () => {
@@ -155,7 +167,7 @@ describe('CompetitionGroupsQueriesService', () => {
       // ilike() embeds its pattern as a raw string chunk rather than a Param,
       // so extractFilterValues (which only reads Param chunks) can't reach it;
       // read the raw string chunk directly.
-      const condition = firstCallArg(db.chains[0].where) as {
+      const condition = firstCallArg(defined(db.chains[0]).where) as {
         queryChunks: unknown[];
       };
       const pattern = condition.queryChunks.find(
@@ -176,8 +188,9 @@ describe('CompetitionGroupsQueriesService', () => {
 
     await expect(service.countByLeague(9)).resolves.toBe(5);
 
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(9);
-    expect(extractJoinColumns(firstCallArg(db.chains[0].where))).toEqual([
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
+    expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
       'competition_groups.league_id',
     ]);
   });
@@ -187,8 +200,9 @@ describe('CompetitionGroupsQueriesService', () => {
 
     await expect(service.countByEra(5)).resolves.toBe(3);
 
-    expect(extractFilterValues(firstCallArg(db.chains[0].where))).toBe(5);
-    expect(extractJoinColumns(firstCallArg(db.chains[0].where))).toEqual([
+    const query = defined(db.chains[0]);
+    expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
+    expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
       'competitions.era_id',
     ]);
   });

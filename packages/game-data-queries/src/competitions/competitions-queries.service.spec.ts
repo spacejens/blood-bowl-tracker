@@ -20,6 +20,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -56,7 +57,7 @@ describe('CompetitionsQueriesService', () => {
     it('returns the total row count', async () => {
       const { chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
-      expect(chains[0].from).toHaveBeenCalledTimes(1);
+      expect(chains[0]?.from).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -64,8 +65,9 @@ describe('CompetitionsQueriesService', () => {
     it('countByType filters competitions by the given type', async () => {
       const { chains } = await build([{ count: 4 }]);
       await expect(service.countByType('season')).resolves.toBe(4);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe('season');
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe('season');
     });
   });
 
@@ -74,7 +76,9 @@ describe('CompetitionsQueriesService', () => {
       const { db, chains } = await build([{ count: 4 }]);
       await expect(service.countByEra(5)).resolves.toBe(4);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        5,
+      );
     });
   });
 
@@ -82,8 +86,9 @@ describe('CompetitionsQueriesService', () => {
     it('filters by era when an eraId is given', async () => {
       const { chains } = await build([{ count: 2 }]);
       await expect(service.countByType('season', 5)).resolves.toBe(2);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'season',
         5,
       ]);
@@ -94,11 +99,13 @@ describe('CompetitionsQueriesService', () => {
     it('returns the competition count for the league', async () => {
       const { chains } = await build([{ count: 9 }]);
       await expect(service.countByLeague(9)).resolves.toBe(9);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
   });
 
@@ -108,11 +115,13 @@ describe('CompetitionsQueriesService', () => {
       await expect(service.countByType('season', undefined, 9)).resolves.toBe(
         3,
       );
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         'season',
         9,
       ]);
@@ -135,13 +144,16 @@ describe('CompetitionsQueriesService', () => {
       await expect(service.searchByNamePrefix('Maj', 25)).resolves.toEqual(
         rows,
       );
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['leagues.id', 'eras.league_id']);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(25);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'leagues.id',
+        'eras.league_id',
+      ]);
       expect(firstCallArg(db.select)).toEqual({
         id: competitions.id,
         name: competitions.name,
@@ -155,11 +167,12 @@ describe('CompetitionsQueriesService', () => {
       likePattern.escape.mockReturnValue('50\\%\\_x');
       const { chains } = await build([]);
       await service.searchByNamePrefix('50%_x', 10);
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
       // ilike() (unlike eq()/inArray()) embeds its pattern as a raw string
       // chunk rather than a Param, so extractFilterValues (which only reads
       // Param chunks) can't reach it; read the raw string chunk directly.
-      const condition = firstCallArg(chains[0].where) as {
+      const condition = firstCallArg(query.where) as {
         queryChunks: unknown[];
       };
       const pattern = condition.queryChunks.find(
@@ -191,14 +204,15 @@ describe('CompetitionsQueriesService', () => {
       await expect(service.listByEraChronological(5)).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
       // filtered to the requested era
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
       // grouped so the min-match-date aggregate is per competition
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
       // ordered (earliest-match-date asc, nulls last) — verified as a SQL chunk
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
       // left join keeps competitions that have no matches yet
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(1);
     });
 
     it('selects the competition dates so callers can render a duration', async () => {
@@ -216,7 +230,7 @@ describe('CompetitionsQueriesService', () => {
     it('orders by the earliest match date ascending, never-played competitions last', async () => {
       const { chains } = await build([]);
       await service.listByEraChronological(5);
-      const order = firstCallArg(chains[0].orderBy);
+      const order = firstCallArg(defined(chains[0]).orderBy);
       expect(sqlText(order)).toBe('min() asc nulls last');
       expect(extractJoinColumns(order)).toEqual(['matches.played_at']);
     });
@@ -226,7 +240,7 @@ describe('CompetitionsQueriesService', () => {
       await service.listByEraChronological(5);
       expect(
         containsCondition(
-          firstCallArg(chains[0].leftJoin, 0, 1),
+          firstCallArg(defined(chains[0]).leftJoin, 0, 1),
           isPlayed(matches),
         ),
       ).toBe(true);
@@ -244,7 +258,7 @@ describe('CompetitionsQueriesService', () => {
       await service.listByCompetitionGroupChronological(4);
       expect(
         containsCondition(
-          firstCallArg(chains[0].leftJoin, 0, 1),
+          firstCallArg(defined(chains[0]).leftJoin, 0, 1),
           isPlayed(matches),
         ),
       ).toBe(true);
@@ -280,18 +294,20 @@ describe('CompetitionsQueriesService', () => {
       ).resolves.toEqual(rows);
       expect(db.select).toHaveBeenCalledTimes(1);
       // filtered to the requested competition group
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(4);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(4);
       // grouped so the min-match-date aggregate is per competition
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
       // ordered (earliest-match-date asc, nulls last)
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
       // left join keeps competitions that have no matches yet
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
+      expect(query.leftJoin).toHaveBeenCalledTimes(1);
       // inner join resolves each competition's era name
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
     });
 
     it('selects the era and the dates so callers can render a line per competition', async () => {
@@ -323,7 +339,7 @@ describe('CompetitionsQueriesService', () => {
 
       await service.listByCompetitionGroupChronological(4);
 
-      const eraOrderColumn = firstCallArg(chains[0].orderBy, 0, 0);
+      const eraOrderColumn = firstCallArg(defined(chains[0]).orderBy, 0, 0);
       expect(is(eraOrderColumn, Column)).toBe(true);
       // `Column` (from `/test-helpers`) and `getColumnTable`'s parameter type
       // (from the main entry) are two structurally-incompatible copies of
@@ -344,8 +360,9 @@ describe('CompetitionsQueriesService', () => {
 
       await service.listByCompetitionGroupChronological(4);
 
-      expect(chains[0].orderBy.mock.calls[0]).toHaveLength(3);
-      const order = firstCallArg(chains[0].orderBy, 0, 2);
+      const query = defined(chains[0]);
+      expect(query.orderBy.mock.calls[0]).toHaveLength(3);
+      const order = firstCallArg(query.orderBy, 0, 2);
       expect(sqlText(order)).toBe('min() asc nulls last');
       expect(extractJoinColumns(order)).toEqual(['matches.played_at']);
     });
@@ -355,7 +372,7 @@ describe('CompetitionsQueriesService', () => {
 
       await service.listByCompetitionGroupChronological(4);
 
-      const tiebreakerColumn = firstCallArg(chains[0].orderBy, 0, 1);
+      const tiebreakerColumn = firstCallArg(defined(chains[0]).orderBy, 0, 1);
       expect(is(tiebreakerColumn, Column)).toBe(true);
       expect(
         getTableName(
@@ -405,7 +422,7 @@ describe('CompetitionsQueriesService', () => {
       ]);
       // inner join resolves the competition group's name
       expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+        extractJoinColumns(firstCallArg(defined(chains[0]).innerJoin, 1, 1)),
       ).toEqual(['competition_groups.id', 'competitions.competition_group_id']);
     });
 
@@ -437,7 +454,9 @@ describe('CompetitionsQueriesService', () => {
       ];
       const { chains } = await build(rows);
       await expect(service.listTeams(3)).resolves.toEqual(rows);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(3);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        3,
+      );
     });
 
     it('returns an empty array when no teams participated', async () => {
@@ -515,10 +534,9 @@ describe('CompetitionsQueriesService', () => {
       await expect(service.listExternalIds(7, 'tourplay.net')).resolves.toEqual(
         ['12345', 'tloegbbl-sasong-30'],
       );
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        7,
-        'tourplay.net',
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([7, 'tourplay.net']);
     });
   });
 });

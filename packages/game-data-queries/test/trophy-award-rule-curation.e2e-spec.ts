@@ -13,7 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TrophiesQueriesModule } from '../src/trophies/trophies-queries.module';
 import { TrophiesQueriesService } from '../src/trophies/trophies-queries.service';
 import { makeDbModule } from './db-module';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 describe('TrophiesQueriesService.findAwardRuleCuration (real Postgres)', () => {
   let db: Db;
@@ -32,14 +32,15 @@ describe('TrophiesQueriesService.findAwardRuleCuration (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Manual', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Test League' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Manual', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Test League' }).returning(),
+    );
     systemId = system.id;
     leagueId = league.id;
     const moduleRef = await Test.createTestingModule({

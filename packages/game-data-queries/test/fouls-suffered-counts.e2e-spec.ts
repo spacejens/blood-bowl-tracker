@@ -19,11 +19,12 @@ import {
   FACT_SCOPE_ALL_TIME,
   MatchScopeFilterService,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { FoulsSufferedCountsService } from '../src/shared/fouls-suffered-counts.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { LeagueFixture, SideEvent } from './match-fixtures';
 import {
   joinEra,
@@ -87,14 +88,18 @@ describe('FoulsSufferedCountsService (real Postgres)', () => {
   });
 
   async function seedPlayer(teamEraId: number): Promise<number> {
-    const [position] = await db
-      .insert(positions)
-      .values({ name: 'Lineman', isStarPlayer: false })
-      .returning();
-    const [player] = await db
-      .insert(players)
-      .values({ name: 'Victim', teamEraId, positionId: position.id })
-      .returning();
+    const position = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'Lineman', isStarPlayer: false })
+        .returning(),
+    );
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({ name: 'Victim', teamEraId, positionId: position.id })
+        .returning(),
+    );
     return player.id;
   }
 
@@ -192,7 +197,7 @@ describe('FoulsSufferedCountsService (real Postgres)', () => {
       .where(isPlayed(matches));
     await db
       .insert(matchEvents)
-      .values({ matchId: match.id, actionType: 'foul' });
+      .values({ matchId: defined(match).id, actionType: 'foul' });
     expect(await countsByTeam()).toEqual([]);
   });
 
@@ -219,9 +224,11 @@ describe('FoulsSufferedCountsService (real Postgres)', () => {
       .select({ id: matchTeams.id })
       .from(matchTeams)
       .where(eq(matchTeams.matchId, matchId));
-    await db
-      .insert(matchEvents)
-      .values({ matchId, actionType: 'foul', actingMatchTeamId: side.id });
+    await db.insert(matchEvents).values({
+      matchId,
+      actionType: 'foul',
+      actingMatchTeamId: defined(side).id,
+    });
     expect(await countsByTeam()).toEqual([]);
   });
 

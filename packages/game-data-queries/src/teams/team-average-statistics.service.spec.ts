@@ -19,6 +19,7 @@ import {
   SERIOUS_INJURY_CAUSED_TYPES,
   SERIOUS_INJURY_SUFFERED_TYPES,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -82,20 +83,25 @@ describe('TeamAverageStatisticsService', () => {
       const { db, chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(4);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.match_id', 'matches.id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(4);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.match_id',
+        'matches.id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'team_eras.id',
+        'match_teams.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('averages over distinct matches, rounded to two decimals as a double', async () => {
@@ -110,7 +116,7 @@ describe('TeamAverageStatisticsService', () => {
     it('only ranks teams with at least the minimum number of matches', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
-      const having = firstCallArg(chains[0].having);
+      const having = firstCallArg(defined(chains[0]).having);
       expect(sqlText(having)).toContain('count(distinct ');
       expect(sqlText(having)).toContain(' >= ');
       expect(extractJoinColumns(having)).toEqual(['matches.id']);
@@ -122,8 +128,9 @@ describe('TeamAverageStatisticsService', () => {
     it('orders highest first for desc, breaking ties by team name', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
-      const primary = firstCallArg(chains[0].orderBy, 0, 0);
-      const tieBreak = firstCallArg(chains[0].orderBy, 0, 1);
+      const query = defined(chains[0]);
+      const primary = firstCallArg(query.orderBy, 0, 0);
+      const tieBreak = firstCallArg(query.orderBy, 0, 1);
       expect(sqlText(primary)).toMatch(/ desc$/);
       expect(sqlText(primary)).toContain('round(sum(');
       expect(sqlText(tieBreak)).toMatch(/ asc$/);
@@ -133,8 +140,9 @@ describe('TeamAverageStatisticsService', () => {
     it('orders lowest first for asc, breaking ties by team name', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'asc', 21);
-      const primary = firstCallArg(chains[0].orderBy, 0, 0);
-      const tieBreak = firstCallArg(chains[0].orderBy, 0, 1);
+      const query = defined(chains[0]);
+      const primary = firstCallArg(query.orderBy, 0, 0);
+      const tieBreak = firstCallArg(query.orderBy, 0, 1);
       expect(sqlText(primary)).toMatch(/ asc$/);
       expect(sqlText(primary)).toContain('round(sum(');
       expect(extractJoinColumns(tieBreak)).toEqual(['teams.name']);
@@ -143,17 +151,19 @@ describe('TeamAverageStatisticsService', () => {
     it('groups by team', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
-      expect(extractJoinColumns(chains[0].groupBy.mock.calls[0])).toEqual([
-        'teams.id',
-        'teams.name',
-      ]);
+      expect(
+        extractJoinColumns(defined(chains[0]?.groupBy.mock.calls[0])),
+      ).toEqual(['teams.id', 'teams.name']);
     });
 
     it('averages over played matches only', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -162,24 +172,23 @@ describe('TeamAverageStatisticsService', () => {
       await service[method]({ leagueId: 9 }, 'desc', 21);
       await service[method]({ eraId: 20 }, 'desc', 21);
       await service[method]({ category: 'season_final' }, 'desc', 21);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        9,
-      ]);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const byLeague = defined(chains[0]);
+      const byEra = defined(chains[1]);
+      const byCategory = defined(chains[2]);
+      expect(extractAllFilterValues(firstCallArg(byLeague.where))).toEqual([9]);
+      expect(extractJoinColumns(firstCallArg(byLeague.where))).toEqual([
         'matches.played_at',
         'eras.league_id',
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        20,
-      ]);
-      expect(extractJoinColumns(firstCallArg(chains[1].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(byEra.where))).toEqual([20]);
+      expect(extractJoinColumns(firstCallArg(byEra.where))).toEqual([
         'matches.played_at',
         'team_eras.era_id',
       ]);
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
+      expect(extractAllFilterValues(firstCallArg(byCategory.where))).toEqual([
         'season_final',
       ]);
-      expect(extractJoinColumns(firstCallArg(chains[2].where))).toEqual([
+      expect(extractJoinColumns(firstCallArg(byCategory.where))).toEqual([
         'matches.played_at',
         'matches.category',
       ]);
@@ -188,7 +197,9 @@ describe('TeamAverageStatisticsService', () => {
     it('ignores the competition scope', async () => {
       const { chains } = await build([]);
       await service[method]({ competitionId: 30 }, 'desc', 21);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([]);
     });
   });
 
@@ -198,7 +209,7 @@ describe('TeamAverageStatisticsService', () => {
   ] as const)('%s joins no per-side event counts', async (method) => {
     const { chains } = await build([]);
     await service[method](FACT_SCOPE_ALL_TIME, 'desc', 21);
-    expect(chains[0].leftJoin).not.toHaveBeenCalled();
+    expect(defined(chains[0]).leftJoin).not.toHaveBeenCalled();
   });
 
   it('sums each side’s own score for touchdowns scored', async () => {
@@ -289,8 +300,9 @@ describe('TeamAverageStatisticsService', () => {
       );
       expect(extractJoinColumns(average)).toEqual(['matches.id']);
 
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-      const derivedTable = firstCallArg(chains[0].leftJoin, 0, 0);
+      const query = defined(chains[0]);
+      expect(query.leftJoin).toHaveBeenCalledTimes(1);
+      const derivedTable = firstCallArg(query.leftJoin, 0, 0);
       const derivedText = sqlText(derivedTable);
       expect(derivedText).toMatch(
         /^\(select .* as match_team_id, count\(\*\) as event_count from /,
@@ -304,7 +316,7 @@ describe('TeamAverageStatisticsService', () => {
       ]);
       expect(extractAllFilterValues(derivedTable)).toEqual([...types]);
 
-      const on = firstCallArg(chains[0].leftJoin, 0, 1);
+      const on = firstCallArg(query.leftJoin, 0, 1);
       expect(sqlText(on)).toMatch(/^side_event_counts\.match_team_id = /);
       expect(extractJoinColumns(on)).toEqual(['match_teams.id']);
     },
@@ -321,8 +333,9 @@ describe('TeamAverageStatisticsService', () => {
       'round(sum(coalesce(side_event_counts.event_count, 0))::numeric',
     );
 
-    expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-    const derivedTable = firstCallArg(chains[0].leftJoin, 0, 0);
+    const query = defined(chains[0]);
+    expect(query.leftJoin).toHaveBeenCalledTimes(1);
+    const derivedTable = firstCallArg(query.leftJoin, 0, 0);
     // Two `in` filters joined by `and`: action first, then consequence.
     expect(sqlText(derivedTable)).toContain('where (( in ) and ( in )) group');
     // Grouped by the acting side; filtered on the action and the consequence.
@@ -347,8 +360,9 @@ describe('TeamAverageStatisticsService', () => {
     );
     expect(extractJoinColumns(average)).toEqual(['matches.id']);
 
-    expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-    const derivedTable = firstCallArg(chains[0].leftJoin, 0, 0);
+    const query = defined(chains[0]);
+    expect(query.leftJoin).toHaveBeenCalledTimes(1);
+    const derivedTable = firstCallArg(query.leftJoin, 0, 0);
     // Grouped by match with no `where`: no side or type filter at all.
     expect(sqlText(derivedTable)).toBe(
       '(select  as match_id, count(*) as event_count from  group by ) as match_event_counts',
@@ -359,7 +373,7 @@ describe('TeamAverageStatisticsService', () => {
     ]);
     expect(extractAllFilterValues(derivedTable)).toEqual([]);
 
-    const on = firstCallArg(chains[0].leftJoin, 0, 1);
+    const on = firstCallArg(query.leftJoin, 0, 1);
     expect(sqlText(on)).toBe('match_event_counts.match_id = ');
     expect(extractJoinColumns(on)).toEqual(['match_teams.match_id']);
   });

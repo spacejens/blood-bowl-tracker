@@ -6,6 +6,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -42,7 +43,7 @@ describe('LeaguesQueriesService', () => {
     it('returns the total row count', async () => {
       const { chains } = await build([{ count: 5 }]);
       await expect(service.countAll()).resolves.toBe(5);
-      expect(chains[0].from).toHaveBeenCalledTimes(1);
+      expect(chains[0]?.from).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -53,15 +54,17 @@ describe('LeaguesQueriesService', () => {
         id: 7,
         name: 'GBBL',
       });
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
 
     it('returns undefined when no league matches', async () => {
       const { chains } = await build([]);
       await expect(service.findById(999)).resolves.toBeUndefined();
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(999);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(999);
     });
   });
 
@@ -76,7 +79,7 @@ describe('LeaguesQueriesService', () => {
       await expect(service.searchByNamePrefix('GBBL', 25)).resolves.toEqual(
         rows,
       );
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(25);
     });
 
     it('escapes LIKE metacharacters in the prefix before matching', async () => {
@@ -85,9 +88,10 @@ describe('LeaguesQueriesService', () => {
 
       await service.searchByNamePrefix('50%_\\off', 25);
 
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
       // The escaped pattern value is passed as a raw SQL parameter chunk.
-      const condition = firstCallArg(chains[0].where) as {
+      const condition = firstCallArg(query.where) as {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('50\\%\\_\\\\off%');
@@ -105,15 +109,16 @@ describe('LeaguesQueriesService', () => {
       });
 
       expect(likePattern.escape).toHaveBeenCalledWith('tloeg');
-      expect(chains[0].where).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.where).toHaveBeenCalledTimes(1);
       // An exact (not prefix) ILIKE: the escaped name with no trailing `%`.
-      const condition = firstCallArg(chains[0].where) as {
+      const condition = firstCallArg(query.where) as {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('tloeg');
       expect(condition.queryChunks).not.toContain('tloeg%');
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].limit).toHaveBeenCalledWith(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      expect(query.limit).toHaveBeenCalledWith(1);
     });
 
     it('returns undefined when no league has that name', async () => {
@@ -128,7 +133,7 @@ describe('LeaguesQueriesService', () => {
 
       await service.findByName('50%');
 
-      const condition = firstCallArg(chains[0].where) as {
+      const condition = firstCallArg(defined(chains[0]).where) as {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('50\\%');

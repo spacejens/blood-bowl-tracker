@@ -6,6 +6,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -43,7 +44,7 @@ describe('CalendarDatesService', () => {
 
   it('generates every date of a leap year, so February 29 is included', () => {
     service.allDates();
-    const from = sqlText(firstCallArg(chains[0].from));
+    const from = sqlText(firstCallArg(defined(chains[0]).from));
     expect(from).toContain('generate_series');
     expect(from).toContain("date '2000-01-01'");
     expect(from).toContain("date '2000-12-31'");
@@ -52,6 +53,6 @@ describe('CalendarDatesService', () => {
 
   it('aliases the subquery so callers can join against it', () => {
     service.allDates();
-    expect(firstCallArg(chains[0].as)).toBe('calendar_dates');
+    expect(firstCallArg(defined(chains[0]).as)).toBe('calendar_dates');
   });
 });

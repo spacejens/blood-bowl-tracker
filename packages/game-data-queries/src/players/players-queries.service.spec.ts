@@ -8,6 +8,7 @@ import {
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { PlayerStatus } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -108,8 +109,9 @@ describe('PlayersQueriesService', () => {
       };
       const { db, chains } = await build([row]);
       await expect(service.findById(1)).resolves.toEqual(row);
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(5);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(5);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(1);
       const selectArg = firstCallArg(db.select, 0, 0) as Record<
         string,
         unknown
@@ -236,7 +238,7 @@ describe('PlayersQueriesService', () => {
       // instead of any other pair of columns that would also raise the count.
       const { chains } = await build([]);
       await service.findById(1);
-      const joinConditions = chains[0].innerJoin.mock.calls.map(
+      const joinConditions = defined(chains[0]).innerJoin.mock.calls.map(
         (call: unknown[]) => call[1],
       );
       const joinedColumnSets = joinConditions.map((condition) =>
@@ -289,8 +291,9 @@ describe('PlayersQueriesService', () => {
       await expect(service.searchByNamePrefix('Gri', 25)).resolves.toEqual(
         rows,
       );
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(query.limit).toHaveBeenCalledWith(25);
     });
 
     it('matches the escaped prefix followed by a wildcard', async () => {
@@ -300,7 +303,7 @@ describe('PlayersQueriesService', () => {
       await service.searchByNamePrefix('50%_\\off', 25);
 
       expect(likePattern.escape).toHaveBeenCalledWith('50%_\\off');
-      const where = firstCallArg(chains[0].where) as {
+      const where = firstCallArg(defined(chains[0]).where) as {
         queryChunks: unknown[];
       };
       const prefixCondition = where.queryChunks.find(
@@ -320,18 +323,18 @@ describe('PlayersQueriesService', () => {
       await service.searchByNamePrefix('Mor', 25);
 
       // players -> teamEras -> positions
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
       // isStarPlayer=false is the only filter value extractAllFilterValues can see
       // here; ilike()'s pattern argument isn't wrapped in a drizzle Param, so it's
       // invisible to this helper (see the innerJoin/join-column assertions above
       // for the positions join, which independently confirm the star filter is
       // wired).
-      const filterValues = extractAllFilterValues(
-        firstCallArg(chains[0].where),
-      );
+      const filterValues = extractAllFilterValues(firstCallArg(query.where));
       expect(filterValues).toContain(false);
     });
   });
@@ -349,10 +352,12 @@ describe('PlayersQueriesService', () => {
       const { db, chains } = await build([{ count: 88 }]);
       await expect(service.countByEra(5)).resolves.toBe(88);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'players.team_era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'players.team_era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
     });
   });
 
@@ -361,13 +366,16 @@ describe('PlayersQueriesService', () => {
       const { db, chains } = await build([{ count: 130 }]);
       await expect(service.countByLeague(9)).resolves.toBe(130);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'players.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'players.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
     });
   });
 
@@ -376,10 +384,12 @@ describe('PlayersQueriesService', () => {
       const { db, chains } = await build([{ count: 42 }]);
       await expect(service.countByCompetition(7)).resolves.toBe(42);
       expect(db.select).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['competition_teams.team_era_id', 'players.team_era_id']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'competition_teams.team_era_id',
+        'players.team_era_id',
+      ]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
   });
 });

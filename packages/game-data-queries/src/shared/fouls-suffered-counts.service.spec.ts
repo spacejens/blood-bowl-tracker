@@ -12,6 +12,7 @@ import {
   FACT_SCOPE_ALL_TIME,
   MatchScopeFilterService,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -60,27 +61,31 @@ describe('FoulsSufferedCountsService', () => {
   it('countByCoach reaches the coach through the suffering team', async () => {
     const { chains } = await build([]);
     await service.countByCoach(FACT_SCOPE_ALL_TIME, 21);
-    expect(chains[0].innerJoin).toHaveBeenCalledTimes(6);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 5, 1))).toEqual(
-      ['coaches.id', 'teams.coach_id'],
-    );
+    const query = defined(chains[0]);
+    expect(query.innerJoin).toHaveBeenCalledTimes(6);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 5, 1))).toEqual([
+      'coaches.id',
+      'teams.coach_id',
+    ]);
   });
 
   describe.each(['countByTeam', 'countByCoach'] as const)('%s', (method) => {
     it('joins the victim player optionally, so a foul with no known victim stays in', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 21);
-      expect(chains[0].leftJoin).toHaveBeenCalledTimes(1);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['players.id', 'match_events.consequence_player_id']);
+      const query = defined(chains[0]);
+      expect(query.leftJoin).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'players.id',
+        'match_events.consequence_player_id',
+      ]);
     });
 
     it('joins the suffering side by team, then by player, then as the other side of two', async () => {
       const { chains } = await build([]);
       await service[method](FACT_SCOPE_ALL_TIME, 21);
       expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
+        extractJoinColumns(firstCallArg(defined(chains[0]).innerJoin, 1, 1)),
       ).toEqual([
         'match_teams.match_id',
         'match_events.match_id',
@@ -112,7 +117,8 @@ describe('FoulsSufferedCountsService', () => {
         },
         21,
       );
-      const where = firstCallArg(chains[0].where);
+      const query = defined(chains[0]);
+      const where = firstCallArg(query.where);
       expect(containsCondition(where, isPlayed(matches))).toBe(true);
       expect(extractAllFilterValues(where)).toEqual([
         'foul',
@@ -121,7 +127,7 @@ describe('FoulsSufferedCountsService', () => {
         30,
         'season_final',
       ]);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
   });
 });

@@ -6,6 +6,7 @@ import {
   firstCallArg,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -35,12 +36,13 @@ describe('PlayerDeathService', () => {
 
       await service.getKillerInfo(1);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         1,
         'death',
       ]);
-      expect(chains[0].orderBy).toHaveBeenCalledWith(matchEvents.id);
-      expect(chains[0].limit).toHaveBeenCalledWith(1);
+      expect(query.orderBy).toHaveBeenCalledWith(matchEvents.id);
+      expect(query.limit).toHaveBeenCalledWith(1);
     });
 
     it('resolves the acting player, their position, team, race and coach', async () => {
@@ -80,14 +82,15 @@ describe('PlayerDeathService', () => {
       });
       // The match's teams are looked up by match id, and the killer by
       // acting_player_id.
-      expect(extractAllFilterValues(firstCallArg(chains[1].where))).toEqual([
-        500,
-      ]);
-      expect(extractAllFilterValues(firstCallArg(chains[2].where))).toEqual([
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+      ).toEqual([500]);
+      const killerQuery = defined(chains[2]);
+      expect(extractAllFilterValues(firstCallArg(killerQuery.where))).toEqual([
         77,
       ]);
       expect(
-        extractJoinColumns(firstCallArg(chains[2].innerJoin, 0, 1)),
+        extractJoinColumns(firstCallArg(killerQuery.innerJoin, 0, 1)),
       ).toEqual(['positions.id', 'players.position_id']);
     });
 
@@ -215,12 +218,15 @@ describe('PlayerDeathService', () => {
       // Guards against e.g. a transposed team_eras/teams join that would
       // otherwise pass silently, since mockDb returns canned rows regardless
       // of actual join correctness.
-      expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'match_teams.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[1].innerJoin, 1, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
+      const query = defined(chains[1]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'match_teams.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
     });
 
     it('infers the single opposing team when the event names no acting side', async () => {
@@ -513,7 +519,9 @@ describe('PlayerDeathService', () => {
       const { service, chains } = await build([{ count: 3 }]);
 
       await expect(service.countKillsInflicted(1)).resolves.toBe(3);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([
         1,
         'death',
         'death',
@@ -541,7 +549,7 @@ describe('PlayerDeathService', () => {
 
       await service.countKillsInflicted(1);
 
-      const rendered = sqlText(firstCallArg(chains[0].where));
+      const rendered = sqlText(firstCallArg(defined(chains[0]).where));
       expect(rendered.match(/is null/g)).toHaveLength(1);
     });
   });
@@ -559,11 +567,12 @@ describe('PlayerDeathService', () => {
 
       await service.getKillsInflicted(1, 7);
 
-      expect(chains[0].orderBy).toHaveBeenCalledWith(
+      const query = defined(chains[0]);
+      expect(query.orderBy).toHaveBeenCalledWith(
         desc(matches.playedAt),
         desc(matchEvents.id),
       );
-      expect(chains[0].limit).toHaveBeenCalledWith(7);
+      expect(query.limit).toHaveBeenCalledWith(7);
     });
 
     it('lists kills from played matches only', async () => {
@@ -572,7 +581,10 @@ describe('PlayerDeathService', () => {
       await service.getKillsInflicted(1, 7);
 
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 

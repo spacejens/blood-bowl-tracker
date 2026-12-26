@@ -43,6 +43,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { PlayerKillerInfo } from '../players/player-death.service';
 import { PlayerDeathService } from '../players/player-death.service';
 import type { PlayerDeepdiveCategoryCounts } from '../players/player-deepdive-counts.service';
+import { aggregateRow } from '../shared/aggregate-row';
 
 export interface OnThisDateOptions {
   /**
@@ -165,7 +166,7 @@ export class OnThisDateService {
     options: OnThisDateOptions,
     filter: SQL | undefined,
   ): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .innerJoin(matchTeams, eq(matchTeams.id, matchEvents.actingMatchTeamId))
@@ -180,11 +181,11 @@ export class OnThisDateService {
           this.dateFilter(options),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countMatchesPlayed(options: OnThisDateOptions): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(matches.id) })
       .from(matches)
       .innerJoin(matchTeams, eq(matchTeams.matchId, matches.id))
@@ -197,7 +198,7 @@ export class OnThisDateService {
           this.dateFilter(options),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -226,7 +227,7 @@ export class OnThisDateService {
       { label: 'Successful catches', types: CATCH_TYPES },
     ];
     const [
-      simpleCounts,
+      simple,
       casualtyTotal,
       casualtySeriousInjuries,
       casualtyKilled,
@@ -235,12 +236,13 @@ export class OnThisDateService {
       foulKilled,
     ] = await Promise.all([
       Promise.all(
-        simpleCategories.map((category) =>
-          this.countScopedEvents(
+        simpleCategories.map(async ({ label, types }) => ({
+          label,
+          count: await this.countScopedEvents(
             options,
-            inArray(matchEvents.actionType, category.types),
+            inArray(matchEvents.actionType, types),
           ),
-        ),
+        })),
       ),
       this.countScopedEvents(
         options,
@@ -262,10 +264,7 @@ export class OnThisDateService {
       this.countScopedEvents(options, this.foulOutcomeFilter(['death'])),
     ]);
     return {
-      simple: simpleCategories.map((category, index) => ({
-        label: category.label,
-        count: simpleCounts[index],
-      })),
+      simple,
       casualties: {
         total: casualtyTotal,
         seriousInjuries: casualtySeriousInjuries,

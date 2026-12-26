@@ -28,6 +28,7 @@ import {
 } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import type { MatchEventSelector } from '../shared/match-event-counts.service';
 import { MatchEventCountsService } from '../shared/match-event-counts.service';
 
@@ -111,7 +112,7 @@ export class PlayerDeepdiveCountsService {
         },
       ];
     const [
-      simpleCounts,
+      simple,
       casualtyTotal,
       casualtySeriousInjuries,
       casualtyKilled,
@@ -120,9 +121,10 @@ export class PlayerDeepdiveCountsService {
       foulKilled,
     ] = await Promise.all([
       Promise.all(
-        simpleCategories.map((category) =>
-          this.countDeepdiveEvents(playerId, category.selector),
-        ),
+        simpleCategories.map(async ({ label, selector }) => ({
+          label,
+          count: await this.countDeepdiveEvents(playerId, selector),
+        })),
       ),
       this.countActingEvents(playerId, CASUALTY_CAUSED_TYPES),
       this.countActingEvents(playerId, SERIOUS_INJURY_CAUSED_TYPES),
@@ -132,10 +134,7 @@ export class PlayerDeepdiveCountsService {
       this.countFoulOutcome(playerId, ['death']),
     ]);
     return {
-      simple: simpleCategories.map((category, index) => ({
-        label: category.label,
-        count: simpleCounts[index],
-      })),
+      simple,
       casualties: {
         total: casualtyTotal,
         seriousInjuries: casualtySeriousInjuries,
@@ -192,7 +191,7 @@ export class PlayerDeepdiveCountsService {
     playerId: number,
     types: readonly ActionType[],
   ): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .where(
@@ -201,7 +200,7 @@ export class PlayerDeepdiveCountsService {
           inArray(matchEvents.actionType, types),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -219,7 +218,7 @@ export class PlayerDeepdiveCountsService {
     playerId: number,
     severities: readonly ConsequenceType[],
   ): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .where(
@@ -235,7 +234,7 @@ export class PlayerDeepdiveCountsService {
           ),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -246,7 +245,7 @@ export class PlayerDeepdiveCountsService {
    * importer convention.
    */
   private async countDeathOutcome(playerId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count(matchEvents.id) })
       .from(matchEvents)
       .where(
@@ -263,6 +262,6 @@ export class PlayerDeepdiveCountsService {
           ),
         ),
       );
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

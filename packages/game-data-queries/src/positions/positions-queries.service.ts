@@ -22,6 +22,7 @@ import {
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 
@@ -116,11 +117,11 @@ export class PositionsQueriesService {
    * about what the id being counted actually is.
    */
   async countPlayers(positionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(players.id) })
       .from(players)
       .where(eq(players.positionId, positionId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -294,26 +295,26 @@ export class PositionsQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionsRaceEras.positionId) })
       .from(positionsRaceEras)
       .innerJoin(raceEras, eq(raceEras.id, positionsRaceEras.raceEraId))
       .where(eq(raceEras.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionsRaceEras.positionId) })
       .from(positionsRaceEras)
       .innerJoin(raceEras, eq(raceEras.id, positionsRaceEras.raceEraId))
       .innerJoin(eras, eq(eras.id, raceEras.eraId))
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(positionsRaceEras.positionId) })
       .from(competitionTeams)
       .innerJoin(teamEras, eq(teamEras.id, competitionTeams.teamEraId))
@@ -330,6 +331,6 @@ export class PositionsQueriesService {
         eq(positionsRaceEras.raceEraId, raceEras.id),
       )
       .where(eq(competitionTeams.competitionId, competitionId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

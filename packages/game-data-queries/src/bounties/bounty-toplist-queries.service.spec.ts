@@ -10,6 +10,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -171,9 +172,10 @@ describe.each(cases)(
   'BountyToplistQueriesService.$method',
   ({ method, keys, groupBy, joins, outcomes }) => {
     it('returns the rows the query resolves to, limited to the fetch limit', async () => {
+      const idKey = defined(keys[0]);
       const rows = [
-        { [keys[0]]: 1, name: 'First', count: 150000 },
-        { [keys[0]]: 2, name: 'Second', count: 50000 },
+        { [idKey]: 1, name: 'First', count: 150000 },
+        { [idKey]: 2, name: 'Second', count: 50000 },
       ];
       const { service, db, chains } = await build(rows);
       await expect(run(service, method, FACT_SCOPE_ALL_TIME)).resolves.toEqual(
@@ -181,7 +183,7 @@ describe.each(cases)(
       );
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(keys);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
 
     it('totals the gold of the bounties rather than counting them', async () => {
@@ -196,7 +198,7 @@ describe.each(cases)(
     it('scopes through the player and credits each bounty through the right team era', async () => {
       const { service, chains } = await build([]);
       await run(service, method, FACT_SCOPE_ALL_TIME);
-      const joinColumns = chains[0].innerJoin.mock.calls.map(
+      const joinColumns = defined(chains[0]).innerJoin.mock.calls.map(
         (call: unknown[]) => extractJoinColumns(call[1]),
       );
       expect(joinColumns).toEqual(joins);
@@ -205,20 +207,23 @@ describe.each(cases)(
     it('groups by the ranked entity', async () => {
       const { service, chains } = await build([]);
       await run(service, method, FACT_SCOPE_ALL_TIME);
-      expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 0))).toEqual(
-        [groupBy[0]],
-      );
-      expect(extractJoinColumns(firstCallArg(chains[0].groupBy, 0, 1))).toEqual(
-        [groupBy[1]],
-      );
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.groupBy, 0, 0))).toEqual([
+        groupBy[0],
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.groupBy, 0, 1))).toEqual([
+        groupBy[1],
+      ]);
     });
 
     it('ranks by the gold total, breaking ties by name and then id', async () => {
       const { service, chains } = await build([]);
       await run(service, method, FACT_SCOPE_ALL_TIME);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
-      const [total, byName, byId] = chains[0].orderBy.mock
-        .calls[0] as unknown[];
+      const query = defined(chains[0]);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
+      const [total, byName, byId] = defined(
+        query.orderBy.mock.calls[0],
+      ) as unknown[];
       expect(sqlText(total)).toContain('coalesce(sum(');
       expect(sqlText(total)).toContain(' desc');
       expect(extractJoinColumns(byName)).toEqual([groupBy[1]]);
@@ -230,15 +235,15 @@ describe.each(cases)(
     it('counts only the outcomes this total covers when unscoped', async () => {
       const { service, chains } = await build([]);
       await run(service, method, FACT_SCOPE_ALL_TIME);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        outcomes,
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(outcomes);
     });
 
     it('filters by league when a leagueId is given', async () => {
       const { service, chains } = await build([]);
       await run(service, method, { leagueId: 9 });
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([...outcomes, 9]);
       expect(extractJoinColumns(where)).toEqual([
         'bounties.outcome',
@@ -249,7 +254,7 @@ describe.each(cases)(
     it('filters by era when an eraId is given', async () => {
       const { service, chains } = await build([]);
       await run(service, method, { eraId: 20 });
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([...outcomes, 20]);
       expect(extractJoinColumns(where)).toEqual([
         'bounties.outcome',
@@ -260,9 +265,9 @@ describe.each(cases)(
     it('ignores a competition and a match category, which bounties have no dimension for', async () => {
       const { service, chains } = await build([]);
       await run(service, method, { competitionId: 30, category: 'cup_final' });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual(
-        outcomes,
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(outcomes);
     });
   },
 );

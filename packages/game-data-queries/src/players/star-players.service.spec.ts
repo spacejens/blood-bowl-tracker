@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -55,10 +56,9 @@ describe('StarPlayersService', () => {
 
       await service.findById(20);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        20,
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([20, true]);
     });
 
     it('returns undefined when the position is not a star position', async () => {
@@ -96,9 +96,9 @@ describe('StarPlayersService', () => {
 
       await service.listHiresByTeam(20);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        20,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([20]);
     });
 
     it('joins players through team eras to teams, races and coaches', async () => {
@@ -106,7 +106,7 @@ describe('StarPlayersService', () => {
 
       await service.listHiresByTeam(20);
 
-      const joins = chains[0].innerJoin.mock.calls.map((call) =>
+      const joins = defined(chains[0]).innerJoin.mock.calls.map((call) =>
         extractJoinColumns(call[1]),
       );
       expect(joins).toEqual([
@@ -122,8 +122,9 @@ describe('StarPlayersService', () => {
 
       await service.listHiresByTeam(20);
 
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
 
     it('orders by hire count descending, then team name ascending — the deepdive service relies on this order and does not re-sort', async () => {
@@ -131,12 +132,13 @@ describe('StarPlayersService', () => {
 
       await service.listHiresByTeam(20);
 
-      const hireCountOrder = firstCallArg(chains[0].orderBy, 0, 0);
+      const query = defined(chains[0]);
+      const hireCountOrder = firstCallArg(query.orderBy, 0, 0);
       expect(extractJoinColumns(hireCountOrder)).toEqual(['players.id']);
       expect(sqlText(hireCountOrder)).toContain('count');
       expect(sqlText(hireCountOrder)).toContain(' desc');
 
-      const teamNameOrder = firstCallArg(chains[0].orderBy, 0, 1);
+      const teamNameOrder = firstCallArg(query.orderBy, 0, 1);
       expect(extractJoinColumns(teamNameOrder)).toEqual(['teams.name']);
       expect(sqlText(teamNameOrder)).toContain(' asc');
     });
@@ -159,9 +161,9 @@ describe('StarPlayersService', () => {
       expect(likePattern.escape).toHaveBeenCalledWith('100%');
       // ilike() embeds its pattern as a raw string chunk rather than a Param,
       // so extractAllFilterValues only picks up the eq() value.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([true]);
     });
 
     it('applies the caller-supplied limit', async () => {
@@ -169,7 +171,7 @@ describe('StarPlayersService', () => {
 
       await service.searchByNamePrefix('G', 25);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(25);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(25);
     });
 
     it('does not filter on hires, so a never-hired star is included', async () => {
@@ -180,7 +182,9 @@ describe('StarPlayersService', () => {
       const result = await service.searchByNamePrefix('Gri', 25);
 
       expect(result).toEqual([{ positionId: 20, name: 'Griff Oberwald' }]);
-      expect(sqlText(firstCallArg(chains[0].where))).not.toContain('exists');
+      expect(sqlText(firstCallArg(defined(chains[0]).where))).not.toContain(
+        'exists',
+      );
       // No EXISTS subquery means no second captured chain.
       expect(chains).toHaveLength(1);
     });
@@ -201,10 +205,9 @@ describe('StarPlayersService', () => {
 
       await service.findByPlayerId(77);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        77,
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([77, true]);
     });
 
     it('returns undefined for a regular (non-star) player', async () => {
@@ -238,9 +241,9 @@ describe('StarPlayersService', () => {
 
       await service.listAll();
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([true]);
     });
 
     it('orders by position name ascending', async () => {
@@ -248,7 +251,7 @@ describe('StarPlayersService', () => {
 
       await service.listAll();
 
-      const orderBy = sqlText(firstCallArg(chains[0].orderBy));
+      const orderBy = sqlText(firstCallArg(defined(chains[0]).orderBy));
       expect(orderBy).toContain(' asc');
       expect(orderBy).not.toContain(' desc');
     });
@@ -261,7 +264,9 @@ describe('StarPlayersService', () => {
       const result = await service.listAll();
 
       expect(result).toEqual([{ positionId: 20, name: 'Griff Oberwald' }]);
-      expect(sqlText(firstCallArg(chains[0].where))).not.toContain('exists');
+      expect(sqlText(firstCallArg(defined(chains[0]).where))).not.toContain(
+        'exists',
+      );
       expect(chains).toHaveLength(1);
     });
   });
@@ -287,8 +292,9 @@ describe('StarPlayersService', () => {
       const { chains } = await build([]);
 
       expect(await service.countTotalHires(5)).toEqual([]);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toBeDefined();
-      expect(chains[0].innerJoin).toHaveBeenCalled();
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toBeDefined();
+      expect(query.innerJoin).toHaveBeenCalled();
     });
 
     it('filters on is_star_player, so regular positions are excluded', async () => {
@@ -296,9 +302,9 @@ describe('StarPlayersService', () => {
 
       await service.countTotalHires(21);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([true]);
     });
 
     it('joins players to their position, so only hired stars can appear', async () => {
@@ -306,7 +312,7 @@ describe('StarPlayersService', () => {
 
       await service.countTotalHires(21);
 
-      const joins = chains[0].innerJoin.mock.calls.map((call) =>
+      const joins = defined(chains[0]).innerJoin.mock.calls.map((call) =>
         extractJoinColumns(call[1]),
       );
       expect(joins).toEqual([['positions.id', 'players.position_id']]);
@@ -317,12 +323,13 @@ describe('StarPlayersService', () => {
 
       await service.countTotalHires(21);
 
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-      expect(extractJoinColumns(chains[0].groupBy.mock.calls[0])).toEqual([
+      const query = defined(chains[0]);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(defined(query.groupBy.mock.calls[0]))).toEqual([
         'positions.id',
         'positions.name',
       ]);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
 
     it('orders by hire count descending, then star name ascending — the toplist relies on this order and does not re-sort', async () => {
@@ -330,12 +337,13 @@ describe('StarPlayersService', () => {
 
       await service.countTotalHires(21);
 
-      const hireCountOrder = firstCallArg(chains[0].orderBy, 0, 0);
+      const query = defined(chains[0]);
+      const hireCountOrder = firstCallArg(query.orderBy, 0, 0);
       expect(extractJoinColumns(hireCountOrder)).toEqual(['players.id']);
       expect(sqlText(hireCountOrder)).toContain('count');
       expect(sqlText(hireCountOrder)).toContain(' desc');
 
-      const nameOrder = firstCallArg(chains[0].orderBy, 0, 1);
+      const nameOrder = firstCallArg(query.orderBy, 0, 1);
       expect(extractJoinColumns(nameOrder)).toEqual(['positions.name']);
       expect(sqlText(nameOrder)).toContain(' asc');
     });
@@ -345,7 +353,7 @@ describe('StarPlayersService', () => {
 
       await service.countTotalHires(21);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
   });
 
@@ -371,9 +379,9 @@ describe('StarPlayersService', () => {
 
       await service.countDistinctTeamsHired(21);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        true,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([true]);
     });
 
     it('joins hires through their team era up to the owning team, so eras of one team fold together', async () => {
@@ -381,7 +389,7 @@ describe('StarPlayersService', () => {
 
       await service.countDistinctTeamsHired(21);
 
-      const joins = chains[0].innerJoin.mock.calls.map((call) =>
+      const joins = defined(chains[0]).innerJoin.mock.calls.map((call) =>
         extractJoinColumns(call[1]),
       );
       expect(joins).toEqual([
@@ -408,12 +416,13 @@ describe('StarPlayersService', () => {
 
       await service.countDistinctTeamsHired(21);
 
-      expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-      expect(extractJoinColumns(chains[0].groupBy.mock.calls[0])).toEqual([
+      const query = defined(chains[0]);
+      expect(query.groupBy).toHaveBeenCalledTimes(1);
+      expect(extractJoinColumns(defined(query.groupBy.mock.calls[0]))).toEqual([
         'positions.id',
         'positions.name',
       ]);
-      expect(chains[0].orderBy).toHaveBeenCalledTimes(1);
+      expect(query.orderBy).toHaveBeenCalledTimes(1);
     });
 
     it('orders by distinct team count descending, then star name ascending — the toplist relies on this order and does not re-sort', async () => {
@@ -421,12 +430,13 @@ describe('StarPlayersService', () => {
 
       await service.countDistinctTeamsHired(21);
 
-      const teamCountOrder = firstCallArg(chains[0].orderBy, 0, 0);
+      const query = defined(chains[0]);
+      const teamCountOrder = firstCallArg(query.orderBy, 0, 0);
       expect(extractJoinColumns(teamCountOrder)).toEqual(['teams.id']);
       expect(sqlText(teamCountOrder)).toContain('count(distinct');
       expect(sqlText(teamCountOrder)).toContain(' desc');
 
-      const nameOrder = firstCallArg(chains[0].orderBy, 0, 1);
+      const nameOrder = firstCallArg(query.orderBy, 0, 1);
       expect(extractJoinColumns(nameOrder)).toEqual(['positions.name']);
       expect(sqlText(nameOrder)).toContain(' asc');
     });
@@ -436,7 +446,7 @@ describe('StarPlayersService', () => {
 
       await service.countDistinctTeamsHired(21);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
   });
 });

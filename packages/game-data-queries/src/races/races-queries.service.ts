@@ -25,6 +25,7 @@ import {
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
 import { MatchOutcomeCountsService } from '../shared/match-outcome-counts.service';
@@ -357,29 +358,29 @@ export class RacesQueriesService {
   }
 
   async countByEra(eraId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(raceEras.raceId) })
       .from(raceEras)
       .where(eq(raceEras.eraId, eraId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByLeague(leagueId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(raceEras.raceId) })
       .from(raceEras)
       .innerJoin(eras, eq(eras.id, raceEras.eraId))
       .where(eq(eras.leagueId, leagueId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   async countByCompetition(competitionId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: countDistinct(teams.raceId) })
       .from(competitionTeams)
       .innerJoin(teamEras, eq(teamEras.id, competitionTeams.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .where(eq(competitionTeams.competitionId, competitionId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }

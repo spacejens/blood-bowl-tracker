@@ -10,6 +10,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -102,10 +103,11 @@ describe('OnThisDateService', () => {
         ...LEAP_DAY,
         scope: { leagueId: 9 },
       });
-      const whereText = sqlText(firstCallArg(chains[0].where));
+      const query = defined(chains[0]);
+      const whereText = sqlText(firstCallArg(query.where));
       expect(whereText).toContain('month from');
       expect(whereText).toContain('day from');
-      const values = extractAllFilterValues(firstCallArg(chains[0].where));
+      const values = extractAllFilterValues(firstCallArg(query.where));
       expect(values).toContain(2);
       expect(values).toContain(29);
     });
@@ -118,7 +120,10 @@ describe('OnThisDateService', () => {
         scope: { leagueId: 9 },
       });
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -129,10 +134,12 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { leagueId: 9 },
       });
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(3);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['match_teams.match_id', 'matches.id']);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(3);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'match_teams.match_id',
+        'matches.id',
+      ]);
     });
 
     it('filters by leagueId with month and day', async () => {
@@ -142,9 +149,9 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { leagueId: 9 },
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        9, 6, 1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([9, 6, 1]);
     });
 
     it('filters by eraId with month and day', async () => {
@@ -154,9 +161,9 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { eraId: 7 },
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        7, 6, 1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([7, 6, 1]);
     });
 
     it('filters by competitionId with month and day', async () => {
@@ -166,9 +173,9 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { competitionId: 5 },
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        5, 6, 1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([5, 6, 1]);
     });
 
     it('filters by category with month and day', async () => {
@@ -178,11 +185,9 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { category: 'season_final' },
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'season_final',
-        6,
-        1,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['season_final', 6, 1]);
     });
   });
 
@@ -270,7 +275,7 @@ describe('OnThisDateService', () => {
         day: 1,
         scope: { leagueId: 9 },
       });
-      const whereText = sqlText(firstCallArg(chains[8].where));
+      const whereText = sqlText(firstCallArg(defined(chains[8]).where));
       expect(whereText).toContain('is null');
     });
 
@@ -305,7 +310,7 @@ describe('OnThisDateService', () => {
       // branch regardless of the avoided-outcome branch; a third occurrence
       // can only come from consequenceAvoidedSeverity='death'.
       const deathOutcomeValues = extractAllFilterValues(
-        firstCallArg(chains[8].where),
+        firstCallArg(defined(chains[8]).where),
       );
       expect(occurrences(deathOutcomeValues, 'casualty_avoided')).toBe(1);
       expect(occurrences(deathOutcomeValues, 'death')).toBe(3);
@@ -315,7 +320,7 @@ describe('OnThisDateService', () => {
       // second copy of 'serious_injury' can only come from the
       // avoided-outcome branch's own inArray over the same type set.
       const foulSeriousInjuryValues = extractAllFilterValues(
-        firstCallArg(chains[10].where),
+        firstCallArg(defined(chains[10]).where),
       );
       expect(occurrences(foulSeriousInjuryValues, 'casualty_avoided')).toBe(1);
       expect(occurrences(foulSeriousInjuryValues, 'serious_injury')).toBe(2);
@@ -323,7 +328,7 @@ describe('OnThisDateService', () => {
       // confirmed-outcome branch's inArray(['death']) contributes one copy;
       // a second copy can only come from the avoided-outcome branch.
       const foulKilledValues = extractAllFilterValues(
-        firstCallArg(chains[11].where),
+        firstCallArg(defined(chains[11]).where),
       );
       expect(occurrences(foulKilledValues, 'casualty_avoided')).toBe(1);
       expect(occurrences(foulKilledValues, 'death')).toBe(2);
@@ -339,10 +344,11 @@ describe('OnThisDateService', () => {
         scope: { leagueId: 9 },
         limit: 21,
       });
-      const orderByText = sqlText(firstCallArg(chains[0].orderBy));
+      const query = defined(chains[0]);
+      const orderByText = sqlText(firstCallArg(query.orderBy));
       expect(orderByText).toContain('coalesce');
       expect(orderByText).toContain('desc');
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('lists only victims from played matches', async () => {
@@ -354,7 +360,10 @@ describe('OnThisDateService', () => {
         limit: 21,
       });
       expect(
-        containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+        containsCondition(
+          firstCallArg(defined(chains[0]).where),
+          isPlayed(matches),
+        ),
       ).toBe(true);
     });
 
@@ -380,11 +389,9 @@ describe('OnThisDateService', () => {
         scope: {},
         limit: 21,
       });
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'death',
-        2,
-        29,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['death', 2, 29]);
     });
 
     it('returns victim rows without resolving killers', async () => {

@@ -8,6 +8,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -90,8 +91,9 @@ describe('TrophyAwardsQueriesService', () => {
         teamRecipient,
       ]);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(30);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(30);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(1);
     });
 
     it('returns the player id and name for a player trophy', async () => {
@@ -123,14 +125,15 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listRecipients(1, 30);
 
-      expectOrderBy(chains[0], [
+      const query = defined(chains[0]);
+      expectOrderBy(query, [
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
       ]);
 
       // An unstarted competition (null start date) counts as the newest.
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+      expect(sqlText(firstCallArg(query.orderBy, 0, 2))).toContain(
         'desc nulls first',
       );
     });
@@ -140,24 +143,31 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listRecipients(1, 30);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['players.id', 'trophy_awards.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'competitions.id',
+        'trophy_awards.competition_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'players.id',
+        'trophy_awards.player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 1, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
     });
 
     it('returns the era each award was won in', async () => {
@@ -165,8 +175,8 @@ describe('TrophyAwardsQueriesService', () => {
 
       const [recipient] = await service.listRecipients(1, 30);
 
-      expect(recipient.eraId).toBe(20);
-      expect(recipient.eraName).toBe('BB2020');
+      expect(recipient?.eraId).toBe(20);
+      expect(recipient?.eraName).toBe('BB2020');
     });
 
     it("selects the era's own date range alongside its name", async () => {
@@ -198,7 +208,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(1);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        1,
+      );
     });
 
     it('returns zero when the trophy has never been awarded', async () => {
@@ -250,7 +262,9 @@ describe('TrophyAwardsQueriesService', () => {
         teamAwardRecipient,
       ]);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        7,
+      );
     });
 
     it('returns the player id and name for a player award', async () => {
@@ -307,7 +321,7 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listForCompetition(7);
 
-      expectOrderBy(chains[0], [
+      expectOrderBy(defined(chains[0]), [
         ['trophies.sort_order', 'asc'],
         ['trophies.name', 'asc'],
         ['trophies.id', 'asc'],
@@ -323,21 +337,27 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listForCompetition(7);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['players.id', 'trophy_awards.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'trophies.id',
+        'trophy_awards.trophy_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'players.id',
+        'trophy_awards.player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 1, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
     });
 
     it('selects every column the award rows are read back through', async () => {
@@ -364,7 +384,7 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listForCompetition(7);
 
-      expect(chains[0].limit).not.toHaveBeenCalled();
+      expect(defined(chains[0]).limit).not.toHaveBeenCalled();
     });
 
     it('returns an empty list when the competition awarded nothing', async () => {
@@ -420,8 +440,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       await expect(service.listByTeam(30, 30)).resolves.toEqual([teamHonor]);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(30);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(30);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(30);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(30);
     });
 
     it('returns player-kind honors, carrying the player id and name', async () => {
@@ -456,9 +477,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByTeam(30, 30);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
-        'team_eras.team_id',
-      ]);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['team_eras.team_id']);
     });
 
     it('joins through team eras, trophies, competitions and eras, and left-joins players', async () => {
@@ -466,24 +487,31 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByTeam(30, 30);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['players.id', 'trophy_awards.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'trophies.id',
+        'trophy_awards.trophy_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'competitions.id',
+        'trophy_awards.competition_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'players.id',
+        'trophy_awards.player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 1, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
     });
 
     it('orders by era start date, era id and competition start date, all descending, then competition id descending, then trophy sort order and name', async () => {
@@ -491,7 +519,8 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByTeam(30, 30);
 
-      expectOrderBy(chains[0], [
+      const query = defined(chains[0]);
+      expectOrderBy(query, [
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
@@ -501,7 +530,7 @@ describe('TrophyAwardsQueriesService', () => {
       ]);
 
       // An unstarted competition (null start date) counts as the newest.
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+      expect(sqlText(firstCallArg(query.orderBy, 0, 2))).toContain(
         'desc nulls first',
       );
     });
@@ -525,7 +554,7 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByTeam(30, 5);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(5);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(5);
     });
 
     it('returns an empty list when the team has won nothing', async () => {
@@ -543,7 +572,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(30);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        30,
+      );
     });
 
     it('counts through team eras, so player awards of the team count too', async () => {
@@ -551,10 +582,12 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.countByTeam(30);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'team_eras.team_id',
       ]);
     });
@@ -610,8 +643,9 @@ describe('TrophyAwardsQueriesService', () => {
         playerHonor,
       ]);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(20);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(20);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
     });
 
     it('filters on the coach of the team behind the award', async () => {
@@ -619,9 +653,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByCoach(7, 20);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
-        'teams.coach_id',
-      ]);
+      expect(
+        extractJoinColumns(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['teams.coach_id']);
     });
 
     it('joins through team eras, teams, trophies, competitions and eras, and left-joins players and positions', async () => {
@@ -629,27 +663,35 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByCoach(7, 20);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['eras.id', 'competitions.era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 0, 1)),
-      ).toEqual(['players.id', 'trophy_awards.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].leftJoin, 1, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'trophies.id',
+        'trophy_awards.trophy_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'competitions.id',
+        'trophy_awards.competition_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'players.id',
+        'trophy_awards.player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 1, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
     });
 
     it('orders by era start date, era id, competition start date and competition id, then trophy sort order and name, then trophy id and the award row id', async () => {
@@ -657,7 +699,8 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByCoach(7, 20);
 
-      expectOrderBy(chains[0], [
+      const query = defined(chains[0]);
+      expectOrderBy(query, [
         ['eras.start_date', 'desc'],
         ['eras.id', 'desc'],
         ['competitions.start_date', 'desc'],
@@ -669,7 +712,7 @@ describe('TrophyAwardsQueriesService', () => {
       ]);
 
       // An unstarted competition (null start date) counts as the newest.
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 2))).toContain(
+      expect(sqlText(firstCallArg(query.orderBy, 0, 2))).toContain(
         'desc nulls first',
       );
     });
@@ -713,7 +756,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        7,
+      );
     });
 
     it('counts through team eras and teams, filtering on the team coach', async () => {
@@ -721,13 +766,16 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.countByCoach(7);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['team_eras.id', 'trophy_awards.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['teams.id', 'team_eras.team_id']);
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'team_eras.id',
+        'trophy_awards.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'teams.id',
+        'team_eras.team_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'teams.coach_id',
       ]);
     });
@@ -763,8 +811,9 @@ describe('TrophyAwardsQueriesService', () => {
         mostViolent,
       ]);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(30);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(40);
+      const query = defined(chains[0]);
+      expect(query.limit).toHaveBeenCalledWith(30);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(40);
     });
 
     it('filters on the award row own player, with no join through team eras', async () => {
@@ -772,11 +821,12 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByPlayer(40, 30);
 
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'trophy_awards.player_id',
       ]);
-      expect(chains[0].leftJoin).not.toHaveBeenCalled();
-      expect(chains[0].innerJoin).toHaveBeenCalledTimes(2);
+      expect(query.leftJoin).not.toHaveBeenCalled();
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
     });
 
     it('selects the trophy and competition columns the honors are read back through', async () => {
@@ -798,12 +848,15 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByPlayer(40, 30);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['trophies.id', 'trophy_awards.trophy_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['competitions.id', 'trophy_awards.competition_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'trophies.id',
+        'trophy_awards.trophy_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'competitions.id',
+        'trophy_awards.competition_id',
+      ]);
     });
 
     it('orders by competition start date and competition id descending, then trophy sort order and name, then trophy id descending', async () => {
@@ -811,7 +864,8 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByPlayer(40, 30);
 
-      expectOrderBy(chains[0], [
+      const query = defined(chains[0]);
+      expectOrderBy(query, [
         ['competitions.start_date', 'desc'],
         ['competitions.id', 'desc'],
         ['trophies.sort_order', 'asc'],
@@ -820,7 +874,7 @@ describe('TrophyAwardsQueriesService', () => {
       ]);
 
       // An unstarted competition (null start date) counts as the newest.
-      expect(sqlText(firstCallArg(chains[0].orderBy, 0, 0))).toContain(
+      expect(sqlText(firstCallArg(query.orderBy, 0, 0))).toContain(
         'desc nulls first',
       );
     });
@@ -830,7 +884,7 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.listByPlayer(40, 5);
 
-      expect(chains[0].limit).toHaveBeenCalledWith(5);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(5);
     });
 
     it('returns an empty list when the player has won nothing', async () => {
@@ -848,7 +902,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       expect(db.select).toHaveBeenCalledTimes(1);
       expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(40);
+      expect(extractFilterValues(firstCallArg(defined(chains[0]).where))).toBe(
+        40,
+      );
     });
 
     it('counts award rows directly, without joining team eras', async () => {
@@ -856,8 +912,9 @@ describe('TrophyAwardsQueriesService', () => {
 
       await service.countByPlayer(40);
 
-      expect(chains[0].innerJoin).not.toHaveBeenCalled();
-      expect(extractJoinColumns(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
         'trophy_awards.player_id',
       ]);
     });

@@ -13,6 +13,7 @@ import {
   FACT_SCOPE_ALL_TIME,
   MatchScopeFilterService,
 } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -76,13 +77,14 @@ describe('DateToplistService', () => {
   it('ranks the full calendar, so dates with no matches are candidates too', async () => {
     await service.getMatchCountsByDateAscending(FACT_SCOPE_ALL_TIME, 21);
     expect(calendarDates.allDates).toHaveBeenCalledTimes(1);
-    expect(firstCallArg(chains[1].from)).toBe(calendar);
+    expect(firstCallArg(defined(chains[1]).from)).toBe(calendar);
   });
 
   it('left joins the match counts on month and day, so zero-match dates survive', async () => {
     await service.getMatchCountsByDateAscending(FACT_SCOPE_ALL_TIME, 21);
-    expect(chains[1].leftJoin).toHaveBeenCalledTimes(1);
-    const condition = sqlText(firstCallArg(chains[1].leftJoin, 0, 1));
+    const query = defined(chains[1]);
+    expect(query.leftJoin).toHaveBeenCalledTimes(1);
+    const condition = sqlText(firstCallArg(query.leftJoin, 0, 1));
     expect(condition).toContain('"calendar_dates"."month"');
     expect(condition).toContain('"calendar_dates"."day"');
   });
@@ -110,35 +112,43 @@ describe('DateToplistService', () => {
 
   it('joins matches through match teams, team eras and eras so the scope filter can apply', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1))).toEqual(
-      ['match_teams.match_id', 'matches.id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1))).toEqual(
-      ['team_eras.id', 'match_teams.team_era_id'],
-    );
-    expect(extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1))).toEqual(
-      ['eras.id', 'team_eras.era_id'],
-    );
+    const query = defined(chains[0]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+      'match_teams.match_id',
+      'matches.id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+      'team_eras.id',
+      'match_teams.team_era_id',
+    ]);
+    expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+      'eras.id',
+      'team_eras.era_id',
+    ]);
   });
 
   it('counts only played matches', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
     expect(
-      containsCondition(firstCallArg(chains[0].where), isPlayed(matches)),
+      containsCondition(
+        firstCallArg(defined(chains[0]).where),
+        isPlayed(matches),
+      ),
     ).toBe(true);
   });
 
   it('groups the match counts by the extracted month and day', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    expect(chains[0].groupBy).toHaveBeenCalledTimes(1);
-    const groupBy = chains[0].groupBy.mock.calls[0];
+    const query = defined(chains[0]);
+    expect(query.groupBy).toHaveBeenCalledTimes(1);
+    const groupBy = defined(query.groupBy.mock.calls[0]);
     expect(sqlText(groupBy[0])).toContain('extract(month from');
     expect(sqlText(groupBy[1])).toContain('extract(day from');
   });
 
   it('orders the descending toplist by count descending, then chronologically for stable ties', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    const orderBy = chains[1].orderBy.mock.calls[0];
+    const orderBy = defined(chains[1]?.orderBy.mock.calls[0]);
     expect(sqlText(orderBy[0])).toContain('coalesce');
     expect(sqlText(orderBy[0])).toContain(' desc');
     expect(sqlText(orderBy[1])).toContain('"calendar_dates"."month"');
@@ -147,7 +157,7 @@ describe('DateToplistService', () => {
 
   it('orders the ascending toplist by count ascending, then chronologically for stable ties', async () => {
     await service.getMatchCountsByDateAscending(FACT_SCOPE_ALL_TIME, 21);
-    const orderBy = chains[1].orderBy.mock.calls[0];
+    const orderBy = defined(chains[1]?.orderBy.mock.calls[0]);
     expect(sqlText(orderBy[0])).toContain(' asc');
     expect(sqlText(orderBy[0])).not.toContain(' desc');
     expect(sqlText(orderBy[1])).toContain('"calendar_dates"."month"');
@@ -156,13 +166,15 @@ describe('DateToplistService', () => {
 
   it('applies the caller limit to the ranked calendar, not to the match counts', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    expect(chains[1].limit).toHaveBeenCalledWith(21);
-    expect(chains[0].limit).not.toHaveBeenCalled();
+    expect(chains[1]?.limit).toHaveBeenCalledWith(21);
+    expect(defined(chains[0]).limit).not.toHaveBeenCalled();
   });
 
   it('applies no scope filter when the scope is all-time', async () => {
     await service.getMatchCountsByDateDescending(FACT_SCOPE_ALL_TIME, 21);
-    expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([]);
   });
 
   it.each([
@@ -190,9 +202,9 @@ describe('DateToplistService', () => {
     'filters by $scope through the shared scope filter',
     async ({ scope, method, value }) => {
       await service[method](scope, 21);
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toContain(
-        value,
-      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toContain(value);
     },
   );
 });

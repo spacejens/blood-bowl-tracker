@@ -11,6 +11,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { MatchScopeFilterService } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -64,7 +65,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
     const service = await makeService(db);
 
     await expect(service.topPlayersBySppInMatch({}, 21)).resolves.toEqual(rows);
-    expect(db.chains[0].limit).toHaveBeenCalledWith(21);
+    expect(db.chains[0]?.limit).toHaveBeenCalledWith(21);
   });
 
   it('returns an empty list when nothing matches', async () => {
@@ -80,9 +81,9 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([false]);
   });
 
   it.each([
@@ -96,10 +97,9 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch(scope, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      value,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([value, false]);
   });
 
   it('groups by player and match (plus the joined entities they determine)', async () => {
@@ -108,8 +108,9 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
-    const groupColumns = db.chains[0].groupBy.mock.calls[0].map(
+    const query = defined(db.chains[0]);
+    expect(query.groupBy).toHaveBeenCalledTimes(1);
+    const groupColumns = defined(query.groupBy.mock.calls[0]).map(
       (column: unknown) => extractJoinColumns(column)[0],
     );
     expect(groupColumns).toEqual([
@@ -127,9 +128,10 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    expect(db.chains[0].having).toHaveBeenCalledTimes(1);
+    const query = defined(db.chains[0]);
+    expect(query.having).toHaveBeenCalledTimes(1);
     // ne(sqlExpr, 0) inlines the literal 0 as a raw chunk, not a Param.
-    const condition = firstCallArg(db.chains[0].having);
+    const condition = firstCallArg(query.having);
     expect(is(condition, SQL)).toBe(true);
     expect((condition as SQL).queryChunks).toContainEqual(0);
   });
@@ -140,7 +142,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    const orderBy = sqlText(firstCallArg(db.chains[0].orderBy));
+    const orderBy = sqlText(firstCallArg(defined(db.chains[0]).orderBy));
     expect(orderBy).toContain('coalesce(sum(');
     expect(orderBy).toContain(' desc');
   });
@@ -151,8 +153,8 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    const joins = db.chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
-      extractJoinColumns(call[1]),
+    const joins = defined(db.chains[0]).innerJoin.mock.calls.map(
+      (call: unknown[]) => extractJoinColumns(call[1]),
     );
     expect(joins).toEqual([
       ['players.id', 'match_events.acting_player_id'],
@@ -177,7 +179,7 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
     expect(opponents).toContain('json_agg(');
     expect(opponents).toContain(' order by ');
     expect(opponents).toContain(' opponent_match_teams');
-    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+    expect(db.chains[0]?.innerJoin).toHaveBeenCalledTimes(9);
   });
 
   it('reports the match date as the UTC calendar day of the played-at timestamp', async () => {
@@ -195,7 +197,9 @@ describe('SppInMatchService.topPlayersBySppInMatch', () => {
 
     await service.topPlayersBySppInMatch({}, 21);
 
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'exists (',
+    );
   });
 });
 
@@ -218,7 +222,7 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     const service = await makeService(db);
 
     await expect(service.topTeamsBySppInMatch({}, 21)).resolves.toEqual(rows);
-    expect(db.chains[0].limit).toHaveBeenCalledWith(21);
+    expect(db.chains[0]?.limit).toHaveBeenCalledWith(21);
   });
 
   it('returns an empty list when nothing matches', async () => {
@@ -234,9 +238,9 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([false]);
   });
 
   it.each([
@@ -250,10 +254,9 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch(scope, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      value,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([value, false]);
   });
 
   it('groups by team and match (plus the joined entities they determine), not by player', async () => {
@@ -262,8 +265,9 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
-    const groupColumns = db.chains[0].groupBy.mock.calls[0].map(
+    const query = defined(db.chains[0]);
+    expect(query.groupBy).toHaveBeenCalledTimes(1);
+    const groupColumns = defined(query.groupBy.mock.calls[0]).map(
       (column: unknown) => extractJoinColumns(column)[0],
     );
     expect(groupColumns).toEqual([
@@ -280,9 +284,10 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    expect(db.chains[0].having).toHaveBeenCalledTimes(1);
+    const query = defined(db.chains[0]);
+    expect(query.having).toHaveBeenCalledTimes(1);
     // ne(sqlExpr, 0) inlines the literal 0 as a raw chunk, not a Param.
-    const condition = firstCallArg(db.chains[0].having);
+    const condition = firstCallArg(query.having);
     expect(is(condition, SQL)).toBe(true);
     expect((condition as SQL).queryChunks).toContainEqual(0);
   });
@@ -293,7 +298,7 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    const orderBy = sqlText(firstCallArg(db.chains[0].orderBy));
+    const orderBy = sqlText(firstCallArg(defined(db.chains[0]).orderBy));
     expect(orderBy).toContain('coalesce(sum(');
     expect(orderBy).toContain(' desc');
   });
@@ -304,8 +309,8 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    const joins = db.chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
-      extractJoinColumns(call[1]),
+    const joins = defined(db.chains[0]).innerJoin.mock.calls.map(
+      (call: unknown[]) => extractJoinColumns(call[1]),
     );
     expect(joins).toEqual([
       ['players.id', 'match_events.acting_player_id'],
@@ -330,7 +335,7 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
     expect(opponents).toContain('json_agg(');
     expect(opponents).toContain(' order by ');
     expect(opponents).toContain(' opponent_match_teams');
-    expect(db.chains[0].innerJoin).toHaveBeenCalledTimes(9);
+    expect(db.chains[0]?.innerJoin).toHaveBeenCalledTimes(9);
   });
 
   it('reports the match date as the UTC calendar day of the played-at timestamp', async () => {
@@ -348,7 +353,9 @@ describe('SppInMatchService.topTeamsBySppInMatch', () => {
 
     await service.topTeamsBySppInMatch({}, 21);
 
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'exists (',
+    );
   });
 });
 
@@ -367,7 +374,7 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
     await expect(service.topPlayersByMatchesWithSpp({}, 21)).resolves.toEqual(
       countRows,
     );
-    expect(db.chains[1].limit).toHaveBeenCalledWith(21);
+    expect(db.chains[1]?.limit).toHaveBeenCalledWith(21);
   });
 
   it('returns an empty list when nothing matches', async () => {
@@ -385,9 +392,9 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([false]);
   });
 
   it.each([
@@ -401,10 +408,9 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp(scope, 21);
 
-    expect(extractAllFilterValues(firstCallArg(db.chains[0].where))).toEqual([
-      value,
-      false,
-    ]);
+    expect(
+      extractAllFilterValues(firstCallArg(defined(db.chains[0]).where)),
+    ).toEqual([value, false]);
   });
 
   it('leaves out matches with no opposing side', async () => {
@@ -413,7 +419,9 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    expect(sqlText(firstCallArg(db.chains[0].where))).toContain('exists (');
+    expect(sqlText(firstCallArg(defined(db.chains[0]).where))).toContain(
+      'exists (',
+    );
   });
 
   it('joins the same acting-side tables as the SPP-in-match rankings', async () => {
@@ -422,8 +430,8 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    const joins = db.chains[0].innerJoin.mock.calls.map((call: unknown[]) =>
-      extractJoinColumns(call[1]),
+    const joins = defined(db.chains[0]).innerJoin.mock.calls.map(
+      (call: unknown[]) => extractJoinColumns(call[1]),
     );
     expect(joins).toEqual([
       ['players.id', 'match_events.acting_player_id'],
@@ -444,8 +452,9 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    expect(db.chains[0].groupBy).toHaveBeenCalledTimes(1);
-    const groupColumns = db.chains[0].groupBy.mock.calls[0].map(
+    const query = defined(db.chains[0]);
+    expect(query.groupBy).toHaveBeenCalledTimes(1);
+    const groupColumns = defined(query.groupBy.mock.calls[0]).map(
       (column: unknown) => extractJoinColumns(column)[0],
     );
     expect(groupColumns).toEqual(['players.id', 'matches.id']);
@@ -457,8 +466,9 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    expect(db.chains[0].having).toHaveBeenCalledTimes(1);
-    const condition = firstCallArg(db.chains[0].having);
+    const query = defined(db.chains[0]);
+    expect(query.having).toHaveBeenCalledTimes(1);
+    const condition = firstCallArg(query.having);
     expect(is(condition, SQL)).toBe(true);
     expect(sqlText(condition)).toContain('coalesce(sum(');
     // ne(sqlExpr, 0) inlines the literal 0 as a raw chunk, not a Param.
@@ -471,18 +481,20 @@ describe('SppInMatchService.topPlayersByMatchesWithSpp', () => {
 
     await service.topPlayersByMatchesWithSpp({}, 21);
 
-    expect(db.chains[0].as).toHaveBeenCalledWith('spp_gaining_player_matches');
-    expect(firstCallArg(db.chains[1].from)).toBe(db.chains[0]);
-    expect(db.chains[1].groupBy).toHaveBeenCalledWith(
-      db.chains[0].playerId,
-      db.chains[0].name,
+    const subquery = defined(db.chains[0]);
+    const counts = defined(db.chains[1]);
+    expect(subquery.as).toHaveBeenCalledWith('spp_gaining_player_matches');
+    expect(firstCallArg(counts.from)).toBe(subquery);
+    expect(counts.groupBy).toHaveBeenCalledWith(
+      defined(subquery.playerId),
+      defined(subquery.name),
     );
     const select = (db.db as unknown as { select: Mock }).select;
     const fields = firstCallArg(select, 1) as Record<string, unknown>;
-    expect(fields.playerId).toBe(db.chains[0].playerId);
-    expect(fields.name).toBe(db.chains[0].name);
+    expect(fields.playerId).toBe(defined(subquery.playerId));
+    expect(fields.name).toBe(defined(subquery.name));
     expect(sqlText(fields.count)).toContain('count(');
-    const orderBy = sqlText(firstCallArg(db.chains[1].orderBy));
+    const orderBy = sqlText(firstCallArg(counts.orderBy));
     expect(orderBy).toContain('count(');
     expect(orderBy).toContain(' desc');
   });
@@ -499,7 +511,7 @@ describe('SppInMatchService played matches only', () => {
 
     await service[method]({}, 21);
 
-    const joinCalls = db.chains[chain].innerJoin.mock.calls;
+    const joinCalls = defined(db.chains[chain]).innerJoin.mock.calls;
     const matchesJoin = joinCalls.find(
       ([table]: unknown[]) => table === matches,
     );

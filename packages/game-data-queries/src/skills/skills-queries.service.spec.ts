@@ -10,6 +10,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -54,11 +55,12 @@ describe('SkillsQueriesService', () => {
       // The literals are removed = false (a retired starting Loner is left
       // out) and positions.is_star_player = false: "any" deliberately spans every
       // source, so it adds no source filter.
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
+      const query = defined(chains[0]);
+      expect(extractAllFilterValues(firstCallArg(query.where))).toEqual([
         false,
         false,
       ]);
-      expect(chains[0].limit).toHaveBeenCalledWith(21);
+      expect(query.limit).toHaveBeenCalledWith(21);
     });
 
     it('counts distinct players per skill, grouped by skill id and name so attribute variants collapse', async () => {
@@ -69,7 +71,7 @@ describe('SkillsQueriesService', () => {
       // Grouping deliberately omits playerAdvancements.attributeValue, and the count
       // is distinct players, so one player holding Hatred (Elf) and Hatred
       // (Dwarf) contributes 1 to Hatred rather than 2.
-      expect(chains[0].groupBy).toHaveBeenCalledWith(skills.id, skills.name);
+      expect(chains[0]?.groupBy).toHaveBeenCalledWith(skills.id, skills.name);
     });
 
     it('joins players to positions so star players can be excluded', async () => {
@@ -77,21 +79,27 @@ describe('SkillsQueriesService', () => {
 
       await service.countPlayersBySkillAny(FACT_SCOPE_ALL_TIME, 21);
 
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual(['skills.id', 'player_advancements.skill_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['players.id', 'player_advancements.player_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 2, 1)),
-      ).toEqual(['positions.id', 'players.position_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 3, 1)),
-      ).toEqual(['team_eras.id', 'players.team_era_id']);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 4, 1)),
-      ).toEqual(['eras.id', 'team_eras.era_id']);
+      const query = defined(chains[0]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'skills.id',
+        'player_advancements.skill_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'players.id',
+        'player_advancements.player_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 2, 1))).toEqual([
+        'positions.id',
+        'players.position_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 3, 1))).toEqual([
+        'team_eras.id',
+        'players.team_era_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 4, 1))).toEqual([
+        'eras.id',
+        'team_eras.era_id',
+      ]);
     });
 
     it('countPlayersBySkillAdvancement excludes starting skills but keeps the ambiguous advancement source', async () => {
@@ -101,13 +109,9 @@ describe('SkillsQueriesService', () => {
         service.countPlayersBySkillAdvancement(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'advancement',
-        'chosen',
-        'random',
-        false,
-        false,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['advancement', 'chosen', 'random', false, false]);
     });
 
     it('countPlayersBySkillChosen filters to the chosen source alone', async () => {
@@ -117,11 +121,9 @@ describe('SkillsQueriesService', () => {
         service.countPlayersBySkillChosen(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'chosen',
-        false,
-        false,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['chosen', false, false]);
     });
 
     it('countPlayersBySkillRandom filters to the random source alone', async () => {
@@ -131,11 +133,9 @@ describe('SkillsQueriesService', () => {
         service.countPlayersBySkillRandom(FACT_SCOPE_ALL_TIME, 21),
       ).resolves.toEqual(rows);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'random',
-        false,
-        false,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['random', false, false]);
     });
 
     it('filters by league through the eras join', async () => {
@@ -143,11 +143,9 @@ describe('SkillsQueriesService', () => {
 
       await service.countPlayersBySkillAny({ leagueId: 9 }, 21);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        false,
-        false,
-        9,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([false, false, 9]);
     });
 
     it('filters by era through the team era', async () => {
@@ -155,12 +153,9 @@ describe('SkillsQueriesService', () => {
 
       await service.countPlayersBySkillChosen({ eraId: 20 }, 21);
 
-      expect(extractAllFilterValues(firstCallArg(chains[0].where))).toEqual([
-        'chosen',
-        false,
-        false,
-        20,
-      ]);
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual(['chosen', false, false, 20]);
     });
 
     it('ranks by descending count and breaks ties on the skill name so the list is deterministic', async () => {
@@ -168,9 +163,13 @@ describe('SkillsQueriesService', () => {
 
       await service.countPlayersBySkillAny(FACT_SCOPE_ALL_TIME, 21);
 
-      const orderBy = (
-        chains[0].orderBy as unknown as { mock: { calls: unknown[][] } }
-      ).mock.calls[0];
+      const orderBy = defined(
+        (
+          defined(chains[0]).orderBy as unknown as {
+            mock: { calls: unknown[][] };
+          }
+        ).mock.calls[0],
+      );
       expect(sqlText(orderBy[0])).toContain(' desc');
       expect(sqlText(orderBy[1])).toContain(' asc');
     });
@@ -190,10 +189,9 @@ describe('SkillsQueriesService', () => {
 
       await expect(service.countByEra(5)).resolves.toBe(37);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(5);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 0, 1)),
-      ).toEqual([
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
         'era_rules_sets.rules_set_id',
         'skill_rules_sets.rules_set_id',
       ]);
@@ -204,10 +202,12 @@ describe('SkillsQueriesService', () => {
 
       await expect(service.countByLeague(9)).resolves.toBe(61);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(9);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['eras.id', 'era_rules_sets.era_id']);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'era_rules_sets.era_id',
+      ]);
     });
 
     it("counts skills through the competition's own era, filtered by competition id", async () => {
@@ -215,10 +215,12 @@ describe('SkillsQueriesService', () => {
 
       await expect(service.countByCompetition(7)).resolves.toBe(37);
 
-      expect(extractFilterValues(firstCallArg(chains[0].where))).toBe(7);
-      expect(
-        extractJoinColumns(firstCallArg(chains[0].innerJoin, 1, 1)),
-      ).toEqual(['competitions.era_id', 'era_rules_sets.era_id']);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toBe(7);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'competitions.era_id',
+        'era_rules_sets.era_id',
+      ]);
     });
   });
 });

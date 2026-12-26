@@ -18,6 +18,8 @@ import {
 import type { TrophyRecipientKind } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { aggregateRow } from '../shared/aggregate-row';
+
 /**
  * One award of a trophy, as the trophy deepdive renders it: which competition
  * it was won in, which era that competition belongs to, which team won it,
@@ -283,11 +285,11 @@ export class TrophyAwardsQueriesService {
    * "saturated window" wording `leaderboard.service.ts` falls back to.
    */
   async countRecipients(trophyId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(trophyAwards)
       .where(eq(trophyAwards.trophyId, trophyId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -358,12 +360,12 @@ export class TrophyAwardsQueriesService {
    * shown." remainder without fetching every row.
    */
   async countByTeam(teamId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(trophyAwards)
       .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
       .where(eq(teamEras.teamId, teamId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -436,13 +438,13 @@ export class TrophyAwardsQueriesService {
    * shown." remainder without fetching every row.
    */
   async countByCoach(coachId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(trophyAwards)
       .innerJoin(teamEras, eq(teamEras.id, trophyAwards.teamEraId))
       .innerJoin(teams, eq(teams.id, teamEras.teamId))
       .where(eq(teams.coachId, coachId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 
   /**
@@ -492,10 +494,10 @@ export class TrophyAwardsQueriesService {
    * remainder without fetching every row.
    */
   async countByPlayer(playerId: number): Promise<number> {
-    const [row] = await this.db
+    const rows = await this.db
       .select({ count: count() })
       .from(trophyAwards)
       .where(eq(trophyAwards.playerId, playerId));
-    return row.count;
+    return aggregateRow(rows).count;
   }
 }
