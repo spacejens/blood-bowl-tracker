@@ -385,7 +385,7 @@ function makeCompetitionService(
       }),
     },
     competitionGroupsQueries: {},
-    trophies: { countByCompetition: vi.fn().mockResolvedValue(4) },
+    trophies: { countByCompetition: vi.fn().mockResolvedValue(11) },
     teams: { countByCompetition: vi.fn().mockResolvedValue(8) },
     players: { countByCompetition: vi.fn().mockResolvedValue(90) },
     matches: {
@@ -417,7 +417,7 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
             'Coaches: 6',
             'Competitions: 1 (1 season, 0 cups)',
             'Competition groups: 1',
-            'Trophies: 4',
+            'Trophies: 11',
             'Teams: 8',
             'Players: 90',
             'Matches: 15',
