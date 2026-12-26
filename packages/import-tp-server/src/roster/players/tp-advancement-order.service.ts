@@ -167,10 +167,14 @@ export class TpAdvancementOrderService {
       pending || !hasBaseline ? {} : { orderConfirmed: true };
     const entries: PlayerSkillEntry[] = [];
     const pendingIndexes: number[] = [];
+    const orderedIndexes: number[] = [];
     let next = firstNumber;
     const pushNew = (entry: PlayerSkillEntry): void => {
       if (pending) {
         pendingIndexes.push(entries.length);
+        if (entry.source !== 'characteristic') {
+          orderedIndexes.push(entries.length);
+        }
       }
       entries.push({ ...entry, advancementOrder: next, ...confirmation });
       next += 1;
@@ -183,9 +187,6 @@ export class TpAdvancementOrderService {
       }
     }
     entries.push(...kept);
-    const orderedIndexes = pendingIndexes.filter(
-      (index) => entries[index].source !== 'characteristic',
-    );
     for (const characteristic of added) {
       pushNew(this.increaseEntry(playerId, characteristic, null));
     }

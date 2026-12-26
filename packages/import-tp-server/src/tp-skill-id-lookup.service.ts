@@ -77,8 +77,8 @@ export class TpSkillIdLookupService {
       return undefined;
     }
     masterIds.forEach((masterId, index) => {
-      const result = results[index];
-      if (result.found) {
+      const result = results.at(index);
+      if (result?.found) {
         skillIds.set(masterId, result.id);
       }
     });

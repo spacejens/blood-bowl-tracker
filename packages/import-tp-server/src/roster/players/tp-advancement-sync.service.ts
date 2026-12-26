@@ -140,10 +140,16 @@ export class TpAdvancementSyncService {
     });
     const numbers = this.deduction.deduce({
       rulesSets: inputs?.get(playerId) ?? [],
-      newRowIds: plan.pendingIndexes.map((index) => rowIds[index]),
+      newRowIds: plan.pendingIndexes.map((index) =>
+        this.rowIdAt(rowIds, index),
+      ),
       ...(plan.orderedIndexes === undefined
         ? {}
-        : { orderedRowIds: plan.orderedIndexes.map((index) => rowIds[index]) }),
+        : {
+            orderedRowIds: plan.orderedIndexes.map((index) =>
+              this.rowIdAt(rowIds, index),
+            ),
+          }),
       firstNumber: plan.firstNumber,
       spent,
     });
@@ -152,12 +158,23 @@ export class TpAdvancementSyncService {
     }
     return plan.entries.map((entry, index) => {
       const number = plan.pendingIndexes.includes(index)
-        ? numbers.get(rowIds[index])
+        ? numbers.get(this.rowIdAt(rowIds, index))
         : undefined;
       return number === undefined
         ? entry
         : { ...entry, advancementOrder: number, orderConfirmed: true };
     });
+  }
+
+  /** The stored row of the plan's entry at `index`; the write gives one per entry. */
+  private rowIdAt(rowIds: readonly number[], index: number): number {
+    const rowId = rowIds.at(index);
+    if (rowId === undefined) {
+      throw new Error(
+        `The advancement write gave no row id for entry ${index}.`,
+      );
+    }
+    return rowId;
   }
 
   /** The SPP TP reports as spent, or undefined without a consistent snapshot. */

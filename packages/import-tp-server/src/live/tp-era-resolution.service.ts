@@ -102,8 +102,9 @@ export class TpEraResolutionService {
     if (ongoing === undefined) {
       return undefined;
     }
-    if (ongoing.length === 1) {
-      return ongoing[0].name;
+    const onlyEra = ongoing.length === 1 ? ongoing.at(0) : undefined;
+    if (onlyEra !== undefined) {
+      return onlyEra.name;
     }
     const eraNames = ongoing.map((ongoingEra) => ongoingEra.name);
     errors.push(

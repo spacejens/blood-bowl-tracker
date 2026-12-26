@@ -397,6 +397,15 @@ describe('TpAdvancementSyncService', () => {
     });
   });
 
+  it('throws when the write gave no row id for a pending advancement', async () => {
+    playerSkills.sync.mockResolvedValue({ playerSkillIds: [40, 41] });
+
+    await expect(syncPlayer()).rejects.toThrow(
+      'The advancement write gave no row id for entry 2.',
+    );
+    expect(deduction.deduce).not.toHaveBeenCalled();
+  });
+
   it('records a failed read of the stored rows and writes nothing', async () => {
     reads.listStoredAdvancements.mockRejectedValue(new Error('db down'));
 

@@ -71,9 +71,10 @@ export class TpPlayerPositionService {
       })),
     );
     const byMasterId = new Map<number, number>();
-    resolved.forEach((result, index) => {
-      if (result.found) {
-        byMasterId.set(masterIds[index], result.id);
+    masterIds.forEach((masterId, index) => {
+      const result = resolved.at(index);
+      if (result?.found) {
+        byMasterId.set(masterId, result.id);
       }
     });
     return byMasterId;

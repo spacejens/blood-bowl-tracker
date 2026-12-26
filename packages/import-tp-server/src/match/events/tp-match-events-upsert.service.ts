@@ -84,7 +84,12 @@ export class TpMatchEventsUpsertService {
         foulPairing,
       });
       for (const data of dataList) {
-        const eventId = data.externalIds[0].externalId;
+        const eventId = data.externalIds.at(0)?.externalId;
+        if (eventId === undefined) {
+          throw new Error(
+            `Event ${event.tpEventId} of match ${match.id} was built without an external id.`,
+          );
+        }
         const upserted = await this.recorder.record({
           run: () => this.matchEvents.upsert(data),
           item: { match: match.id, event: eventId },
@@ -125,8 +130,8 @@ export class TpMatchEventsUpsertService {
       })),
     );
     lineUpIds.forEach((lineUpId, index) => {
-      const result = resolved[index];
-      if (result.found) {
+      const result = resolved.at(index);
+      if (result?.found) {
         playerIds.set(lineUpId, result.id);
       }
     });

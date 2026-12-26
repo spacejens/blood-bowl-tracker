@@ -226,6 +226,24 @@ describe('TpMatchEventsUpsertService', () => {
     expect(players.resolveBatch).not.toHaveBeenCalled();
   });
 
+  it('throws when a row was built without an external id', async () => {
+    builder.buildEventData.mockReturnValue([
+      { ...eventData('tp-72'), externalIds: [] },
+    ]);
+
+    await expect(
+      service.upsertEvents({
+        match: tpMatch({ matchEvents: [WEATHER] }),
+        matchId: MATCH_DB_ID,
+        context: matchContext(),
+        errors,
+      }),
+    ).rejects.toThrow(
+      `Event 72 of match ${MATCH_TP_ID} was built without an external id.`,
+    );
+    expect(matchEvents.upsert).not.toHaveBeenCalled();
+  });
+
   it('records one error per failed row and still writes the rest', async () => {
     players.resolveBatch.mockResolvedValue([{ found: false }]);
     builder.buildEventData.mockReturnValue([

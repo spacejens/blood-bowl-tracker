@@ -84,6 +84,9 @@ interface PhasePage {
   content: TpPhaseFixtures;
 }
 
+/** A phase's responses: its first one, then one for each other round. */
+type PhasePages = [PhasePage, ...PhasePage[]];
+
 /** A place in the bracket's `(phaseOrder, round)` order. */
 type BracketPosition = Pick<TpBracketMatch, 'phaseOrder' | 'round'>;
 
@@ -217,7 +220,7 @@ export class TpBracketFetchService {
    */
   private incompleteParts(
     phaseOrder: number,
-    pages: PhasePage[],
+    pages: PhasePages,
   ): BracketPosition[] {
     if (phaseOrder <= 1) {
       return [];
@@ -252,7 +255,7 @@ export class TpBracketFetchService {
     phaseId,
     tournamentSlug,
     errors,
-  }: FetchPhaseOptions): Promise<PhasePage[] | undefined> {
+  }: FetchPhaseOptions): Promise<PhasePages | undefined> {
     const baseUrls = this.requestFetch.baseUrls();
     const parse = (content: unknown) => this.phaseParser.parse(content);
     const first = await this.fetchParsed({
@@ -270,7 +273,7 @@ export class TpBracketFetchService {
     if (first === undefined) {
       return undefined;
     }
-    const pages: PhasePage[] = [{ round: first.currentRound, content: first }];
+    const pages: PhasePages = [{ round: first.currentRound, content: first }];
     for (const round of first.roundNumbers) {
       if (round === first.currentRound) {
         continue;

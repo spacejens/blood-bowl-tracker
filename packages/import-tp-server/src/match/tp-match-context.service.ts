@@ -1,7 +1,4 @@
-import type {
-  ImportError,
-  ResolveResult,
-} from '@blood-bowl-tracker/api-contract';
+import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import { TP_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
 import {
@@ -53,6 +50,19 @@ export interface ResolveMatchContextOptions {
   match: TpMatchTeams;
   competitionTpId: number;
   errors: ImportError[];
+}
+
+/** One value for each side of a match. */
+interface MatchSides<T> {
+  home: T;
+  away: T;
+}
+
+/** The TP ids a match names one of its teams by. */
+interface TeamTpIds {
+  id: string;
+  /** The old numeric id, when the match names one. */
+  legacyId: string | undefined;
 }
 
 @Injectable()
@@ -111,13 +121,15 @@ export class TpMatchContextService {
       return undefined;
     }
 
-    const [home, away] = await this.resolveTeams(match, tpSystemId);
-    const homeTeamEraId = home.found
-      ? await this.teams.findTeamEraId(home.id, competition.eraId)
-      : undefined;
-    const awayTeamEraId = away.found
-      ? await this.teams.findTeamEraId(away.id, competition.eraId)
-      : undefined;
+    const teamIds = await this.resolveTeams(match, tpSystemId);
+    const homeTeamEraId =
+      teamIds.home === undefined
+        ? undefined
+        : await this.teams.findTeamEraId(teamIds.home, competition.eraId);
+    const awayTeamEraId =
+      teamIds.away === undefined
+        ? undefined
+        : await this.teams.findTeamEraId(teamIds.away, competition.eraId);
     if (homeTeamEraId === undefined || awayTeamEraId === undefined) {
       const rosters = [
         ...(homeTeamEraId === undefined ? [match.homeTeamTpId] : []),
@@ -131,8 +143,11 @@ export class TpMatchContextService {
       );
       return undefined;
     }
-    const [homeTeamLegacyTpIds, awayTeamLegacyTpIds] =
-      await this.storedLegacyTpIds(match, [home, away], tpSystemId);
+    const legacyTpIds = await this.storedLegacyTpIds(
+      match,
+      teamIds,
+      tpSystemId,
+    );
 
     return {
       tpSystemId,
@@ -142,8 +157,8 @@ export class TpMatchContextService {
       eraId: competition.eraId,
       homeTeamEraId,
       awayTeamEraId,
-      homeTeamLegacyTpIds,
-      awayTeamLegacyTpIds,
+      homeTeamLegacyTpIds: legacyTpIds.home,
+      awayTeamLegacyTpIds: legacyTpIds.away,
     };
   }
 
@@ -154,27 +169,27 @@ export class TpMatchContextService {
    */
   private async storedLegacyTpIds(
     match: TpMatchTeams,
-    refs: ResolveResult[],
+    teamIds: MatchSides<number | undefined>,
     tpSystemId: number,
-  ): Promise<string[][]> {
-    const sideTpIds = [match.homeTeamTpId, match.awayTeamTpId];
-    const teamIds = refs.map((ref, index) =>
-      ref.found && !this.ids.isLegacyNumeric(sideTpIds[index])
-        ? ref.id
-        : undefined,
-    );
-    const uuidTeamIds = teamIds.filter((id) => id !== undefined);
+  ): Promise<MatchSides<string[]>> {
+    const home = this.ids.isLegacyNumeric(match.homeTeamTpId)
+      ? undefined
+      : teamIds.home;
+    const away = this.ids.isLegacyNumeric(match.awayTeamTpId)
+      ? undefined
+      : teamIds.away;
+    const uuidTeamIds = [home, away].filter((id) => id !== undefined);
     if (uuidTeamIds.length === 0) {
-      return teamIds.map(() => []);
+      return { home: [], away: [] };
     }
     const stored = await this.teams.findExternalIds(uuidTeamIds, tpSystemId);
-    return teamIds.map((teamId) =>
+    const legacyIds = (teamId: number | undefined): string[] =>
       teamId === undefined
         ? []
         : (stored.get(teamId) ?? []).filter((id) =>
             this.ids.isLegacyNumeric(id),
-          ),
-    );
+          );
+    return { home: legacyIds(home), away: legacyIds(away) };
   }
 
   /**
@@ -185,30 +200,49 @@ export class TpMatchContextService {
   private async resolveTeams(
     match: TpMatchTeams,
     tpSystemId: number,
-  ): Promise<ResolveResult[]> {
-    const sides = [
-      { id: match.homeTeamTpId, legacyId: match.homeTeamLegacyTpId },
-      { id: match.awayTeamTpId, legacyId: match.awayTeamLegacyTpId },
-    ];
-    const refs = await this.teams.resolveBatch(
-      sides.map(({ id }) => ({ externalSystemId: tpSystemId, externalId: id })),
+  ): Promise<MatchSides<number | undefined>> {
+    const home: TeamTpIds = {
+      id: match.homeTeamTpId,
+      legacyId: match.homeTeamLegacyTpId,
+    };
+    const away: TeamTpIds = {
+      id: match.awayTeamTpId,
+      legacyId: match.awayTeamLegacyTpId,
+    };
+    const found = await this.teamIdsByTpId([home.id, away.id], tpSystemId);
+    const retryId = ({ id, legacyId }: TeamTpIds): string | undefined =>
+      found.has(id) || this.ids.isLegacyNumeric(id) ? undefined : legacyId;
+    const foundByLegacyId = await this.teamIdsByTpId(
+      [home, away].map(retryId).filter((id) => id !== undefined),
+      tpSystemId,
     );
-    const retries = sides.map(({ id, legacyId }, index) =>
-      refs[index].found || this.ids.isLegacyNumeric(id) ? undefined : legacyId,
-    );
-    const legacyIds = retries.filter((id) => id !== undefined);
-    if (legacyIds.length === 0) {
-      return refs;
+    const teamId = (side: TeamTpIds): number | undefined => {
+      const legacyId = retryId(side);
+      return legacyId === undefined
+        ? found.get(side.id)
+        : foundByLegacyId.get(legacyId);
+    };
+    return { home: teamId(home), away: teamId(away) };
+  }
+
+  /** Team id by TP id, in one batch, for the teams that are found. */
+  private async teamIdsByTpId(
+    tpIds: string[],
+    tpSystemId: number,
+  ): Promise<Map<string, number>> {
+    const teamIds = new Map<string, number>();
+    if (tpIds.length === 0) {
+      return teamIds;
     }
-    const legacyRefs = await this.teams.resolveBatch(
-      legacyIds.map((externalId) => ({
-        externalSystemId: tpSystemId,
-        externalId,
-      })),
+    const refs = await this.teams.resolveBatch(
+      tpIds.map((externalId) => ({ externalSystemId: tpSystemId, externalId })),
     );
-    let next = 0;
-    return refs.map((ref, index) =>
-      retries[index] === undefined ? ref : legacyRefs[next++],
-    );
+    for (const [index, tpId] of tpIds.entries()) {
+      const ref = refs.at(index);
+      if (ref?.found) {
+        teamIds.set(tpId, ref.id);
+      }
+    }
+    return teamIds;
   }
 }
