@@ -11,8 +11,11 @@ import type { Rule } from 'eslint';
  */
 const TEST_HELPER_SOURCE = /(^|[./])test-helpers(\.[jt]s)?$/;
 
-/** The workspace package that holds nothing but test-only helpers. */
-const TEST_SUPPORT_SOURCE = '@blood-bowl-tracker/test-support';
+/**
+ * The workspace package that holds nothing but test-only helpers, imported by
+ * its name or by a path into it.
+ */
+const TEST_SUPPORT_SOURCE = /^@blood-bowl-tracker\/test-support(\/|$)/;
 
 /**
  * A file is itself a test file — and therefore allowed to import test
@@ -76,7 +79,7 @@ export const noTestHelperImports: Rule.RuleModule = {
         source &&
         typeof source.value === 'string' &&
         (TEST_HELPER_SOURCE.test(source.value) ||
-          source.value === TEST_SUPPORT_SOURCE)
+          TEST_SUPPORT_SOURCE.test(source.value))
       ) {
         context.report({ node, message: MESSAGE });
       }

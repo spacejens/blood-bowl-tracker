@@ -148,6 +148,17 @@ describe('no-test-helper-imports', () => {
         filename: 'foo.service.ts',
         errors: [{ message: MESSAGE }],
       },
+      // Nor may it reach into the package by a subpath, or re-export it.
+      {
+        code: "import { defined } from '@blood-bowl-tracker/test-support/dist/defined';",
+        filename: 'foo.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: "export * from '@blood-bowl-tracker/test-support';",
+        filename: 'foo.service.ts',
+        errors: [{ message: MESSAGE }],
+      },
     ],
   });
 });
