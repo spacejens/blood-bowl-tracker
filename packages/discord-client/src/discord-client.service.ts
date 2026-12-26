@@ -613,8 +613,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   requiredRoleId(definition: SlashCommandDefinition): string | undefined {
     // Annotated so the switch below is exhaustive over `undefined` too, which
     // lets the compiler see that every path returns.
-    const role: SlashCommandDefinition['restrictedRole'] | undefined =
-      definition.restrictedRole;
+    const role: RestrictedRole | undefined = definition.restrictedRole;
     switch (role) {
       case 'debug':
         return this.debugRoleId;

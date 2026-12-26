@@ -31,7 +31,7 @@ export interface BountyRefreshOptions {
 /** The announcement messages a refresh found and posted, as far as it got. */
 interface AnnouncementMessageIds {
   previous: string | undefined;
-  posted?: string;
+  posted: string | undefined;
 }
 
 /**
@@ -113,7 +113,10 @@ export class BountyAnnouncementService {
     photo: MessagePhoto | undefined;
   }): Promise<BountyAnnouncementOutcome> {
     const { channelId, playerId } = target;
-    const messages: AnnouncementMessageIds = { previous: undefined };
+    const messages: AnnouncementMessageIds = {
+      previous: undefined,
+      posted: undefined,
+    };
     try {
       const [active, current] = await Promise.all([
         this.bountiesQueries.findActiveByPlayer(playerId),

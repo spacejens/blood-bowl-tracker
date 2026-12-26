@@ -58,7 +58,7 @@ const SUBCOMMANDS = [
 type Subcommand = (typeof SUBCOMMANDS)[number];
 
 interface DispatchArgs {
-  /** Present only for the subcommands that take JSON on stdin. */
+  /** Undefined unless the subcommand takes JSON on stdin. */
   readonly stdin: string | undefined;
 }
 

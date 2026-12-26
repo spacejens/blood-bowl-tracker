@@ -17,7 +17,7 @@ const WRITE_FILE_USAGE =
   'Usage: node dist/main.js write-file <repo-relative-path> ' +
   '(file content is read from stdin)';
 
-/** Arguments for `write-file`; absent for every other subcommand. */
+/** Arguments for `write-file`; undefined for every other subcommand. */
 interface WriteFileInput {
   readonly path: string;
   readonly content: string;
