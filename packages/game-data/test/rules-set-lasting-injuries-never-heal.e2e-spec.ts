@@ -9,7 +9,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RulesSetsService } from '../src/rules-sets/rules-sets.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * A rules set's lasting_injuries_never_heal flag overlays like its
@@ -45,10 +45,12 @@ describe('rules set lasting_injuries_never_heal (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Name', category: 'bookkeeping' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Name', category: 'bookkeeping' })
+        .returning(),
+    );
     systemId = system.id;
     const moduleRef = await Test.createTestingModule({
       providers: [RulesSetsService, { provide: DB, useValue: db }],

@@ -27,6 +27,7 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { NAME_EXTERNAL_SYSTEM } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -42,7 +43,7 @@ import { TrophyAwardsService } from '../src/trophy-awards/trophy-awards.service'
 import { TrophyRuleEventTypeFilterService } from '../src/trophy-awards/trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from '../src/trophy-awards/trophy-rule-position-filter.service';
 import { TrophyTiedWinnersService } from '../src/trophy-awards/trophy-tied-winners.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * Bierhallenführer's position restriction, end to end against real Postgres.
@@ -77,50 +78,64 @@ interface SeedOptions {
 }
 
 async function seed(db: Db, options: SeedOptions): Promise<Fixtures> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Ogre League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Ogre Era', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db
-    .insert(coaches)
-    .values({ name: 'Ogre Coach' })
-    .returning();
-  const [race] = await db.insert(races).values({ name: 'Ogre' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'Appenzeller Jodlers', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [group] = await db
-    .insert(competitionGroups)
-    .values({
-      name: 'Ogretoberfest',
-      leagueId: league.id,
-      namePattern: '^Ogretoberfest(?:\\s*\\d+)?$',
-    })
-    .returning();
-  const [competition] = await db
-    .insert(competitions)
-    .values({
-      name: 'Ogretoberfest 1',
-      type: 'cup',
-      eraId: era.id,
-      competitionGroupId: group.id,
-      startDate: '2020-01-01',
-    })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Ogre League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Ogre Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'Ogre Coach' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Ogre' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({
+        name: 'Appenzeller Jodlers',
+        raceId: race.id,
+        coachId: coach.id,
+      })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const group = await insertOne(
+    db
+      .insert(competitionGroups)
+      .values({
+        name: 'Ogretoberfest',
+        leagueId: league.id,
+        namePattern: '^Ogretoberfest(?:\\s*\\d+)?$',
+      })
+      .returning(),
+  );
+  const competition = await insertOne(
+    db
+      .insert(competitions)
+      .values({
+        name: 'Ogretoberfest 1',
+        type: 'cup',
+        eraId: era.id,
+        competitionGroupId: group.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
 
-  const [nameSystem] = await db
-    .insert(externalSystems)
-    .values(NAME_EXTERNAL_SYSTEM)
-    .returning();
+  const nameSystem = await insertOne(
+    db.insert(externalSystems).values(NAME_EXTERNAL_SYSTEM).returning(),
+  );
   const positionIdByNameId = new Map<string, number>();
   for (const [name, nameId] of [
     // The stored name depends on which spelling created the row (TP says "Ogre
@@ -131,10 +146,9 @@ async function seed(db: Db, options: SeedOptions): Promise<Fixtures> {
     ['Ogre Runt Punter', 'Ogre: Ogre Runt Punter'],
     ['Gnoblar Lineman', 'Ogre: Gnoblar Lineman'],
   ] as const) {
-    const [position] = await db
-      .insert(positions)
-      .values({ name, isStarPlayer: false })
-      .returning();
+    const position = await insertOne(
+      db.insert(positions).values({ name, isStarPlayer: false }).returning(),
+    );
     await db.insert(positionExternalIds).values({
       positionId: position.id,
       externalSystemId: nameSystem.id,
@@ -143,22 +157,24 @@ async function seed(db: Db, options: SeedOptions): Promise<Fixtures> {
     positionIdByNameId.set(nameId, position.id);
   }
 
-  const [trophy] = await db
-    .insert(trophies)
-    .values({
-      name: 'Bierhallenführer',
-      recipientKind: 'player',
-      sortOrder: 2000,
-      competitionGroupId: group.id,
-      leagueId: null,
-      awardRuleKind: 'max_spp_sum',
-      // A computed award rule kind carries no award procedure, so it is
-      // stated as null, the same way the real upsert path states it.
-      awardProcedure: null,
-      awardRuleRole: 'acting',
-      awardRuleTieCutoff: 4,
-    })
-    .returning();
+  const trophy = await insertOne(
+    db
+      .insert(trophies)
+      .values({
+        name: 'Bierhallenführer',
+        recipientKind: 'player',
+        sortOrder: 2000,
+        competitionGroupId: group.id,
+        leagueId: null,
+        awardRuleKind: 'max_spp_sum',
+        // A computed award rule kind carries no award procedure, so it is
+        // stated as null, the same way the real upsert path states it.
+        awardProcedure: null,
+        awardRuleRole: 'acting',
+        awardRuleTieCutoff: 4,
+      })
+      .returning(),
+  );
   await db
     .insert(trophyAwardRuleExcludedMatchEventTypes)
     .values({ trophyId: trophy.id, actionType: 'mvp_award' });
@@ -181,33 +197,39 @@ async function seed(db: Db, options: SeedOptions): Promise<Fixtures> {
     );
   }
 
-  const [match] = await db
-    .insert(matches)
-    .values({
-      competitionId: competition.id,
-      playedAt: new Date('2020-01-02'),
-      name: 'Ogretoberfest match',
-      category: 'normal',
-    })
-    .returning();
-  const [matchTeam] = await db
-    .insert(matchTeams)
-    .values({ matchId: match.id, teamEraId: teamEra.id })
-    .returning();
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({
+        competitionId: competition.id,
+        playedAt: new Date('2020-01-02'),
+        name: 'Ogretoberfest match',
+        category: 'normal',
+      })
+      .returning(),
+  );
+  const matchTeam = await insertOne(
+    db
+      .insert(matchTeams)
+      .values({ matchId: match.id, teamEraId: teamEra.id })
+      .returning(),
+  );
 
   const addPlayer = async (
     name: string,
     nameId: string,
     sppValue: number,
   ): Promise<number> => {
-    const [player] = await db
-      .insert(players)
-      .values({
-        name,
-        teamEraId: teamEra.id,
-        positionId: positionIdByNameId.get(nameId)!,
-      })
-      .returning();
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({
+          name,
+          teamEraId: teamEra.id,
+          positionId: defined(positionIdByNameId.get(nameId)),
+        })
+        .returning(),
+    );
     await db.insert(matchEvents).values({
       matchId: match.id,
       actingMatchTeamId: matchTeam.id,

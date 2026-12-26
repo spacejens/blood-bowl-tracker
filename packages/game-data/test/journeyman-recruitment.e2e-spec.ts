@@ -19,6 +19,7 @@ import {
   GameEventOriginContextService,
   GameEventPublisherService,
 } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -32,7 +33,7 @@ import { PlayerLastingInjuryValidationService } from '../src/players/player-last
 import { PlayerStatusEventsService } from '../src/players/player-status-events.service';
 import { PlayersService } from '../src/players/players.service';
 import { CharacteristicFormatValidationService } from '../src/shared/characteristic-format-validation.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { LonerPlayerSeed } from './loner-player.test-helpers';
 import { seedLonerPlayer } from './loner-player.test-helpers';
 
@@ -63,10 +64,12 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
   beforeEach(async () => {
     await resetGameDataTables(db);
     seed = await seedLonerPlayer(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'tourplay.net', category: 'imported_data_source' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'tourplay.net', category: 'imported_data_source' })
+        .returning(),
+    );
     externalSystemId = system.id;
     await db.insert(playerExternalIds).values({
       playerId: seed.playerId,
@@ -96,10 +99,9 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
   });
 
   async function upsert(isJourneyman: boolean): Promise<void> {
-    const [player] = await db
-      .select()
-      .from(players)
-      .where(eq(players.id, seed.playerId));
+    const player = defined(
+      (await db.select().from(players).where(eq(players.id, seed.playerId)))[0],
+    );
     await playersService.upsert({
       name: player.name,
       teamEraId: player.teamEraId,
@@ -169,22 +171,26 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
   });
 
   it('never touches the native starting Loner of a position with no rules-set rows', async () => {
-    const [minotaur] = await db
-      .insert(positions)
-      .values({ name: 'Minotaur', isStarPlayer: false })
-      .returning();
+    const minotaur = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'Minotaur', isStarPlayer: false })
+        .returning(),
+    );
     await db
       .update(players)
       .set({ positionId: minotaur.id })
       .where(eq(players.id, seed.playerId));
-    const [row] = await db
-      .insert(playerAdvancements)
-      .values({
-        playerId: seed.playerId,
-        skillId: seed.skillIds.Loner,
-        source: 'starting',
-      })
-      .returning();
+    const row = await insertOne(
+      db
+        .insert(playerAdvancements)
+        .values({
+          playerId: seed.playerId,
+          skillId: seed.skillIds.Loner,
+          source: 'starting',
+        })
+        .returning(),
+    );
     const historyRows = async (): Promise<number> =>
       (
         await db
@@ -203,9 +209,11 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
   });
 
   it('keeps the starting Loner of a player whose position starts with it', async () => {
-    const [positionRulesSet] = await db
-      .select({ id: positionRulesSets.id })
-      .from(positionRulesSets);
+    const positionRulesSet = defined(
+      (
+        await db.select({ id: positionRulesSets.id }).from(positionRulesSets)
+      )[0],
+    );
     await db.insert(positionRulesSetSkills).values({
       positionRulesSetId: positionRulesSet.id,
       skillId: seed.skillIds.Loner,
@@ -223,10 +231,12 @@ describe('Recruiting a journeyman through player upserts and skill syncs (real P
   });
 
   it('keeps the starting Loner of a star-player position with no starting skills recorded', async () => {
-    const [mercenary] = await db
-      .insert(positions)
-      .values({ name: 'Giant Mercenary', isStarPlayer: true })
-      .returning();
+    const mercenary = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'Giant Mercenary', isStarPlayer: true })
+        .returning(),
+    );
     await db
       .update(players)
       .set({ positionId: mercenary.id })

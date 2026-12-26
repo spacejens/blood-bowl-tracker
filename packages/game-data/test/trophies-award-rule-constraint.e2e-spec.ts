@@ -6,7 +6,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * `trophies_award_rule` is a plain single-table CHECK constraint (see
@@ -28,10 +28,9 @@ describe('trophies_award_rule check constraint (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Constraint League' })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Constraint League' }).returning(),
+    );
     leagueId = league.id;
   });
 

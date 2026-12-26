@@ -32,6 +32,7 @@ import type {
 } from '@blood-bowl-tracker/domain-enums';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
 import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -50,7 +51,7 @@ import { SppAdjustmentsService } from '../src/spp/spp-adjustments.service';
 import { SppForcedRateService } from '../src/spp/spp-forced-rate.service';
 import { SppOngoingEstimateService } from '../src/spp/spp-ongoing-estimate.service';
 import { SppTotalsService } from '../src/spp/spp-totals.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface SeededPlayers {
   /** A primary and a secondary skill the spend tells apart. */
@@ -61,11 +62,6 @@ interface SeededPlayers {
   unreported: number;
   /** A gained skill and a characteristic increase. */
   raised: number;
-}
-
-async function insertOne<T>(rows: Promise<T[]>): Promise<T> {
-  const [row] = await rows;
-  return row;
 }
 
 function costRows(
@@ -105,10 +101,26 @@ async function seed(db: Db): Promise<SeededPlayers> {
     .returning();
   const skill = Object.fromEntries(skillRows.map((row) => [row.name, row.id]));
   await db.insert(skillRulesSets).values([
-    { skillId: skill.Block, rulesSetId: bb2020.id, category: 'general' },
-    { skillId: skill.Tackle, rulesSetId: bb2020.id, category: 'general' },
-    { skillId: skill.Sidestep, rulesSetId: bb2020.id, category: 'agility' },
-    { skillId: skill.Dodge, rulesSetId: bb2020.id, category: 'agility' },
+    {
+      skillId: defined(skill.Block),
+      rulesSetId: bb2020.id,
+      category: 'general',
+    },
+    {
+      skillId: defined(skill.Tackle),
+      rulesSetId: bb2020.id,
+      category: 'general',
+    },
+    {
+      skillId: defined(skill.Sidestep),
+      rulesSetId: bb2020.id,
+      category: 'agility',
+    },
+    {
+      skillId: defined(skill.Dodge),
+      rulesSetId: bb2020.id,
+      category: 'agility',
+    },
   ]);
   await db
     .insert(advancementCosts)
@@ -186,11 +198,13 @@ async function seed(db: Db): Promise<SeededPlayers> {
     names: string[],
     source: PlayerSkillSource = 'advancement',
   ) =>
-    db
-      .insert(playerAdvancements)
-      .values(
-        names.map((name) => ({ playerId, skillId: skill[name], source })),
-      );
+    db.insert(playerAdvancements).values(
+      names.map((name) => ({
+        playerId,
+        skillId: defined(skill[name]),
+        source,
+      })),
+    );
 
   const settled = await player('Settled');
   await give(settled, ['Dodge'], 'starting');
@@ -277,10 +291,14 @@ describe('BBL skill source inference in the closing SPP sync (real Postgres)', (
   }
 
   async function storedUnspent(playerId: number): Promise<number | null> {
-    const [row] = await db
-      .select({ unspentSpp: players.unspentSpp })
-      .from(players)
-      .where(eq(players.id, playerId));
+    const row = defined(
+      (
+        await db
+          .select({ unspentSpp: players.unspentSpp })
+          .from(players)
+          .where(eq(players.id, playerId))
+      )[0],
+    );
     return row.unspentSpp;
   }
 

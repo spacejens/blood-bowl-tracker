@@ -24,9 +24,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -55,25 +56,33 @@ interface Seeded {
 
 /** Four players on one team, identified by BBL, TP, both or neither. */
 async function seed(db: Db): Promise<Seeded> {
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'R' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'P', isStarPlayer: false })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'R' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
+  const position = await insertOne(
+    db.insert(positions).values({ name: 'P', isStarPlayer: false }).returning(),
+  );
   const [bblOnly, tpOnly, both, neither] = await db
     .insert(players)
     .values(
@@ -92,17 +101,35 @@ async function seed(db: Db): Promise<Seeded> {
     ])
     .returning();
   await db.insert(playerExternalIds).values([
-    { playerId: bblOnly.id, externalSystemId: bbl.id, externalId: '1' },
-    { playerId: tpOnly.id, externalSystemId: tp.id, externalId: '2' },
-    { playerId: both.id, externalSystemId: bbl.id, externalId: '3' },
-    { playerId: both.id, externalSystemId: tp.id, externalId: '4' },
+    {
+      playerId: defined(bblOnly).id,
+      externalSystemId: defined(bbl).id,
+      externalId: '1',
+    },
+    {
+      playerId: defined(tpOnly).id,
+      externalSystemId: defined(tp).id,
+      externalId: '2',
+    },
+    {
+      playerId: defined(both).id,
+      externalSystemId: defined(bbl).id,
+      externalId: '3',
+    },
+    {
+      playerId: defined(both).id,
+      externalSystemId: defined(tp).id,
+      externalId: '4',
+    },
   ]);
-  const [skill] = await db.insert(skills).values({ name: 'Block' }).returning();
+  const skill = await insertOne(
+    db.insert(skills).values({ name: 'Block' }).returning(),
+  );
   return {
-    bblOnly: bblOnly.id,
-    tpOnly: tpOnly.id,
-    both: both.id,
-    neither: neither.id,
+    bblOnly: defined(bblOnly).id,
+    tpOnly: defined(tpOnly).id,
+    both: defined(both).id,
+    neither: defined(neither).id,
     skillId: skill.id,
   };
 }
@@ -150,14 +177,14 @@ async function insertAroundFreeExtra(
     },
     {
       playerId: ids.bblOnly,
-      skillId: mutation.id,
+      skillId: defined(mutation).id,
       source: 'advancement',
       advancementOrder: freeOrder,
       isFreeExtra: true,
     },
     {
       playerId: ids.bblOnly,
-      skillId: dodge.id,
+      skillId: defined(dodge).id,
       source: 'advancement',
       advancementOrder: 3,
     },
@@ -236,12 +263,16 @@ describe('confirm_bbl_advancement_order migration (real Postgres)', () => {
       { playerId: ids.bblOnly, skillId: ids.skillId, source: 'starting' },
       {
         playerId: ids.bblOnly,
-        skillId: hatred.id,
+        skillId: defined(hatred).id,
         source: 'advancement',
         advancementOrder: 1,
         isFreeExtra: true,
       },
-      { playerId: ids.bblOnly, skillId: dodge.id, source: 'advancement' },
+      {
+        playerId: ids.bblOnly,
+        skillId: defined(dodge).id,
+        source: 'advancement',
+      },
       {
         playerId: ids.bblOnly,
         source: 'characteristic',
@@ -251,7 +282,7 @@ describe('confirm_bbl_advancement_order migration (real Postgres)', () => {
       },
       {
         playerId: ids.bblOnly,
-        skillId: guard.id,
+        skillId: defined(guard).id,
         source: 'advancement',
         advancementOrder: 3,
       },
@@ -300,27 +331,27 @@ describe('confirm_bbl_advancement_order migration (real Postgres)', () => {
       },
       {
         playerId: ids.bblOnly,
-        skillId: mutation.id,
+        skillId: defined(mutation).id,
         source: 'advancement',
         advancementOrder: 2,
         isFreeExtra: true,
       },
       {
         playerId: ids.bblOnly,
-        skillId: dodge.id,
+        skillId: defined(dodge).id,
         source: 'advancement',
         advancementOrder: 3,
       },
       {
         playerId: ids.bblOnly,
-        skillId: twoHeads.id,
+        skillId: defined(twoHeads).id,
         source: 'advancement',
         advancementOrder: 4,
         isFreeExtra: true,
       },
       {
         playerId: ids.bblOnly,
-        skillId: guard.id,
+        skillId: defined(guard).id,
         source: 'advancement',
         advancementOrder: 5,
       },
@@ -358,7 +389,7 @@ describe('confirm_bbl_advancement_order migration (real Postgres)', () => {
       },
       {
         playerId: ids.bblOnly,
-        skillId: mutation.id,
+        skillId: defined(mutation).id,
         source: 'advancement',
         advancementOrder: 3,
         isFreeExtra: true,
@@ -371,7 +402,7 @@ describe('confirm_bbl_advancement_order migration (real Postgres)', () => {
       },
       {
         playerId: ids.bblOnly,
-        skillId: dodge.id,
+        skillId: defined(dodge).id,
         source: 'advancement',
         advancementOrder: 2,
       },

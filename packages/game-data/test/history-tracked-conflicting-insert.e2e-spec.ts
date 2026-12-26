@@ -8,9 +8,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** The fields of a postgres-js error this suite asserts on. */
 interface PostgresErrorFields {
@@ -97,10 +98,12 @@ describe('INSERT ... ON CONFLICT on a history-tracked table (real Postgres)', ()
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    [seeded] = await db
-      .insert(externalSystems)
-      .values({ name: 'Existing', category: 'bookkeeping' })
-      .returning();
+    seeded = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Existing', category: 'bookkeeping' })
+        .returning(),
+    );
   });
 
   it('fails at commit with 23503 when a fresh-id row conflicts on a unique column (DO UPDATE)', async () => {
@@ -131,10 +134,12 @@ describe('INSERT ... ON CONFLICT on a history-tracked table (real Postgres)', ()
     });
     expect(await snapshotTables(db)).toEqual(before);
 
-    const [next] = await db
-      .insert(externalSystems)
-      .values({ name: 'Next', category: 'bookkeeping' })
-      .returning();
+    const next = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Next', category: 'bookkeeping' })
+        .returning(),
+    );
     expect(next.id).toBe(seeded.id + 2);
   });
 
@@ -203,11 +208,15 @@ describe('INSERT ... ON CONFLICT on a history-tracked table (real Postgres)', ()
     // history row for a no-op, and RETURNING still returns the row).
     const before = await snapshotTables(db);
 
-    const [row] = await db
-      .update(externalSystems)
-      .set({ name: 'Existing', category: 'bookkeeping' })
-      .where(eq(externalSystems.id, seeded.id))
-      .returning();
+    const row = defined(
+      (
+        await db
+          .update(externalSystems)
+          .set({ name: 'Existing', category: 'bookkeeping' })
+          .where(eq(externalSystems.id, seeded.id))
+          .returning()
+      )[0],
+    );
 
     expect(row.id).toBe(seeded.id);
     expect(row.updatedAt).toEqual(seeded.updatedAt);
@@ -221,11 +230,15 @@ describe('INSERT ... ON CONFLICT on a history-tracked table (real Postgres)', ()
     // for the new current version.
     const before = await snapshotTables(db);
 
-    const [row] = await db
-      .update(externalSystems)
-      .set({ category: 'imported_data_source' })
-      .where(eq(externalSystems.id, seeded.id))
-      .returning();
+    const row = defined(
+      (
+        await db
+          .update(externalSystems)
+          .set({ category: 'imported_data_source' })
+          .where(eq(externalSystems.id, seeded.id))
+          .returning()
+      )[0],
+    );
 
     expect(row.historyVersion).toBe(seeded.historyVersion + 1);
     const after = await snapshotTables(db);

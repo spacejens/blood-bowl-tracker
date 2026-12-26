@@ -22,7 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { TrophiesService } from '../src/trophies/trophies.service';
 import { TrophyRuleCurationSyncService } from '../src/trophies/trophy-rule-curation-sync.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /**
  * Re-running the manual importer upserts every curated trophy again, with
@@ -106,14 +106,15 @@ describe('trophy rule curation re-runs (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [system] = await db
-      .insert(externalSystems)
-      .values({ name: 'Manual', category: 'imported_data_source' })
-      .returning();
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'Test League' })
-      .returning();
+    const system = await insertOne(
+      db
+        .insert(externalSystems)
+        .values({ name: 'Manual', category: 'imported_data_source' })
+        .returning(),
+    );
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'Test League' }).returning(),
+    );
     fixtures = { systemId: system.id, leagueId: league.id };
     const moduleRef = await Test.createTestingModule({
       providers: [

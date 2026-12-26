@@ -22,9 +22,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -61,21 +62,30 @@ interface Seeded {
 }
 
 async function seed(db: Db): Promise<Seeded> {
-  const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-  const [race] = await db.insert(races).values({ name: 'R' }).returning();
-  const [team] = await db
-    .insert(teams)
-    .values({ name: 'T', raceId: race.id, coachId: coach.id })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: team.id, eraId: era.id })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'L' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+      .returning(),
+  );
+  const coach = await insertOne(
+    db.insert(coaches).values({ name: 'C' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'R' }).returning(),
+  );
+  const team = await insertOne(
+    db
+      .insert(teams)
+      .values({ name: 'T', raceId: race.id, coachId: coach.id })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: team.id, eraId: era.id }).returning(),
+  );
   const [block, dodge, loner] = await db
     .insert(skills)
     .values([{ name: 'Block' }, { name: 'Dodge' }, { name: 'Loner' }])
@@ -95,81 +105,83 @@ async function seed(db: Db): Promise<Seeded> {
   const [bbl, tp, lineUp, starNamed, recruit] = await db
     .insert(players)
     .values([
-      make('journeyman', lineman.id),
-      make('Journeyman', lineman.id),
-      make(' JOURNEYMAN ', lineman.id),
-      make('Journeyman', star.id),
-      make('Nadiddnur', lineman.id),
+      make('journeyman', defined(lineman).id),
+      make('Journeyman', defined(lineman).id),
+      make(' JOURNEYMAN ', defined(lineman).id),
+      make('Journeyman', defined(star).id),
+      make('Nadiddnur', defined(lineman).id),
     ])
     .returning();
   await db.insert(playerAdvancements).values([
     {
-      playerId: bbl.id,
-      skillId: loner.id,
+      playerId: defined(bbl).id,
+      skillId: defined(loner).id,
       source: 'advancement',
       advancementOrder: 1,
       isFreeExtra: true,
     },
     {
-      playerId: bbl.id,
-      skillId: block.id,
+      playerId: defined(bbl).id,
+      skillId: defined(block).id,
       source: 'advancement',
       advancementOrder: 1,
       orderConfirmed: true,
     },
     {
-      playerId: tp.id,
-      skillId: loner.id,
+      playerId: defined(tp).id,
+      skillId: defined(loner).id,
       source: 'chosen',
       attributeValue: '4+',
       advancementOrder: 1,
       isFreeExtra: true,
     },
     {
-      playerId: tp.id,
-      skillId: dodge.id,
+      playerId: defined(tp).id,
+      skillId: defined(dodge).id,
       source: 'random',
       advancementOrder: 2,
     },
     {
       // A Loner row, so only the star-position exclusion keeps him unmarked.
-      playerId: starNamed.id,
-      skillId: loner.id,
+      playerId: defined(starNamed).id,
+      skillId: defined(loner).id,
       source: 'chosen',
       advancementOrder: 1,
       isFreeExtra: true,
     },
     {
-      playerId: recruit.id,
-      skillId: loner.id,
+      playerId: defined(recruit).id,
+      skillId: defined(loner).id,
       source: 'chosen',
       advancementOrder: 3,
       isFreeExtra: true,
     },
   ]);
   return {
-    bblJourneyman: bbl.id,
-    tpJourneyman: tp.id,
-    lineUpJourneyman: lineUp.id,
-    starNamedJourneyman: starNamed.id,
-    recruit: recruit.id,
-    loner: loner.id,
-    block: block.id,
-    dodge: dodge.id,
+    bblJourneyman: defined(bbl).id,
+    tpJourneyman: defined(tp).id,
+    lineUpJourneyman: defined(lineUp).id,
+    starNamedJourneyman: defined(starNamed).id,
+    recruit: defined(recruit).id,
+    loner: defined(loner).id,
+    block: defined(block).id,
+    dodge: defined(dodge).id,
     teamEraId: teamEra.id,
-    linemanId: lineman.id,
+    linemanId: defined(lineman).id,
   };
 }
 
 async function newJourneyman(db: Db, ids: Seeded): Promise<number> {
-  const [row] = await db
-    .insert(players)
-    .values({
-      name: 'Journeyman',
-      teamEraId: ids.teamEraId,
-      positionId: ids.linemanId,
-    })
-    .returning();
+  const row = await insertOne(
+    db
+      .insert(players)
+      .values({
+        name: 'Journeyman',
+        teamEraId: ids.teamEraId,
+        positionId: ids.linemanId,
+      })
+      .returning(),
+  );
   return row.id;
 }
 
@@ -190,7 +202,9 @@ async function rowFor(db: Db, playerId: number, skillId: number) {
 }
 
 async function isJourneyman(db: Db, playerId: number): Promise<boolean> {
-  const [row] = await db.select().from(players).where(eq(players.id, playerId));
+  const row = defined(
+    (await db.select().from(players).where(eq(players.id, playerId)))[0],
+  );
   return row.isJourneyman;
 }
 
@@ -496,10 +510,9 @@ describe('model_journeymen migration (real Postgres)', () => {
   });
 
   it('treats every skill named Loner alike, converting one row and closing its slot', async () => {
-    const [secondLoner] = await db
-      .insert(skills)
-      .values({ name: 'Loner' })
-      .returning();
+    const secondLoner = await insertOne(
+      db.insert(skills).values({ name: 'Loner' }).returning(),
+    );
     const playerId = await newJourneyman(db, ids);
     await db.insert(playerAdvancements).values([
       {

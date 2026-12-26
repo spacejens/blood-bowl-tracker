@@ -8,7 +8,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { SppAwardValuesService } from '../src/spp/spp-award-values.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 interface SppFixtures {
   rulesSetId: number;
@@ -16,14 +16,12 @@ interface SppFixtures {
 }
 
 async function seedSppFixtures(db: Db): Promise<SppFixtures> {
-  const [rulesSet] = await db
-    .insert(rulesSets)
-    .values({ name: 'Test Rules' })
-    .returning();
-  const [race] = await db
-    .insert(races)
-    .values({ name: 'Test Race' })
-    .returning();
+  const rulesSet = await insertOne(
+    db.insert(rulesSets).values({ name: 'Test Rules' }).returning(),
+  );
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Test Race' }).returning(),
+  );
   return { rulesSetId: rulesSet.id, raceId: race.id };
 }
 
@@ -80,8 +78,8 @@ describe('SppAwardValuesService.sync (real Postgres)', () => {
 
     const rows = await db.select().from(sppAwardValues);
     expect(rows).toHaveLength(1);
-    expect(rows[0].sppValue).toBe(4);
-    expect(rows[0].historyVersion).toBe(2);
+    expect(rows[0]?.sppValue).toBe(4);
+    expect(rows[0]?.historyVersion).toBe(2);
   });
 
   it('keeps a race override and its baseline as two rows across re-seeds', async () => {

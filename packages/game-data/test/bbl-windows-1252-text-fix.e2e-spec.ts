@@ -27,9 +27,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
 
@@ -76,25 +77,30 @@ interface Seeded {
  * plus rows the migration must leave alone.
  */
 async function seed(db: Db): Promise<Seeded> {
-  const [nameSystem] = await db
-    .insert(externalSystems)
-    .values({ name: 'Name', category: 'bookkeeping' })
-    .returning();
-  const [bblSystem] = await db
-    .insert(externalSystems)
-    .values({ name: 'tloeg.bbleague.se', category: 'imported_data_source' })
-    .returning();
+  const nameSystem = await insertOne(
+    db
+      .insert(externalSystems)
+      .values({ name: 'Name', category: 'bookkeeping' })
+      .returning(),
+  );
+  const bblSystem = await insertOne(
+    db
+      .insert(externalSystems)
+      .values({ name: 'tloeg.bbleague.se', category: 'imported_data_source' })
+      .returning(),
+  );
   const insertCoach = async (name: string) =>
-    (await db.insert(coaches).values({ name }).returning())[0].id;
-  const [race] = await db.insert(races).values({ name: 'Human' }).returning();
+    (await insertOne(db.insert(coaches).values({ name }).returning())).id;
+  const race = await insertOne(
+    db.insert(races).values({ name: 'Human' }).returning(),
+  );
   const coachId = await insertCoach('Plain Coach');
   const insertTeam = async (name: string) =>
     (
-      await db
-        .insert(teams)
-        .values({ name, raceId: race.id, coachId })
-        .returning()
-    )[0].id;
+      await insertOne(
+        db.insert(teams).values({ name, raceId: race.id, coachId }).returning(),
+      )
+    ).id;
   const sydow = await insertTeam('Doctor Sydow\u0092s Mistakes');
   const ogreFixedElsewhere = await insertTeam("Ogre's Den");
   const ogreBroken = await insertTeam('Ogre\u0092s Den');
@@ -136,48 +142,57 @@ async function seed(db: Db): Promise<Seeded> {
     },
     { coachId, externalSystemId: bblSystem.id, externalId: 'Bbl\u0092Id' },
   ]);
-  const [blitzer] = await db
-    .insert(positions)
-    .values({ name: 'Lil\u0092 Blitzer', isStarPlayer: false })
-    .returning();
+  const blitzer = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Lil\u0092 Blitzer', isStarPlayer: false })
+      .returning(),
+  );
   await db.insert(positionExternalIds).values({
     positionId: blitzer.id,
     externalSystemId: name,
     externalId: 'Human: Lil\u0092 Blitzer',
   });
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Test League' })
-    .returning();
-  const [era] = await db
-    .insert(eras)
-    .values({ name: 'Test Era', leagueId: league.id, startDate: '2020-01-01' })
-    .returning();
-  const [teamEra] = await db
-    .insert(teamEras)
-    .values({ teamId: sydow, eraId: era.id })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Test League' }).returning(),
+  );
+  const era = await insertOne(
+    db
+      .insert(eras)
+      .values({
+        name: 'Test Era',
+        leagueId: league.id,
+        startDate: '2020-01-01',
+      })
+      .returning(),
+  );
+  const teamEra = await insertOne(
+    db.insert(teamEras).values({ teamId: sydow, eraId: era.id }).returning(),
+  );
   const insertPlayer = async (playerName: string) =>
     (
-      await db
-        .insert(players)
-        .values({
-          name: playerName,
-          teamEraId: teamEra.id,
-          positionId: blitzer.id,
-        })
-        .returning()
-    )[0].id;
+      await insertOne(
+        db
+          .insert(players)
+          .values({
+            name: playerName,
+            teamEraId: teamEra.id,
+            positionId: blitzer.id,
+          })
+          .returning(),
+      )
+    ).id;
   const snikk = await insertPlayer('Snikk \u0094Toxic\u0094 Tailspike');
   const zuolas = await insertPlayer('Ą\u009euolas');
-  const [favoured] = await db
-    .insert(skills)
-    .values({ name: 'Favoured of \u0085' })
-    .returning();
-  const [curatedCurly] = await db
-    .insert(skills)
-    .values({ name: 'Blastin’ Solves Everything' })
-    .returning();
+  const favoured = await insertOne(
+    db.insert(skills).values({ name: 'Favoured of \u0085' }).returning(),
+  );
+  const curatedCurly = await insertOne(
+    db
+      .insert(skills)
+      .values({ name: 'Blastin’ Solves Everything' })
+      .returning(),
+  );
   await db.insert(skillExternalIds).values([
     {
       skillId: favoured.id,
@@ -215,7 +230,8 @@ function sorted(values: string[]): string[] {
 }
 
 async function teamName(db: Db, id: number): Promise<string> {
-  return (await db.select().from(teams).where(eq(teams.id, id)))[0].name;
+  return defined((await db.select().from(teams).where(eq(teams.id, id)))[0])
+    .name;
 }
 
 async function teamIds(
@@ -236,7 +252,9 @@ async function teamIds(
 }
 
 async function coachRow(db: Db, id: number) {
-  const [row] = await db.select().from(coaches).where(eq(coaches.id, id));
+  const row = defined(
+    (await db.select().from(coaches).where(eq(coaches.id, id)))[0],
+  );
   const ids = await db
     .select({ externalId: coachExternalIds.externalId })
     .from(coachExternalIds)
@@ -245,7 +263,9 @@ async function coachRow(db: Db, id: number) {
 }
 
 async function positionRow(db: Db, id: number) {
-  const [row] = await db.select().from(positions).where(eq(positions.id, id));
+  const row = defined(
+    (await db.select().from(positions).where(eq(positions.id, id)))[0],
+  );
   const ids = await db
     .select({ externalId: positionExternalIds.externalId })
     .from(positionExternalIds)
@@ -254,7 +274,9 @@ async function positionRow(db: Db, id: number) {
 }
 
 async function skillRow(db: Db, id: number) {
-  const [row] = await db.select().from(skills).where(eq(skills.id, id));
+  const row = defined(
+    (await db.select().from(skills).where(eq(skills.id, id)))[0],
+  );
   const ids = await db
     .select({ externalId: skillExternalIds.externalId })
     .from(skillExternalIds)
@@ -267,7 +289,8 @@ async function skillRow(db: Db, id: number) {
 }
 
 async function playerName(db: Db, id: number): Promise<string> {
-  return (await db.select().from(players).where(eq(players.id, id)))[0].name;
+  return defined((await db.select().from(players).where(eq(players.id, id)))[0])
+    .name;
 }
 
 async function sydowHistoryRows(db: Db, id: number): Promise<number> {
@@ -394,10 +417,9 @@ describe('fix_bbl_windows_1252_text migration (real Postgres)', () => {
   it('records the rename in history', async () => {
     await runFix(db);
 
-    const [team] = await db
-      .select()
-      .from(teams)
-      .where(eq(teams.id, seeded.sydow));
+    const team = defined(
+      (await db.select().from(teams).where(eq(teams.id, seeded.sydow)))[0],
+    );
     expect(team.historyVersion).toBe(2);
     expect(await sydowHistoryRows(db, seeded.sydow)).toBe(2);
   });

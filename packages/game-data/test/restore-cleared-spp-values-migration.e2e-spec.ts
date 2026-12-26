@@ -25,9 +25,10 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import { seedMatchFixtures } from './match-fixtures.test-helpers';
 
 const MIGRATIONS_DIR = join(__dirname, '../../db/migrations');
@@ -65,68 +66,77 @@ async function seed(db: Db): Promise<Seeded> {
       { name: 'tourplay.net', category: 'imported_data_source' },
     ])
     .returning();
-  const [match] = await db
-    .insert(matches)
-    .values({ competitionId, name: 'Match', category: 'normal' })
-    .returning();
+  const match = await insertOne(
+    db
+      .insert(matches)
+      .values({ competitionId, name: 'Match', category: 'normal' })
+      .returning(),
+  );
 
   const [baselineTeamEra, overrideTeamEra] = await db
     .select()
     .from(teamEras)
     .where(inArray(teamEras.id, teamEraIds))
     .orderBy(teamEras.id);
-  const [overrideRace] = await db
-    .insert(races)
-    .values({ name: 'Override Race' })
-    .returning();
+  const overrideRace = await insertOne(
+    db.insert(races).values({ name: 'Override Race' }).returning(),
+  );
   await db
     .update(teams)
     .set({ raceId: overrideRace.id })
-    .where(eq(teams.id, overrideTeamEra.teamId));
+    .where(eq(teams.id, defined(overrideTeamEra).teamId));
 
   const [rulesSet, otherRulesSet] = await db
     .insert(rulesSets)
     .values([{ name: 'Era Rules' }, { name: 'Other Rules' }])
     .returning();
-  await db
-    .insert(eraRulesSets)
-    .values({ eraId: baselineTeamEra.eraId, rulesSetId: rulesSet.id });
+  const eraRulesSetId = defined(rulesSet).id;
+  await db.insert(eraRulesSets).values({
+    eraId: defined(baselineTeamEra).eraId,
+    rulesSetId: eraRulesSetId,
+  });
   await db.insert(sppAwardValues).values([
-    { rulesSetId: rulesSet.id, actionType: 'touchdown', sppValue: 3 },
+    { rulesSetId: eraRulesSetId, actionType: 'touchdown', sppValue: 3 },
     {
-      rulesSetId: rulesSet.id,
+      rulesSetId: eraRulesSetId,
       raceId: overrideRace.id,
       actionType: 'touchdown',
       sppValue: 2,
     },
-    { rulesSetId: otherRulesSet.id, actionType: 'completion', sppValue: 1 },
+    {
+      rulesSetId: defined(otherRulesSet).id,
+      actionType: 'completion',
+      sppValue: 1,
+    },
   ]);
 
-  const [position] = await db
-    .insert(positions)
-    .values({ name: 'Lineman', isStarPlayer: false })
-    .returning();
+  const position = await insertOne(
+    db
+      .insert(positions)
+      .values({ name: 'Lineman', isStarPlayer: false })
+      .returning(),
+  );
   const [baselinePlayer, overridePlayer] = await db
     .insert(players)
     .values([
       {
         name: 'Baseline',
-        teamEraId: baselineTeamEra.id,
+        teamEraId: defined(baselineTeamEra).id,
         positionId: position.id,
       },
       {
         name: 'Override',
-        teamEraId: overrideTeamEra.id,
+        teamEraId: defined(overrideTeamEra).id,
         positionId: position.id,
       },
     ])
     .returning();
   return {
     matchId: match.id,
-    bblSystemId: bblSystem.id,
-    tpSystemId: tpSystem.id,
-    baselinePlayerId: baselinePlayer.id,
-    overridePlayerId: overridePlayer.id,
+    bblSystemId: defined(bblSystem).id,
+    tpSystemId: defined(tpSystem).id,
+    baselinePlayerId: defined(baselinePlayer).id,
+    overridePlayerId: defined(overridePlayer).id,
   };
 }
 
@@ -152,10 +162,12 @@ describe('restore_cleared_spp_values migration (real Postgres)', () => {
     values: Omit<NewMatchEvent, 'matchId'>,
     systemId = ids.bblSystemId,
   ): Promise<number> {
-    const [event] = await db
-      .insert(matchEvents)
-      .values({ matchId: ids.matchId, ...values })
-      .returning();
+    const event = await insertOne(
+      db
+        .insert(matchEvents)
+        .values({ matchId: ids.matchId, ...values })
+        .returning(),
+    );
     await db.insert(matchEventExternalIds).values({
       matchEventId: event.id,
       externalSystemId: systemId,
@@ -165,10 +177,11 @@ describe('restore_cleared_spp_values migration (real Postgres)', () => {
   }
 
   async function sppValueOf(eventId: number): Promise<number | null> {
-    const [event] = await db
-      .select()
-      .from(matchEvents)
-      .where(eq(matchEvents.id, eventId));
+    const event = defined(
+      (
+        await db.select().from(matchEvents).where(eq(matchEvents.id, eventId))
+      )[0],
+    );
     return event.sppValue;
   }
 

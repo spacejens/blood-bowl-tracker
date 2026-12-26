@@ -16,7 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { UpsertByExternalIdsOptions } from '../src/shared/upsert-by-external-ids';
 import { upsertByExternalIds } from '../src/shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../src/shared/upsert-conflict-error';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 /** Stand-in for a real entity's conflict subclass; `eras` is the entity under test. */
 class TestUpsertConflictError extends UpsertConflictError {}
@@ -27,14 +27,15 @@ interface ExternalIdFixtures {
 }
 
 async function seedExternalIdFixtures(db: Db): Promise<ExternalIdFixtures> {
-  const [league] = await db
-    .insert(leagues)
-    .values({ name: 'Test League' })
-    .returning();
-  const [system] = await db
-    .insert(externalSystems)
-    .values({ name: 'Test System', category: 'imported_data_source' })
-    .returning();
+  const league = await insertOne(
+    db.insert(leagues).values({ name: 'Test League' }).returning(),
+  );
+  const system = await insertOne(
+    db
+      .insert(externalSystems)
+      .values({ name: 'Test System', category: 'imported_data_source' })
+      .returning(),
+  );
   return { leagueId: league.id, externalSystemId: system.id };
 }
 
@@ -113,14 +114,16 @@ describe('upsertByExternalIds (real Postgres)', () => {
   });
 
   it('reconciles onto the row an existing external id already names', async () => {
-    const [existing] = await db
-      .insert(eras)
-      .values({
-        name: 'Old Name',
-        leagueId: fixtures.leagueId,
-        startDate: '2020-01-01',
-      })
-      .returning();
+    const existing = await insertOne(
+      db
+        .insert(eras)
+        .values({
+          name: 'Old Name',
+          leagueId: fixtures.leagueId,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
     await db.insert(eraExternalIds).values({
       eraId: existing.id,
       externalSystemId: fixtures.externalSystemId,
@@ -150,14 +153,16 @@ describe('upsertByExternalIds (real Postgres)', () => {
   });
 
   it('hands the pre-update row to the afterUpsert hook when readPreviousRow is set', async () => {
-    const [existing] = await db
-      .insert(eras)
-      .values({
-        name: 'Old Name',
-        leagueId: fixtures.leagueId,
-        startDate: '2020-01-01',
-      })
-      .returning();
+    const existing = await insertOne(
+      db
+        .insert(eras)
+        .values({
+          name: 'Old Name',
+          leagueId: fixtures.leagueId,
+          startDate: '2020-01-01',
+        })
+        .returning(),
+    );
     await db.insert(eraExternalIds).values({
       eraId: existing.id,
       externalSystemId: fixtures.externalSystemId,

@@ -20,6 +20,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -27,7 +28,7 @@ import { CharacteristicAdvancementPlannerService } from '../src/player-skills/ch
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
 import { PlayerAdvancementSyncPlannerService } from '../src/player-skills/player-advancement-sync-planner.service';
 import { PlayerSkillsService } from '../src/player-skills/player-skills.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 describe('player_advancements characteristic rows (real Postgres)', () => {
   let db: Db;
@@ -44,33 +45,48 @@ describe('player_advancements characteristic rows (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [league] = await db.insert(leagues).values({ name: 'L' }).returning();
-    const [era] = await db
-      .insert(eras)
-      .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
-      .returning();
-    const [coach] = await db.insert(coaches).values({ name: 'C' }).returning();
-    const [race] = await db.insert(races).values({ name: 'R' }).returning();
-    const [team] = await db
-      .insert(teams)
-      .values({ name: 'T', raceId: race.id, coachId: coach.id })
-      .returning();
-    const [teamEra] = await db
-      .insert(teamEras)
-      .values({ teamId: team.id, eraId: era.id })
-      .returning();
-    const [position] = await db
-      .insert(positions)
-      .values({ name: 'P', isStarPlayer: false })
-      .returning();
-    const [player] = await db
-      .insert(players)
-      .values({ name: 'X', teamEraId: teamEra.id, positionId: position.id })
-      .returning();
-    const [block] = await db
-      .insert(skills)
-      .values({ name: 'Block' })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'L' }).returning(),
+    );
+    const era = await insertOne(
+      db
+        .insert(eras)
+        .values({ name: 'E', leagueId: league.id, startDate: '2020-01-01' })
+        .returning(),
+    );
+    const coach = await insertOne(
+      db.insert(coaches).values({ name: 'C' }).returning(),
+    );
+    const race = await insertOne(
+      db.insert(races).values({ name: 'R' }).returning(),
+    );
+    const team = await insertOne(
+      db
+        .insert(teams)
+        .values({ name: 'T', raceId: race.id, coachId: coach.id })
+        .returning(),
+    );
+    const teamEra = await insertOne(
+      db
+        .insert(teamEras)
+        .values({ teamId: team.id, eraId: era.id })
+        .returning(),
+    );
+    const position = await insertOne(
+      db
+        .insert(positions)
+        .values({ name: 'P', isStarPlayer: false })
+        .returning(),
+    );
+    const player = await insertOne(
+      db
+        .insert(players)
+        .values({ name: 'X', teamEraId: teamEra.id, positionId: position.id })
+        .returning(),
+    );
+    const block = await insertOne(
+      db.insert(skills).values({ name: 'Block' }).returning(),
+    );
     playerId = player.id;
     skillId = block.id;
   });
@@ -262,10 +278,14 @@ describe('player_advancements characteristic rows (real Postgres)', () => {
         ],
         characteristicPlayerIds: [playerId],
       });
-      const [row] = await db
-        .select({ advancementOrder: playerAdvancements.advancementOrder })
-        .from(playerAdvancements)
-        .where(eq(playerAdvancements.source, 'characteristic'));
+      const row = defined(
+        (
+          await db
+            .select({ advancementOrder: playerAdvancements.advancementOrder })
+            .from(playerAdvancements)
+            .where(eq(playerAdvancements.source, 'characteristic'))
+        )[0],
+      );
       expect(row.advancementOrder).toBe(3);
     });
   });

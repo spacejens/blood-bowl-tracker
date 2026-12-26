@@ -13,12 +13,13 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { PlayerSkillSource } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { JourneymanLonerService } from '../src/player-skills/journeyman-loner.service';
 import { PaidAdvancementSlotsService } from '../src/player-skills/paid-advancement-slots.service';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 import type { LonerPlayerSeed } from './loner-player.test-helpers';
 import { seedLonerPlayer } from './loner-player.test-helpers';
 
@@ -162,9 +163,11 @@ describe("A journeyman's starting Loner follows his marker (real Postgres)", () 
 
   it('flags the starting Loner removed on recruitment and revives the same row', async () => {
     await insertRows([{ skill: 'Loner', source: 'starting' }]);
-    const [{ id }] = await db
-      .select({ id: playerAdvancements.id })
-      .from(playerAdvancements);
+    const { id } = defined(
+      (
+        await db.select({ id: playerAdvancements.id }).from(playerAdvancements)
+      )[0],
+    );
     const historyBefore = (await db.select().from(playerAdvancementsHistory))
       .length;
 
@@ -222,10 +225,9 @@ describe("A journeyman's starting Loner follows his marker (real Postgres)", () 
     let secondLoner: number;
 
     beforeEach(async () => {
-      const [row] = await db
-        .insert(skills)
-        .values({ name: 'Loner' })
-        .returning();
+      const row = await insertOne(
+        db.insert(skills).values({ name: 'Loner' }).returning(),
+      );
       secondLoner = row.id;
     });
 

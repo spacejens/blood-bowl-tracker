@@ -33,6 +33,7 @@ import {
   PoisonGameEventService,
 } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import {
@@ -45,7 +46,7 @@ import {
   vi,
 } from 'vitest';
 
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 const POISON_PAYLOAD = { notAnEraId: true };
 
@@ -115,10 +116,12 @@ describe('Game event dispatcher (real Postgres)', () => {
     type: 'era_ended' | 'player_killed',
     payload: unknown,
   ): Promise<number> {
-    const [row] = await db
-      .insert(gameEvents)
-      .values({ type, origin: 'tp-import', schemaVersion: 1, payload })
-      .returning({ id: gameEvents.id });
+    const row = await insertOne(
+      db
+        .insert(gameEvents)
+        .values({ type, origin: 'tp-import', schemaVersion: 1, payload })
+        .returning({ id: gameEvents.id }),
+    );
     return row.id;
   }
 
@@ -145,11 +148,11 @@ describe('Game event dispatcher (real Postgres)', () => {
 
   /** The delivery-order position of a stored event. */
   async function positionOf(eventId: number): Promise<Position> {
-    const [row] = await db
+    const rows = await db
       .select({ txId: gameEvents.txId, eventId: gameEvents.id })
       .from(gameEvents)
       .where(eq(gameEvents.id, eventId));
-    return row;
+    return defined(rows[0]);
   }
 
   interface OpenTransaction {
@@ -190,15 +193,17 @@ describe('Game event dispatcher (real Postgres)', () => {
       await tx.execute(sql`select pg_current_xact_id()`);
       txIdTaken.resolve();
       await insertGate.promise;
-      const [row] = await tx
-        .insert(gameEvents)
-        .values({
-          type: 'era_ended',
-          origin: 'tp-import',
-          schemaVersion: 1,
-          payload: { eraId: options.eraId },
-        })
-        .returning({ id: gameEvents.id });
+      const row = await insertOne(
+        tx
+          .insert(gameEvents)
+          .values({
+            type: 'era_ended',
+            origin: 'tp-import',
+            schemaVersion: 1,
+            payload: { eraId: options.eraId },
+          })
+          .returning({ id: gameEvents.id }),
+      );
       inserted.resolve(row.id);
       await commitGate.promise;
     });
@@ -238,7 +243,9 @@ describe('Game event dispatcher (real Postgres)', () => {
     await dispatcher.pollAll();
 
     expect(handledIds(subscriber)).toEqual(ids);
-    expect(await cursorOf('recorder')).toEqual(await positionOf(ids[2]));
+    expect(await cursorOf('recorder')).toEqual(
+      await positionOf(defined(ids[2])),
+    );
   });
 
   it('keeps an independent cursor per subscriber and filters by event type', async () => {
@@ -320,7 +327,9 @@ describe('Game event dispatcher (real Postgres)', () => {
       expect(
         outcomes.filter((locked) => !locked).length,
       ).toBeGreaterThanOrEqual(1);
-      expect(await cursorOf('recorder')).toEqual(await positionOf(ids[3]));
+      expect(await cursorOf('recorder')).toEqual(
+        await positionOf(defined(ids[3])),
+      );
     } finally {
       tryLock.mockRestore();
     }
@@ -415,20 +424,21 @@ describe('Game event dispatcher (real Postgres)', () => {
 
     const open = await giveUps.listUnresolved();
     expect(open).toHaveLength(1);
-    expect(open[0]).toMatchObject({
+    const first = defined(open[0]);
+    expect(first).toMatchObject({
       lastError: 'boom',
       eventType: 'era_ended',
       eventOrigin: 'tp-import',
     });
-    expect(open[0].eventOccurredAt).toBeInstanceOf(Date);
-    expect(await giveUps.resolve(open[0].id, 'dismissed')).toEqual({
-      id: open[0].id,
+    expect(first.eventOccurredAt).toBeInstanceOf(Date);
+    expect(await giveUps.resolve(first.id, 'dismissed')).toEqual({
+      id: first.id,
       subscriber: 'failing',
       eventId,
     });
-    expect(await giveUps.resolve(open[0].id, 'retried')).toBeUndefined();
+    expect(await giveUps.resolve(first.id, 'retried')).toBeUndefined();
     expect(await giveUps.listUnresolved()).toEqual([]);
-    const [resolved] = await db.select().from(gameEventGiveUps);
+    const resolved = defined((await db.select().from(gameEventGiveUps))[0]);
     expect(resolved.resolution).toBe('dismissed');
     expect(resolved.resolvedAt).toBeInstanceOf(Date);
   });

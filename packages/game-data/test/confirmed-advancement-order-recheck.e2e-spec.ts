@@ -14,6 +14,7 @@ import {
 } from '@blood-bowl-tracker/db/test-helpers';
 import { AdvancementKindCandidatesService } from '@blood-bowl-tracker/game-rules';
 import { AdvancementSpendRangeService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -185,10 +186,14 @@ describe('Confirmed advancement orders are rechecked once the SPP figures are st
       .orderBy(asc(playerAdvancements.advancementOrder));
 
   const storedUnspent = async () => {
-    const [player] = await db
-      .select({ unspentSpp: players.unspentSpp })
-      .from(players)
-      .where(eq(players.id, seeded.playerId));
+    const player = defined(
+      (
+        await db
+          .select({ unspentSpp: players.unspentSpp })
+          .from(players)
+          .where(eq(players.id, seeded.playerId))
+      )[0],
+    );
     return player.unspentSpp;
   };
 

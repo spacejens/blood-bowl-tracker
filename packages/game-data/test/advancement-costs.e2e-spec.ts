@@ -10,12 +10,13 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AdvancementCostsService } from '../src/advancements/advancement-costs.service';
 import { AdvancementCostValidationError } from '../src/shared/advancement-cost-validation-error';
-import { connectTestDb } from './e2e-database';
+import { connectTestDb, insertOne } from './e2e-database';
 
 describe('AdvancementCostsService.sync (real Postgres)', () => {
   let db: Db;
@@ -40,10 +41,9 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
 
   beforeEach(async () => {
     await resetGameDataTables(db);
-    const [rulesSet] = await db
-      .insert(rulesSets)
-      .values({ name: 'Test Rules' })
-      .returning();
+    const rulesSet = await insertOne(
+      db.insert(rulesSets).values({ name: 'Test Rules' }).returning(),
+    );
     rulesSetId = rulesSet.id;
     const moduleRef = await Test.createTestingModule({
       providers: [AdvancementCostsService, { provide: DB, useValue: db }],
@@ -59,8 +59,8 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
     expect(second.advancementCostIds).toEqual(first.advancementCostIds);
     const rows = await db.select().from(advancementCosts);
     expect(rows).toHaveLength(1);
-    expect(rows[0].sppCost).toBe(7);
-    expect(rows[0].historyVersion).toBe(2);
+    expect(rows[0]?.sppCost).toBe(7);
+    expect(rows[0]?.historyVersion).toBe(2);
   });
 
   it('an unchanged re-sync is idempotent and writes no new history version', async () => {
@@ -141,14 +141,12 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
     leagueId: number;
     skillId: number;
   }> {
-    const [league] = await db
-      .insert(leagues)
-      .values({ name: 'tLoEG' })
-      .returning();
-    const [skill] = await db
-      .insert(skills)
-      .values({ name: 'Fan Favourite' })
-      .returning();
+    const league = await insertOne(
+      db.insert(leagues).values({ name: 'tLoEG' }).returning(),
+    );
+    const skill = await insertOne(
+      db.insert(skills).values({ name: 'Fan Favourite' }).returning(),
+    );
     return { leagueId: league.id, skillId: skill.id };
   }
 
@@ -184,7 +182,9 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
   it('keeps a league cost apart from the rules-set cost with the same number and kind', async () => {
     const { leagueId } = await seedLeagueAndSkill();
     await service.sync({ costs: costs([6]) });
-    await service.sync({ costs: [{ ...costs([9])[0], leagueId }] });
+    await service.sync({
+      costs: [{ ...defined(costs([9])[0]), leagueId }],
+    });
 
     const rows = await db.select().from(advancementCosts);
     expect(rows).toHaveLength(2);
@@ -218,7 +218,7 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
       service.sync({ costs: [withoutSkill] }),
     ).rejects.toBeInstanceOf(AdvancementCostValidationError);
     await expect(
-      service.sync({ costs: [{ ...costs([6])[0], skillId }] }),
+      service.sync({ costs: [{ ...defined(costs([6])[0]), skillId }] }),
     ).rejects.toBeInstanceOf(AdvancementCostValidationError);
     expect(await db.select().from(advancementCosts)).toHaveLength(0);
   });
