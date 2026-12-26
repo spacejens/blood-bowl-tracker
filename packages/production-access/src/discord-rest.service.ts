@@ -78,7 +78,9 @@ export class DiscordRestService {
   private async get(request: DiscordGetRequest): Promise<unknown> {
     const rest = await this.restClient();
     try {
-      return await rest.get(request.route, { query: request.query });
+      return await rest.get(request.route, {
+        ...(request.query !== undefined && { query: request.query }),
+      });
     } catch (error) {
       throw new Error(this.describeFailure(request.target, error), {
         cause: error,

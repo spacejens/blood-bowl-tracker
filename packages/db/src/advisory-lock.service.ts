@@ -28,7 +28,7 @@ export const LOCK_OBJECT_ID = 1;
 @Injectable()
 export class AdvisoryLockService implements OnModuleDestroy {
   private readonly logger = new Logger(AdvisoryLockService.name);
-  private reserved?: ReservedSql;
+  private reserved: ReservedSql | undefined;
 
   constructor(
     @Inject(LOCK_SQL) private readonly sql: Sql,

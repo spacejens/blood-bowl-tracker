@@ -160,9 +160,9 @@ describe('rules set schemas', () => {
     expectTypeOf<
       Pick<RulesSet, keyof RulesSetFormats>
     >().toEqualTypeOf<RulesSetFormats>();
-    expectTypeOf<Pick<UpsertRulesSet, keyof RulesSetFormats>>().toEqualTypeOf<
-      Partial<RulesSetFormats>
-    >();
+    expectTypeOf<Pick<UpsertRulesSet, keyof RulesSetFormats>>().toEqualTypeOf<{
+      [K in keyof RulesSetFormats]?: RulesSetFormats[K] | undefined;
+    }>();
     expect(Object.keys(RulesSetSchema.shape)).toEqual([
       'id',
       'name',

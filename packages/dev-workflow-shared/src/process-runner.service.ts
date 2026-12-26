@@ -50,7 +50,9 @@ export class ProcessRunnerService {
     args: readonly string[],
     timeoutMs?: number,
   ): Promise<ProcessResult> {
-    return this.runWithOptions(command, args, { timeoutMs });
+    return this.runWithOptions(command, args, {
+      ...(timeoutMs !== undefined && { timeoutMs }),
+    });
   }
 
   /** Like `run`, with the option of a child environment other than `process.env`. */

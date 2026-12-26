@@ -136,7 +136,7 @@ export class TpFetcherService {
     const response = await globalThis.fetch(url, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body,
+      ...(options.body !== undefined && { body: options.body }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     this.absorbCookies(state, response.headers.getSetCookie());
