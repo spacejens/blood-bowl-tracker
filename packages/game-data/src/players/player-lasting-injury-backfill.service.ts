@@ -249,10 +249,10 @@ export class PlayerLastingInjuryBackfillService {
    * other `playersHistory` consumer — including its bracket-access pattern
    * for the mirrored columns (see that file for why).
    *
-   * `playersHistory`'s generated column map types every property through an
-   * index signature (see that file's own comment for why), so the selected
-   * `id` column type-checks but comes back as `unknown` — the same table
-   * `players.id` mirrors, so the cast back to `number` is safe.
+   * `playersHistory`'s generated column map types its columns as the generic
+   * `AnyPgColumnBuilder`, so the selected `id` column type-checks but comes
+   * back as `unknown` — it mirrors `players.id`, so the cast back to `number`
+   * is safe.
    *
    * Takes an explicit `executor` (defaulting to `this.db`) so the same query
    * can run either outside a transaction or, as its only real caller does,
