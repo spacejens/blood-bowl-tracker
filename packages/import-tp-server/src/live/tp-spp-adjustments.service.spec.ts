@@ -4,6 +4,7 @@ import {
   TpPlayerFreshnessService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -264,8 +265,10 @@ describe('TpSppAdjustmentsService', () => {
         { playerId: 1, reportedSppTotal: 10, unspentSppSnapshot: second },
       ]);
 
-      const [call] = sppAdjustments.syncReportedAdjustments.mock.calls[0];
-      expect(call.players[0].unspentSppSnapshot).toBe(second);
+      const [call] = defined(
+        sppAdjustments.syncReportedAdjustments.mock.calls[0],
+      );
+      expect(call.players[0]?.unspentSppSnapshot).toBe(second);
     });
 
     it('keeps the higher total even with a higher unspent figure, in either order', async () => {
@@ -285,8 +288,10 @@ describe('TpSppAdjustmentsService', () => {
           })),
         );
 
-        const [call] = sppAdjustments.syncReportedAdjustments.mock.calls[0];
-        expect(call.players[0].unspentSppSnapshot).toBe(high);
+        const [call] = defined(
+          sppAdjustments.syncReportedAdjustments.mock.calls[0],
+        );
+        expect(call.players[0]?.unspentSppSnapshot).toBe(high);
       }
     });
 
@@ -328,7 +333,7 @@ describe('TpSppAdjustmentsService', () => {
     ]);
 
     expect(
-      sppAdjustments.syncReportedAdjustments.mock.calls[0][0],
+      sppAdjustments.syncReportedAdjustments.mock.calls[0]?.[0],
     ).toStrictEqual({ players: [{ playerId: 1 }] });
     expect(result).toEqual({ success: true, imported: 0, errors: [] });
   });
@@ -346,8 +351,8 @@ describe('TpSppAdjustmentsService', () => {
 
     const calls = sppAdjustments.syncReportedAdjustments.mock.calls;
     expect(calls).toHaveLength(2);
-    expect(calls[0][0].players).toHaveLength(SPP_ADJUSTMENTS_CHUNK_SIZE);
-    expect(calls[1][0].players).toEqual([
+    expect(calls[0]?.[0].players).toHaveLength(SPP_ADJUSTMENTS_CHUNK_SIZE);
+    expect(calls[1]?.[0].players).toEqual([
       { playerId: SPP_ADJUSTMENTS_CHUNK_SIZE + 1, reportedSppTotal: 1 },
     ]);
     expect(result.imported).toBe(3);

@@ -8,6 +8,7 @@ import {
   TpBlockedError,
   TpFetcherService,
 } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -432,7 +433,7 @@ describe('TpFetchMatchImportService', () => {
     expect(extraTrophyAwards.computeExtras).not.toHaveBeenCalled();
     expect(competitionUpsert.upsertCompetition).toHaveBeenCalledTimes(1);
     expect(
-      competitionUpsert.upsertCompetition.mock.calls[0][0],
+      defined(competitionUpsert.upsertCompetition.mock.calls[0]?.[0]),
     ).not.toHaveProperty('overlayExisting');
   });
 
@@ -576,7 +577,9 @@ describe('TpFetchMatchImportService', () => {
       expect(sppAdjustments.settle).toHaveBeenCalledWith([HOME_SPP, AWAY_SPP]);
       expect(result.sppAdjustments).toEqual(SETTLED);
       const [writeOrder] = matchData.writeMatch.mock.invocationCallOrder;
-      const [settleOrder] = sppAdjustments.settle.mock.invocationCallOrder;
+      const settleOrder = defined(
+        sppAdjustments.settle.mock.invocationCallOrder[0],
+      );
       expect(writeOrder).toBeLessThan(settleOrder);
     });
 
@@ -653,7 +656,9 @@ describe('TpFetchMatchImportService', () => {
       const [matchesOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
       const [extrasOrder] =
         extraTrophyAwards.computeExtras.mock.invocationCallOrder;
-      const [settleOrder] = sppAdjustments.settle.mock.invocationCallOrder;
+      const settleOrder = defined(
+        sppAdjustments.settle.mock.invocationCallOrder[0],
+      );
       expect(matchesOrder).toBeLessThan(settleOrder);
       expect(extrasOrder).toBeLessThan(settleOrder);
     });
@@ -772,12 +777,14 @@ describe('TpFetchMatchImportService', () => {
     it("shares one fetch cache across the match's teams and both backfills", async () => {
       await importMatch();
 
-      const fetchCache = matchData.importTeams.mock.calls[0][0].fetchCache;
+      const fetchCache = defined(
+        matchData.importTeams.mock.calls[0]?.[0],
+      ).fetchCache;
       expect(fetchCache).toBeInstanceOf(TpFetchCache);
-      expect(participantsBackfill.backfill.mock.calls[0][0].fetchCache).toBe(
+      expect(participantsBackfill.backfill.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
-      expect(matchesBackfill.backfill.mock.calls[0][0].fetchCache).toBe(
+      expect(matchesBackfill.backfill.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
     });
@@ -810,13 +817,17 @@ describe('TpFetchMatchImportService', () => {
         fetchCache: anyFetchCache(),
       });
       const [writeOrder] = matchData.writeMatch.mock.invocationCallOrder;
-      const [participantsOrder] =
-        participantsBackfill.backfill.mock.invocationCallOrder;
-      const [matchesOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
+      const participantsOrder = defined(
+        participantsBackfill.backfill.mock.invocationCallOrder[0],
+      );
+      const matchesOrder = defined(
+        matchesBackfill.backfill.mock.invocationCallOrder[0],
+      );
       expect(writeOrder).toBeLessThan(participantsOrder);
       expect(plannedMatches.importPlannedMatches).toHaveBeenCalledWith(BRACKET);
-      const [plannedOrder] =
-        plannedMatches.importPlannedMatches.mock.invocationCallOrder;
+      const plannedOrder = defined(
+        plannedMatches.importPlannedMatches.mock.invocationCallOrder[0],
+      );
       expect(participantsOrder).toBeLessThan(plannedOrder);
       expect(plannedOrder).toBeLessThan(matchesOrder);
     });
@@ -840,7 +851,7 @@ describe('TpFetchMatchImportService', () => {
 
       expect(competitionUpsert.upsertCompetition).toHaveBeenCalledTimes(1);
       expect(
-        competitionUpsert.upsertCompetition.mock.calls[0][0],
+        defined(competitionUpsert.upsertCompetition.mock.calls[0]?.[0]),
       ).not.toHaveProperty('finished');
     });
 
@@ -870,10 +881,12 @@ describe('TpFetchMatchImportService', () => {
       });
       expect(result.extraTrophyAwards).toEqual(EXTRAS);
       const [matchesOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
-      const [, finishOrder] =
-        competitionUpsert.upsertCompetition.mock.invocationCallOrder;
-      const [extrasOrder] =
-        extraTrophyAwards.computeExtras.mock.invocationCallOrder;
+      const finishOrder = defined(
+        competitionUpsert.upsertCompetition.mock.invocationCallOrder[1],
+      );
+      const extrasOrder = defined(
+        extraTrophyAwards.computeExtras.mock.invocationCallOrder[0],
+      );
       expect(matchesOrder).toBeLessThan(finishOrder);
       expect(finishOrder).toBeLessThan(extrasOrder);
     });

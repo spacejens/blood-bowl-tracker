@@ -6,6 +6,7 @@ import type {
 import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -441,7 +442,7 @@ describe('TpRosterPlayerSkillsService', () => {
 
     await sync([player]);
 
-    expect(handed()[0].map((entry) => entry.skillId)).toEqual([500, 502]);
+    expect(handed()[0]?.map((entry) => entry.skillId)).toEqual([500, 502]);
   });
 
   it('sends a gained skill TP flags as extra as a free extra', async () => {
@@ -590,9 +591,9 @@ describe('TpRosterPlayerSkillsService', () => {
           handedGained(ref.skillMasterId === 70 ? 502 : 503, at + 1),
         ),
       );
-      expect(advancementSync.syncPlayer.mock.calls[0][0]).not.toHaveProperty(
-        'gainedOrderKnown',
-      );
+      expect(
+        defined(advancementSync.syncPlayer.mock.calls[0]?.[0]),
+      ).not.toHaveProperty('gainedOrderKnown');
     });
 
     it('places a free extra by its own row id, outside the paid order', async () => {

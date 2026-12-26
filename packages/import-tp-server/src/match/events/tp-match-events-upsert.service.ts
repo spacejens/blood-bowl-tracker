@@ -86,6 +86,7 @@ export class TpMatchEventsUpsertService {
       for (const data of dataList) {
         const eventId = data.externalIds.at(0)?.externalId;
         if (eventId === undefined) {
+          // The upsert matches rows by external id, so one without must not be sent.
           throw new Error(
             `Event ${event.tpEventId} of match ${match.id} was built without an external id.`,
           );

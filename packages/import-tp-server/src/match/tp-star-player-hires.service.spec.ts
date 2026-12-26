@@ -485,7 +485,7 @@ describe('TpStarPlayerHiresService', () => {
 
     expect(result.result.imported).toBe(0);
     expect(result.result.errors).toHaveLength(1);
-    expect(result.result.errors[0].message).toContain(
+    expect(result.result.errors[0]?.message).toContain(
       'has no catalog characteristics',
     );
     expect(players.upsert).not.toHaveBeenCalled();

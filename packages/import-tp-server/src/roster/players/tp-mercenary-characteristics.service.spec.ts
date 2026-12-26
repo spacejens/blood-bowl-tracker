@@ -101,8 +101,8 @@ describe('TpMercenaryCharacteristicsService', () => {
 
       expect(curated).toEqual({ loaded: false });
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain('Giant Mercenary');
-      expect(errors[0].message).toContain('no position_rules_sets row at all');
+      expect(errors[0]?.message).toContain('Giant Mercenary');
+      expect(errors[0]?.message).toContain('no position_rules_sets row at all');
     });
 
     it('records an error for a curated row with no Passing value and leaves it uncached', async () => {
@@ -122,7 +122,7 @@ describe('TpMercenaryCharacteristicsService', () => {
         rejectedRulesSetIds: new Set([BB2020_ID]),
       });
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain('Passing');
+      expect(errors[0]?.message).toContain('Passing');
     });
   });
 
@@ -175,9 +175,11 @@ describe('TpMercenaryCharacteristicsService', () => {
 
       expect(payload).toBeUndefined();
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain('BB2025');
-      expect(errors[0].message).toContain('Gronk');
-      expect(errors[0].message).toContain('has no curated entry for rules set');
+      expect(errors[0]?.message).toContain('BB2025');
+      expect(errors[0]?.message).toContain('Gronk');
+      expect(errors[0]?.message).toContain(
+        'has no curated entry for rules set',
+      );
     });
 
     it('returns undefined with no error when the read failed or found no rows', () => {

@@ -7,6 +7,7 @@ import type { TpRoster, TpRosterPlayer } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -148,7 +149,7 @@ describe('TpFetchTeamImportService', () => {
       await service.importTeam({
         rosterId,
       });
-      return rosterImport.importRoster.mock.calls[0][0];
+      return defined(rosterImport.importRoster.mock.calls[0]?.[0]);
     };
 
     it("passes the numeric id it was fetched by as the UUID team's old id", async () => {
@@ -229,7 +230,7 @@ describe('TpFetchTeamImportService', () => {
 
     expect(result.team.success).toBe(false);
     expect(result.team.errors).toHaveLength(1);
-    expect(result.team.errors[0].message).toBe(
+    expect(result.team.errors[0]?.message).toBe(
       'Could not fetch TP roster 163386: status 403',
     );
     expect(result.players.success).toBe(true);
@@ -258,7 +259,9 @@ describe('TpFetchTeamImportService', () => {
 
     expect(result.team.success).toBe(false);
     expect(result.team.errors).toHaveLength(1);
-    expect(result.team.errors[0].message).toContain('Could not resolve an era');
+    expect(result.team.errors[0]?.message).toContain(
+      'Could not resolve an era',
+    );
     expect(result.era).toBeUndefined();
     expect(rosterImport.importRoster).not.toHaveBeenCalled();
   });

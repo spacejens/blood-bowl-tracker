@@ -11,6 +11,7 @@ import {
 } from '@blood-bowl-tracker/import-shared';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -129,8 +130,8 @@ describe('TpTeamUpsertService', () => {
 
   const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
   const tpIdsSent = () =>
-    teams.upsert.mock.calls[0][0].externalIds
-      .filter((row) => row.externalSystemId === TP_SYSTEM_ID)
+    defined(teams.upsert.mock.calls[0]?.[0])
+      .externalIds.filter((row) => row.externalSystemId === TP_SYSTEM_ID)
       .map((row) => row.externalId);
 
   it("keys a UUID team by the given legacyTpId instead of its image file's old id", async () => {
@@ -226,10 +227,9 @@ describe('TpTeamUpsertService', () => {
   });
 
   const eraTpIdsSent = () =>
-    (teams.upsert.mock.calls[0][0].eraExternalIds ?? []).map((row) => [
-      row.externalSystemId,
-      row.externalId,
-    ]);
+    (defined(teams.upsert.mock.calls[0]?.[0]).eraExternalIds ?? []).map(
+      (row) => [row.externalSystemId, row.externalId],
+    );
 
   it("sends the roster's UUID and old numeric id as the team era's ids", async () => {
     await upsert({ id: UUID, legacyId: '220540' });
@@ -401,6 +401,8 @@ describe('TpTeamUpsertService', () => {
 
     await expect(upsert()).resolves.toBeUndefined();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('Failed to import team "Da Boyz": conflict');
+    expect(errors[0]?.message).toBe(
+      'Failed to import team "Da Boyz": conflict',
+    );
   });
 });

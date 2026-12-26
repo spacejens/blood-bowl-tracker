@@ -1,5 +1,6 @@
 import type { TpBracketMatch } from '@blood-bowl-tracker/api-contract';
 import { TpPlayoffShapeService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -495,7 +496,7 @@ describe('TpMatchCategoryService', () => {
       ids: string[],
     ): TpBracketMatch[] {
       const drawn = season.filter(({ id }) => ids.includes(id));
-      const last = drawn[drawn.length - 1];
+      const last = defined(drawn[drawn.length - 1]);
       return drawn.map((m) =>
         m.phaseOrder === last.phaseOrder && m.round === last.round
           ? { ...m, winner: undefined }
@@ -630,11 +631,10 @@ describe('TpMatchCategoryService', () => {
 
   describe('the only last-stage match drawn up has a team of neither semifinal', () => {
     // 5 beats 3, then 7 beats 1.
-    const bothWon = fourMatchSeason().slice(0, 2);
-    const oneTied: TpBracketMatch[] = [
-      bothWon[0],
-      { ...bothWon[1], winner: 'draw' },
-    ];
+    const first = defined(fourMatchSeason()[0]);
+    const second = defined(fourMatchSeason()[1]);
+    const bothWon = [first, second];
+    const oneTied: TpBracketMatch[] = [first, { ...second, winner: 'draw' }];
 
     it.each([
       {
@@ -690,7 +690,8 @@ describe('TpMatchCategoryService', () => {
 
   describe('the only last-stage match drawn up does not fit the semifinals', () => {
     // 5 beats 3, then 7 beats 1.
-    const [first, second] = fourMatchSeason().slice(0, 2);
+    const first = defined(fourMatchSeason()[0]);
+    const second = defined(fourMatchSeason()[1]);
     const oneTied: TpBracketMatch[] = [first, { ...second, winner: 'draw' }];
     const classifyLast = (
       semifinals: TpBracketMatch[],
@@ -780,7 +781,7 @@ describe('TpMatchCategoryService', () => {
     const matches = ['1', '2', '3'].map((id) => match({ id, phaseOrder: 2 }));
     expect(() =>
       classify(service, {
-        match: matches[0],
+        match: defined(matches[0]),
         competitionType: 'season',
         competitionMatches: matches,
       }),
@@ -801,7 +802,7 @@ describe('TpMatchCategoryService', () => {
       );
       expect(() =>
         classify(service, {
-          match: matches[0],
+          match: defined(matches[0]),
           competitionType: 'season',
           competitionMatches: matches,
           playoffPlaces,
@@ -821,7 +822,7 @@ describe('TpMatchCategoryService', () => {
       const matches = sixMatchSeason();
       expect(() =>
         classify(service, {
-          match: matches[0],
+          match: defined(matches[0]),
           competitionType: 'season',
           competitionMatches: matches,
           playoffPlaces,
@@ -889,7 +890,7 @@ describe('TpMatchCategoryService', () => {
 
     expect(() =>
       classify(service, {
-        match: matches[2],
+        match: defined(matches[2]),
         competitionType: 'cup',
         competitionMatches: matches,
       }),
@@ -994,7 +995,7 @@ describe('TpMatchCategoryService', () => {
 
     expect(
       classify(service, {
-        match: matches[2],
+        match: defined(matches[2]),
         competitionType: 'season',
         competitionMatches: matches,
         playoffPlaces: 4,
@@ -1002,7 +1003,7 @@ describe('TpMatchCategoryService', () => {
     ).toBe('season_final');
     expect(
       classify(service, {
-        match: matches[3],
+        match: defined(matches[3]),
         competitionType: 'season',
         competitionMatches: matches,
         playoffPlaces: 4,

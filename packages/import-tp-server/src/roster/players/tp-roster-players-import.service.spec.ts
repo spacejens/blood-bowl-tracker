@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { Player } from '@blood-bowl-tracker/db';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -86,7 +87,7 @@ describe('TpRosterPlayersImportService', () => {
     });
 
     expect(mocks.players.upsert).toHaveBeenCalledTimes(1);
-    expect(mocks.players.upsert.mock.calls[0][0].name).toBe('Fresh');
+    expect(mocks.players.upsert.mock.calls[0]?.[0].name).toBe('Fresh');
   });
 
   it('uses the MAXIMUM totalStarPlayerPoints across the roster file and match snapshots', async () => {
@@ -97,7 +98,7 @@ describe('TpRosterPlayersImportService', () => {
       embedded: [rosterPlayer({ totalStarPlayerPoints: 20 })],
     });
 
-    expect(mocks.players.upsert.mock.calls[0][0].sppTotal).toBe(20);
+    expect(mocks.players.upsert.mock.calls[0]?.[0].sppTotal).toBe(20);
   });
 
   it('reports the highest total as the reported total', async () => {
@@ -108,7 +109,7 @@ describe('TpRosterPlayersImportService', () => {
       embedded: [rosterPlayer({ totalStarPlayerPoints: 20 })],
     });
 
-    expect(outcome.importedPlayers[0].reportedSppTotal).toBe(20);
+    expect(outcome.importedPlayers[0]?.reportedSppTotal).toBe(20);
   });
 
   it("reports the roster file's own unspent snapshot, not the higher match total", async () => {
@@ -193,7 +194,7 @@ describe('TpRosterPlayersImportService', () => {
       const service = await makeService();
       const outcome = await run(service, { players: [], embedded });
 
-      expect(outcome.importedPlayers[0].unspentSppSnapshot).toEqual({
+      expect(outcome.importedPlayers[0]?.unspentSppSnapshot).toEqual({
         unspentSpp: 0,
         snapshotSppTotal: 20,
       });
@@ -219,7 +220,7 @@ describe('TpRosterPlayersImportService', () => {
       ],
     });
 
-    expect(outcome.importedPlayers[0].unspentSppSnapshot).toEqual({
+    expect(outcome.importedPlayers[0]?.unspentSppSnapshot).toEqual({
       unspentSpp: 3,
       snapshotSppTotal: 20,
     });
@@ -243,7 +244,7 @@ describe('TpRosterPlayersImportService', () => {
       const service = await makeService();
       const outcome = await run(service, { players: [], embedded });
 
-      expect(outcome.importedPlayers[0].unspentSppSnapshot).toEqual({
+      expect(outcome.importedPlayers[0]?.unspentSppSnapshot).toEqual({
         unspentSpp: 8,
         snapshotSppTotal: 24,
       });
@@ -260,7 +261,9 @@ describe('TpRosterPlayersImportService', () => {
       ],
     });
 
-    expect(outcome.importedPlayers[0].unspentSppSnapshot).toBeUndefined();
+    expect(
+      defined(outcome.importedPlayers[0]).unspentSppSnapshot,
+    ).toBeUndefined();
   });
 
   it('reports no unspent snapshot without starPlayerPoints or a roster entry', async () => {
@@ -282,10 +285,10 @@ describe('TpRosterPlayersImportService', () => {
 
     const outcome = await run(service, { deferSppTotal: true });
 
-    expect(mocks.players.upsert.mock.calls[0][0]).not.toHaveProperty(
+    expect(defined(mocks.players.upsert.mock.calls[0]?.[0])).not.toHaveProperty(
       'sppTotal',
     );
-    expect(outcome.importedPlayers[0].reportedSppTotal).toBe(12);
+    expect(outcome.importedPlayers[0]?.reportedSppTotal).toBe(12);
   });
 
   it('sends the raw total when the caller does not defer it', async () => {
@@ -293,7 +296,7 @@ describe('TpRosterPlayersImportService', () => {
 
     await run(service, { deferSppTotal: false });
 
-    expect(mocks.players.upsert.mock.calls[0][0].sppTotal).toBe(12);
+    expect(mocks.players.upsert.mock.calls[0]?.[0].sppTotal).toBe(12);
   });
 
   it('skips a player whose position does not resolve (error recorded by the position service)', async () => {
@@ -319,7 +322,7 @@ describe('TpRosterPlayersImportService', () => {
 
     await run(service, { players: [rosterPlayer({ characteristics })] });
 
-    expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject({
+    expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject({
       ...characteristics,
       rulesSetId: RULES_SET.id,
     });
@@ -394,7 +397,7 @@ describe('TpRosterPlayersImportService', () => {
 
     await run(service);
 
-    expect(mocks.players.upsert.mock.calls[0][0].positionId).toBe(700);
+    expect(mocks.players.upsert.mock.calls[0]?.[0].positionId).toBe(700);
   });
 
   it('imports a star player present only in a match-embedded snapshot with no special casing', async () => {
@@ -408,7 +411,7 @@ describe('TpRosterPlayersImportService', () => {
 
     await run(service, { players: [], embedded: [embedded] });
 
-    expect(mocks.players.upsert.mock.calls[0][0].positionId).toBe(700);
+    expect(mocks.players.upsert.mock.calls[0]?.[0].positionId).toBe(700);
   });
 
   it('emits one mercenary position id per hire, sharing the same position id', async () => {
@@ -453,7 +456,7 @@ describe('TpRosterPlayersImportService', () => {
 
       await run(service, { players: [rosterPlayer({ characteristics })] });
 
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject({
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject({
         ...characteristics,
         rulesSetId: RULES_SET.id,
       });
@@ -464,7 +467,7 @@ describe('TpRosterPlayersImportService', () => {
 
       await run(service);
 
-      const payload = mocks.players.upsert.mock.calls[0][0];
+      const payload = defined(mocks.players.upsert.mock.calls[0]?.[0]);
       expect(payload).not.toHaveProperty('move');
       expect(payload).not.toHaveProperty('rulesSetId');
     });
@@ -484,7 +487,7 @@ describe('TpRosterPlayersImportService', () => {
         context: rosterContext({ rulesSet: undefined }),
       });
 
-      const payload = mocks.players.upsert.mock.calls[0][0];
+      const payload = defined(mocks.players.upsert.mock.calls[0]?.[0]);
       expect(payload).not.toHaveProperty('move');
       expect(payload).not.toHaveProperty('rulesSetId');
       expect(mocks.increases.forPlayer).not.toHaveBeenCalled();
@@ -522,7 +525,7 @@ describe('TpRosterPlayersImportService', () => {
         player: rosterPlayer(),
         rulesSet: RULES_SET,
       });
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject(injuries);
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject(injuries);
     });
 
     it('detects a stat reduction', async () => {
@@ -541,7 +544,7 @@ describe('TpRosterPlayersImportService', () => {
 
       await run(service);
 
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject({
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject({
         armourReductionCount: 1,
       });
     });
@@ -553,7 +556,7 @@ describe('TpRosterPlayersImportService', () => {
 
       await run(service);
 
-      const payload = mocks.players.upsert.mock.calls[0][0];
+      const payload = defined(mocks.players.upsert.mock.calls[0]?.[0]);
       expect(payload).not.toHaveProperty('missNextGame');
       expect(payload).not.toHaveProperty('nigglingInjuryCount');
     });
@@ -622,7 +625,7 @@ describe('TpRosterPlayersImportService', () => {
         rulesSet: { id: RULES_SET.id, name: RULES_SET.name },
         errors,
       });
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject(
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject(
         characteristics,
       );
     });
@@ -641,7 +644,7 @@ describe('TpRosterPlayersImportService', () => {
         players: [rosterPlayer()],
       });
 
-      const payload = mocks.players.upsert.mock.calls[0][0];
+      const payload = defined(mocks.players.upsert.mock.calls[0]?.[0]);
       expect(payload).not.toHaveProperty('move');
     });
 
@@ -668,7 +671,7 @@ describe('TpRosterPlayersImportService', () => {
       expect(
         mocks.mercenaryCharacteristics.forRosterPlayer,
       ).not.toHaveBeenCalled();
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject(
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject(
         characteristics,
       );
     });
@@ -705,8 +708,9 @@ describe('TpRosterPlayersImportService', () => {
       expect(mocks.players.retireAbsentExternalPlayers).toHaveBeenCalledTimes(
         1,
       );
-      const options =
-        mocks.players.retireAbsentExternalPlayers.mock.calls[0][0];
+      const options = defined(
+        mocks.players.retireAbsentExternalPlayers.mock.calls[0]?.[0],
+      );
       expect(options.teamEraId).toBe(TEAM_ERA_ID);
       expect(options.externalSystemId).toBe(TP_SYSTEM_ID);
       expect([...options.presentExternalIds].sort()).toEqual([
@@ -724,7 +728,7 @@ describe('TpRosterPlayersImportService', () => {
       await run(service, { players: [rosterPlayer({ id: 5001 })] });
 
       expect(
-        mocks.players.retireAbsentExternalPlayers.mock.calls[0][0]
+        mocks.players.retireAbsentExternalPlayers.mock.calls[0]?.[0]
           .presentExternalIds,
       ).toEqual(['5001']);
     });
@@ -773,7 +777,7 @@ describe('TpRosterPlayersImportService', () => {
         state: 12289,
         isActive: true,
       });
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject({
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject({
         status: 'temporarily_retired',
       });
     });
@@ -792,7 +796,7 @@ describe('TpRosterPlayersImportService', () => {
         state: 4096,
         isActive: true,
       });
-      expect(mocks.players.upsert.mock.calls[0][0]).toMatchObject({
+      expect(mocks.players.upsert.mock.calls[0]?.[0]).toMatchObject({
         status: 'active',
       });
     });
@@ -817,9 +821,9 @@ describe('TpRosterPlayersImportService', () => {
 
       await run(service);
 
-      expect(mocks.players.upsert.mock.calls[0][0]).not.toHaveProperty(
-        'status',
-      );
+      expect(
+        defined(mocks.players.upsert.mock.calls[0]?.[0]),
+      ).not.toHaveProperty('status');
     });
 
     it('passes undefined fields through for an entry carrying neither', async () => {

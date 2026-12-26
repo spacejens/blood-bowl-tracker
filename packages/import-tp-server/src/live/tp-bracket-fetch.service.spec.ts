@@ -271,7 +271,7 @@ describe('TpBracketFetchService', () => {
     await expect(
       service.fetchBracket({ tournamentSlug: 's30', errors }),
     ).resolves.toBeUndefined();
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Could not parse TP round 1 of phase 31255 of tournament s30: bad round',
     );
   });

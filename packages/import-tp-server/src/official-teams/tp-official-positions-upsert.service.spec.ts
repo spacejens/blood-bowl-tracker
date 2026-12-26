@@ -115,7 +115,7 @@ describe('TpOfficialPositionsUpsertService', () => {
     });
 
     expect(positions.upsert).toHaveBeenCalledTimes(1);
-    expect(positions.upsert.mock.calls[0][0].externalIds).toEqual([
+    expect(positions.upsert.mock.calls[0]?.[0].externalIds).toEqual([
       { externalSystemId: TP_SYSTEM_ID, externalId: '77' },
       { externalSystemId: TP_SYSTEM_ID, externalId: '78' },
       { externalSystemId: NAME_SYSTEM_ID, externalId: 'Orc: Blitzer' },
@@ -148,7 +148,7 @@ describe('TpOfficialPositionsUpsertService', () => {
         errors,
       });
 
-      expect(result.slots[0].characteristics).toEqual(CHARACTERISTICS);
+      expect(result.slots[0]?.characteristics).toEqual(CHARACTERISTICS);
     },
   );
 
@@ -182,11 +182,11 @@ describe('TpOfficialPositionsUpsertService', () => {
       errors,
     });
 
-    expect(result.slots[0].skillCategories).toEqual({
+    expect(result.slots[0]?.skillCategories).toEqual({
       primary: ['general'],
       secondary: ['agility'],
     });
-    expect(result.slots[0].skillCategoriesError).toBe('Orc / Blitzer: both');
+    expect(result.slots[0]?.skillCategoriesError).toBe('Orc / Blitzer: both');
   });
 
   it('keeps a legacy-only position with its legacy characteristics', async () => {
@@ -203,7 +203,7 @@ describe('TpOfficialPositionsUpsertService', () => {
       errors,
     });
 
-    expect(result.slots[0].characteristics).toEqual(LEGACY_STATS);
+    expect(result.slots[0]?.characteristics).toEqual(LEGACY_STATS);
   });
 
   it('gives a star its bare name as TP and Name ids, and one slot for the row every fielding race lands on', async () => {
@@ -324,7 +324,7 @@ describe('TpOfficialPositionsUpsertService', () => {
     });
 
     expect(result.slots).toHaveLength(1);
-    expect(result.slots[0].characteristics).toEqual(CHARACTERISTICS);
+    expect(result.slots[0]?.characteristics).toEqual(CHARACTERISTICS);
   });
 
   it("lets a later legacy listing of a star replace an earlier legacy listing's values", async () => {

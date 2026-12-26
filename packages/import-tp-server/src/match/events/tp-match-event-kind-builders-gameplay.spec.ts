@@ -4,6 +4,7 @@ import type {
   ConsequenceType,
 } from '@blood-bowl-tracker/domain-enums';
 import type { TpInjuryType, TpMatchEvent } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { TpMatchEventKindBuildersService } from './tp-match-event-kind-builders.service';
@@ -113,7 +114,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
     });
 
     it('uses the actionType it is given, not the event type', () => {
-      const [data] = service.buildSimpleActionEvent(
+      const events = service.buildSimpleActionEvent(
         buildOptions({
           event: touchdown({
             tpEventId: 2,
@@ -124,11 +125,11 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         'mvp_award',
       );
 
-      expect(data.actionType).toBe('mvp_award');
+      expect(events[0]?.actionType).toBe('mvp_award');
     });
 
     it('omits actingTeamEraId for a rosterId with no team era in this era', () => {
-      const [data] = service.buildSimpleActionEvent(
+      const events = service.buildSimpleActionEvent(
         buildOptions({
           event: touchdown({
             tpEventId: 3,
@@ -138,6 +139,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         }),
         'touchdown',
       );
+      const data = defined(events[0]);
 
       expect(data.actingTeamEraId).toBeUndefined();
       expect(data.actingPlayerId).toBe(ACTOR_PLAYER_ID);
@@ -145,7 +147,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
 
     it('omits actingPlayerId and records a warning for a lineUpId with no imported id', () => {
       const errors: ImportError[] = [];
-      const [data] = service.buildSimpleActionEvent(
+      const events = service.buildSimpleActionEvent(
         buildOptions({
           event: touchdown({
             tpEventId: 4,
@@ -156,13 +158,14 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         }),
         'touchdown',
       );
+      const data = defined(events[0]);
 
       expect(data.actingPlayerId).toBeUndefined();
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
       expect(errors).toHaveLength(1);
-      expect(errors[0].kind).toBe('warning');
-      expect(errors[0].message).toContain('no imported id');
-      expect(errors[0].item).toEqual({
+      expect(errors[0]?.kind).toBe('warning');
+      expect(errors[0]?.message).toContain('no imported id');
+      expect(errors[0]?.item).toEqual({
         match: MATCH_DB_ID,
         lineUpId: UNKNOWN_LINE_UP_ID,
       });
@@ -276,11 +279,11 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           ],
         },
       ]);
-      expect(events[0].actionType).toBeUndefined();
+      expect(defined(events[0]).actionType).toBeUndefined();
     });
 
     it('never writes sppValue, even when TP reports starPoints on the event', () => {
-      const [data] = service.buildSentOffEvent(
+      const events = service.buildSentOffEvent(
         buildOptions({
           event: sentOff({
             tpEventId: 12,
@@ -290,6 +293,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           }),
         }),
       );
+      const data = defined(events[0]);
 
       // A sent_off event has no acting player -- only a consequencePlayerId
       // -- so it cannot own an SPP award attributed to an actor.
@@ -298,7 +302,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
 
     it('omits the unresolved team-era and player, recording a warning for the player', () => {
       const errors: ImportError[] = [];
-      const [data] = service.buildSentOffEvent(
+      const events = service.buildSentOffEvent(
         buildOptions({
           event: sentOff({
             tpEventId: 11,
@@ -308,6 +312,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           errors,
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.consequenceTeamEraId).toBeUndefined();
       expect(data.consequencePlayerId).toBeUndefined();
@@ -342,7 +347,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
 
     it('omits the unresolved team-era and player, recording a warning for the player', () => {
       const errors: ImportError[] = [];
-      const [data] = service.buildCasualtyCausedEvent(
+      const events = service.buildCasualtyCausedEvent(
         buildOptions({
           event: casualtyCaused({
             tpEventId: 21,
@@ -352,6 +357,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           errors,
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.actingTeamEraId).toBeUndefined();
       expect(data.actingPlayerId).toBeUndefined();
@@ -400,7 +406,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
     });
 
     it('falls back to team-only credit when unpaired but the turn roster differs from the victim', () => {
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 32,
@@ -411,6 +417,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           }),
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.consequenceType).toBe('death');
       expect(data.consequenceTeamEraId).toBe(AWAY_TEAM_ERA_ID);
@@ -426,7 +433,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
     });
 
     it('emits a consequence-only event when unpaired and the turn roster is the victim itself', () => {
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 33,
@@ -437,6 +444,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           }),
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.consequenceType).toBe('stat_reduction_pa');
       expect(data.actionType).toBeUndefined();
@@ -445,7 +453,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
     });
 
     it('emits a consequence-only event when unpaired and there is no turn roster at all', () => {
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 34,
@@ -455,6 +463,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           }),
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.consequenceType).toBe('badly_hurt');
       expect(data.actionType).toBeUndefined();
@@ -467,7 +476,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         rosterId: HOME_ROSTER_ID,
       });
       const errors: ImportError[] = [];
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 36,
@@ -483,11 +492,12 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           errors,
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
       expect(data.actingPlayerId).toBeUndefined();
       expect(errors).toHaveLength(1);
-      expect(errors[0].kind).toBe('warning');
+      expect(errors[0]?.kind).toBe('warning');
     });
 
     it.each<[TpInjuryType, ConsequenceType, ActionType]>([
@@ -508,7 +518,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           lineUpId: ACTOR_LINE_UP_ID,
           rosterId: HOME_ROSTER_ID,
         });
-        const [data] = service.buildInjuryEvent(
+        const events = service.buildInjuryEvent(
           buildOptions({
             event: injury({
               tpEventId: 41,
@@ -523,6 +533,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
             },
           }),
         );
+        const data = defined(events[0]);
 
         expect(data.consequenceType).toBe(consequenceType);
         expect(data.actionType).toBe(actionType);
@@ -574,7 +585,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         lineUpId: ACTOR_LINE_UP_ID,
         rosterId: HOME_ROSTER_ID,
       });
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 53,
@@ -589,6 +600,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           },
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.consequenceType).toBe('badly_hurt');
       expect(data.actionType).toBe('foul');
@@ -601,7 +613,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         rosterId: HOME_ROSTER_ID,
       });
       const errors: ImportError[] = [];
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 55,
@@ -617,6 +629,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           errors,
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.actionType).toBe('foul');
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);
@@ -639,7 +652,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
         lineUpId: ACTOR_LINE_UP_ID,
         rosterId: AWAY_ROSTER_ID,
       });
-      const [data] = service.buildInjuryEvent(
+      const events = service.buildInjuryEvent(
         buildOptions({
           event: injury({
             tpEventId: 58,
@@ -658,6 +671,7 @@ describe('TpMatchEventKindBuildersService gameplay events', () => {
           },
         }),
       );
+      const data = defined(events[0]);
 
       expect(data.actionType).toBe('serious_injury');
       expect(data.actingTeamEraId).toBe(HOME_TEAM_ERA_ID);

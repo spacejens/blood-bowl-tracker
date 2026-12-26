@@ -10,6 +10,7 @@ import {
   TpBlockedError,
   TpFetcherService,
 } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -499,8 +500,9 @@ describe('TpFetchCompetitionImportService', () => {
       await importCompetition();
 
       const [backfillOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
-      const [extrasOrder] =
-        extraTrophyAwards.computeExtras.mock.invocationCallOrder;
+      const extrasOrder = defined(
+        extraTrophyAwards.computeExtras.mock.invocationCallOrder[0],
+      );
       expect(backfillOrder).toBeLessThan(extrasOrder);
     });
 
@@ -607,7 +609,9 @@ describe('TpFetchCompetitionImportService', () => {
       );
       expect(result.sppAdjustments).toEqual(SETTLED);
       const [matchesOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
-      const [settleOrder] = sppAdjustments.settle.mock.invocationCallOrder;
+      const settleOrder = defined(
+        sppAdjustments.settle.mock.invocationCallOrder[0],
+      );
       expect(matchesOrder).toBeLessThan(settleOrder);
     });
 
@@ -743,7 +747,7 @@ describe('TpFetchCompetitionImportService', () => {
       const result = await importWithoutEra();
 
       expect(
-        participantsBackfill.importRegisteredTeams.mock.calls[0][0],
+        defined(participantsBackfill.importRegisteredTeams.mock.calls[0]?.[0]),
       ).not.toHaveProperty('era');
       expect(competitionImport.importCompetition).toHaveBeenCalledWith(
         expect.objectContaining({ era: 'Fourth era' }),
@@ -895,10 +899,11 @@ describe('TpFetchCompetitionImportService', () => {
 
       await importCompetition();
 
-      const teamsFetchCache =
-        participantsBackfill.importRegisteredTeams.mock.calls[0][0].fetchCache;
+      const teamsFetchCache = defined(
+        participantsBackfill.importRegisteredTeams.mock.calls[0]?.[0],
+      ).fetchCache;
       expect(teamsFetchCache).toBeInstanceOf(TpFetchCache);
-      expect(matchesBackfill.backfill.mock.calls[0][0].fetchCache).toBe(
+      expect(matchesBackfill.backfill.mock.calls[0]?.[0].fetchCache).toBe(
         teamsFetchCache,
       );
     });
@@ -985,11 +990,13 @@ describe('TpFetchCompetitionImportService', () => {
       expect(result.plannedMatches).toEqual(PLANNED);
       const [plannedOrder] =
         plannedMatches.syncPlannedMatches.mock.invocationCallOrder;
-      const [backfillOrder] = matchesBackfill.backfill.mock.invocationCallOrder;
+      const backfillOrder = defined(
+        matchesBackfill.backfill.mock.invocationCallOrder[0],
+      );
       expect(plannedOrder).toBeLessThan(backfillOrder);
       expect(plannedMatches.completedMatchIds).not.toHaveBeenCalled();
       expect(
-        matchesBackfill.backfill.mock.calls[0][0].onlyMatchIds,
+        defined(matchesBackfill.backfill.mock.calls[0]?.[0]).onlyMatchIds,
       ).toBeUndefined();
     });
 

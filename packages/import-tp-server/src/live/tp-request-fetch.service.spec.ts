@@ -105,7 +105,7 @@ describe('TpRequestFetchService', () => {
 
     await fetchRoster();
 
-    expect(errors[0].message).toBe('Could not fetch TP roster 163386: boom');
+    expect(errors[0]?.message).toBe('Could not fetch TP roster 163386: boom');
   });
 
   it('rethrows a TP block instead of recording it', async () => {

@@ -117,13 +117,13 @@ describe('TpMatchDataImportService', () => {
 
       await service.importTeams({ ...teamOptions(), fetchCache });
 
-      expect(matchFetch.fetchMatch.mock.calls[0][0].fetchCache).toBe(
+      expect(matchFetch.fetchMatch.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
-      expect(teamImport.importTeam.mock.calls[0][0].fetchCache).toBe(
+      expect(teamImport.importTeam.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
-      expect(teamImport.importTeam.mock.calls[1][0].fetchCache).toBe(
+      expect(teamImport.importTeam.mock.calls[1]?.[0].fetchCache).toBe(
         fetchCache,
       );
     });
@@ -288,10 +288,10 @@ describe('TpMatchDataImportService', () => {
         fetchCache,
       });
 
-      expect(matchFetch.fetchMatch.mock.calls[0][0].fetchCache).toBe(
+      expect(matchFetch.fetchMatch.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
-      expect(teamImport.importTeam.mock.calls[0][0].fetchCache).toBe(
+      expect(teamImport.importTeam.mock.calls[0]?.[0].fetchCache).toBe(
         fetchCache,
       );
     });

@@ -175,7 +175,9 @@ describe('TpMatchEventsUpsertService', () => {
       { externalSystemId: TP_SYSTEM_ID, externalId: '5002' },
       { externalSystemId: TP_SYSTEM_ID, externalId: '6001' },
     ]);
-    expect(builder.buildEventData.mock.calls[0][0].playerIdsByLineUpId).toEqual(
+    expect(
+      builder.buildEventData.mock.calls[0]?.[0].playerIdsByLineUpId,
+    ).toEqual(
       new Map([
         [5001, 700],
         [6001, 710],
@@ -210,9 +212,9 @@ describe('TpMatchEventsUpsertService', () => {
       { externalSystemId: TP_SYSTEM_ID, externalId: '5001' },
       { externalSystemId: TP_SYSTEM_ID, externalId: '5009' },
     ]);
-    expect(builder.buildEventData.mock.calls[0][0].playerIdsByLineUpId).toEqual(
-      new Map([[5009, 720]]),
-    );
+    expect(
+      builder.buildEventData.mock.calls[0]?.[0].playerIdsByLineUpId,
+    ).toEqual(new Map([[5009, 720]]));
   });
 
   it('looks up no players when the match names none', async () => {

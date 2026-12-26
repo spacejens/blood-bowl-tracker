@@ -84,7 +84,7 @@ describe('TpMatchFetchService', () => {
       session: given,
     });
 
-    expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
+    expect(requestFetch.fetch.mock.calls[0]?.[0].session).toBe(given);
   });
 
   it('yields undefined without parsing when the fetch fails', async () => {
@@ -122,7 +122,7 @@ describe('TpMatchFetchService', () => {
 
     await service.fetchMatch({ matchId: '1', tournamentSlug: 's30', errors });
 
-    expect(errors[0].message).toBe('Could not parse TP match 1: bad shape');
+    expect(errors[0]?.message).toBe('Could not parse TP match 1: bad shape');
   });
 
   it('lets a TP block stop the import', async () => {

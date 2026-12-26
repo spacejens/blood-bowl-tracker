@@ -1,4 +1,5 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -41,7 +42,7 @@ describe('TpRosterPlayersImportService journeymen', () => {
   ) => runPlayersImport(service, { ...options, errors });
 
   /** The payload of the n-th upsert. */
-  const payload = (n = 0) => mocks.players.upsert.mock.calls[n][0];
+  const payload = (n = 0) => defined(mocks.players.upsert.mock.calls[n]?.[0]);
 
   it('decides a roster-file player as a roster entry and a match-snapshot-only one as not', async () => {
     const service = await makeService((m) => {

@@ -4,6 +4,7 @@ import type {
   TpCompetitionAward,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -168,7 +169,7 @@ describe('TpCompetitionImportService', () => {
   it('upserts a competition whose awards are unknown with an unknown finished state', async () => {
     await service.importCompetition({ ...OPTIONS, awards: undefined });
 
-    const options = upsert.upsertCompetition.mock.calls[0]?.[0];
+    const options = defined(upsert.upsertCompetition.mock.calls[0]?.[0]);
     expect(options).toEqual(expect.objectContaining({ overlayExisting: true }));
     expect(options.finished).toBeUndefined();
     expect(trophyAwards.importAwards).toHaveBeenCalledWith(
