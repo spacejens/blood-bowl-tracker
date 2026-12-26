@@ -12,6 +12,7 @@ import {
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -50,13 +51,14 @@ describe('GameEventGiveUpService', () => {
       await service.record(tx, giveUp);
 
       expect(tx.insert).toHaveBeenCalledWith(gameEventGiveUps);
-      expect(firstCallArg(chains[0].values)).toEqual({
+      const chain = defined(chains[0]);
+      expect(firstCallArg(chain.values)).toEqual({
         subscriber: 'bounty-settlement',
         eventId: 12,
         attempts: 4,
         lastError: 'boom',
       });
-      expect(chains[0].onConflictDoNothing).toHaveBeenCalledWith({
+      expect(chain.onConflictDoNothing).toHaveBeenCalledWith({
         target: [gameEventGiveUps.subscriber, gameEventGiveUps.eventId],
       });
       expect(pool.chains).toHaveLength(0);
@@ -68,7 +70,7 @@ describe('GameEventGiveUpService', () => {
 
       await service.record(tx, { ...giveUp, error: 'nope' });
 
-      expect(firstCallArg(chains[0].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[0]).values)).toMatchObject({
         lastError: 'nope',
       });
     });
@@ -82,7 +84,7 @@ describe('GameEventGiveUpService', () => {
         error: new Error('bad\u0000 byte\u0000'),
       });
 
-      expect(firstCallArg(chains[0].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[0]).values)).toMatchObject({
         lastError: 'bad byte',
       });
     });
@@ -94,7 +96,7 @@ describe('GameEventGiveUpService', () => {
 
       await service.record(tx, { ...giveUp, error: new Error(long) });
 
-      expect(firstCallArg(chains[0].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[0]).values)).toMatchObject({
         lastError: 'x'.repeat(GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH),
       });
     });
@@ -109,7 +111,7 @@ describe('GameEventGiveUpService', () => {
         error: new Error(`${prefix}😀😀`),
       });
 
-      expect(firstCallArg(chains[0].values)).toMatchObject({
+      expect(firstCallArg(defined(chains[0]).values)).toMatchObject({
         lastError: `${prefix}😀`,
       });
     });
@@ -134,16 +136,17 @@ describe('GameEventGiveUpService', () => {
       );
 
       expect(db.update).toHaveBeenCalledWith(gameEventGiveUps);
-      const set = firstCallArg(chains[0].set) as {
+      const chain = defined(chains[0]);
+      const set = firstCallArg(chain.set) as {
         resolvedAt: unknown;
         resolution: unknown;
       };
       expect(set.resolution).toBe('dismissed');
       expect(sqlText(set.resolvedAt)).toBe('now()');
-      const where = firstCallArg(chains[0].where);
+      const where = firstCallArg(chain.where);
       expect(extractAllFilterValues(where)).toEqual([3]);
       expect(sqlText(where)).toContain('is null');
-      expect(chains[0].returning).toHaveBeenCalledWith({
+      expect(chain.returning).toHaveBeenCalledWith({
         id: gameEventGiveUps.id,
         subscriber: gameEventGiveUps.subscriber,
         eventId: gameEventGiveUps.eventId,
@@ -190,14 +193,14 @@ describe('GameEventGiveUpService', () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       const setLocal = vi.mocked(db.execute).mock.calls;
       expect(setLocal).toHaveLength(1);
-      expect(sqlText(setLocal[0][0])).toBe(
+      expect(sqlText(defined(setLocal[0])[0])).toBe(
         `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
       );
       expect(db.update).toHaveBeenCalledWith(gameEventGiveUps);
       expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
-        vi.mocked(db.update).mock.invocationCallOrder[0],
+        defined(vi.mocked(db.update).mock.invocationCallOrder[0]),
       );
-      expect(firstCallArg(chains[1].set)).toMatchObject({
+      expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
         resolution: 'dismissed',
       });
     });
@@ -265,13 +268,14 @@ describe('GameEventGiveUpService', () => {
           eventOccurredAt: gameEvents.occurredAt,
         }),
       );
-      expect(chains[0].from).toHaveBeenCalledWith(gameEventGiveUps);
-      expect(chains[0].innerJoin).toHaveBeenCalledWith(
+      const chain = defined(chains[0]);
+      expect(chain.from).toHaveBeenCalledWith(gameEventGiveUps);
+      expect(chain.innerJoin).toHaveBeenCalledWith(
         gameEvents,
         expect.anything(),
       );
-      expect(sqlText(firstCallArg(chains[0].where))).toContain('is null');
-      expect(chains[0].orderBy).toHaveBeenCalledWith(
+      expect(sqlText(firstCallArg(chain.where))).toContain('is null');
+      expect(chain.orderBy).toHaveBeenCalledWith(
         asc(gameEventGiveUps.givenUpAt),
         asc(gameEventGiveUps.id),
       );

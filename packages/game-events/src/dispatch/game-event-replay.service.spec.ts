@@ -12,6 +12,7 @@ import {
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -123,15 +124,13 @@ describe('GameEventReplayService', () => {
     await service.replay(3);
 
     expect(transaction).toHaveBeenCalledTimes(1);
-    expect(chains[1].from).toHaveBeenCalledWith(gameEventGiveUps);
-    expect(chains[1].innerJoin).toHaveBeenCalledWith(
-      gameEvents,
-      expect.anything(),
-    );
-    const where = firstCallArg(chains[1].where);
+    const chain = defined(chains[1]);
+    expect(chain.from).toHaveBeenCalledWith(gameEventGiveUps);
+    expect(chain.innerJoin).toHaveBeenCalledWith(gameEvents, expect.anything());
+    const where = firstCallArg(chain.where);
     expect(extractAllFilterValues(where)).toEqual([3]);
     expect(sqlText(where)).toContain('is null');
-    expect(chains[1].for).toHaveBeenCalledWith('update', {
+    expect(chain.for).toHaveBeenCalledWith('update', {
       of: gameEventGiveUps,
     });
   });
@@ -143,11 +142,13 @@ describe('GameEventReplayService', () => {
 
     const setLocal = vi.mocked(db.execute).mock.calls;
     expect(setLocal).toHaveLength(1);
-    expect(sqlText(setLocal[0][0])).toBe(
+    expect(sqlText(defined(setLocal[0])[0])).toBe(
       `SET LOCAL lock_timeout = '${GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS}ms'`,
     );
     expect(vi.mocked(db.execute).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(chains[1].for).mock.invocationCallOrder[0],
+      defined(
+        vi.mocked(defined(defined(chains[1]).for)).mock.invocationCallOrder[0],
+      ),
     );
   });
 
