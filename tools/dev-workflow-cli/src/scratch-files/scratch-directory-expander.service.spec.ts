@@ -1,13 +1,12 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { ScratchDirectoryExpanderService } from './scratch-directory-expander.service';
 import { ScratchExclusionsService } from './scratch-exclusions.service';
-import {
-  DirectoryChild,
-  ScratchFileSystemService,
-} from './scratch-file-system.service';
+import type { DirectoryChild } from './scratch-file-system.service';
+import { ScratchFileSystemService } from './scratch-file-system.service';
 
 const ROOT = '/repo';
 

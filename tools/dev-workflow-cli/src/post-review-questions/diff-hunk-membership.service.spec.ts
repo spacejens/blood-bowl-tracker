@@ -1,10 +1,9 @@
-import {
-  ProcessResult,
-  ProcessRunnerService,
-} from '@blood-bowl-tracker/dev-workflow-shared';
+import type { ProcessResult } from '@blood-bowl-tracker/dev-workflow-shared';
+import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { DiffHunkMembershipService } from './diff-hunk-membership.service';
 

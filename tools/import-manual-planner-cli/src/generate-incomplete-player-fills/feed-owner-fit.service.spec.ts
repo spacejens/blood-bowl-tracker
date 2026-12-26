@@ -1,7 +1,8 @@
 import { ReportedAdvancementPricingService } from '@blood-bowl-tracker/game-rules';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import type { FeedFitInput } from './feed-owner-fit.service';
 import { FeedOwnerFitService } from './feed-owner-fit.service';

@@ -3,11 +3,14 @@ import { spawnSync } from 'node:child_process';
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
+import type {
   CaptureCoderabbitCommentOptions,
   CaptureCoderabbitCommentResult,
+} from './capture-coderabbit-comment.service';
+import {
   CaptureCoderabbitCommentService,
   CODERABBIT_COMMENTS_JQ,
 } from './capture-coderabbit-comment.service';

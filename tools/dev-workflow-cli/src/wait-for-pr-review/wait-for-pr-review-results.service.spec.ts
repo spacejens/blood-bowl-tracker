@@ -1,10 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { RateLimitWaitTimeService } from './rate-limit-wait-time.service';
 import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
-import { CodeRabbitComment } from './wait-for-pr-review-types';
+import type { CodeRabbitComment } from './wait-for-pr-review-types';
 
 const COMMENT = {
   id: 'IC_1',

@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { StaleWorktreeClassifierService } from './stale-worktree-classifier.service';
-import {
+import type {
   BranchFacts,
   StaleWorktreeClassification,
 } from './stale-worktree-types';

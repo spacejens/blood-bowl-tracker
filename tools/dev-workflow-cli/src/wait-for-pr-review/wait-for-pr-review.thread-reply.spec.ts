@@ -1,10 +1,10 @@
-import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
 
-import { ReplyWindowService } from './reply-window.service';
-import { ThreadReplyService } from './thread-reply.service';
-import { WaitForPrReviewService } from './wait-for-pr-review.service';
+import type { ReplyWindowService } from './reply-window.service';
+import type { ThreadReplyService } from './thread-reply.service';
+import type { WaitForPrReviewService } from './wait-for-pr-review.service';
 import {
   COMMENT_UPDATE_FAILED,
   createHarness,

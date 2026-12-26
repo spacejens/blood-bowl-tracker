@@ -2,15 +2,15 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NOT_CURRENT_HOLDER, ReviewLockService } from './review-lock.service';
+import type { FakeReviewLockStore } from './review-lock.test-helpers';
 import {
   createFakeState,
-  FakeReviewLockStore,
   holderOf,
   queuedOf,
 } from './review-lock.test-helpers';
+import type { ReviewLockState } from './review-lock-state.service';
 import {
   EMPTY_REVIEW_LOCK_STATE,
-  ReviewLockState,
   ReviewLockStateService,
 } from './review-lock-state.service';
 

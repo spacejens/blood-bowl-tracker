@@ -4,7 +4,8 @@ import {
 } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { ScratchDirectoryExpanderService } from './scratch-directory-expander.service';
 import { ScratchExclusionsService } from './scratch-exclusions.service';

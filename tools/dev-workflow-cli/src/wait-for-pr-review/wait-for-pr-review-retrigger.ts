@@ -1,4 +1,4 @@
-import { MergeRetriggerResult } from './review-retrigger-merge.service';
+import type { MergeRetriggerResult } from './review-retrigger-merge.service';
 
 /** How a `triggerMergeMain` retrigger actually asked for the review. */
 export interface RetriggerReport {

@@ -1,3 +1,4 @@
+import type * as NodeFs from 'node:fs';
 import {
   closeSync,
   existsSync,
@@ -17,16 +18,17 @@ import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
+import type { ReviewLockState } from './review-lock-state.service';
 import {
   EMPTY_REVIEW_LOCK_STATE,
-  ReviewLockState,
   ReviewLockStateService,
 } from './review-lock-state.service';
 
-type StatSync = typeof import('node:fs').statSync;
-type OpenSync = typeof import('node:fs').openSync;
+type StatSync = typeof NodeFs.statSync;
+type OpenSync = typeof NodeFs.openSync;
 
 // Only `statSync` needs to be swappable, to simulate the mutex file
 // vanishing between the failed create and the stat in the tests below. It
@@ -55,7 +57,7 @@ const fs = vi.hoisted(() => {
 });
 
 vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs')>();
+  const actual = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
     statSync: ((...args: Parameters<StatSync>) =>
@@ -95,7 +97,7 @@ describe('ReviewLockStateService', () => {
     JSON.parse(readFileSync(statePath, 'utf8')) as unknown;
 
   beforeEach(async () => {
-    const actual = await vi.importActual<typeof import('node:fs')>('node:fs');
+    const actual = await vi.importActual<typeof NodeFs>('node:fs');
     realStatSync = actual.statSync;
     statSync = vi.fn(actual.statSync);
     fs.state.current = statSync;

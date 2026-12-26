@@ -1,15 +1,14 @@
 import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { GitBranchFactsService } from './git-branch-facts.service';
 import { ListStaleWorktreesService } from './list-stale-worktrees.service';
 import { StaleWorktreeClassifierService } from './stale-worktree-classifier.service';
-import {
-  WorktreeListEntry,
-  WorktreePorcelainParserService,
-} from './worktree-porcelain-parser.service';
+import type { WorktreeListEntry } from './worktree-porcelain-parser.service';
+import { WorktreePorcelainParserService } from './worktree-porcelain-parser.service';
 
 const DONE = '/repo/.claude/worktrees/done';
 

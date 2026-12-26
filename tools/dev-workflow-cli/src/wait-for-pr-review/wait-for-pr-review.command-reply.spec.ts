@@ -1,8 +1,8 @@
-import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
+import type { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
 
-import { WaitForPrReviewService } from './wait-for-pr-review.service';
+import type { WaitForPrReviewService } from './wait-for-pr-review.service';
 import {
   createHarness,
   EMPTY,

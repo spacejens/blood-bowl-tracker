@@ -1,10 +1,11 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
+import type { GithubItem } from './github-item-state.service';
 import {
-  GithubItem,
   GithubItemStateService,
   ITEM_STATE_JQ,
 } from './github-item-state.service';

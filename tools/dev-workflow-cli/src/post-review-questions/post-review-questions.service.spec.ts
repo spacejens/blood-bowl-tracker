@@ -1,13 +1,12 @@
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { DiffHunkMembershipService } from './diff-hunk-membership.service';
-import {
-  PostReviewQuestionsService,
-  ReviewQuestion,
-} from './post-review-questions.service';
+import type { ReviewQuestion } from './post-review-questions.service';
+import { PostReviewQuestionsService } from './post-review-questions.service';
 
 const HEAD_SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 
