@@ -137,8 +137,11 @@ export class BblSkillSourceInferenceService {
     }
     const settled = new Map<number, SettledSource>();
     for (const [skillId, sources] of possible) {
-      if (sources.size === 1) {
-        settled.set(skillId, [...sources][0]);
+      if (sources.size > 1) {
+        continue;
+      }
+      for (const source of sources) {
+        settled.set(skillId, source);
       }
     }
     return settled;

@@ -26,7 +26,8 @@ export class UnspentSppCombinationService {
     const fits = outcomes.filter(
       (outcome): outcome is FittingOutcome => outcome.kind === 'fits',
     );
-    if (fits.length === 0) {
+    const firstFit = fits.at(0);
+    if (firstFit === undefined) {
       return {
         status: 'unknown',
         reason: outcomes.every((outcome) => outcome.kind === 'no_costs')
@@ -44,7 +45,7 @@ export class UnspentSppCombinationService {
     return {
       status: 'known',
       totalSpp,
-      advancementsGained: fits[0].advancementsGained,
+      advancementsGained: firstFit.advancementsGained,
       spentMin,
       spentMax,
       unspentMin: totalSpp - spentMax,
@@ -70,7 +71,9 @@ export class UnspentSppCombinationService {
   }
 
   private mergeVerdicts(verdicts: CoversAnother[]): CoversAnother {
-    const [first] = verdicts;
-    return verdicts.every((verdict) => verdict === first) ? first : 'maybe';
+    if (verdicts.every((verdict) => verdict === 'yes')) {
+      return 'yes';
+    }
+    return verdicts.every((verdict) => verdict === 'no') ? 'no' : 'maybe';
   }
 }
