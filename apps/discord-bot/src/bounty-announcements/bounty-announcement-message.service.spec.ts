@@ -1,4 +1,5 @@
 import type { ActivePlayerBounty } from '@blood-bowl-tracker/game-data-queries';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -146,8 +147,8 @@ describe('BountyAnnouncementMessageService', () => {
     expect(body.content).toBeUndefined();
     expect(body.embeds).toBeUndefined();
     const [container] = body.components as unknown as Component[];
-    expect(container.type).toBe(ComponentType.Container);
-    expect(container.components?.map((c) => c.type)).toEqual([
+    expect(container?.type).toBe(ComponentType.Container);
+    expect(container?.components?.map((c) => c.type)).toEqual([
       ComponentType.TextDisplay,
       ComponentType.Separator,
       ComponentType.TextDisplay,
@@ -195,7 +196,7 @@ describe('BountyAnnouncementMessageService', () => {
       const [heading, , total] = texts(
         build([1, 2, 3, 4].map((id) => bounty({ id, reason: 'x' }))),
       );
-      const budget = 3500 - heading.length - total.length;
+      const budget = 3500 - defined(heading).length - defined(total).length;
       const prefix = '- **50,000 gp** from Reavers: '.length;
       const lastLength = budget - (4 * prefix + 3) - 3000 + extra;
       return [1, 2, 3]
@@ -204,9 +205,12 @@ describe('BountyAnnouncementMessageService', () => {
     };
 
     it('keeps reasons whole when the text fills the limit exactly', () => {
-      const [heading, list, total] = texts(build(edge(0)));
+      const [heading, listText, total] = texts(build(edge(0)));
+      const list = defined(listText);
 
-      expect(heading.length + list.length + total.length).toBe(3500);
+      expect(
+        defined(heading).length + list.length + defined(total).length,
+      ).toBe(3500);
       expect(list.split('\n')[0]).toBe(
         `- **50,000 gp** from Reavers: ${'r'.repeat(1000)}`,
       );
@@ -215,7 +219,7 @@ describe('BountyAnnouncementMessageService', () => {
     it('shortens reasons when the text is one character over the limit', () => {
       const [, list] = texts(build(edge(1)));
 
-      expect(list.split('\n')[0]).toBe(
+      expect(list?.split('\n')[0]).toBe(
         `- **50,000 gp** from Reavers: ${'r'.repeat(499)}…`,
       );
     });

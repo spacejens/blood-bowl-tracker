@@ -1,5 +1,6 @@
 import { DiscordClientService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { MessageFlags } from 'discord.js';
@@ -84,7 +85,7 @@ describe('TpImportShutdownNoticeService', () => {
       maxWaitMs: 270_000,
     });
 
-    const posted = discordClient.sendMessage.mock.calls[0][1] as {
+    const posted = defined(discordClient.sendMessage.mock.calls[0]?.[1]) as {
       content: string;
     };
     expect(posted.content).toHaveLength(2000);

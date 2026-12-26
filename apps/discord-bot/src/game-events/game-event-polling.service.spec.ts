@@ -1,5 +1,6 @@
 import { GameEventDispatcherService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -58,7 +59,7 @@ describe('GameEventPollingService', () => {
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
     dispatcher.pollAll.mockReturnValue(new Promise<void>(() => undefined));
     service.start();
-    const tick = setIntervalSpy.mock.calls[0][0] as () => void;
+    const tick = defined(setIntervalSpy.mock.calls[0]?.[0]) as () => void;
 
     tick();
     tick();

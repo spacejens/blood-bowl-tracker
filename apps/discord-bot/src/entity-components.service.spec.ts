@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -66,7 +67,9 @@ describe('EntityComponentsService', () => {
     );
     expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(2);
-    const [first, second] = components as EntityButtonRow[];
+    const rows = components as EntityButtonRow[];
+    const first = defined(rows[0]);
+    const second = defined(rows[1]);
     expect(first.type).toBe(ComponentType.ActionRow);
     expect(first.components).toHaveLength(5);
     expect(second.components).toHaveLength(2);
@@ -183,7 +186,7 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components.map((button) => button.label)).toEqual([
+    expect(row?.components.map((button) => button.label)).toEqual([
       'First',
       'Different prefix',
     ]);
@@ -196,7 +199,7 @@ describe('EntityComponentsService', () => {
     expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(5);
     for (const row of components as EntityButtonRow[]) {
-      expect(row.components[0].type).toBe(ComponentType.Button);
+      expect(row.components[0]?.type).toBe(ComponentType.Button);
       expect(row.components).toHaveLength(5);
     }
   });
@@ -207,7 +210,7 @@ describe('EntityComponentsService', () => {
     );
     expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(2);
-    const [first, second] = components as EntitySelectRow[];
+    const [first, secondRow] = components as EntitySelectRow[];
     expect(first).toEqual({
       type: ComponentType.ActionRow,
       components: [
@@ -223,11 +226,10 @@ describe('EntityComponentsService', () => {
         },
       ],
     });
-    expect(second.components[0].custom_id).toBe('deepdive:team:menu:1');
-    expect(second.components[0].placeholder).toBe(
-      'Choose a team (part 2 of 2)',
-    );
-    expect(second.components[0].options).toEqual([
+    const secondMenu = defined(secondRow?.components[0]);
+    expect(secondMenu.custom_id).toBe('deepdive:team:menu:1');
+    expect(secondMenu.placeholder).toBe('Choose a team (part 2 of 2)');
+    expect(secondMenu.options).toEqual([
       { label: 'Entity 26', value: '26', emoji: { name: '🛡️' } },
     ]);
   });
@@ -239,14 +241,14 @@ describe('EntityComponentsService', () => {
     expect(overflowNote).toBeUndefined();
     expect(components).toHaveLength(5);
     const rows = components as EntitySelectRow[];
-    expect(rows.map((row) => row.components[0].custom_id)).toEqual([
+    expect(rows.map((row) => row.components[0]?.custom_id)).toEqual([
       'deepdive:team:menu:0',
       'deepdive:team:menu:1',
       'deepdive:team:menu:2',
       'deepdive:team:menu:3',
       'deepdive:team:menu:4',
     ]);
-    expect(rows.at(-1)?.components[0].options.at(-1)).toEqual({
+    expect(rows.at(-1)?.components[0]?.options.at(-1)).toEqual({
       label: 'Entity 125',
       value: '125',
       emoji: { name: '🛡️' },
@@ -278,14 +280,16 @@ describe('EntityComponentsService', () => {
     expect(overflowNote).toBeUndefined();
     const rows = components as EntitySelectRow[];
     expect(rows).toHaveLength(3);
-    expect(rows[0].components[0].custom_id).toBe('deepdive:era:menu:0');
-    expect(rows[0].components[0].options).toEqual([
+    const eraMenu = defined(rows[0]?.components[0]);
+    expect(eraMenu.custom_id).toBe('deepdive:era:menu:0');
+    expect(eraMenu.options).toEqual([
       { label: 'tLoEG First', value: '9', emoji: { name: '🕰️' } },
     ]);
-    expect(rows[1].components[0].custom_id).toBe('deepdive:team:menu:1');
-    expect(rows[2].components[0].custom_id).toBe('deepdive:team:menu:2');
-    expect(rows[2].components[0].options).toHaveLength(5);
-    expect(rows.map((row) => row.components[0].placeholder)).toEqual([
+    expect(rows[1]?.components[0]?.custom_id).toBe('deepdive:team:menu:1');
+    const lastMenu = defined(rows[2]?.components[0]);
+    expect(lastMenu.custom_id).toBe('deepdive:team:menu:2');
+    expect(lastMenu.options).toHaveLength(5);
+    expect(rows.map((row) => row.components[0]?.placeholder)).toEqual([
       'Choose an era',
       'Choose a team (part 1 of 2)',
       'Choose a team (part 2 of 2)',
@@ -315,7 +319,7 @@ describe('EntityComponentsService', () => {
       );
       expect(
         (components as EntitySelectRow[]).map(
-          (row) => row.components[0].placeholder,
+          (row) => row.components[0]?.placeholder,
         ),
       ).toEqual([
         `Choose ${kind} (part 1 of 2)`,
@@ -347,7 +351,7 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components[0]).toEqual({
+    expect(row?.components[0]).toEqual({
       type: ComponentType.Button,
       style: ButtonStyle.Success,
       label: BLANK_LABEL,
@@ -365,7 +369,7 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components[0].label).toBe(BLANK_LABEL);
+    expect(row?.components[0]?.label).toBe(BLANK_LABEL);
   });
 
   it('trims incidental whitespace around a real button label', () => {
@@ -377,7 +381,7 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components[0].label).toBe('Bob');
+    expect(row?.components[0]?.label).toBe('Bob');
   });
 
   it('leaves an ordinary button label untouched', () => {
@@ -389,7 +393,7 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components[0].label).toBe('Entity 1');
+    expect(row?.components[0]?.label).toBe('Entity 1');
   });
 
   it('falls back to a non-breaking space for a blank select-menu option too', () => {
@@ -404,7 +408,7 @@ describe('EntityComponentsService', () => {
     ]);
     expect(overflowNote).toBeUndefined();
     const rows = components as EntitySelectRow[];
-    expect(rows[1].components[0].options).toEqual([
+    expect(rows[1]?.components[0]?.options).toEqual([
       { label: BLANK_LABEL, value: '26', emoji: { name: '🛡️' } },
     ]);
   });
@@ -428,7 +432,7 @@ describe('EntityComponentsService', () => {
       ],
     ];
     for (const cases of batches) {
-      const lastPrefix = cases[cases.length - 1][0];
+      const lastPrefix = defined(cases[cases.length - 1])[0];
       const { components, overflowNote } = service.buildEntityComponents([
         ...cases.map(([customIdPrefix], index) => ({
           customIdPrefix,
@@ -441,16 +445,21 @@ describe('EntityComponentsService', () => {
       expect(overflowNote).toBeUndefined();
       const rows = components as EntitySelectRow[];
       expect(
-        rows.map((row) => [
-          row.components[0].custom_id,
-          // Every option in a menu, not just the first, so a mapping bug
-          // that only affects later options in a group can't slip through.
-          row.components[0].options.map((option) => option.emoji.name),
-        ]),
+        rows.map((row) => {
+          const menu = defined(row.components[0]);
+          return [
+            menu.custom_id,
+            // Every option in a menu, not just the first, so a mapping bug
+            // that only affects later options in a group can't slip through.
+            menu.options.map((option) => option.emoji.name),
+          ];
+        }),
       ).toEqual(
         cases.map(([customIdPrefix, emojiName], index) => [
           `${customIdPrefix}${SELECT_MENU_CUSTOM_ID_INFIX}${index}`,
-          Array(rows[index].components[0].options.length).fill(emojiName),
+          Array(defined(rows[index]?.components[0]).options.length).fill(
+            emojiName,
+          ),
         ]),
       );
     }
@@ -466,9 +475,9 @@ describe('EntityComponentsService', () => {
     ]);
 
     const [row] = components as EntityButtonRow[];
-    const [button] = row.components;
-    expect(button.style).toBe(ButtonStyle.Secondary);
-    expect(button.custom_id).toBe('deepdive:league:7');
+    const [button] = defined(row).components;
+    expect(button?.style).toBe(ButtonStyle.Secondary);
+    expect(button?.custom_id).toBe('deepdive:league:7');
     expect(service.getEmojiForPrefix(LEAGUE_BUTTON_CUSTOM_ID_PREFIX)).toBe(
       '🏛️',
     );
@@ -483,8 +492,9 @@ describe('EntityComponentsService', () => {
       },
     ]);
     const [row] = components as EntityButtonRow[];
-    expect(row.components[0].style).toBe(ButtonStyle.Secondary);
-    expect(row.components[0].custom_id).toBe('onthisdate:02-29');
+    const button = defined(row?.components[0]);
+    expect(button.style).toBe(ButtonStyle.Secondary);
+    expect(button.custom_id).toBe('onthisdate:02-29');
   });
 
   it('gives a date button the calendar emoji', () => {

@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,7 +76,7 @@ describe('BountySettlementAnnouncerService posting', () => {
 
     expect(h.announcements.refresh).toHaveBeenCalledWith(2);
     expect(h.announcements.refresh.mock.invocationCallOrder[0]).toBeGreaterThan(
-      h.bounties.setSettlementMessageId.mock.invocationCallOrder[0],
+      defined(h.bounties.setSettlementMessageId.mock.invocationCallOrder[0]),
     );
   });
 

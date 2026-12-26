@@ -134,7 +134,7 @@ describe('PlayerDeepdiveService description limits', () => {
 
     expect(lines[4]).toBe('Status: Unknown');
     expect(lines[5]).toBe('');
-    expect(lines[6]).not.toBe('');
+    expect(defined(lines[6])).not.toBe('');
   });
 
   it('appends the entity components overflow note after everything else', async () => {

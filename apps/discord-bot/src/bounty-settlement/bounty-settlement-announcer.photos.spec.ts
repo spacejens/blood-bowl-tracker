@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AnnouncerHarness } from './bounty-settlement-announcer.test-helpers';
@@ -58,7 +59,7 @@ describe('BountySettlementAnnouncerService photos', () => {
       h.channelMessages.readPhoto,
       h.channelMessages.postMessage,
       h.announcements.refresh,
-    ].map((fn) => fn.mock.invocationCallOrder[0]);
+    ].map((fn) => defined(fn.mock.invocationCallOrder[0]));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
@@ -111,7 +112,9 @@ describe('BountySettlementAnnouncerService photos', () => {
     });
     expect(
       h.channelMessages.readPhoto.mock.invocationCallOrder[0],
-    ).toBeLessThan(h.channelMessages.deleteMessage.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      defined(h.channelMessages.deleteMessage.mock.invocationCallOrder[0]),
+    );
   });
 
   it('logs a failed read of the wanted photo and posts without one', async () => {

@@ -8,6 +8,7 @@ import {
 } from '@blood-bowl-tracker/game-data-queries';
 import type { StoredGameEvent } from '@blood-bowl-tracker/game-events';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -124,9 +125,9 @@ describe('BountySettlementSubscriberService', () => {
     const [escaped, claimed] = bounties.settleForPlayer.mock.calls.map(
       ([request]) => request,
     );
-    expect(escaped.outcome).toBe('escaped_era_ended');
-    expect(claimed.outcome).toBe('claimed');
-    expect(claimed.from).toContain(escaped.outcome);
+    expect(escaped?.outcome).toBe('escaped_era_ended');
+    expect(claimed?.outcome).toBe('claimed');
+    expect(claimed?.from).toContain(defined(escaped).outcome);
     expect(announcer.announce.mock.calls).toEqual([
       [{ playerId: 4, settledAt: eraEndedAt, silent: false }],
       [{ playerId: 4, settledAt: occurredAt, silent: false }],

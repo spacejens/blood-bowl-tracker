@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -29,22 +30,26 @@ describe('ErrorListFitService', () => {
 
   it('keeps as many leading lines as fit alongside a note counting the rest', () => {
     const lines = ['a', 'b', 'c', 'd'].map((c) => c.repeat(40));
+    const [first, second] = lines;
     const note = '…and 2 more errors not shown.';
 
-    expect(service.fit(lines, joined([lines[0], lines[1], note]))).toEqual([
-      lines[0],
-      lines[1],
-      note,
-    ]);
+    expect(
+      service.fit(lines, joined([defined(first), defined(second), note])),
+    ).toEqual([defined(first), defined(second), note]);
   });
 
   it('drops a further line when the note would not fit after it', () => {
     const lines = ['a', 'b', 'c', 'd'].map((c) => c.repeat(40));
+    const [first, second] = lines;
     const budget =
-      joined([lines[0], lines[1], '…and 2 more errors not shown.']) - 1;
+      joined([
+        defined(first),
+        defined(second),
+        '…and 2 more errors not shown.',
+      ]) - 1;
 
     expect(service.fit(lines, budget)).toEqual([
-      lines[0],
+      defined(first),
       '…and 3 more errors not shown.',
     ]);
   });
@@ -58,10 +63,11 @@ describe('ErrorListFitService', () => {
 
   it('says "error" when exactly one was left out', () => {
     const lines = ['a', 'b'].map((c) => c.repeat(40));
+    const [first] = lines;
     const note = '…and 1 more error not shown.';
 
-    expect(service.fit(lines, joined([lines[0], note]))).toEqual([
-      lines[0],
+    expect(service.fit(lines, joined([defined(first), note]))).toEqual([
+      defined(first),
       note,
     ]);
   });

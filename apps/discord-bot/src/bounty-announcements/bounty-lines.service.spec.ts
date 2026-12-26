@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -170,7 +171,7 @@ describe('BountyLinesService', () => {
       const list = service.list(bounties, 3400);
       const lines = list.split('\n');
       const kept = lines.slice(0, -1);
-      const more = /^…and (\d+) more\.$/.exec(lines[lines.length - 1]);
+      const more = /^…and (\d+) more\.$/.exec(defined(lines[lines.length - 1]));
 
       expect(more).not.toBeNull();
       expect(kept.length + Number(more?.[1])).toBe(40);

@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "removeComments": true,
     "sourceMap": true,

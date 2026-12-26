@@ -1,5 +1,6 @@
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import type { PoisonGameEvent } from '@blood-bowl-tracker/game-events';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -41,7 +42,9 @@ describe('GameEventsDebugReporterService', () => {
     await service.report(EVENT);
 
     expect(channelMessages.postMessage).toHaveBeenCalledTimes(1);
-    const [channelId, body] = channelMessages.postMessage.mock.calls[0];
+    const [channelId, body] = defined(
+      channelMessages.postMessage.mock.calls[0],
+    );
     expect(channelId).toBe('555');
     expect(body.allowed_mentions).toEqual({ parse: [] });
     expect(body.content).toContain('Poison game event 9');
@@ -56,7 +59,7 @@ describe('GameEventsDebugReporterService', () => {
 
     await service.report({ ...EVENT, payload: { text: 'x'.repeat(5000) } });
 
-    const body = channelMessages.postMessage.mock.calls[0][1];
+    const body = defined(channelMessages.postMessage.mock.calls[0]?.[1]);
     expect(body.content?.length).toBeLessThanOrEqual(2000);
     expect(body.content).toContain('…');
   });
@@ -70,7 +73,7 @@ describe('GameEventsDebugReporterService', () => {
       payload: { text: 'x'.repeat(5000) },
     });
 
-    const body = channelMessages.postMessage.mock.calls[0][1];
+    const body = defined(channelMessages.postMessage.mock.calls[0]?.[1]);
     expect(body.content?.length).toBeLessThanOrEqual(2000);
   });
 
