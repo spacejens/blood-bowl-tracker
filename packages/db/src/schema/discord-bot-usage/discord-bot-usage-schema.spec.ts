@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -50,8 +51,7 @@ describe('discord_bot_usage schema', () => {
   it('makes guild_members unique on (user_id, guild_id) with a nullable nickname', () => {
     const config = getTableConfig(guildMembers);
     expect(config.schema).toBe('discord_bot_usage');
-    const unique = config.uniqueConstraints[0];
-    expect(unique).toBeDefined();
+    const unique = defined(config.uniqueConstraints[0]);
     expect(unique.columns.map((c) => c.name)).toEqual(['user_id', 'guild_id']);
     const byName = new Map(config.columns.map((c) => [c.name, c]));
     expect(byName.get('nickname')!.notNull).toBe(false);
@@ -100,8 +100,7 @@ describe('discord_bot_usage schema', () => {
       const config = getTableConfig(interactionTypes);
       expect(config.name).toBe('interaction_types');
       expect(config.schema).toBe('discord_bot_usage');
-      const unique = config.uniqueConstraints[0];
-      expect(unique).toBeDefined();
+      const unique = defined(config.uniqueConstraints[0]);
       expect(unique.columns.map((c) => c.name)).toEqual(['kind', 'name']);
     });
 

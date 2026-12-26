@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import type { SQL } from 'drizzle-orm';
 import type { Mock } from 'vitest';
 import { describe, expect, it } from 'vitest';
@@ -29,10 +30,10 @@ describe('resetGameDataTables', () => {
 
     const queries = executedQueries(db);
     expect(queries).toHaveLength(2);
-    expect(new PgDialect().sqlToQuery(queries[0]).sql).toContain(
+    expect(new PgDialect().sqlToQuery(defined(queries[0])).sql).toContain(
       "schemaname IN ('game_data', 'game_events')",
     );
-    expect(new PgDialect().sqlToQuery(queries[1]).sql).toBe(
+    expect(new PgDialect().sqlToQuery(defined(queries[1])).sql).toBe(
       'TRUNCATE TABLE "game_data"."leagues", "game_data"."eras", ' +
         '"game_events"."game_events" RESTART IDENTITY CASCADE',
     );

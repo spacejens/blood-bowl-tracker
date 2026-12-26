@@ -4,6 +4,24 @@ import { mock } from 'vitest-mock-extended';
 
 import type { Db } from '../db.js';
 
+/** The drizzle builder methods that code under test calls on a query. */
+export type ChainMethod =
+  | 'as'
+  | 'for'
+  | 'from'
+  | 'groupBy'
+  | 'having'
+  | 'innerJoin'
+  | 'leftJoin'
+  | 'limit'
+  | 'onConflictDoNothing'
+  | 'onConflictDoUpdate'
+  | 'orderBy'
+  | 'returning'
+  | 'set'
+  | 'values'
+  | 'where';
+
 /**
  * A stand-in for a drizzle fluent query builder. Every builder method
  * (`from`, `innerJoin`, `where`, `groupBy`, `orderBy`, `limit`, `values`,
@@ -27,13 +45,17 @@ import type { Db } from '../db.js';
  * `vitest-mock-extended` import to a `require()`, whose CJS entry point
  * `require()`s vitest — which vitest refuses. The build script copies that file
  * next to the compiled output so `dist/test-helpers/` is ESM too.
+ *
+ * The methods in {@link ChainMethod} are typed as always present, because the
+ * mock creates them on demand. Any other name is typed as possibly missing.
  */
-export type QueryChain = Record<string, Mock> & {
-  then: <TResult1 = unknown, TResult2 = never>(
-    resolve?: (value: unknown) => TResult1 | PromiseLike<TResult1>,
-    reject?: (reason: unknown) => TResult2 | PromiseLike<TResult2>,
-  ) => Promise<TResult1 | TResult2>;
-};
+export type QueryChain = Record<ChainMethod, Mock> &
+  Record<string, Mock> & {
+    then: <TResult1 = unknown, TResult2 = never>(
+      resolve?: (value: unknown) => TResult1 | PromiseLike<TResult1>,
+      reject?: (reason: unknown) => TResult2 | PromiseLike<TResult2>,
+    ) => Promise<TResult1 | TResult2>;
+  };
 
 /**
  * What one mocked query does when awaited: resolve to these rows, or reject

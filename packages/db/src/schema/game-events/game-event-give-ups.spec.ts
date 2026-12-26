@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -41,7 +42,7 @@ describe('game_event_give_ups', () => {
 
   it('references its event and restricts deleting it', () => {
     expect(config.foreignKeys).toHaveLength(1);
-    const [foreignKey] = config.foreignKeys;
+    const foreignKey = defined(config.foreignKeys[0]);
     const reference = foreignKey.reference();
     expect(reference.columns.map((c) => c.name)).toEqual(['event_id']);
     expect(getTableConfig(reference.foreignTable).name).toBe('game_events');
@@ -58,7 +59,7 @@ describe('game_event_give_ups', () => {
 
   it('indexes event_id, for event lookups and the foreign key check on delete', () => {
     expect(config.indexes).toHaveLength(1);
-    const [eventIndex] = config.indexes;
+    const eventIndex = defined(config.indexes[0]);
     expect(eventIndex.config.name).toBe('game_event_give_ups_event_id_index');
     expect(
       eventIndex.config.columns.map((c) => (c as { name: string }).name),

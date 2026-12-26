@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import {
   getTableConfig,
   integer,
@@ -49,12 +50,12 @@ describe('historyTrackedTable', () => {
     const byName = Object.fromEntries(
       getTableConfig(table).columns.map((c) => [c.name, c]),
     );
-    expect(byName.created_at.notNull).toBe(true);
-    expect(byName.updated_at.notNull).toBe(true);
-    expect(byName.history_version.notNull).toBe(true);
-    expect(byName.history_version.getSQLType()).toBe('integer');
-    expect(byName.history_period.notNull).toBe(true);
-    expect(byName.history_period.getSQLType()).toBe('tstzrange');
+    expect(byName.created_at?.notNull).toBe(true);
+    expect(byName.updated_at?.notNull).toBe(true);
+    expect(byName.history_version?.notNull).toBe(true);
+    expect(byName.history_version?.getSQLType()).toBe('integer');
+    expect(byName.history_period?.notNull).toBe(true);
+    expect(byName.history_period?.getSQLType()).toBe('tstzrange');
   });
 
   it('names the companion history table with the reserved suffix', () => {
@@ -82,8 +83,8 @@ describe('historyTrackedTable', () => {
     const byName = Object.fromEntries(
       getTableConfig(historyTable).columns.map((c) => [c.name, c]),
     );
-    expect(byName.name.notNull).toBe(true);
-    expect(byName.nickname.notNull).toBe(false);
+    expect(byName.name?.notNull).toBe(true);
+    expect(byName.nickname?.notNull).toBe(false);
   });
 
   it('history table mirrors exactly the current tracked columns plus id/history bookkeeping', () => {
@@ -123,7 +124,7 @@ describe('historyTrackedTable', () => {
     });
     const config = getTableConfig(historyTable);
     expect(config.primaryKeys).toHaveLength(1);
-    const pkColumnNames = config.primaryKeys[0].columns.map((c) => c.name);
+    const pkColumnNames = config.primaryKeys[0]?.columns.map((c) => c.name);
     expect(pkColumnNames).toEqual(['id', 'history_version']);
   });
 
@@ -152,8 +153,8 @@ describe('historyTrackedTable', () => {
       columns: { id: integer('id').primaryKey() },
     });
     for (const columns of [columnsByName(table), columnsByName(historyTable)]) {
-      expect(columns.created_at.getSQLType()).toBe('timestamp with time zone');
-      expect(columns.updated_at.getSQLType()).toBe('timestamp with time zone');
+      expect(columns.created_at?.getSQLType()).toBe('timestamp with time zone');
+      expect(columns.updated_at?.getSQLType()).toBe('timestamp with time zone');
     }
   });
 
@@ -163,7 +164,8 @@ describe('historyTrackedTable', () => {
       name: 'widgets',
       columns: { id: integer('id').primaryKey() },
     });
-    const defaultSql = columnsByName(table).history_period.default as SQL;
+    const defaultSql = defined(columnsByName(table).history_period)
+      .default as SQL;
     expect(new PgDialect().sqlToQuery(defaultSql).sql).toBe(
       'tstzrange(now(), null)',
     );
@@ -175,11 +177,11 @@ describe('historyTrackedTable', () => {
       name: 'widgets',
       columns: { id: integer('id').primaryKey() },
     });
-    const idColumn = columnsByName(historyTable).id;
+    const idColumn = defined(columnsByName(historyTable).id);
     expect(idColumn.getSQLType()).toBe('integer');
     const foreignKeys = getTableConfig(historyTable).foreignKeys;
     expect(foreignKeys).toHaveLength(1);
-    const reference = foreignKeys[0].reference();
+    const reference = defined(foreignKeys[0]).reference();
     expect(reference.columns.map((c) => c.name)).toEqual(['id']);
     expect(reference.foreignColumns).toEqual([columnsByName(table).id]);
   });
@@ -191,7 +193,7 @@ describe('historyTrackedTable', () => {
       name: 'widgets',
       columns: { id: integer('id').primaryKey(), kind: kind('kind').notNull() },
     });
-    expect(columnsByName(historyTable).kind.getSQLType()).toBe(
+    expect(columnsByName(historyTable).kind?.getSQLType()).toBe(
       '"history_test_schema"."widget_kind"',
     );
   });

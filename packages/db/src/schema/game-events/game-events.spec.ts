@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -39,7 +40,7 @@ describe('game_events', () => {
   });
 
   it('indexes the delivery order (tx_id, id)', () => {
-    const [orderIndex] = config.indexes;
+    const orderIndex = defined(config.indexes[0]);
     expect(config.indexes).toHaveLength(1);
     expect(orderIndex.config.name).toBe('game_events_tx_id_id_index');
     expect(

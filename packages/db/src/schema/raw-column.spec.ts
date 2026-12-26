@@ -10,9 +10,9 @@ describe('rawColumn', () => {
       count: rawColumn('count', { sqlType: 'integer' }).notNull(),
     });
     const [name, count] = getTableConfig(table).columns;
-    expect(name.getSQLType()).toBe('varchar(300)');
-    expect(name.notNull).toBe(false);
-    expect(count.getSQLType()).toBe('integer');
-    expect(count.notNull).toBe(true);
+    expect(name?.getSQLType()).toBe('varchar(300)');
+    expect(name?.notNull).toBe(false);
+    expect(count?.getSQLType()).toBe('integer');
+    expect(count?.notNull).toBe(true);
   });
 });

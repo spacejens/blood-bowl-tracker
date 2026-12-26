@@ -116,13 +116,20 @@ type SchemaTable<
   isAlias: false;
 }>;
 
+/**
+ * A history table's columns: its own three, and one per tracked column. The
+ * tracked ones are keyed by SQL name, which the type cannot list.
+ */
+type HistoryColumns = Record<string, AnyPgColumnBuilder> &
+  Record<'id' | 'historyVersion' | 'historyPeriod', AnyPgColumnBuilder>;
+
 /** A tracked table and its history companion. */
 export interface HistoryTrackedTable<
   TName extends string,
   TColumns extends Record<string, AnyPgColumnBuilder>,
 > {
   table: SchemaTable<TName, TrackedColumns<TColumns>>;
-  historyTable: SchemaTable<string, Record<string, AnyPgColumnBuilder>>;
+  historyTable: SchemaTable<string, HistoryColumns>;
 }
 
 export function historyTrackedTable<
@@ -174,7 +181,7 @@ export function historyTrackedTable<
       notNull: column.notNull,
     }));
 
-  const historyColumns: Record<string, AnyPgColumnBuilder> = {
+  const historyColumns: HistoryColumns = {
     id: integer('id').references(() => table.id),
     ...Object.fromEntries(
       historyMirroredShapes.map((shape) => [

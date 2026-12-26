@@ -31,7 +31,11 @@ export function firstCallArg(
   argIndex = 0,
 ): unknown {
   const fn = mockFn as { mock: { calls: unknown[][] } };
-  return fn.mock.calls[callIndex][argIndex];
+  const call = fn.mock.calls[callIndex];
+  if (call === undefined) {
+    throw new Error(`The mock has no recorded call ${callIndex}.`);
+  }
+  return call[argIndex];
 }
 
 /**

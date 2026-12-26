@@ -40,6 +40,6 @@ export function expectUniqueConstraint(
   const { uniqueConstraints } = getTableConfig(table);
   expect(uniqueConstraints).toHaveLength(1);
   const constraint = uniqueConstraints[0];
-  expect(constraint.name).toBe(expected.name);
-  expect(constraint.columns.map((c) => c.name)).toEqual(expected.columns);
+  expect(constraint?.name).toBe(expected.name);
+  expect(constraint?.columns.map((c) => c.name)).toEqual(expected.columns);
 }

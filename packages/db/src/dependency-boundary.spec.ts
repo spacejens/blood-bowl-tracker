@@ -37,9 +37,9 @@ function workspaceGlobs(): string[] {
     }
     if (!inPackages) continue;
     if (/^\s*#/.test(line)) continue;
-    const entry = /^\s+-\s*["']?([^"'\s]+)["']?\s*$/.exec(line);
-    if (entry) {
-      globs.push(entry[1]);
+    const glob = /^\s+-\s*["']?([^"'\s]+)["']?\s*$/.exec(line)?.[1];
+    if (glob !== undefined) {
+      globs.push(glob);
       continue;
     }
     // The first non-list, non-blank, non-comment line is the next top-level
@@ -61,7 +61,7 @@ function workspaceDirs(): string[] {
     '',
     ...workspaceGlobs().flatMap((glob) => {
       const [dir, star] = glob.split('/');
-      if (star !== '*') {
+      if (dir === undefined || star !== '*') {
         throw new Error(
           `Unsupported workspace glob in pnpm-workspace.yaml: ${glob}`,
         );

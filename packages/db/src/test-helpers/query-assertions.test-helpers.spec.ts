@@ -29,6 +29,12 @@ describe('query-assertions test helpers', () => {
     expect(firstCallArg(fn, 0, 1)).toBe('b');
   });
 
+  it('firstCallArg throws when the call was never made', () => {
+    expect(() => firstCallArg(vi.fn())).toThrow(
+      'The mock has no recorded call 0.',
+    );
+  });
+
   it('extractFilterValues recovers a single eq() literal', () => {
     // teamEras.eraId is an integer column, so drizzle stores the Param's
     // value as a number, not a string — assert the real runtime value.

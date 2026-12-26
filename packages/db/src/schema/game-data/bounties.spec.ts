@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
@@ -76,7 +77,7 @@ describe('bounties', () => {
     const targets = config.foreignKeys
       .map((fk) => {
         const ref = fk.reference();
-        return `${ref.columns[0].name}->${getTableConfig(ref.foreignTable).name}`;
+        return `${defined(ref.columns[0]).name}->${getTableConfig(ref.foreignTable).name}`;
       })
       .sort();
     expect(targets).toEqual([
