@@ -7,7 +7,7 @@ import {
   readBatch,
   readRawBatch,
 } from './curated-data.test-helpers';
-import type { ExternalRef } from './manual-data-file.schema';
+import type { ExternalRef, ManualDataFile } from './manual-data-file.schema';
 
 const KINDS = [
   'coaches',
@@ -19,10 +19,10 @@ const KINDS = [
 ] as const;
 type Kind = (typeof KINDS)[number];
 
-interface NamedEntry {
-  name?: string;
-  externalIds: ExternalRef[];
-}
+type NamedEntry = Pick<
+  ManualDataFile['competitions'][number],
+  'name' | 'externalIds'
+>;
 
 const key = (ref: ExternalRef) => `${ref.system}|${ref.id}`;
 

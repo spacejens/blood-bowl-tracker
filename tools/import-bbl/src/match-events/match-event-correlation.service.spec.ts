@@ -305,6 +305,25 @@ describe('MatchEventCorrelationService', () => {
       ]);
     });
 
+    it('leaves the pid out of every event whose participant has none', () => {
+      const combined = service.combineOccurrences(
+        makeEvents({
+          actions: [{ actionType: 'touchdown', side: 'home', pid: undefined }],
+          consequences: [
+            { consequenceType: 'sent_off', side: 'away', pid: undefined },
+          ],
+        }),
+      );
+
+      const events = service.correlateEvents(combined);
+
+      expect(events).toHaveLength(2);
+      for (const event of events) {
+        expect(event).not.toHaveProperty('actingPid');
+        expect(event).not.toHaveProperty('consequencePid');
+      }
+    });
+
     it('emits journeymen-signing events without a pid and the source bblId', () => {
       const combined = service.combineOccurrences(
         makeEvents({ journeymenCount: { home: 3, away: 0 } }),
@@ -317,7 +336,6 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'journeymen_signings',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: undefined,
           journeymenCount: 3,
         },
       ]);
@@ -491,7 +509,6 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -527,7 +544,6 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'killer',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -572,7 +588,6 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -605,7 +620,6 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'basher',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -642,7 +656,6 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'basher',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -714,7 +727,6 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
         {
           consequenceType: 'casualty_avoided',
@@ -722,7 +734,6 @@ describe('MatchEventCorrelationService', () => {
           consequenceAvoidedSeverity: 'death',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
         },
       ]);
     });
@@ -785,7 +796,6 @@ describe('MatchEventCorrelationService', () => {
           consequenceType: 'death',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: undefined,
           actingUnidentifiedKind: 'fans_or_random_event',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
@@ -820,7 +830,6 @@ describe('MatchEventCorrelationService', () => {
           actingPid: 'killer',
           consequenceTeamCode: 'awy',
           consequenceSourceBblId: '89',
-          consequencePid: undefined,
           consequenceUnidentifiedKind: 'journeyman',
         },
       ]);
@@ -845,7 +854,6 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'touchdown',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: undefined,
           actingUnidentifiedKind: 'fans_or_random_event',
         },
       ]);
@@ -870,7 +878,6 @@ describe('MatchEventCorrelationService', () => {
           actionType: 'foul',
           actingTeamCode: 'hme',
           actingSourceBblId: '89',
-          actingPid: undefined,
         },
       ]);
     });

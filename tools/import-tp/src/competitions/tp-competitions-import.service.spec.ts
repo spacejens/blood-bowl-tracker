@@ -159,12 +159,15 @@ describe('TpCompetitionsImportService', () => {
   });
 
   it('sends the scheduled date of an unplayed match, and no date for one with none', async () => {
-    const unplayed = (id: string, scheduledDate?: Date): TpMatch => ({
-      ...tpMatch(id, '2026-01-10'),
-      playedDate: undefined,
-      winner: undefined,
-      scheduledDate,
-    });
+    const unplayed = (id: string, scheduledDate?: Date): TpMatch => {
+      const match: TpMatch = tpMatch(id, '2026-01-10');
+      delete match.playedDate;
+      delete match.winner;
+      if (scheduledDate !== undefined) {
+        match.scheduledDate = scheduledDate;
+      }
+      return match;
+    };
     await service.importCompetitions({
       competitionsByTpId: new Map([[18442, source(18442, 'sasong-30')]]),
       matchesByCompetitionTpId: new Map([

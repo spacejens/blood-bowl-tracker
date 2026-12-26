@@ -33,8 +33,11 @@ export interface MarkAppliedOutcome {
 /** What to apply: every unrecorded batch, or just `batch`. */
 export interface ApplyOptions {
   dataDir: string;
-  /** The exact directory name of the one batch to apply. */
-  batch?: string;
+  /**
+   * The exact directory name of the one batch to apply, or `undefined` to
+   * apply every batch.
+   */
+  batch: string | undefined;
 }
 
 interface HashedBatch {

@@ -102,7 +102,10 @@ async function runSequence(stack: ImporterStack): Promise<RunOutcome> {
     batch: '001-initial-seed',
   });
   const standIn = await runSourceStandIn(stack.client, stack.db);
-  const rest = await stack.batches.apply({ dataDir: DATA });
+  const rest = await stack.batches.apply({
+    dataDir: DATA,
+    batch: undefined,
+  });
   const later: ImportResult[] = [];
   for (const batch of await laterBatches(stack, rest)) {
     later.push(await stack.manual.run(batch.dir));

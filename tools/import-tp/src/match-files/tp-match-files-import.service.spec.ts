@@ -205,7 +205,9 @@ describe('TpMatchFilesImportService', () => {
             {
               era: 'Fourth era',
               competition: 'sasong-30',
-              tournament: { playoffPlaces },
+              tournament: {
+                ...(playoffPlaces !== undefined && { playoffPlaces }),
+              },
             },
           ],
         ]),

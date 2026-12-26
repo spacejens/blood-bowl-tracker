@@ -297,7 +297,7 @@ export class MatchEventCorrelationService {
             actionType: action.viaFoul ? 'foul' : action.actionType,
             actingTeamCode,
             actingSourceBblId: action.sourceBblId,
-            actingPid: action.pid,
+            ...(action.pid !== undefined && { actingPid: action.pid }),
             ...(action.unidentifiedKind
               ? { actingUnidentifiedKind: action.unidentifiedKind }
               : {}),
@@ -313,7 +313,7 @@ export class MatchEventCorrelationService {
         actionType: a.viaFoul ? 'foul' : a.actionType,
         actingTeamCode: a.teamCode,
         actingSourceBblId: a.sourceBblId,
-        actingPid: a.pid,
+        ...(a.pid !== undefined && { actingPid: a.pid }),
         ...(a.unidentifiedKind
           ? { actingUnidentifiedKind: a.unidentifiedKind }
           : {}),
@@ -485,7 +485,9 @@ export class MatchEventCorrelationService {
         : {}),
       consequenceTeamCode: consequence.teamCode,
       consequenceSourceBblId: consequence.sourceBblId,
-      consequencePid: consequence.pid,
+      ...(consequence.pid !== undefined && {
+        consequencePid: consequence.pid,
+      }),
       ...(consequence.unidentifiedKind
         ? { consequenceUnidentifiedKind: consequence.unidentifiedKind }
         : {}),

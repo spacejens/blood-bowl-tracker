@@ -1,3 +1,4 @@
+import type { UpsertRace } from '@blood-bowl-tracker/api-contract';
 import type { ImportError } from '@blood-bowl-tracker/import';
 import {
   BBL_EXTERNAL_SYSTEM_NAME,
@@ -76,7 +77,7 @@ function listPage(races: BblRace[]): BblPage {
   };
 }
 
-function upsertRaceOk(): (data: { name?: string }) => Promise<{
+function upsertRaceOk(): (data: Pick<UpsertRace, 'name'>) => Promise<{
   id: number;
   name: string;
   eras: number[];
