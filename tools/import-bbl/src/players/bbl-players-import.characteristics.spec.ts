@@ -1,4 +1,5 @@
 import type { RulesSet } from '@blood-bowl-tracker/api-contract';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
@@ -256,7 +257,9 @@ describe('BblPlayersImportService characteristics', () => {
 
     await service.importPlayers(importOptions);
 
-    const [payload] = mocks.playersImport.upsertPlayerResult.mock.calls[0];
+    const payload = defined(
+      mocks.playersImport.upsertPlayerResult.mock.calls[0]?.[0],
+    );
     expect(
       Object.keys(payload).filter((key) => key.endsWith('IncreaseCount')),
     ).toEqual([]);

@@ -70,8 +70,8 @@ describe('CompetitionStandingsPageParser', () => {
 
     expect(result).toEqual(new Set(['äng']));
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('no gototeam');
-    expect(errors[0].item).toEqual({ page: { s: '69' } });
+    expect(errors[0]?.message).toContain('no gototeam');
+    expect(errors[0]?.item).toEqual({ page: { s: '69' } });
   });
 
   it('records an error and skips a row with no onclick cell at all', () => {
@@ -84,6 +84,6 @@ describe('CompetitionStandingsPageParser', () => {
 
     expect(result).toEqual(new Set(['äng']));
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('no gototeam');
+    expect(errors[0]?.message).toContain('no gototeam');
   });
 });

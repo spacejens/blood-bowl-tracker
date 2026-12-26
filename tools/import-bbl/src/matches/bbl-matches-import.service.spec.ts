@@ -6,6 +6,7 @@ import {
   ResolvedReferences,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,7 +35,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 const detail = (bblId: string, name: string): BblMatchDetails => ({
@@ -507,7 +508,7 @@ describe('BblMatchesImportService', () => {
 
     const { result } = await service.importMatches(new Map());
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   describe('category resolution', () => {

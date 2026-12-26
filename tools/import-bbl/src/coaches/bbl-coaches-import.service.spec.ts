@@ -6,6 +6,7 @@ import {
   ImportResultService,
   NameExternalIdService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /**
@@ -251,9 +252,9 @@ describe('BblCoachesImportService', () => {
     expect(errors).toHaveLength(1);
     // Message is passed through unchanged (this caller adds no prefix): the
     // exact match fails if production stops surfacing the real error text.
-    expect(errors[0].message).toBe('network timeout');
+    expect(errors[0]?.message).toBe('network timeout');
     // And the error names the external systems the bootstrap tried to upsert.
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(mocks.coachesImport.upsert).not.toHaveBeenCalled();
@@ -266,6 +267,6 @@ describe('BblCoachesImportService', () => {
 
     const { result } = await service.importCoaches();
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 });

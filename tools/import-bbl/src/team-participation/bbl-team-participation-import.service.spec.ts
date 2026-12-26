@@ -1,5 +1,6 @@
 import type { UpsertMatch, UpsertTeam } from '@blood-bowl-tracker/api-contract';
 import type { BatchBuffer, ImportError } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import type { BblUpsertCompetition } from '../competitions/bbl-competitions-import.service';
@@ -591,7 +592,7 @@ describe('BblTeamParticipationImportService', () => {
           id: 0,
           eras: [
             {
-              id: eraIdByCode[data.externalIds[0].externalId],
+              id: defined(eraIdByCode[defined(data.externalIds[0]).externalId]),
               eraId: data.eras.at(0) ?? 0,
             },
           ],
@@ -739,6 +740,6 @@ describe('BblTeamParticipationImportService', () => {
       racesByRaceId,
     });
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 });

@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import type { EraConfig } from '../eras/era-config.service';
@@ -141,8 +142,9 @@ describe('BblCompetitionsImportService overrides', () => {
 
     await service.importCompetitions({ erasByName });
 
-    const upsertArg =
-      mocks.competitionsImport.upsertCompetitionResult.mock.calls[0][0];
+    const upsertArg = defined(
+      mocks.competitionsImport.upsertCompetitionResult.mock.calls[0]?.[0],
+    );
     expect(upsertArg.startDate).toBe('2023-07-01');
     expect(upsertArg).not.toHaveProperty('endDate');
   });
@@ -171,8 +173,8 @@ describe('BblCompetitionsImportService overrides', () => {
       mocks.competitionsImport.upsertCompetitionResult,
     ).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Minor Season 25');
-    expect(errors[0].message).toContain('no startDate');
+    expect(errors[0]?.message).toContain('Minor Season 25');
+    expect(errors[0]?.message).toContain('no startDate');
   });
 
   it('skips and records a distinct error when the override era could not be resolved', async () => {

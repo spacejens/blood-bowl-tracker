@@ -139,8 +139,8 @@ describe('BblMatchDetailReaderService', () => {
     expect(result.size).toBe(1);
     expect(result.get('100')).toEqual(teamsOne);
     expect(errors).toHaveLength(1);
-    expect(errors[0].item).toEqual({ page: { m: '101' } });
-    expect(errors[0].message).toContain('Failed to parse match detail page');
+    expect(errors[0]?.item).toEqual({ page: { m: '101' } });
+    expect(errors[0]?.message).toContain('Failed to parse match detail page');
   });
 
   it('records an error and continues when a page throws', async () => {

@@ -4,6 +4,7 @@ import {
   ImportResultService,
   LastingInjuriesImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -31,7 +32,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 describe('BblLastingInjuryBackfillImportService', () => {
@@ -83,8 +84,8 @@ describe('BblLastingInjuryBackfillImportService', () => {
 
     expect(backfill.syncLastingInjuryHistory).toHaveBeenCalledTimes(2);
     const [first, second] = backfill.syncLastingInjuryHistory.mock.calls;
-    expect(first[0].playerIds).toHaveLength(DEFAULT_BATCH_CHUNK_SIZE);
-    expect(second[0].playerIds).toHaveLength(3);
+    expect(first?.[0].playerIds).toHaveLength(DEFAULT_BATCH_CHUNK_SIZE);
+    expect(second?.[0].playerIds).toHaveLength(3);
     expect(resultArgs(importResults).imported).toBe(3);
   });
 
@@ -101,7 +102,7 @@ describe('BblLastingInjuryBackfillImportService', () => {
 
     expect(backfill.syncLastingInjuryHistory).toHaveBeenCalledTimes(2);
     const [, second] = backfill.syncLastingInjuryHistory.mock.calls;
-    expect(second[0].playerIds).toEqual([DEFAULT_BATCH_CHUNK_SIZE + 1]);
+    expect(second?.[0].playerIds).toEqual([DEFAULT_BATCH_CHUNK_SIZE + 1]);
     expect(resultArgs(importResults).imported).toBe(1);
   });
 

@@ -103,10 +103,9 @@ export class CompetitionTrophyPageParser {
 
     const placements: CompetitionTrophyPlacements = {};
     for (const [placement, codes] of codesByPlacement) {
-      if (codes.size === 1) {
-        for (const code of codes) {
-          placements[placement as keyof CompetitionTrophyPlacements] = code;
-        }
+      const code = [...codes].at(0);
+      if (codes.size === 1 && code !== undefined) {
+        placements[placement as keyof CompetitionTrophyPlacements] = code;
       }
     }
     return placements;

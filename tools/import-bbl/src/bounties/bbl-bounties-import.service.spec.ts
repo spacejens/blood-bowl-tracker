@@ -1,4 +1,5 @@
 import { BBL_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { era } from '../shared/curated-era.test-helpers';
@@ -51,8 +52,9 @@ describe('BblBountiesImportService', () => {
       );
 
       expect(captured).toHaveLength(1);
-      expect(captured[0].outcome).toBe('active');
-      expect('settledAt' in captured[0]).toBe(false);
+      const bounty = defined(captured[0]);
+      expect(bounty.outcome).toBe('active');
+      expect('settledAt' in bounty).toBe(false);
     });
 
     it("leaves a bounty active when the player's era ends on a day still ahead", async () => {
@@ -67,8 +69,9 @@ describe('BblBountiesImportService', () => {
       );
 
       expect(captured).toHaveLength(1);
-      expect(captured[0].outcome).toBe('active');
-      expect('settledAt' in captured[0]).toBe(false);
+      const bounty = defined(captured[0]);
+      expect(bounty.outcome).toBe('active');
+      expect('settledAt' in bounty).toBe(false);
     });
 
     it("looks the paying team era up in the player's era", async () => {
@@ -275,7 +278,7 @@ describe('BblBountiesImportService', () => {
 
       await service.importBounties(options());
 
-      expect(captured[0].reason).toBe('...');
+      expect(captured[0]?.reason).toBe('...');
     });
 
     it("numbers each team's donations on a card in page order", async () => {
@@ -294,7 +297,7 @@ describe('BblBountiesImportService', () => {
 
       await service.importBounties(options());
 
-      expect(captured.map((b) => b.externalIds[0].externalId)).toEqual([
+      expect(captured.map((b) => b.externalIds[0]?.externalId)).toEqual([
         '4482-dri-1',
         '4482-vor-1',
         '4482-dri-2',
@@ -309,7 +312,7 @@ describe('BblBountiesImportService', () => {
 
       await service.importBounties(options());
 
-      expect(captured.map((b) => b.externalIds[0].externalId)).toEqual([
+      expect(captured.map((b) => b.externalIds[0]?.externalId)).toEqual([
         '27-vor-1',
       ]);
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
@@ -500,7 +503,7 @@ describe('BblBountiesImportService', () => {
       await service.importBounties(options());
 
       expect(mocks.pageParseError.build).toHaveBeenCalledWith(
-        pages[0].params,
+        defined(pages[0]).params,
         'bounty',
         failure,
       );
@@ -538,7 +541,7 @@ describe('BblBountiesImportService', () => {
 
       const { result } = await service.importBounties(options());
 
-      expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+      expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
     });
   });
 });

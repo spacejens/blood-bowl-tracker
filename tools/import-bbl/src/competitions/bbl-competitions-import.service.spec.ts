@@ -1,4 +1,5 @@
 import { BBL_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { mockBblSourceReaderByType } from '../shared/bbl-source-reader-mock.test-helpers';
@@ -577,9 +578,9 @@ describe('BblCompetitionsImportService', () => {
     expect(errors).toHaveLength(1);
     // Message is passed through unchanged (this caller adds no prefix): the
     // exact match fails if production stops surfacing the real error text.
-    expect(errors[0].message).toBe('network timeout');
+    expect(errors[0]?.message).toBe('network timeout');
     // And the error names the external systems the bootstrap tried to upsert.
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME],
     });
     expect(
@@ -602,8 +603,8 @@ describe('BblCompetitionsImportService', () => {
     const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe('era config is malformed');
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.message).toBe('era config is malformed');
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME],
     });
     expect(mocks.bootstrap.bootstrap).not.toHaveBeenCalled();
@@ -651,6 +652,6 @@ describe('BblCompetitionsImportService', () => {
 
     const { result } = await service.importCompetitions({ erasByName });
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 });

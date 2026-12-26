@@ -4,6 +4,7 @@ import {
   ImportResultService,
   StartingSkillsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -34,7 +35,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 /** A minimal RulesSet fixture -- only `id` and `name` matter to this service. */

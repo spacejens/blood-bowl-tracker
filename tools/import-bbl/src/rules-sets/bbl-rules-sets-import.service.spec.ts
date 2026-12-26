@@ -7,6 +7,7 @@ import {
   NameExternalIdService,
   RulesSetsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -34,7 +35,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 interface Mocks {
@@ -141,7 +142,7 @@ describe('BblRulesSetsImportService', () => {
 
     expect(
       mocks.rulesSetsImport.upsert.mock.calls.map(
-        (c) => c[0].externalIds[0].externalId,
+        (c) => c[0].externalIds[0]?.externalId,
       ),
     ).toEqual(['CRP', 'CRP+', 'BB2016', 'BB2020']);
   });
@@ -192,9 +193,9 @@ describe('BblRulesSetsImportService', () => {
     expect(errors).toHaveLength(1);
     // Message is passed through unchanged (this caller adds no prefix): the
     // exact match fails if production stops surfacing the real error text.
-    expect(errors[0].message).toBe('network timeout');
+    expect(errors[0]?.message).toBe('network timeout');
     // And the error names the external systems the bootstrap tried to upsert.
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       externalSystems: [BBL_EXTERNAL_SYSTEM_NAME, 'Name'],
     });
     expect(mocks.rulesSetsImport.upsert).not.toHaveBeenCalled();

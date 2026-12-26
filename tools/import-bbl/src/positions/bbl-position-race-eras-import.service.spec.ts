@@ -8,6 +8,7 @@ import {
   ReferenceLookupService,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -70,7 +71,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /** The numeric id the mocked bootstrap assigns to the BBL external system. */
@@ -581,7 +582,7 @@ describe('BblPositionRaceErasImportService', () => {
     const { imported, errors } = resultArgs(mocks.resultSpy);
     expect(imported).toBe(0);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Failed to upsert external system: network timeout',
     );
     expect(mocks.positionsImport.syncRaceEras).not.toHaveBeenCalled();
@@ -604,7 +605,7 @@ describe('BblPositionRaceErasImportService', () => {
       positionsUsedByEra: new Set(),
     });
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('returns every rules set of a multi-rules-set era for an available position', async () => {

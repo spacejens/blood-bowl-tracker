@@ -6,6 +6,7 @@ import {
   ReferenceLookupService,
   ResolvedReferencesService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,7 @@ function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /** A resolution with no merged pairs: every match resolves independently. */
@@ -189,7 +190,7 @@ describe('BblMatchOutcomesImportService', () => {
 
     const { result } = await service.importMatchOutcomes(defaultOptions());
 
-    expect(result).toBe(mocks.resultSpy.mock.results[0].value);
+    expect(result).toBe(defined(mocks.resultSpy.mock.results[0]).value);
   });
 
   it('sends the trophy winner as a tie-break for a cup final', async () => {

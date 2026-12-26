@@ -5,6 +5,7 @@ import {
   ImportResultService,
   PositionRulesSetsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -30,7 +31,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 function makeRulesSet({
@@ -151,8 +152,8 @@ describe('BblPositionCharacteristicsImportService', () => {
     });
 
     expect(
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0][0].entries[0]
-        .passing,
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0]
+        .entries[0]?.passing,
     ).toBe(0);
   });
 
@@ -166,8 +167,8 @@ describe('BblPositionCharacteristicsImportService', () => {
     });
 
     expect(
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0][0].entries[0]
-        .passing,
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0]
+        .entries[0]?.passing,
     ).toBeNull();
   });
 
@@ -187,7 +188,7 @@ describe('BblPositionCharacteristicsImportService', () => {
     // single BB2020-notation snapshot cannot describe, so no entry is built
     // for it at all and only BB2020 (id 20) is written.
     expect(
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0][0].entries,
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0].entries,
     ).toEqual([
       {
         positionId: 100,
@@ -303,8 +304,9 @@ describe('BblPositionCharacteristicsImportService', () => {
     // Notation conversion only ever rewrites bare-notation values, and those
     // rules sets get no entry, so BBL's own BB2020 figures are
     // stored unchanged for every rules set that survives the filter.
-    const { entries } =
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0][0];
+    const { entries } = defined(
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0],
+    );
     expect(entries[0]).toMatchObject({
       rulesSetId: 20,
       agility: 3,
@@ -335,7 +337,8 @@ describe('BblPositionCharacteristicsImportService', () => {
       1,
     );
     expect(
-      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0][0].entries[0],
+      positionRulesSetsImport.syncPositionRulesSets.mock.calls[0]?.[0]
+        .entries[0],
     ).toMatchObject({ agility: 3, armour: 8 });
   });
 });

@@ -10,6 +10,7 @@ import {
   TeamsImportService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { type MockInstance, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
@@ -141,7 +142,7 @@ export function resultArgs(resultSpy: ResultSpy): {
   imported: number;
   errors: ImportError[];
 } {
-  return resultSpy.mock.calls[0][0];
+  return defined(resultSpy.mock.calls[0]?.[0]);
 }
 
 /**
@@ -344,5 +345,5 @@ export async function runImport(
  * Test-only helper. Do not import from production code.
  */
 export function externalIds(captured: UpsertMatchEvent[]): string[] {
-  return captured.map((c) => c.externalIds[0].externalId);
+  return captured.map((c) => defined(c.externalIds[0]).externalId);
 }

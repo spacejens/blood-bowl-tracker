@@ -104,7 +104,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
 
     await service.importMissingTrophyAwards(competitionsByBblId('101'));
 
-    expect(importResults.result.mock.calls[0][0]).toMatchObject({
+    expect(importResults.result.mock.calls[0]?.[0]).toMatchObject({
       imported: 3,
     });
   });
@@ -126,7 +126,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
 
     await service.importMissingTrophyAwards(competitionsByBblId('101', '102'));
 
-    expect(importResults.result.mock.calls[0][0]).toMatchObject({
+    expect(importResults.result.mock.calls[0]?.[0]).toMatchObject({
       imported: 1,
     });
   });
@@ -157,7 +157,7 @@ describe('BblMissingTrophyAwardsImportService', () => {
     await service.importMissingTrophyAwards(competitionsByBblId('101'));
 
     expect(missing.computeMissing).not.toHaveBeenCalled();
-    expect(importResults.result.mock.calls[0][0].errors).toEqual([
+    expect(importResults.result.mock.calls[0]?.[0].errors).toEqual([
       LOOKUP_TRANSPORT_ERROR,
       { ...notImported, kind: 'transport' },
     ]);
@@ -173,6 +173,8 @@ describe('BblMissingTrophyAwardsImportService', () => {
 
     await service.importMissingTrophyAwards(competitionsByBblId('101'));
 
-    expect(importResults.result.mock.calls[0][0].errors).toEqual([notImported]);
+    expect(importResults.result.mock.calls[0]?.[0].errors).toEqual([
+      notImported,
+    ]);
   });
 });

@@ -203,7 +203,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // Runs last of all: every trophy BBL did not itself record is computed
   // here from the match events, players and outcomes the steps above
   // imported, so the statistics it reads are complete. Neither
-  // competitionsByBblId's UpsertCompetition payloads nor
+  // competitionsByBblId's BblUpsertCompetition payloads nor
   // competitionEntriesByBblId's BblCompetitionEntry carry a resolved
   // database competition id, so the service resolves each competition's id
   // itself, the same way BblMatchOutcomesImportService does.

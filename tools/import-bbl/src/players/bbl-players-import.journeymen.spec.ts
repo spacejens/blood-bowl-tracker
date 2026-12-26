@@ -28,7 +28,7 @@ describe('BblPlayersImportService journeymen', () => {
     const outcome = await service.importPlayers(importOptions);
 
     expect(
-      mocks.playersImport.upsertPlayerResult.mock.calls[0][0],
+      mocks.playersImport.upsertPlayerResult.mock.calls[0]?.[0],
     ).toMatchObject({ isJourneyman: true });
     expect(outcome.advancementsByPlayerId.get(900)).toEqual({
       skills: [{ name: 'Block', source: 'advancement', advancementOrder: 1 }],
@@ -49,7 +49,7 @@ describe('BblPlayersImportService journeymen', () => {
     const outcome = await service.importPlayers(importOptions);
 
     expect(
-      mocks.playersImport.upsertPlayerResult.mock.calls[0][0],
+      mocks.playersImport.upsertPlayerResult.mock.calls[0]?.[0],
     ).toMatchObject({ isJourneyman: false });
     expect(outcome.advancementsByPlayerId.get(900)).toEqual({
       skills,
@@ -70,7 +70,7 @@ describe('BblPlayersImportService journeymen', () => {
     const outcome = await service.importPlayers(importOptions);
 
     expect(
-      mocks.playersImport.upsertPlayerResult.mock.calls[0][0],
+      mocks.playersImport.upsertPlayerResult.mock.calls[0]?.[0],
     ).toMatchObject({ isJourneyman: false });
     expect(outcome.advancementsByPlayerId.get(900)).toEqual({
       skills,

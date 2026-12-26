@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -39,7 +40,7 @@ describe('BountyPageParser', () => {
   });
 
   it('does not read the bountied player’s own team link as a donation or a collector', () => {
-    const [card] = parser.parseBountyPage(bountyPage([ACTIVE_CARD]));
+    const card = defined(parser.parseBountyPage(bountyPage([ACTIVE_CARD]))[0]);
 
     expect(card.donations.map((d) => d.teamCode)).toEqual(['dri']);
     expect(card.paid).toBeUndefined();
@@ -95,7 +96,7 @@ describe('BountyPageParser', () => {
       '<b>1<img src="x.gif">200<img src="x.gif">000</b>',
     );
 
-    expect(parser.parseBountyPage(bountyPage([card]))[0].total).toBe(1200000);
+    expect(parser.parseBountyPage(bountyPage([card]))[0]?.total).toBe(1200000);
   });
 
   it('keeps a reason that is not wrapped in quotes', () => {
@@ -105,7 +106,7 @@ describe('BountyPageParser', () => {
     );
 
     expect(
-      parser.parseBountyPage(bountyPage([card]))[0].donations[0].reason,
+      parser.parseBountyPage(bountyPage([card]))[0]?.donations[0]?.reason,
     ).toBe('Olaf need a good stomping!');
   });
 
@@ -115,10 +116,12 @@ describe('BountyPageParser', () => {
       '&quot;&quot;',
     );
 
-    expect(parser.parseBountyPage(bountyPage([card]))[0].donations[0]).toEqual({
-      amount: 70000,
-      teamCode: 'dri',
-    });
+    expect(parser.parseBountyPage(bountyPage([card]))[0]?.donations[0]).toEqual(
+      {
+        amount: 70000,
+        teamCode: 'dri',
+      },
+    );
   });
 
   it('returns no cards for a page without any', () => {

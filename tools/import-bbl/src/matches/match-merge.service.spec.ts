@@ -160,9 +160,9 @@ describe('MatchMergeService', () => {
     const merges = await service.resolve(errors);
 
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('1061');
-    expect(errors[0].message).toContain('1062');
-    expect(errors[0].item).toEqual({ matches: ['1061', '1062'] });
+    expect(errors[0]?.message).toContain('1061');
+    expect(errors[0]?.message).toContain('1062');
+    expect(errors[0]?.item).toEqual({ matches: ['1061', '1062'] });
     expect(merges.isPrimary('1061')).toBe(false);
     expect(merges.isSecondary('1061')).toBe(false);
     expect(merges.partnerBblId('1061')).toBeUndefined();
