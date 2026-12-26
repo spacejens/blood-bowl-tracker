@@ -102,9 +102,11 @@ export class DebugTopUsersCommandService implements OnModuleInit {
   async execute(
     interaction: ChatInputCommandInteraction,
   ): Promise<string | InteractionReplyOptions> {
+    const kind = this.kindOption(interaction);
+    const days = interaction.options.getInteger('days');
     const rows = await this.events.topUsers({
-      kind: this.kindOption(interaction),
-      sinceDays: interaction.options.getInteger('days') ?? undefined,
+      ...(kind !== undefined && { kind }),
+      ...(days !== null && { sinceDays: days }),
       limit: MAX_DEBUG_TOP_USERS,
     });
     if (rows.length === 0) {

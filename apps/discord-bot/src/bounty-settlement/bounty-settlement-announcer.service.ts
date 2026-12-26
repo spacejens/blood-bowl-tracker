@@ -230,7 +230,7 @@ export class BountySettlementAnnouncerService {
     const { run, channelId } = target;
     const { body, title } = await this.compose(target, bounties);
     const messageId = await this.channelMessages.postMessage(channelId, body, {
-      photo: target.photo,
+      ...(target.photo !== undefined && { photo: target.photo }),
       title,
     });
     run.steps.push(`posted message ${messageId}`);

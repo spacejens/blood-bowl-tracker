@@ -36,7 +36,7 @@ import { makeCoaches, makeService } from './coach-deepdive.test-helpers';
 describe('CoachDeepdiveService', () => {
   it('returns the not-found message when the coach does not exist', async () => {
     const { service } = await makeService({
-      coaches: makeCoaches({ coach: undefined }),
+      coaches: makeCoaches({}),
     });
     const result = await service.resolve(999);
     expect(result).toBe(DEEPDIVE_COACH_NOT_FOUND_MESSAGE);
@@ -220,7 +220,6 @@ describe('CoachDeepdiveService', () => {
     const { service } = await makeService({
       coaches: makeCoaches({
         coach: { id: 1, name: 'Roze Madder' },
-        span: undefined,
       }),
     });
     const result = await service.resolve(1);
@@ -272,7 +271,6 @@ describe('CoachDeepdiveService', () => {
   it('shows the no-matches message and skips the top-teams section', async () => {
     const coaches = makeCoaches({
       coach: { id: 1, name: 'Roze Madder' },
-      span: undefined,
       topTeams: [],
     });
     const { service } = await makeService({ coaches });
@@ -407,7 +405,6 @@ describe('CoachDeepdiveService', () => {
       coaches: makeCoaches({
         coach: { id: 1, name: 'Roze Madder' },
         eras: [{ id: 4, name: 'BB2020' }],
-        span: undefined,
       }),
       entityComponents: await realEntityComponents(),
     });
@@ -457,7 +454,6 @@ describe('CoachDeepdiveService', () => {
       coaches: makeCoaches({
         coach: { id: 1, name: 'Roze Madder' },
         eras: [{ id: 4, name: 'BB2020' }],
-        span: undefined,
       }),
       entityComponents,
     });

@@ -25,12 +25,12 @@ export type BountyAnnouncementOutcome = 'updated' | 'not-configured' | 'failed';
 /** What a refresh is given besides the player. */
 export interface BountyRefreshOptions {
   /** A new photo for the announcement, replacing the current one. */
-  photo?: MessagePhoto;
+  photo: MessagePhoto | undefined;
 }
 
 /** The announcement messages a refresh found and posted, as far as it got. */
 interface AnnouncementMessageIds {
-  previous?: string;
+  previous: string | undefined;
   posted?: string;
 }
 
@@ -86,7 +86,7 @@ export class BountyAnnouncementService {
 
   refresh(
     playerId: number,
-    options: BountyRefreshOptions = {},
+    options: BountyRefreshOptions = { photo: undefined },
   ): Promise<BountyAnnouncementOutcome> {
     const channelId = this.config.getBountiesDiscordChannelId();
     if (channelId === undefined) {
@@ -113,7 +113,7 @@ export class BountyAnnouncementService {
     photo: MessagePhoto | undefined;
   }): Promise<BountyAnnouncementOutcome> {
     const { channelId, playerId } = target;
-    const messages: AnnouncementMessageIds = {};
+    const messages: AnnouncementMessageIds = { previous: undefined };
     try {
       const [active, current] = await Promise.all([
         this.bountiesQueries.findActiveByPlayer(playerId),
@@ -151,7 +151,7 @@ export class BountyAnnouncementService {
             tpUrls,
           }),
           {
-            photo,
+            ...(photo !== undefined && { photo }),
             title: this.message.postTitle(player.name, player.teamName),
           },
         );

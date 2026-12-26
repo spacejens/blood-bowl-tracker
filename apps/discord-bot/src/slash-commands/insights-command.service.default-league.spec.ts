@@ -138,9 +138,8 @@ describe('InsightsCommandService — the default league', () => {
         chatInput('coach.toplist.eras.active'),
       );
       expect(result).not.toBe(INSIGHTS_CATEGORY_UNSUPPORTED_FOR_LEAGUE_MESSAGE);
-      expect(resolveSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ leagueId: undefined, allLeagues: true }),
-      );
+      expect(resolveSpy).toHaveBeenCalledWith({ allLeagues: true });
+      expect(resolveSpy.mock.calls[0][0]).not.toHaveProperty('leagueId');
     });
 
     it('still refuses an explicitly chosen league on a category that cannot take one', async () => {

@@ -53,7 +53,7 @@ import { makePlayerRowButton } from './team-deepdive.test-helpers';
 describe('CompetitionDeepdiveService', () => {
   it('returns the not-found message when the competition does not exist', async () => {
     const { service } = await makeService({
-      competitions: makeCompetitions({ competition: undefined }),
+      competitions: makeCompetitions({}),
     });
     const result = await service.resolve(999);
     expect(result).toBe(DEEPDIVE_COMPETITION_NOT_FOUND_MESSAGE);

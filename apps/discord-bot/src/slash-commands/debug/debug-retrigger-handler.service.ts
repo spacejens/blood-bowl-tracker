@@ -113,10 +113,11 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     // object only stubs `options` for `execute` to read. The deferred reply
     // shows the command's `retriggerDeferredMessage` when it has one, since
     // this path never falls back to a channel message.
+    const deferredMessage =
+      definition.retriggerDeferredMessage ?? definition.deferredMessage;
     await this.commandDeferral.defer(interaction, {
       ...definition,
-      deferredMessage:
-        definition.retriggerDeferredMessage ?? definition.deferredMessage,
+      ...(deferredMessage !== undefined && { deferredMessage }),
     });
     const optionsByName = new Map(
       event.parameters.map((parameter) => [parameter.key, parameter.value]),

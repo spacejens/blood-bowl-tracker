@@ -38,7 +38,9 @@ async function resolveStatus(options: {
     }),
     playerDeath: makePlayerDeath(options.killer),
     clock: makeClock(options.now),
-    statusConflicts: options.statusConflicts,
+    ...(options.statusConflicts !== undefined && {
+      statusConflicts: options.statusConflicts,
+    }),
   });
   const result = (await service.resolve(1)) as {
     embeds: { description: string }[];

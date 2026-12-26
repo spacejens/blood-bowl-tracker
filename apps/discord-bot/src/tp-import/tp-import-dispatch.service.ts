@@ -127,6 +127,9 @@ export class TpImportDispatchService {
     forceMatchBackfill,
     onProgress,
   }: DispatchTpImportOptions): Promise<TpImportOutcome> {
+    // Each entry point takes an absent key, not one holding `undefined`.
+    const eraOption = era === undefined ? {} : { era };
+    const progressOption = onProgress === undefined ? {} : { onProgress };
     switch (page.kind) {
       case 'competition':
       case 'competitionScores':
@@ -135,10 +138,10 @@ export class TpImportDispatchService {
           tournamentSlug: page.tournamentSlug,
           result: await this.competitionImport.importCompetition({
             tournamentSlug: page.tournamentSlug,
-            era,
+            ...eraOption,
             forceMatchBackfill:
               page.kind === 'competitionScores' || forceMatchBackfill === true,
-            onProgress,
+            ...progressOption,
           }),
         };
       case 'newCompetition':
@@ -147,13 +150,13 @@ export class TpImportDispatchService {
           tournamentSlug: page.tournamentSlug,
           result: await this.competitionImport.importCompetition({
             tournamentSlug: page.tournamentSlug,
-            era,
+            ...eraOption,
             // A forced backfill is a retry after a TP block interrupted this
             // import's own backfill: the competition exists now, created by
             // that attempt, so "only if new" would wrongly skip it.
             onlyIfNew: forceMatchBackfill !== true,
             forceMatchBackfill: forceMatchBackfill === true,
-            onProgress,
+            ...progressOption,
           }),
         };
       case 'match':
@@ -164,10 +167,12 @@ export class TpImportDispatchService {
           result: await this.matchImport.importMatch({
             matchId: page.matchId,
             tournamentSlug: page.tournamentSlug,
-            era,
-            forceMatchBackfill,
-            acceptUnplayed: page.acceptUnplayed,
-            onProgress,
+            ...eraOption,
+            ...(forceMatchBackfill !== undefined && { forceMatchBackfill }),
+            ...(page.acceptUnplayed !== undefined && {
+              acceptUnplayed: page.acceptUnplayed,
+            }),
+            ...progressOption,
           }),
         };
       case 'matchTeams':
@@ -178,7 +183,7 @@ export class TpImportDispatchService {
           result: await this.matchTeamsImport.importMatchTeams({
             matchId: page.matchId,
             tournamentSlug: page.tournamentSlug,
-            era,
+            ...eraOption,
           }),
         };
       case 'roster':
@@ -187,7 +192,7 @@ export class TpImportDispatchService {
           rosterId: page.rosterId,
           result: await this.teamImport.importTeam({
             rosterId: page.rosterId,
-            era,
+            ...eraOption,
           }),
         };
       case 'officialTeams':

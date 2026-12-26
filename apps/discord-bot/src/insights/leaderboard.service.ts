@@ -251,9 +251,9 @@ export class LeaderboardService {
       rankedRows: ranked,
       noDataMessage,
       tieRemainder,
-      entityLink,
-      extraEntityLinks,
-      formatRow,
+      ...(entityLink !== undefined && { entityLink }),
+      ...(extraEntityLinks !== undefined && { extraEntityLinks }),
+      ...(formatRow !== undefined && { formatRow }),
     });
   }
 }

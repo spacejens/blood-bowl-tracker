@@ -101,9 +101,11 @@ export class DebugInteractionsCommandService implements OnModuleInit {
   async execute(
     interaction: ChatInputCommandInteraction,
   ): Promise<string | InteractionReplyOptions> {
+    const discordUserId = interaction.options.getUser('user')?.id;
+    const outcome = this.outcomeOption(interaction);
     const rows = await this.events.listRecent({
-      discordUserId: interaction.options.getUser('user')?.id,
-      outcome: this.outcomeOption(interaction),
+      ...(discordUserId !== undefined && { discordUserId }),
+      ...(outcome !== undefined && { outcome }),
       limit: MAX_DEBUG_INTERACTIONS,
     });
     if (rows.length === 0) {
