@@ -9,11 +9,15 @@ import { TpRetryAfterService } from './tp-retry-after.service';
 const MIN_PAGE_GAP_MS = 5_000;
 const MAX_PAGE_GAP_MS = 12_000;
 
+const MAX_BACKOFF_MS = 60 * 60_000;
+
 /**
  * How long TP is left alone after the first, second and third 403 in a row;
  * every further one repeats the last value.
  */
-const BACKOFF_MS: readonly number[] = [5 * 60_000, 15 * 60_000, 60 * 60_000];
+const BACKOFF_MS: readonly number[] = [5 * 60_000, 15 * 60_000, MAX_BACKOFF_MS];
+
+const MAX_RATE_LIMIT_PAUSE_MS = 10 * 60_000;
 
 /**
  * How long every request waits after the first, second, third and fourth
@@ -24,7 +28,7 @@ const RATE_LIMIT_PAUSE_MS: readonly number[] = [
   1 * 60_000,
   2 * 60_000,
   5 * 60_000,
-  10 * 60_000,
+  MAX_RATE_LIMIT_PAUSE_MS,
 ];
 
 /** A request TP answers 429 this many times in a row is given up. */
@@ -88,8 +92,7 @@ export class TpGateService {
    * warning saying until when, and returns the error for the caller to throw.
    */
   block(): TpBlockedError {
-    const backoff =
-      BACKOFF_MS[Math.min(this.blocksInARow, BACKOFF_MS.length - 1)];
+    const backoff = BACKOFF_MS[this.blocksInARow] ?? MAX_BACKOFF_MS;
     this.blocksInARow += 1;
     this.blockedUntil = Date.now() + backoff;
     const error = new TpBlockedError(new Date(this.blockedUntil));
@@ -161,9 +164,8 @@ export class TpGateService {
     const now = Date.now();
     const pauseMs =
       this.retryAfter.pauseMs(retryAfter, now) ??
-      RATE_LIMIT_PAUSE_MS[
-        Math.min(this.rateLimitsInARow, RATE_LIMIT_PAUSE_MS.length - 1)
-      ];
+      RATE_LIMIT_PAUSE_MS[this.rateLimitsInARow] ??
+      MAX_RATE_LIMIT_PAUSE_MS;
     this.rateLimitsInARow += 1;
     this.pausedUntil = now + pauseMs;
     this.logger.warn(

@@ -50,7 +50,9 @@ export class TpMatchPathsService {
   matchFrontendPath(
     path: string,
   ): { tournamentSlug: string; matchId: string } | undefined {
-    const match = MATCH_FRONTEND_PATH.exec(path);
-    return match ? { tournamentSlug: match[1], matchId: match[2] } : undefined;
+    const [, tournamentSlug, matchId] = MATCH_FRONTEND_PATH.exec(path) ?? [];
+    return tournamentSlug === undefined || matchId === undefined
+      ? undefined
+      : { tournamentSlug, matchId };
   }
 }

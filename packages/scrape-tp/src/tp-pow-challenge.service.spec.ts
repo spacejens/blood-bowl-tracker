@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,14 +18,15 @@ const SCRAMBLED =
 /** Encodes `text` the way TP's server does, i.e. the inverse of the decoder. */
 function encodeHeader(text: string): string {
   const xored = [...text].map(
-    (c, i) => c.charCodeAt(0) ^ XOR_KEY[i % XOR_KEY.length] ^ ((93 * i) & 255),
+    (c, i) =>
+      c.charCodeAt(0) ^ defined(XOR_KEY[i % XOR_KEY.length]) ^ ((93 * i) & 255),
   );
   const half = Math.floor((xored.length + 1) / 2);
   const interleaved: number[] = [];
   for (let i = 0; i < half; i++) {
-    interleaved.push(xored[i]);
+    interleaved.push(defined(xored[i]));
     if (half + i < xored.length) {
-      interleaved.push(xored[half + i]);
+      interleaved.push(defined(xored[half + i]));
     }
   }
   const base64 = Buffer.from(interleaved).toString('base64');
@@ -147,7 +149,7 @@ describe('TpPowChallengeService', () => {
       ]);
       expect(
         createHash('sha256')
-          .update(nonce + counter)
+          .update(defined(nonce) + defined(counter))
           .digest('hex'),
       ).toMatch(/^000/);
     });
@@ -165,7 +167,7 @@ describe('TpPowChallengeService', () => {
       });
       clearInterval(ticker);
 
-      const counter = (proof ?? '').split('.')[3];
+      const counter = defined((proof ?? '').split('.')[3]);
       expect(counter.length).toBeGreaterThan(3);
       expect(
         createHash('sha256')

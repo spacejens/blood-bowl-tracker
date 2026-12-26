@@ -75,6 +75,9 @@ export class TpPowChallengeService {
       return undefined;
     }
     const [nonce, expires, difficulty, proofTtlMinutes, signature] = parts;
+    if (nonce === undefined || signature === undefined) {
+      return undefined;
+    }
     const challenge: TpPowChallenge = {
       nonce,
       expires: Number(expires),
@@ -135,8 +138,7 @@ export class TpPowChallengeService {
    */
   private decodeHeader(header: string): string | undefined {
     let base64 = '';
-    for (let i = header.length - 1; i >= 0; i--) {
-      const char = header[i];
+    for (const char of [...header].reverse()) {
       if (char === '=') {
         base64 += '=';
         continue;
@@ -145,24 +147,26 @@ export class TpPowChallengeService {
       if (index < 0) {
         return undefined;
       }
-      base64 += STANDARD_ALPHABET[index];
+      base64 += STANDARD_ALPHABET.charAt(index);
     }
     const interleaved = [...Buffer.from(base64, 'base64')];
-    const half = Math.floor((interleaved.length + 1) / 2);
-    const bytes = new Array<number>(interleaved.length);
-    let source = 0;
-    for (let i = 0; i < half; i++) {
-      bytes[i] = interleaved[source++];
-      if (source < interleaved.length) {
-        bytes[half + i] = interleaved[source++];
-      }
-    }
+    const bytes = [
+      ...interleaved.filter((_, i) => i % 2 === 0),
+      ...interleaved.filter((_, i) => i % 2 === 1),
+    ];
     return bytes
       .map((byte, i) =>
-        String.fromCharCode(
-          byte ^ XOR_KEY[i % XOR_KEY.length] ^ ((93 * i) & 255),
-        ),
+        String.fromCharCode(byte ^ this.keyByte(i) ^ ((93 * i) & 255)),
       )
       .join('');
+  }
+
+  /** The key byte for one position; the key repeats over the whole text. */
+  private keyByte(position: number): number {
+    const byte = XOR_KEY[position % XOR_KEY.length];
+    if (byte === undefined) {
+      throw new Error('The XOR key is empty.');
+    }
+    return byte;
   }
 }

@@ -80,12 +80,9 @@ export class TpFeedAdvancementParserService {
 
   parsePlayerLine(name: string | undefined): TpFeedPlayerLine | undefined {
     const groups = name ? PLAYER_LINE_PATTERN.exec(name)?.groups : undefined;
-    if (!groups) return undefined;
-    return {
-      playerNumber: groups.number,
-      playerName: groups.name,
-      position: groups.position,
-    };
+    const { number, name: playerName, position } = groups ?? {};
+    if (!number || !playerName || !position) return undefined;
+    return { playerNumber: number, playerName, position };
   }
 
   /**
@@ -99,13 +96,15 @@ export class TpFeedAdvancementParserService {
 
   private parseValue(valueText: string): ValueParts {
     const groups = VALUE_PATTERN.exec(valueText)?.groups;
-    if (!groups) return UNKNOWN_VALUE;
-    const category = CATEGORIES[groups.category];
+    const { category: label, gain, spp } = groups ?? {};
+    if (!label || !gain || !spp) return UNKNOWN_VALUE;
+    const category = CATEGORIES[label];
+    if (!category) return UNKNOWN_VALUE;
     return {
       selection: valueText.startsWith('Random ') ? 'random' : 'chosen',
       category,
-      gain: this.parseGain(category, groups.gain),
-      sppCost: Number(groups.spp),
+      gain: this.parseGain(category, gain),
+      sppCost: Number(spp),
     };
   }
 
@@ -115,10 +114,11 @@ export class TpFeedAdvancementParserService {
   ): TpFeedAdvancementGain | undefined {
     if (category !== 'characteristics') return { skill: gainText };
     const groups = CHARACTERISTIC_PATTERN.exec(gainText)?.groups;
-    if (!groups) return undefined;
+    const { characteristic, delta } = groups ?? {};
+    if (!characteristic || !delta) return undefined;
     return {
-      characteristic: groups.characteristic as TpFeedCharacteristic,
-      delta: Number(groups.delta),
+      characteristic: characteristic as TpFeedCharacteristic,
+      delta: Number(delta),
     };
   }
 }
