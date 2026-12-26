@@ -89,7 +89,7 @@ describe('mockDb', () => {
     const { db, chains } = mockDb([]);
     // A real drizzle Column is used here (not a plain object) so the captured
     // value is the same shape service specs assert against.
-    const condition = and(eq(teamEras.eraId, 42));
+    const condition = defined(and(eq(teamEras.eraId, 42)));
     await (db as never as { select: () => Chainable })
       .select()
       .from({})

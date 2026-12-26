@@ -212,11 +212,10 @@ describe('PostReviewQuestionsService', () => {
     expect(processRunner.run).toHaveBeenCalledTimes(2);
     expect(result.posted).toEqual([]);
     expect(result.failed).toHaveLength(1);
-    expect(result.failed[0]?.file).toBe('src/foo.ts');
-    expect(result.failed[0]?.line).toBe(42);
-    expect(result.failed[0]?.error).toContain(
-      'Internal Server Error (HTTP 500)',
-    );
+    const failed = defined(result.failed[0]);
+    expect(failed.file).toBe('src/foo.ts');
+    expect(failed.line).toBe(42);
+    expect(failed.error).toContain('Internal Server Error (HTTP 500)');
   });
 
   it('records a failure for one question while a second question in the same input still succeeds', async () => {

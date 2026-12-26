@@ -811,8 +811,9 @@ describe('WaitForPrReviewService', () => {
     });
 
     expect(triggerCalls()).toHaveLength(1);
-    expect(triggerCalls()[0]?.[0]).toBe('gh');
-    expect(triggerCalls()[0]?.[1]).toEqual([
+    const [command, args] = defined(triggerCalls()[0]);
+    expect(command).toBe('gh');
+    expect(args).toEqual([
       'pr',
       'comment',
       '392',
