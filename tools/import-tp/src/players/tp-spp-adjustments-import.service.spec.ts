@@ -5,6 +5,7 @@ import {
   ImportResultService,
   SppAdjustmentsImportService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -40,7 +41,7 @@ function resultArgs(importResults: MockProxy<ImportResultService>): {
   imported: number;
   errors: ImportError[];
 } {
-  return importResults.result.mock.calls[0][0];
+  return defined(importResults.result.mock.calls[0]?.[0]);
 }
 
 describe('TpSppAdjustmentsImportService', () => {
@@ -104,7 +105,9 @@ describe('TpSppAdjustmentsImportService', () => {
       reportedSppTotalsByPlayerId: new Map([[1, 14]]),
     });
 
-    const [payload] = adjustments.syncReportedSppAdjustments.mock.calls[0];
+    const payload = defined(
+      adjustments.syncReportedSppAdjustments.mock.calls[0]?.[0],
+    );
     expect(payload.players).toEqual([
       { playerId: 1, reportedSppTotal: 14, careerCounts: undefined },
       { playerId: 2, reportedSppTotal: undefined, careerCounts: undefined },
@@ -123,9 +126,11 @@ describe('TpSppAdjustmentsImportService', () => {
       unspentSppSnapshotsByPlayerId: new Map([[1, snapshot]]),
     });
 
-    const [payload] = adjustments.syncReportedSppAdjustments.mock.calls[0];
-    expect(payload.players[0].unspentSppSnapshot).toEqual(snapshot);
-    expect(payload.players[1].unspentSppSnapshot).toBeUndefined();
+    const payload = defined(
+      adjustments.syncReportedSppAdjustments.mock.calls[0]?.[0],
+    );
+    expect(payload.players[0]?.unspentSppSnapshot).toEqual(snapshot);
+    expect(defined(payload.players[1]).unspentSppSnapshot).toBeUndefined();
   });
 
   it('chunks an id list larger than DEFAULT_BATCH_CHUNK_SIZE', async () => {

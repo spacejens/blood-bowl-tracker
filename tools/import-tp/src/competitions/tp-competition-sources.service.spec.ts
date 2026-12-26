@@ -12,6 +12,7 @@ import {
   MatchParserService,
   TournamentParserService,
 } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
@@ -200,7 +201,7 @@ async function makeService({
 
 /** The errors handed to ImportResultService.result; the collector imports nothing. */
 function errorsOf(resultSpy: ResultSpy): ImportError[] {
-  const [args] = resultSpy.mock.calls[0];
+  const args = defined(resultSpy.mock.calls[0]?.[0]);
   expect(args.imported).toBe(0);
   return args.errors;
 }
@@ -236,7 +237,7 @@ describe('TpCompetitionSourcesService', () => {
       new Map([[18442, [tpMatch('1'), tpMatch('2')]]]),
     );
     expect(collected.incompleteCompetitionTpIds).toEqual(new Set());
-    expect(collected.result).toBe(resultSpy.mock.results[0].value);
+    expect(collected.result).toBe(defined(resultSpy.mock.results[0]).value);
     expect(errorsOf(resultSpy)).toEqual([]);
   });
 

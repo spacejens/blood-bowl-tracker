@@ -245,7 +245,7 @@ describe('RosterCollectionService', () => {
 
       expect(rosters).toHaveLength(0);
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain('a string error');
+      expect(errors[0]?.message).toContain('a string error');
     });
 
     it('records a diagnostic error but keeps rosters found before a scan failure', async () => {
@@ -282,7 +282,7 @@ describe('RosterCollectionService', () => {
 
       expect(rosters).toHaveLength(0);
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain('a string error');
+      expect(errors[0]?.message).toContain('a string error');
     });
   });
 });

@@ -8,6 +8,7 @@ import {
   ImportResultService,
   ImportRunnerService,
 } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -156,7 +157,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(2);
-    const [first] = importRunner.recordUpsertResult.mock.calls[0];
+    const first = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     expect(first.item).toEqual({ rulesSet: 'BB2020', races: ['Orc'] });
     client.tpOfficialTeams.import.mockResolvedValue(outcome());
     await first.upsert();
@@ -165,7 +166,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
       races: [ORC, ORC_LEGACY],
       skillMasters: [{ skillMasterId: 41, name: 'Block', isElite: false }],
     });
-    const [second] = importRunner.recordUpsertResult.mock.calls[1];
+    const second = defined(importRunner.recordUpsertResult.mock.calls[1]?.[0]);
     expect(second.item).toEqual({ rulesSet: 'BB2020', races: ['Dwarf'] });
   });
 
@@ -180,7 +181,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
       skillMastersByMasterId: new Map(),
     });
 
-    const [options] = importRunner.recordUpsertResult.mock.calls[0];
+    const options = defined(importRunner.recordUpsertResult.mock.calls[0]?.[0]);
     expect(options.buildErrorMessage(new Error('boom'))).toBe(
       'Failed to import TP\'s official team list for rules set "BB2020", races Orc, Dwarf: boom',
     );
@@ -288,7 +289,10 @@ describe('TpOfficialTeamsFilesImportService', () => {
     });
 
     expect(importRunner.recordUpsertResult).toHaveBeenCalledTimes(2);
-    const [[rejected], [next]] = importRunner.recordUpsertResult.mock.calls;
+    const rejected = defined(
+      importRunner.recordUpsertResult.mock.calls[0]?.[0],
+    );
+    const next = defined(importRunner.recordUpsertResult.mock.calls[1]?.[0]);
     expect(rejected.item).toEqual({
       rulesSet: 'BB2020',
       races: ['Orc', 'Dwarf'],
@@ -299,7 +303,7 @@ describe('TpOfficialTeamsFilesImportService', () => {
     expect(next.item).toEqual({ rulesSet: 'BB2025', races: ['Elf'] });
     client.tpOfficialTeams.import.mockResolvedValue(second);
     await next.upsert();
-    expect(client.tpOfficialTeams.import.mock.calls[0][0].rulesSet).toBe(
+    expect(client.tpOfficialTeams.import.mock.calls[0]?.[0].rulesSet).toBe(
       'BB2025',
     );
     expect(chunkMerge.merge).toHaveBeenCalledWith({

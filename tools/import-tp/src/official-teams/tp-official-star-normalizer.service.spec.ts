@@ -1,5 +1,6 @@
 import type { TpOfficialPosition } from '@blood-bowl-tracker/api-contract';
 import { TpOfficialListingPrecedenceService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -77,7 +78,7 @@ describe('TpOfficialStarNormalizerService', () => {
       }),
     ]);
 
-    expect(result.map((race) => race.positions[0].characteristics)).toEqual([
+    expect(result.map((race) => race.positions[0]?.characteristics)).toEqual([
       OTHER_STATS,
       OTHER_STATS,
     ]);
@@ -100,7 +101,7 @@ describe('TpOfficialStarNormalizerService', () => {
       }),
     ]);
 
-    expect(result.map((race) => race.positions[0].characteristics)).toEqual([
+    expect(result.map((race) => race.positions[0]?.characteristics)).toEqual([
       OTHER_STATS,
       OTHER_STATS,
       OTHER_STATS,
@@ -128,11 +129,11 @@ describe('TpOfficialStarNormalizerService', () => {
 
       const result = service.normalize(races);
 
-      expect(result.map((race) => race.positions[0].characteristics)).toEqual([
+      expect(result.map((race) => race.positions[0]?.characteristics)).toEqual([
         STATS,
         STATS,
       ]);
-      expect(result.map((race) => race.positions[0].tpPositionId)).toEqual([
+      expect(result.map((race) => race.positions[0]?.tpPositionId)).toEqual([
         500, 501,
       ]);
     },
@@ -160,12 +161,12 @@ describe('TpOfficialStarNormalizerService', () => {
 
     const result = service.normalize(races);
 
-    expect(result.map((race) => race.positions[0].characteristics)).toEqual([
+    expect(result.map((race) => race.positions[0]?.characteristics)).toEqual([
       OTHER_STATS,
       OTHER_STATS,
       OTHER_STATS,
     ]);
-    expect(result.map((race) => race.positions[0].tpPositionId)).toEqual([
+    expect(result.map((race) => race.positions[0]?.tpPositionId)).toEqual([
       500, 501, 502,
     ]);
   });
@@ -184,7 +185,9 @@ describe('TpOfficialStarNormalizerService', () => {
     ]);
 
     for (const race of result) {
-      expect(race.positions[0]).not.toHaveProperty('skillCategoriesError');
+      expect(defined(race.positions[0])).not.toHaveProperty(
+        'skillCategoriesError',
+      );
     }
   });
 
@@ -199,7 +202,7 @@ describe('TpOfficialStarNormalizerService', () => {
       }),
     ]);
 
-    expect(result[1].positions[0].skillCategoriesError).toBe('corrupt');
+    expect(result[1]?.positions[0]?.skillCategoriesError).toBe('corrupt');
   });
 
   it('leaves a star fielded by one race untouched', () => {
