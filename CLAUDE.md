@@ -143,9 +143,10 @@ six cases applies:
    `createApiClient` gives `RPCLink` is `ResilientFetchService`
    (`packages/api-client/src/resilient-fetch.service.ts`).
 
-4. **Framework-agnostic package.** `packages/api-contract` and
-   `tools/eslint-rules` have no NestJS dependency at all. Adding one solely to
-   satisfy this convention would be a real architectural regression.
+4. **Framework-agnostic package.** `packages/api-contract`,
+   `packages/test-support` and `tools/eslint-rules` have no NestJS dependency at
+   all. Adding one solely to satisfy this convention would be a real
+   architectural regression.
 
 5. **Class factory for a base service.** A function that takes per-subclass
    configuration (a config object, or a couple of plain arguments) and returns
@@ -282,7 +283,7 @@ the compile happens:
   *does* with it. The collaborator's own algorithm is tested in the
   collaborator's own spec, not re-derived here. (Test-helper modules are
   test-only: `local/no-test-helper-imports` forbids production code from
-  importing a `*.test-helpers.ts`.)
+  importing a `*.test-helpers.ts` or `@blood-bowl-tracker/test-support`.)
 - `moduleRef.get(TheService)` means every test also verifies the service's own DI
   metadata.
 
@@ -406,6 +407,12 @@ These rules cover the rest, in test code too:
   key, declare it `x: T | undefined` instead. Combine both forms only where
   passing `undefined` and leaving the key out are both genuinely needed, such
   as a test helper's overrides, and say why in a comment.
+- **Indexed reads may be missing** (`noUncheckedIndexedAccess`). In production
+  code, prefer a form that needs no index. Otherwise handle the missing value as
+  the outcome it is, or throw an error naming the broken invariant; never
+  silence it with `!`, `as` or a made-up `??` default. In tests, use `?.` only
+  where the assertion still fails on a missing value, and `defined()` from
+  `@blood-bowl-tracker/test-support` everywhere else.
 - **No casts that hide a real type** (`as`, `as unknown as`). Prefer
   narrowing, `satisfies`, or fixing the source type.
 - **The narrowest meaningful type** for parameters, fields and variables: a
@@ -472,7 +479,8 @@ not only the lines a reviewer flagged.
 5. Give a new `packages/` package the NestJS structure of `packages/import`
    (modules and services, `reflect-metadata` as a real dependency), even while
    it has no providers yet; do not call it "NestJS-free" just because it is
-   currently empty.
+   currently empty. The exception is a framework-agnostic package (case 4 of
+   "Service vs. loose function").
 6. If `apps/discord-bot` or a package it depends on needs the new package at
    runtime, add it to `apps/discord-bot/Dockerfile` in all three places (the
    two `package.json` copy lists and the built `dist` copy); otherwise
