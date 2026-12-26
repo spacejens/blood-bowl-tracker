@@ -14,10 +14,12 @@ import {
   type AnyPgColumnBuilder,
   getTableConfig,
   integer,
+  type PgBuildColumns,
   type PgBuildExtraConfigColumns,
   type PgColumn,
   type PgSchema,
   type PgTableExtraConfig,
+  type PgTableWithColumns,
   primaryKey,
   timestamp,
 } from 'drizzle-orm/pg-core';
@@ -76,19 +78,14 @@ export interface HistoryTrackedTableOptions<
   ) => PgTableExtraConfig;
 }
 
-export function historyTrackedTable<
-  TName extends string,
-  TColumns extends Record<string, AnyPgColumnBuilder> & {
-    id: AnyPgColumnBuilder;
-  },
->({
-  schema,
-  name,
-  columns,
-  extraConfig,
-}: HistoryTrackedTableOptions<TName, TColumns>) {
-  const trackedColumns = {
-    ...columns,
+/**
+ * Builds the columns every tracked table gets in addition to its own. The
+ * return type is inferred on purpose, so that `TrackedColumns` follows this
+ * code: the compiler accepts a restated drizzle column type even when it is
+ * wrong.
+ */
+function trackingColumns() {
+  return {
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -100,6 +97,48 @@ export function historyTrackedTable<
       .notNull()
       .default(sql`tstzrange(now(), null)`),
   };
+}
+
+/** A tracked table's own columns plus the injected tracking columns. */
+type TrackedColumns<TColumns extends Record<string, AnyPgColumnBuilder>> =
+  TColumns & ReturnType<typeof trackingColumns>;
+
+/** The type drizzle gives a table built by `PgSchema['table']`. */
+type SchemaTable<
+  TName extends string,
+  TColumns extends Record<string, AnyPgColumnBuilder>,
+> = PgTableWithColumns<{
+  name: TName;
+  schema: string;
+  columns: PgBuildColumns<TName, TColumns>;
+  dialect: 'pg';
+  isAlias: false;
+}>;
+
+/** A tracked table and its history companion. */
+export interface HistoryTrackedTable<
+  TName extends string,
+  TColumns extends Record<string, AnyPgColumnBuilder>,
+> {
+  table: SchemaTable<TName, TrackedColumns<TColumns>>;
+  historyTable: SchemaTable<string, Record<string, AnyPgColumnBuilder>>;
+}
+
+export function historyTrackedTable<
+  TName extends string,
+  TColumns extends Record<string, AnyPgColumnBuilder> & {
+    id: AnyPgColumnBuilder;
+  },
+>({
+  schema,
+  name,
+  columns,
+  extraConfig,
+}: HistoryTrackedTableOptions<TName, TColumns>): HistoryTrackedTable<
+  TName,
+  TColumns
+> {
+  const trackedColumns = { ...columns, ...trackingColumns() };
 
   // Two inference pitfalls, both worked around here:
   // 1. A ternary (schema.table(name, trackedColumns, extraConfig) : schema.table(name,
