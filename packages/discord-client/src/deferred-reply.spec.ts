@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -158,9 +159,9 @@ describe('DiscordClientService deferred commands', () => {
         interaction,
         definition,
       );
-      expect(commandDeferral.defer.mock.invocationCallOrder[0]).toBeLessThan(
-        execute.mock.invocationCallOrder[0],
-      );
+      expect(
+        defined(commandDeferral.defer.mock.invocationCallOrder[0]),
+      ).toBeLessThan(defined(execute.mock.invocationCallOrder[0]));
       expect(interaction.editReply).toHaveBeenCalledWith({
         content: 'the answer',
         components: [EXPECTED_SHARE_ROW],

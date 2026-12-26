@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
@@ -200,8 +201,8 @@ describe('DiscordClientService interaction-handled listeners', () => {
     await flush();
 
     const reply = interaction.reply as Mock;
-    expect(reply.mock.invocationCallOrder[0]).toBeLessThan(
-      listener.mock.invocationCallOrder[0],
+    expect(defined(reply.mock.invocationCallOrder[0])).toBeLessThan(
+      defined(listener.mock.invocationCallOrder[0]),
     );
   });
 
@@ -336,10 +337,10 @@ describe('DiscordClientService interaction-handled listeners', () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(second).toHaveBeenCalledTimes(1);
-    expect(listener.mock.invocationCallOrder[0]).toBeLessThan(
-      second.mock.invocationCallOrder[0],
+    expect(defined(listener.mock.invocationCallOrder[0])).toBeLessThan(
+      defined(second.mock.invocationCallOrder[0]),
     );
-    expect(second.mock.calls[0][0]).toEqual(notified());
+    expect(second.mock.calls[0]?.[0]).toEqual(notified());
   });
 
   it('still notifies later listeners when an earlier one throws synchronously', async () => {
@@ -356,7 +357,7 @@ describe('DiscordClientService interaction-handled listeners', () => {
     await flush();
 
     expect(second).toHaveBeenCalledTimes(1);
-    expect(second.mock.calls[0][0]).toEqual(notified());
+    expect(second.mock.calls[0]?.[0]).toEqual(notified());
   });
 
   it('notifies a button under its matched prefix, with the customId remainder', async () => {

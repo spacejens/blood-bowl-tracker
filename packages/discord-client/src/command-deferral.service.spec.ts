@@ -1,4 +1,5 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { RepliableInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
@@ -52,9 +53,9 @@ describe('CommandDeferralService', () => {
     });
 
     expect(interaction.editReply).toHaveBeenCalledWith('Working on it.');
-    expect(interaction.deferReply.mock.invocationCallOrder[0]).toBeLessThan(
-      interaction.editReply.mock.invocationCallOrder[0],
-    );
+    expect(
+      defined(interaction.deferReply.mock.invocationCallOrder[0]),
+    ).toBeLessThan(defined(interaction.editReply.mock.invocationCallOrder[0]));
     expect(errorLog.logWarn).not.toHaveBeenCalled();
   });
 

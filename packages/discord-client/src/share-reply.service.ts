@@ -201,8 +201,11 @@ export class ShareReplyService {
       return;
     }
     this.completedShares.add(shareKey);
-    if (this.completedShares.size > MAX_REMEMBERED_SHARES) {
-      const [oldest] = this.completedShares;
+    const [oldest] = this.completedShares;
+    if (
+      this.completedShares.size > MAX_REMEMBERED_SHARES &&
+      oldest !== undefined
+    ) {
       this.completedShares.delete(oldest);
     }
   }
@@ -271,8 +274,8 @@ export class ShareReplyService {
       const message = await interaction.fetchReply();
       const key = randomUUID();
       this.prompts.set(key, { message, interaction });
-      if (this.prompts.size > MAX_REMEMBERED_PROMPTS) {
-        const [oldest] = this.prompts.keys();
+      const [oldest] = this.prompts.keys();
+      if (this.prompts.size > MAX_REMEMBERED_PROMPTS && oldest !== undefined) {
         this.prompts.delete(oldest);
       }
       await interaction.followUp({

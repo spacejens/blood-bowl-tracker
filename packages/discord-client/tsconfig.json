@@ -1,10 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "isolatedModules": true,
-    "removeComments": true,
-    "sourceMap": true,
-    "incremental": true,
-    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+    "noUncheckedIndexedAccess": true
   }
 }

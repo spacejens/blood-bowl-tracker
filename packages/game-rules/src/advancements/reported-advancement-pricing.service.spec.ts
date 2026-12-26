@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -304,7 +305,7 @@ describe('ReportedAdvancementPricingService', () => {
         service.hasConflictingCosts({
           costs: [
             ...costRows(FIXED_COSTS),
-            { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 99 },
+            { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 5, sppCost: 99 },
           ],
           maxNumber: 1,
         }),
@@ -315,8 +316,8 @@ describe('ReportedAdvancementPricingService', () => {
       expect(
         service.hasConflictingCosts({
           costs: [
-            { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 5 },
-            { ...costRows(FIXED_COSTS)[0], leagueId: 6, sppCost: 7 },
+            { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 5, sppCost: 5 },
+            { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 6, sppCost: 7 },
           ],
           maxNumber: 1,
         }),
@@ -328,7 +329,7 @@ describe('ReportedAdvancementPricingService', () => {
         service.hasConflictingCosts({
           costs: [
             ...costRows(FIXED_COSTS),
-            { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 99 },
+            { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 5, sppCost: 99 },
             ...costRows(BB2020_COSTS).slice(0, 1),
           ],
           maxNumber: 1,
