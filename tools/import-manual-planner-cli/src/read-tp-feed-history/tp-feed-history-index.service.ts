@@ -94,9 +94,10 @@ export class TpFeedHistoryIndexService {
       this.snowflakes.compare(a.id, b.id),
     );
     for (const message of ordered) {
-      if (!this.isAdvancement(message)) continue;
+      const embed = message.embeds.at(0);
+      if (embed === undefined || !this.isAdvancement(message)) continue;
       const link = `https://discord.com/channels/${input.guildId}/${input.channelId}/${message.id}`;
-      const result = this.advancementParser.parse(message.embeds[0]);
+      const result = this.advancementParser.parse(embed);
       if (!result.ok) {
         const reason = `${result.failedField} did not match the expected shape`;
         unparsed.push({ reason, messageId: message.id, link });

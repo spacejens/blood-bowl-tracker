@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -155,13 +156,15 @@ describe('TpOfficialTeamsImportService', () => {
     const characteristicsOrder =
       characteristicsSync.syncCharacteristics.mock.invocationCallOrder[0];
     expect(characteristicsOrder).toBeLessThan(
-      keywordsSync.syncKeywords.mock.invocationCallOrder[0],
+      defined(keywordsSync.syncKeywords.mock.invocationCallOrder[0]),
     );
     expect(characteristicsOrder).toBeLessThan(
-      startingSkills.syncStartingSkills.mock.invocationCallOrder[0],
+      defined(startingSkills.syncStartingSkills.mock.invocationCallOrder[0]),
     );
     expect(characteristicsOrder).toBeLessThan(
-      skillCategoriesSync.syncSkillCategories.mock.invocationCallOrder[0],
+      defined(
+        skillCategoriesSync.syncSkillCategories.mock.invocationCallOrder[0],
+      ),
     );
     expect(result).toEqual({
       races: { success: true, imported: 1, errors: [] },

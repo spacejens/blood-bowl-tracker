@@ -94,7 +94,7 @@ describe('TpRosterSnapshotIndexService', () => {
       unreadable: [],
     });
 
-    expect(snapshots.players['5'][0].sources).toEqual([
+    expect(snapshots.players['5']?.[0]?.sources).toEqual([
       'B.json',
       'a.json',
       'b.json',

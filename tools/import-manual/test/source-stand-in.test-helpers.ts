@@ -12,6 +12,7 @@ import {
   rulesSets,
   skillRulesSets,
 } from '@blood-bowl-tracker/db';
+import { defined } from '@blood-bowl-tracker/test-support';
 
 import {
   BATCH_001,
@@ -41,14 +42,14 @@ function named(
 export function curatedPicks(): Record<CuratedKind, CuratedRef> {
   const racesAndPositions = readFile(BATCH_001, 'races-and-positions.json5');
   return {
-    coach: readFile(BATCH_001, 'coaches.json5').coaches[0],
+    coach: defined(readFile(BATCH_001, 'coaches.json5').coaches[0]),
     competition: named(
-      readFile(BATCH_001, 'competitions.json5').competitions[0],
+      defined(readFile(BATCH_001, 'competitions.json5').competitions[0]),
     ),
-    skill: readFile(BATCH_001, 'skills.json5').skills[0],
-    race: racesAndPositions.races[0],
-    position: racesAndPositions.positions[0],
-    team: readFile(BATCH_001, 'teams.json5').teams[0],
+    skill: defined(readFile(BATCH_001, 'skills.json5').skills[0]),
+    race: defined(racesAndPositions.races[0]),
+    position: defined(racesAndPositions.positions[0]),
+    team: defined(readFile(BATCH_001, 'teams.json5').teams[0]),
   };
 }
 
@@ -136,18 +137,20 @@ async function writeCharacteristics(
   db: Db,
   tpId: (externalId: string) => ExternalIds,
 ): Promise<number> {
-  const [rulesSet] = await db
+  const [rulesSetRow] = await db
     .select({ id: rulesSets.id, passingFormat: rulesSets.passingFormat })
     .from(rulesSets)
     .where(eq(rulesSets.agilityFormat, 'plus'))
     .orderBy(rulesSets.id)
     .limit(1);
-  const [skillRow] = await db
+  const rulesSet = defined(rulesSetRow);
+  const [firstSkillRow] = await db
     .select({ skillId: skillRulesSets.skillId })
     .from(skillRulesSets)
     .where(eq(skillRulesSets.rulesSetId, rulesSet.id))
     .orderBy(skillRulesSets.skillId)
     .limit(1);
+  const skillRow = defined(firstSkillRow);
   const position = await client.positions.upsert({
     name: 'Stand-in Lineman',
     isStarPlayer: false,
@@ -236,18 +239,21 @@ export async function runSourceStandIn(
     players: [{ playerId: player.id, reportedSppTotal: 12 }],
   });
 
-  const [characteristics] = await db
+  const [characteristicsRow] = await db
     .select({ id: positionRulesSets.id, agility: positionRulesSets.agility })
     .from(positionRulesSets)
     .where(eq(positionRulesSets.positionId, positionId));
-  const [skillLink] = await db
+  const characteristics = defined(characteristicsRow);
+  const [skillLinkRow] = await db
     .select({ attributeValue: positionRulesSetSkills.attributeValue })
     .from(positionRulesSetSkills)
     .where(eq(positionRulesSetSkills.positionRulesSetId, characteristics.id));
-  const [stored] = await db
+  const skillLink = defined(skillLinkRow);
+  const [storedRow] = await db
     .select({ sppTotal: players.sppTotal })
     .from(players)
     .where(eq(players.id, player.id));
+  const stored = defined(storedRow);
   return {
     namesAfterRawUpsert: resent.names,
     agility: characteristics.agility,

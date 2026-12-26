@@ -3,6 +3,7 @@ import {
   TpFeedAdvancementParserService,
   TpFeedClassifierService,
 } from '@blood-bowl-tracker/parse-tp-feed';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -126,8 +127,9 @@ describe('TpFeedHistoryIndexService', () => {
         channelId: CHANNEL,
       });
 
-      const reports =
-        index.reports['Rocket From The Tombs']['#6 Grimgor (Black Orc)'];
+      const reports = defined(
+        index.reports['Rocket From The Tombs']?.['#6 Grimgor (Black Orc)'],
+      );
       expect(reports.map((r) => r.messageId)).toEqual(['9', '10']);
       expect(parser.parse).toHaveBeenCalledWith(
         advancementMessage('9').embeds[0],
@@ -149,7 +151,7 @@ describe('TpFeedHistoryIndexService', () => {
         valueText: 'Random Primary Wrestle ★3',
         rawValue: 'Random Primary ` Wrestle ` ` ★3 `',
       });
-      expect(reports[1].gain).toEqual({ skill: 'Block' });
+      expect(reports[1]?.gain).toEqual({ skill: 'Block' });
       expect(index.unparsed).toEqual([]);
     });
 
@@ -175,10 +177,9 @@ describe('TpFeedHistoryIndexService', () => {
         'Rocket From The Tombs',
         'Other Team',
       ]);
-      expect(Object.keys(index.reports['Rocket From The Tombs'])).toEqual([
-        '#6 Grimgor (Black Orc)',
-        '#7 Ug (Black Orc)',
-      ]);
+      expect(
+        Object.keys(defined(index.reports['Rocket From The Tombs'])),
+      ).toEqual(['#6 Grimgor (Black Orc)', '#7 Ug (Black Orc)']);
     });
 
     it('marks a report the bot reacted to with its check mark', () => {
@@ -205,9 +206,9 @@ describe('TpFeedHistoryIndexService', () => {
       });
 
       expect(
-        index.reports['Rocket From The Tombs']['#6 Grimgor (Black Orc)'].map(
-          (r) => r.botReacted,
-        ),
+        defined(
+          index.reports['Rocket From The Tombs']?.['#6 Grimgor (Black Orc)'],
+        ).map((r) => r.botReacted),
       ).toEqual([true, false, false, false, false]);
     });
 

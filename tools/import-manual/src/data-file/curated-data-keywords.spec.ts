@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { BATCH_001, readFile } from './curated-data.test-helpers';
@@ -39,8 +40,9 @@ describe('curated keywords', () => {
         (id) => id.system === 'tourplay.net',
       );
       expect(tp).toHaveLength(1);
-      expect(tp[0].id).toMatch(/^\d+$/);
-      codes.push(tp[0].id);
+      const { id: code } = defined(tp[0]);
+      expect(code).toMatch(/^\d+$/);
+      codes.push(code);
     }
     expect(new Set(codes).size).toBe(codes.length);
   });

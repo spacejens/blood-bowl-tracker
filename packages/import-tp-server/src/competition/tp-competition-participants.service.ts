@@ -57,8 +57,8 @@ export class TpCompetitionParticipantsService {
       })),
     );
     for (const [index, rosterId] of rosterIds.entries()) {
-      const ref = refs[index];
-      const teamEraId = ref.found
+      const ref = refs.at(index);
+      const teamEraId = ref?.found
         ? await this.teams.findTeamEraId(ref.id, competition.eraId)
         : undefined;
       if (teamEraId === undefined) {

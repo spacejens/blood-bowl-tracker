@@ -1,4 +1,5 @@
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -40,11 +41,11 @@ describe('LookupQueriesService', () => {
         { competitionId: 2, competitionName: 'Ogretoberfest 14', teamId: 20 },
       ]);
 
-      const ongoing = renderedWhere(chains[0]);
+      const ongoing = renderedWhere(defined(chains[0]));
       expect(ongoing.sql).toContain('"competitions"."end_date" is null');
       expect(ongoing.params).toEqual(['tourplay.net']);
-      expect(renderedWhere(chains[1]).params).toEqual([1, 2, 3]);
-      expect(renderedWhere(chains[2]).params).toEqual([1, 2, 3]);
+      expect(renderedWhere(defined(chains[1])).params).toEqual([1, 2, 3]);
+      expect(renderedWhere(defined(chains[2])).params).toEqual([1, 2, 3]);
     });
 
     it('counts a team as playing through a played or an upcoming match', async () => {
@@ -56,7 +57,7 @@ describe('LookupQueriesService', () => {
 
       await service.ongoingCompetitions(db);
 
-      const rendered = renderedWhere(chains[2]);
+      const rendered = renderedWhere(defined(chains[2]));
       expect(rendered.sql).toBe(
         '((((("game_data"."matches"."played_at" is not null)) or ' +
           '(("game_data"."matches"."played_at" is null and not "game_data"."matches"."removed")))) and ' +
@@ -81,7 +82,10 @@ describe('LookupQueriesService', () => {
       { teamId: 20, rosterId: '24801' },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['tourplay.net', 20]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([
+      'tourplay.net',
+      20,
+    ]);
   });
 
   it("reads every skill's Name-system ids with the skill's name", async () => {
@@ -90,7 +94,7 @@ describe('LookupQueriesService', () => {
 
     await expect(service.skillNames(db)).resolves.toEqual([row]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['Name']);
+    expect(renderedWhere(defined(chains[0])).params).toEqual(['Name']);
   });
 
   it("reads every skill's tourplay.net ids", async () => {
@@ -100,7 +104,7 @@ describe('LookupQueriesService', () => {
       { skillId: 200, masterId: '92' },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['tourplay.net']);
+    expect(renderedWhere(defined(chains[0])).params).toEqual(['tourplay.net']);
   });
 
   it("reads the candidate positions' tourplay.net ids", async () => {
@@ -110,7 +114,10 @@ describe('LookupQueriesService', () => {
       { positionId: 30, tpPositionId: '288' },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['tourplay.net', 30]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([
+      'tourplay.net',
+      30,
+    ]);
   });
 
   it('finds skills held with a variant by a player or a position, once each', async () => {
@@ -123,16 +130,17 @@ describe('LookupQueriesService', () => {
       300, 301, 302,
     ]);
 
-    const playerSkill = (
-      db.selectDistinct as unknown as { mock: { calls: unknown[][] } }
-    ).mock.calls[0][0] as { skillId: unknown };
+    const playerSkill = defined(
+      (db.selectDistinct as unknown as { mock: { calls: unknown[][] } }).mock
+        .calls[0]?.[0],
+    ) as { skillId: unknown };
     expect(renderSql(playerSkill.skillId).sql).toContain(
       '"player_advancements"."skill_id"',
     );
-    expect(renderedWhere(chains[0]).sql).toContain(
+    expect(renderedWhere(defined(chains[0])).sql).toContain(
       '"player_advancements"."attribute_value" is not null',
     );
-    expect(renderedWhere(chains[1]).sql).toContain(
+    expect(renderedWhere(defined(chains[1])).sql).toContain(
       '"position_rules_set_skills"."attribute_value" is not null',
     );
   });

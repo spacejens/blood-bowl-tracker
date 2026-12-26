@@ -4,6 +4,7 @@ import {
 } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -68,7 +69,7 @@ describe('PositionRulesQueriesService', () => {
       },
     ]);
 
-    const where = renderedWhere(chains[0]);
+    const where = renderedWhere(defined(chains[0]));
     expect(where.sql).toMatch(PAIR_FILTER);
     expect(where.params).toEqual([30, 4]);
   });
@@ -84,17 +85,17 @@ describe('PositionRulesQueriesService', () => {
 
     await expect(service.positionSkills(db, PAIRS)).resolves.toEqual([row]);
 
-    const join = renderSql(chains[0].leftJoin.mock.calls[0][1]);
+    const join = renderSql(defined(chains[0]?.leftJoin.mock.calls[0]?.[1]));
     expect(join.sql).toContain(
       '"skills_external_ids"."external_system_id" = (select',
     );
     expect(join.params).toEqual(['Name']);
-    expect(renderedWhere(chains[0]).sql).toMatch(PAIR_FILTER);
+    expect(renderedWhere(defined(chains[0])).sql).toMatch(PAIR_FILTER);
     expect(db.selectDistinctOn).toHaveBeenCalledWith(
       [positionRulesSetSkills.id],
       expect.anything(),
     );
-    expect(chains[0].orderBy).toHaveBeenCalledWith(
+    expect(chains[0]?.orderBy).toHaveBeenCalledWith(
       positionRulesSetSkills.id,
       skillExternalIds.externalId,
     );
@@ -111,7 +112,7 @@ describe('PositionRulesQueriesService', () => {
 
     await expect(service.positionAccess(db, PAIRS)).resolves.toEqual([row]);
 
-    const where = renderedWhere(chains[0]);
+    const where = renderedWhere(defined(chains[0]));
     expect(where.sql).toContain(
       '"position_rules_set_skill_categories"."removed" = $1',
     );
@@ -125,7 +126,11 @@ describe('PositionRulesQueriesService', () => {
       { positionId: 30, eraId: 4 },
     ]);
 
-    expect(renderedWhere(chains[0]).params).toEqual(['Big Guy', 30, 4]);
+    expect(renderedWhere(defined(chains[0])).params).toEqual([
+      'Big Guy',
+      30,
+      4,
+    ]);
   });
 
   it('reads no position rules sets without querying when given nothing to filter by', async () => {

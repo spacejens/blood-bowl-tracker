@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { ManualDataFileSchema } from './manual-data-file.schema';
@@ -48,7 +49,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.playerAdvancementOrders[0].advancements).toHaveLength(3);
+    expect(parsed.playerAdvancementOrders[0]?.advancements).toHaveLength(3);
   });
 
   it('accepts an entry with no advancements', () => {
@@ -61,7 +62,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(parsed.playerAdvancementOrders[0].advancements).toEqual([]);
+    expect(parsed.playerAdvancementOrders[0]?.advancements).toEqual([]);
   });
 
   it('rejects an advancement naming both a skill and a characteristic', () => {
@@ -89,7 +90,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophyAwards[0].trophy).toBe('Season MVP');
+    expect(parsed.trophyAwards[0]?.trophy).toBe('Season MVP');
   });
 
   it('accepts an optional grantedSkill reference on a trophy award', () => {
@@ -108,11 +109,11 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophyAwards[0].grantedSkill).toEqual({
+    expect(parsed.trophyAwards[0]?.grantedSkill).toEqual({
       system: 'Name',
       id: 'Disturbing Presence',
     });
-    expect(parsed.trophyAwards[1].grantedSkill).toBeUndefined();
+    expect(defined(parsed.trophyAwards[1]).grantedSkill).toBeUndefined();
   });
 
   it('defaults a trophy\u2019s eligible positions to an empty array', () => {
@@ -126,7 +127,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].awardRuleEligiblePositions).toEqual([]);
+    expect(parsed.trophies[0]?.awardRuleEligiblePositions).toEqual([]);
   });
 
   it('accepts a trophy restricted to specific positions by Name id', () => {
@@ -146,7 +147,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].awardRuleEligiblePositions).toEqual([
+    expect(parsed.trophies[0]?.awardRuleEligiblePositions).toEqual([
       'Ogre: Ogre Blocker',
       'Ogre: Ogre Runt Punter',
     ]);
@@ -179,7 +180,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.positionRulesSets[0].passing).toBe(5);
+    expect(parsed.positionRulesSets[0]?.passing).toBe(5);
   });
 
   it('defaults the positionRulesSets section to empty', () => {
@@ -199,7 +200,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.positionRulesSets[0].passing).toBeUndefined();
+    expect(defined(parsed.positionRulesSets[0]).passing).toBeUndefined();
   });
 
   it('rejects a characteristics entry whose passing is null', () => {
@@ -217,7 +218,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(result.error?.issues[0].path).toEqual([
+    expect(result.error?.issues[0]?.path).toEqual([
       'positionRulesSets',
       0,
       'passing',
@@ -275,9 +276,9 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.eras[0].endDate).toBeUndefined();
-    expect(parsed.races[0].eras).toHaveLength(1);
-    expect(parsed.positions[0].raceEras).toHaveLength(1);
+    expect(defined(parsed.eras[0]).endDate).toBeUndefined();
+    expect(parsed.races[0]?.eras).toHaveLength(1);
+    expect(parsed.positions[0]?.raceEras).toHaveLength(1);
   });
 
   it('accepts a rules set declaring its characteristic formats', () => {
@@ -294,7 +295,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.rulesSets[0].agilityFormat).toBe('plus');
+    expect(parsed.rulesSets[0]?.agilityFormat).toBe('plus');
   });
 
   it('rejects an unknown characteristic format', () => {
@@ -327,8 +328,8 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.races[0].eras).toEqual([]);
-    expect(parsed.positions[0].raceEras).toEqual([]);
+    expect(parsed.races[0]?.eras).toEqual([]);
+    expect(parsed.positions[0]?.raceEras).toEqual([]);
   });
 
   it('rejects an entry with no external IDs', () => {
@@ -381,12 +382,12 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitions[0].type).toBe('season');
-    expect(parsed.competitions[0].era).toEqual({
+    expect(parsed.competitions[0]?.type).toBe('season');
+    expect(parsed.competitions[0]?.era).toEqual({
       system: 'Name',
       id: 'name:season-12',
     });
-    expect(parsed.competitions[0].externalIds).toHaveLength(2);
+    expect(parsed.competitions[0]?.externalIds).toHaveLength(2);
   });
 
   it('rejects a competition with an unknown type', () => {
@@ -417,8 +418,8 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitions[0].startDate).toBe('2011-09-09');
-    expect(parsed.competitions[0].endDate).toBe('2011-12-18');
+    expect(parsed.competitions[0]?.startDate).toBe('2011-09-09');
+    expect(parsed.competitions[0]?.endDate).toBe('2011-12-18');
   });
 
   it('rejects a competition whose start date is not an ISO date', () => {
@@ -445,7 +446,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitions[0].endDate).toBeNull();
+    expect(defined(parsed.competitions[0]).endDate).toBeNull();
   });
 
   it('rejects a competition whose end date is not an ISO date', () => {
@@ -471,10 +472,11 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitions[0].era).toBeUndefined();
-    expect(parsed.competitions[0].type).toBeUndefined();
-    expect(parsed.competitions[0].startDate).toBeUndefined();
-    expect(parsed.competitions[0].endDate).toBeUndefined();
+    const competition = defined(parsed.competitions[0]);
+    expect(competition.era).toBeUndefined();
+    expect(competition.type).toBeUndefined();
+    expect(competition.startDate).toBeUndefined();
+    expect(competition.endDate).toBeUndefined();
   });
 
   it('accepts a rename-only era entry with no league, rules sets or dates', () => {
@@ -486,9 +488,10 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.eras[0].league).toBeUndefined();
-    expect(parsed.eras[0].startDate).toBeUndefined();
-    expect(parsed.eras[0].rulesSets).toEqual([]);
+    const era = defined(parsed.eras[0]);
+    expect(era.league).toBeUndefined();
+    expect(era.startDate).toBeUndefined();
+    expect(era.rulesSets).toEqual([]);
   });
 
   it('accepts an explicit null endDate on an era, to clear a stored end date', () => {
@@ -501,7 +504,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.eras[0].endDate).toBeNull();
+    expect(defined(parsed.eras[0]).endDate).toBeNull();
   });
 
   it('accepts a rename-only team entry with no race or coach', () => {
@@ -510,8 +513,9 @@ describe('ManualDataFileSchema', () => {
         { name: 'Renamed Team', externalIds: [{ system: 'Name', id: 'rt' }] },
       ],
     });
-    expect(parsed.teams[0].race).toBeUndefined();
-    expect(parsed.teams[0].coach).toBeUndefined();
+    const team = defined(parsed.teams[0]);
+    expect(team.race).toBeUndefined();
+    expect(team.coach).toBeUndefined();
   });
 
   it('accepts a position entry with no isStarPlayer flag', () => {
@@ -520,7 +524,7 @@ describe('ManualDataFileSchema', () => {
         { name: 'Blitzer', externalIds: [{ system: 'Name', id: 'blitzer' }] },
       ],
     });
-    expect(parsed.positions[0].isStarPlayer).toBeUndefined();
+    expect(defined(parsed.positions[0]).isStarPlayer).toBeUndefined();
   });
 
   it('still requires a name on every entry — it is the entry label used in errors', () => {
@@ -549,8 +553,8 @@ describe('ManualDataFileSchema', () => {
     });
 
     expect(parsed.sppAwardValues).toHaveLength(2);
-    expect(parsed.sppAwardValues[0].race).toBeUndefined();
-    expect(parsed.sppAwardValues[1].race).toEqual({
+    expect(defined(parsed.sppAwardValues[0]).race).toBeUndefined();
+    expect(parsed.sppAwardValues[1]?.race).toEqual({
       system: 'tloeg.bbleague.se',
       id: '16',
     });
@@ -663,8 +667,8 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].recipientKind).toBe('team');
-    expect(parsed.trophies[0].description).toBe(
+    expect(parsed.trophies[0]?.recipientKind).toBe('team');
+    expect(parsed.trophies[0]?.description).toBe(
       'The team that wins after four matches.',
     );
   });
@@ -697,7 +701,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].description).toBeUndefined();
+    expect(defined(parsed.trophies[0]).description).toBeUndefined();
   });
 
   it('rejects a trophy with an unknown recipient kind', () => {
@@ -735,7 +739,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitionGroups[0].league.id).toBe('tLoEG');
+    expect(parsed.competitionGroups[0]?.league.id).toBe('tLoEG');
   });
 
   it('requires a competition group entry to name a league', () => {
@@ -758,7 +762,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.competitionGroups[0].namePattern).toBe(
+    expect(parsed.competitionGroups[0]?.namePattern).toBe(
       '^(?:tLoEGBBL[\\s-]*)?Chaos Cup(?:\\s*\\d+)?$',
     );
   });
@@ -813,15 +817,15 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].competitionGroup).toEqual({
+    expect(parsed.trophies[0]?.competitionGroup).toEqual({
       system: 'Name',
       id: 'Major Season',
     });
-    expect(parsed.competitions[0].competitionGroup).toEqual({
+    expect(parsed.competitions[0]?.competitionGroup).toEqual({
       system: 'Name',
       id: 'Korpen',
     });
-    expect(parsed.competitions[0].name).toBeUndefined();
+    expect(defined(parsed.competitions[0]).name).toBeUndefined();
   });
 
   it('accepts a trophy scoped to a league', () => {
@@ -841,7 +845,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].league).toEqual({
+    expect(parsed.trophies[0]?.league).toEqual({
       system: 'tloeg.bbleague.se',
       id: 'tLoEG',
     });
@@ -866,8 +870,8 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].awardRuleKind).toBe('max_count');
-    expect(parsed.trophies[0].awardRuleMatchEventTypes).toHaveLength(2);
+    expect(parsed.trophies[0]?.awardRuleKind).toBe('max_count');
+    expect(parsed.trophies[0]?.awardRuleMatchEventTypes).toHaveLength(2);
   });
 
   it('parses a trophy entry carrying an award procedure', () => {
@@ -882,7 +886,7 @@ describe('ManualDataFileSchema', () => {
         },
       ],
     });
-    expect(parsed.trophies[0].awardProcedure).toBe(
+    expect(parsed.trophies[0]?.awardProcedure).toBe(
       'Taken from the season standings.',
     );
   });
@@ -910,7 +914,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(data.skillRulesSets[0].category).toBe('agility');
+    expect(data.skillRulesSets[0]?.category).toBe('agility');
   });
 
   it('rejects a skillRulesSets entry with an unknown category', () => {
@@ -938,7 +942,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(parsed.skillRulesSets[0].isElite).toBe(false);
+    expect(parsed.skillRulesSets[0]?.isElite).toBe(false);
   });
 
   it('keeps an explicitly curated skillRulesSets entry isElite', () => {
@@ -953,7 +957,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(parsed.skillRulesSets[0].isElite).toBe(true);
+    expect(parsed.skillRulesSets[0]?.isElite).toBe(true);
   });
 
   it('parses a positionRulesSetSkills entry with several skills', () => {
@@ -970,7 +974,7 @@ describe('ManualDataFileSchema', () => {
       ],
     });
 
-    expect(data.positionRulesSetSkills[0].skills).toHaveLength(2);
+    expect(data.positionRulesSetSkills[0]?.skills).toHaveLength(2);
   });
 
   it('defaults all three new sections to empty arrays', () => {

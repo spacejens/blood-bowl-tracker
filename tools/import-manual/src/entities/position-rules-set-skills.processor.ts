@@ -68,17 +68,20 @@ export class PositionRulesSetSkillsProcessor {
         continue;
       }
 
-      const entries: PositionRulesSetSkillEntry[] = skillIds.map(
-        (skillId, index) => {
-          const skillRef = entry.skills[index];
+      const entries = entry.skills.map(
+        (skill, index): PositionRulesSetSkillEntry => {
+          const skillId = skillIds[index];
+          if (skillId === undefined) {
+            throw new Error(
+              `No id was resolved for skill ${index + 1} of position "${entry.position.id}".`,
+            );
+          }
           return {
             positionId,
             rulesSetId,
             skillId,
             attributeValue:
-              'attributeValue' in skillRef
-                ? skillRef.attributeValue
-                : undefined,
+              'attributeValue' in skill ? skill.attributeValue : undefined,
           };
         },
       );

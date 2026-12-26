@@ -13,6 +13,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -221,7 +222,7 @@ describe('TpMatchUpsertService', () => {
         // Teams are only replaced while the match is unplayed.
         expect(
           plannedMatches.replaceTeams.mock.invocationCallOrder[0],
-        ).toBeLessThan(matches.upsert.mock.invocationCallOrder[0]);
+        ).toBeLessThan(defined(matches.upsert.mock.invocationCallOrder[0]));
         expect(errors).toEqual([]);
       });
 

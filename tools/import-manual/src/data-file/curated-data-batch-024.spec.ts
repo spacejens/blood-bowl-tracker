@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -33,6 +34,8 @@ describe('curated batch 024 Minor Season 25 end date', () => {
     );
 
     expect(era?.endDate).toBeDefined();
-    expect(readBatch(BATCH_024).competitions[0].endDate).toBe(era?.endDate);
+    expect(defined(readBatch(BATCH_024).competitions[0]).endDate).toBe(
+      era?.endDate,
+    );
   });
 });

@@ -23,9 +23,15 @@ export interface SplitSearchInput {
   skillNames: readonly SkillNameRow[];
 }
 
+/** One report given to one of its possible owners. */
+interface Assignment {
+  ownerId: number;
+  report: TpFeedHistoryReport;
+}
+
 /** One split being judged, with the verdicts already known. */
 interface Judged {
-  split: readonly number[];
+  split: readonly Assignment[];
   input: SplitSearchInput;
   memo: Map<string, FeedFit>;
 }
@@ -76,22 +82,21 @@ export class FeedSplitSearchService {
       if (possible > 1) {
         return undefined;
       }
-      proven =
-        verdict === 'valid' ? this.byOwner(split, input.reports) : undefined;
+      proven = verdict === 'valid' ? this.byOwner(split) : undefined;
     }
     return proven;
   }
 
-  /** Every split: element n is the owner id report n goes to. */
-  private *splits(reports: readonly SplitReport[]): Generator<number[]> {
-    if (reports.length === 0) {
+  /** Every split: element n gives report n to one of its owners. */
+  private *splits(reports: readonly SplitReport[]): Generator<Assignment[]> {
+    const first = reports.at(0);
+    if (first === undefined) {
       yield [];
       return;
     }
-    const [first, ...rest] = reports;
-    for (const tail of this.splits(rest)) {
+    for (const tail of this.splits(reports.slice(1))) {
       for (const ownerId of first.owners) {
-        yield [ownerId, ...tail];
+        yield [{ ownerId, report: first.report }, ...tail];
       }
     }
   }
@@ -101,16 +106,18 @@ export class FeedSplitSearchService {
     const { split, input, memo } = judged;
     let unknown = false;
     for (const [playerId, owner] of input.owners) {
-      const indices = split.flatMap((id, at) => (id === playerId ? [at] : []));
-      if (indices.length === 0) {
+      const owned = split.flatMap(({ ownerId, report }, at) =>
+        ownerId === playerId ? [{ at, report }] : [],
+      );
+      if (owned.length === 0) {
         continue;
       }
-      const key = `${playerId}:${indices.join(',')}`;
+      const key = `${playerId}:${owned.map(({ at }) => at).join(',')}`;
       const fit =
         memo.get(key) ??
         this.fits.fit({
           owner,
-          reports: indices.map((at) => input.reports[at].report),
+          reports: owned.map(({ report }) => report),
           skillNames: input.skillNames,
         });
       memo.set(key, fit);
@@ -123,13 +130,12 @@ export class FeedSplitSearchService {
   }
 
   private byOwner(
-    split: readonly number[],
-    reports: readonly SplitReport[],
+    split: readonly Assignment[],
   ): Map<number, TpFeedHistoryReport[]> {
     const owned = new Map<number, TpFeedHistoryReport[]>();
-    split.forEach((ownerId, at) => {
-      owned.set(ownerId, [...(owned.get(ownerId) ?? []), reports[at].report]);
-    });
+    for (const { ownerId, report } of split) {
+      owned.set(ownerId, [...(owned.get(ownerId) ?? []), report]);
+    }
     return owned;
   }
 }

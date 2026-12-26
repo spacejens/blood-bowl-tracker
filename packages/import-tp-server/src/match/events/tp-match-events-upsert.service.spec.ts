@@ -175,7 +175,9 @@ describe('TpMatchEventsUpsertService', () => {
       { externalSystemId: TP_SYSTEM_ID, externalId: '5002' },
       { externalSystemId: TP_SYSTEM_ID, externalId: '6001' },
     ]);
-    expect(builder.buildEventData.mock.calls[0][0].playerIdsByLineUpId).toEqual(
+    expect(
+      builder.buildEventData.mock.calls[0]?.[0].playerIdsByLineUpId,
+    ).toEqual(
       new Map([
         [5001, 700],
         [6001, 710],
@@ -210,9 +212,9 @@ describe('TpMatchEventsUpsertService', () => {
       { externalSystemId: TP_SYSTEM_ID, externalId: '5001' },
       { externalSystemId: TP_SYSTEM_ID, externalId: '5009' },
     ]);
-    expect(builder.buildEventData.mock.calls[0][0].playerIdsByLineUpId).toEqual(
-      new Map([[5009, 720]]),
-    );
+    expect(
+      builder.buildEventData.mock.calls[0]?.[0].playerIdsByLineUpId,
+    ).toEqual(new Map([[5009, 720]]));
   });
 
   it('looks up no players when the match names none', async () => {
@@ -224,6 +226,24 @@ describe('TpMatchEventsUpsertService', () => {
     });
 
     expect(players.resolveBatch).not.toHaveBeenCalled();
+  });
+
+  it('throws when a row was built without an external id', async () => {
+    builder.buildEventData.mockReturnValue([
+      { ...eventData('tp-72'), externalIds: [] },
+    ]);
+
+    await expect(
+      service.upsertEvents({
+        match: tpMatch({ matchEvents: [WEATHER] }),
+        matchId: MATCH_DB_ID,
+        context: matchContext(),
+        errors,
+      }),
+    ).rejects.toThrow(
+      `Event 72 of match ${MATCH_TP_ID} was built without an external id.`,
+    );
+    expect(matchEvents.upsert).not.toHaveBeenCalled();
   });
 
   it('records one error per failed row and still writes the rest', async () => {

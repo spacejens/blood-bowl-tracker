@@ -84,7 +84,7 @@ describe('TpOfficialTeamsFetchService', () => {
       session: given,
     });
 
-    expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
+    expect(requestFetch.fetch.mock.calls[0]?.[0].session).toBe(given);
   });
 
   it('records one error and fetches nothing for a rules set TP has no id for', async () => {

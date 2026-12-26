@@ -224,7 +224,7 @@ describe('TpCompetitionTrophyAwardsService', () => {
         },
       ]),
     ).resolves.toBe(0);
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       `Skipping the "1-Major Season" award in competition ${COMPETITION_TP_ID}: roster 220540 (or bdc37d92-e867-4968-b3aa-ced1ff984414) is not a linked participant of the competition.`,
     );
   });

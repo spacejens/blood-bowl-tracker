@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { ManualDataFileSchema } from './manual-data-file.schema';
@@ -15,14 +16,14 @@ describe('ManualDataFileSchema trophies grantsSkill', () => {
     expect(
       ManualDataFileSchema.parse({
         trophies: [{ ...entry, grantsSkill: true }],
-      }).trophies[0].grantsSkill,
+      }).trophies[0]?.grantsSkill,
     ).toBe(true);
   });
 
   it('leaves an omitted grant undefined rather than defaulting it', () => {
-    expect(
-      ManualDataFileSchema.parse({ trophies: [entry] }).trophies[0].grantsSkill,
-    ).toBeUndefined();
+    const parsed = ManualDataFileSchema.parse({ trophies: [entry] });
+
+    expect(defined(parsed.trophies[0]).grantsSkill).toBeUndefined();
   });
 
   it('rejects a grant that is not a boolean', () => {
@@ -39,14 +40,14 @@ describe('ManualDataFileSchema trophies sortOrder', () => {
     expect(
       ManualDataFileSchema.parse({
         trophies: [{ ...entry, sortOrder: 320 }],
-      }).trophies[0].sortOrder,
+      }).trophies[0]?.sortOrder,
     ).toBe(320);
   });
 
   it('leaves an omitted sort order undefined rather than defaulting it', () => {
-    expect(
-      ManualDataFileSchema.parse({ trophies: [entry] }).trophies[0].sortOrder,
-    ).toBeUndefined();
+    const parsed = ManualDataFileSchema.parse({ trophies: [entry] });
+
+    expect(defined(parsed.trophies[0]).sortOrder).toBeUndefined();
   });
 
   it('rejects a sort order that is not an integer', () => {

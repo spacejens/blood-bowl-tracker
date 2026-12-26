@@ -1,4 +1,5 @@
 import { CompetitionGroupsImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -100,7 +101,7 @@ describe('CompetitionGroupsProcessor', () => {
     );
     expect(refResolver.resolveRef).toHaveBeenCalledWith(
       expect.objectContaining({
-        ref: data.competitionGroups[0].league,
+        ref: defined(data.competitionGroups[0]).league,
         kind: 'league',
       }),
     );

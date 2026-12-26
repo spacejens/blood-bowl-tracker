@@ -98,13 +98,13 @@ export class SnapshotFillStageService {
 
   decide(input: SnapshotStageInput): StageDecision {
     const states = input.snapshot;
-    if (states === undefined || states.length === 0) {
+    const state = states?.at(0);
+    if (states === undefined || state === undefined) {
       return { reason: 'snapshot-missing' };
     }
     if (states.length > 1) {
       return { reason: 'snapshot-disagrees' };
     }
-    const state = states[0];
     if (input.candidate.unspentSpp === null) {
       return { reason: 'unspent-spp-missing' };
     }

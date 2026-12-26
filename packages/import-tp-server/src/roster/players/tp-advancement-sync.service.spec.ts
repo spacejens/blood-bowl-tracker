@@ -14,6 +14,7 @@ import {
   UnspentSppService,
 } from '@blood-bowl-tracker/game-data';
 import { UpsertRecorderService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -43,10 +44,19 @@ const STORED: StoredPlayerAdvancement[] = [
     isFreeExtra: false,
   },
 ];
-const SKILL_ENTRIES: PlayerSkillEntry[] = [
-  { playerId: PLAYER_ID, skillId: 7, source: 'chosen', advancementOrder: 1 },
-  { playerId: PLAYER_ID, skillId: 8, source: 'chosen', advancementOrder: 5 },
-];
+const SKILL_7_ENTRY: PlayerSkillEntry = {
+  playerId: PLAYER_ID,
+  skillId: 7,
+  source: 'chosen',
+  advancementOrder: 1,
+};
+const SKILL_8_ENTRY: PlayerSkillEntry = {
+  playerId: PLAYER_ID,
+  skillId: 8,
+  source: 'chosen',
+  advancementOrder: 5,
+};
+const SKILL_ENTRIES: PlayerSkillEntry[] = [SKILL_7_ENTRY, SKILL_8_ENTRY];
 const SKILL_8_PENDING: PlayerSkillEntry = {
   playerId: PLAYER_ID,
   skillId: 8,
@@ -61,7 +71,7 @@ const ST_PENDING: PlayerSkillEntry = {
 };
 /** Two new advancements (skill 8 and an ST increase) left to deduce. */
 const PENDING_PLAN: LiveAdvancementPlan = {
-  entries: [SKILL_ENTRIES[0], SKILL_8_PENDING, ST_PENDING],
+  entries: [SKILL_7_ENTRY, SKILL_8_PENDING, ST_PENDING],
   pendingIndexes: [1, 2],
   firstNumber: 2,
 };
@@ -131,7 +141,7 @@ describe('TpAdvancementSyncService', () => {
 
   it('plans from the stored rows and writes once when nothing is pending', async () => {
     const plan: LiveAdvancementPlan = {
-      entries: [SKILL_ENTRIES[0], { ...SKILL_8_PENDING, orderConfirmed: true }],
+      entries: [SKILL_7_ENTRY, { ...SKILL_8_PENDING, orderConfirmed: true }],
       pendingIndexes: [],
       firstNumber: 2,
     };
@@ -158,8 +168,8 @@ describe('TpAdvancementSyncService', () => {
   it('plans with the free extras the write will store, though TP did not flag them', async () => {
     // TP omits isExtra on skill 8, which a trophy award of the player grants.
     const resolved: PlayerSkillEntry[] = [
-      SKILL_ENTRIES[0],
-      { ...SKILL_ENTRIES[1], isFreeExtra: true },
+      SKILL_7_ENTRY,
+      { ...SKILL_8_ENTRY, isFreeExtra: true },
     ];
     reads.resolveFreeExtras.mockResolvedValue(resolved);
     order.liveEntries.mockReturnValue({
@@ -225,7 +235,9 @@ describe('TpAdvancementSyncService', () => {
 
     await syncPlayer();
 
-    expect(order.liveEntries.mock.calls[0][0]).not.toHaveProperty('bulk');
+    expect(defined(order.liveEntries.mock.calls[0]?.[0])).not.toHaveProperty(
+      'bulk',
+    );
   });
 
   it('writes the one order the spent SPP allows, confirmed', async () => {
@@ -254,7 +266,7 @@ describe('TpAdvancementSyncService', () => {
     });
     expect(playerSkills.sync).toHaveBeenNthCalledWith(2, {
       entries: [
-        SKILL_ENTRIES[0],
+        SKILL_7_ENTRY,
         { ...SKILL_8_PENDING, advancementOrder: 3, orderConfirmed: true },
         { ...ST_PENDING, advancementOrder: 2, orderConfirmed: true },
       ],
@@ -265,7 +277,7 @@ describe('TpAdvancementSyncService', () => {
   it('passes the gained order on and the known order to the deduction', async () => {
     const skill9: PlayerSkillEntry = { ...SKILL_8_PENDING, skillId: 9 };
     order.liveEntries.mockReturnValue({
-      entries: [SKILL_ENTRIES[0], skill9, SKILL_8_PENDING, ST_PENDING],
+      entries: [SKILL_7_ENTRY, skill9, SKILL_8_PENDING, ST_PENDING],
       pendingIndexes: [1, 2, 3],
       orderedIndexes: [1, 2],
       firstNumber: 2,
@@ -289,7 +301,7 @@ describe('TpAdvancementSyncService', () => {
   it('plans without the gained order unless it is known', async () => {
     await syncPlayer();
 
-    expect(order.liveEntries.mock.calls[0][0]).not.toHaveProperty(
+    expect(defined(order.liveEntries.mock.calls[0]?.[0])).not.toHaveProperty(
       'gainedOrderKnown',
     );
   });
@@ -306,7 +318,7 @@ describe('TpAdvancementSyncService', () => {
 
     expect(playerSkills.sync).toHaveBeenNthCalledWith(2, {
       entries: [
-        SKILL_ENTRIES[0],
+        SKILL_7_ENTRY,
         { ...SKILL_8_PENDING, orderConfirmed: true },
         { ...ST_PENDING, orderConfirmed: true },
       ],
@@ -358,7 +370,7 @@ describe('TpAdvancementSyncService', () => {
 
   it('confirms a lone pending advancement the spent SPP allows', async () => {
     order.liveEntries.mockReturnValue({
-      entries: [SKILL_ENTRIES[0], SKILL_8_PENDING],
+      entries: [SKILL_7_ENTRY, SKILL_8_PENDING],
       pendingIndexes: [1],
       firstNumber: 2,
     });
@@ -374,14 +386,14 @@ describe('TpAdvancementSyncService', () => {
       spent: 31,
     });
     expect(playerSkills.sync).toHaveBeenNthCalledWith(2, {
-      entries: [SKILL_ENTRIES[0], { ...SKILL_8_PENDING, orderConfirmed: true }],
+      entries: [SKILL_7_ENTRY, { ...SKILL_8_PENDING, orderConfirmed: true }],
       characteristicPlayerIds: [PLAYER_ID],
     });
   });
 
   it('leaves a lone pending advancement unconfirmed when the spend does not allow it', async () => {
     order.liveEntries.mockReturnValue({
-      entries: [SKILL_ENTRIES[0], SKILL_8_PENDING],
+      entries: [SKILL_7_ENTRY, SKILL_8_PENDING],
       pendingIndexes: [1],
       firstNumber: 2,
     });
@@ -392,9 +404,18 @@ describe('TpAdvancementSyncService', () => {
 
     expect(playerSkills.sync).toHaveBeenCalledTimes(1);
     expect(playerSkills.sync).toHaveBeenCalledWith({
-      entries: [SKILL_ENTRIES[0], SKILL_8_PENDING],
+      entries: [SKILL_7_ENTRY, SKILL_8_PENDING],
       characteristicPlayerIds: [PLAYER_ID],
     });
+  });
+
+  it('throws when the write gave no row id for a pending advancement', async () => {
+    playerSkills.sync.mockResolvedValue({ playerSkillIds: [40, 41] });
+
+    await expect(syncPlayer()).rejects.toThrow(
+      'The advancement write gave no row id for entry 2.',
+    );
+    expect(deduction.deduce).not.toHaveBeenCalled();
   });
 
   it('records a failed read of the stored rows and writes nothing', async () => {

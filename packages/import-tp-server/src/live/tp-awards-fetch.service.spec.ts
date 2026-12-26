@@ -119,7 +119,7 @@ describe('TpAwardsFetchService', () => {
       session: given,
     });
 
-    expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
+    expect(requestFetch.fetch.mock.calls[0]?.[0].session).toBe(given);
   });
 
   it('yields undefined without parsing when the request fails', async () => {

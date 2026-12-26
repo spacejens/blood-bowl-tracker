@@ -4,6 +4,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -81,7 +82,9 @@ describe('TpPlannedMatchUpsertService', () => {
       externalIds: [{ externalSystemId: TP_SYSTEM_ID, externalId: '662797' }],
       teamEraIds: [],
     });
-    expect(matches.upsert.mock.calls[0][0]).not.toHaveProperty('playedAt');
+    expect(defined(matches.upsert.mock.calls[0]?.[0])).not.toHaveProperty(
+      'playedAt',
+    );
     expect(matchUpsert.syncPlannedParticipation).toHaveBeenCalledWith({
       match: plannedMatch(),
       matchId: MATCH_DB_ID,

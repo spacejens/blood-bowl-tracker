@@ -1,4 +1,5 @@
 import type { ImportResult } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -54,7 +55,7 @@ async function makeService(seed: Seed = {}) {
   reader.readRaw.mockImplementation((dir) => Promise.resolve({ dir: [dir] }));
   const hasher = mock<BatchContentHashService>();
   hasher.hash.mockImplementation((raw) => {
-    const found = batches.find((b) => b.dir === raw.dir[0]);
+    const found = batches.find((b) => b.dir === defined(raw.dir)[0]);
     return found === undefined ? 'unknown' : hashOf(found);
   });
   const ledger = mock<BatchLedgerService>();
@@ -107,7 +108,7 @@ describe('BatchRunnerService.apply', () => {
       ]);
       // Each batch is recorded right after its own import, before the next.
       expect(ledger.record.mock.invocationCallOrder[0]).toBeLessThan(
-        manualImport.run.mock.invocationCallOrder[1],
+        defined(manualImport.run.mock.invocationCallOrder[1]),
       );
     });
 

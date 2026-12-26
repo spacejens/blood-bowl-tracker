@@ -1,5 +1,6 @@
 import { WriteFileService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { LastingReductionService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -324,7 +325,7 @@ describe('GenerateIncompletePlayerFillsService', () => {
     expect(scratch.split).toHaveBeenCalledWith(
       expect.objectContaining({ repairs: [REPAIR, OTHER] }),
     );
-    expect(scratch.split.mock.calls[0]?.[0]).not.toHaveProperty('out');
+    expect(defined(scratch.split.mock.calls[0]?.[0])).not.toHaveProperty('out');
     expect(renderer.render).toHaveBeenCalledWith([ENTRY], [REPAIR]);
     expect(result.section).toBe('// file\n');
     expect(writeFile.run).not.toHaveBeenCalled();
@@ -458,7 +459,7 @@ describe('GenerateIncompletePlayerFillsService', () => {
     expect(planner.plan).toHaveBeenCalledWith(eligibleInput({ snapshots }));
     expect(
       snapshotStore.readSnapshots.mock.invocationCallOrder[0],
-    ).toBeLessThan(queries.load.mock.invocationCallOrder[0]);
+    ).toBeLessThan(defined(queries.load.mock.invocationCallOrder[0]));
   });
 
   it('stops before any query when the snapshots cannot be read', async () => {

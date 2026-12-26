@@ -106,20 +106,17 @@ export class SnapshotOrderSearchService {
       ) {
         return { kind: outcome.kind };
       }
-      if (
-        outcome.kind !== 'priced' ||
-        outcome.total !== input.spent ||
-        !this.honours({ fixed, steps, stepCosts: outcome.stepCosts })
-      ) {
+      if (outcome.kind !== 'priced' || outcome.total !== input.spent) {
+        continue;
+      }
+      const priced = this.withCosts(steps, outcome.stepCosts);
+      if (!this.honours(fixed, priced)) {
         continue;
       }
       if (found !== undefined) {
         return { kind: 'ambiguous' };
       }
-      found = steps.map((step, at) => ({
-        ...step,
-        reportedCost: outcome.stepCosts[at],
-      }));
+      found = priced;
     }
     return found === undefined
       ? { kind: 'none' }
@@ -140,10 +137,11 @@ export class SnapshotOrderSearchService {
           return access === undefined ? [] : [access];
         }),
       );
-      if (accesses.size !== 1) {
+      const category = [...accesses].at(0);
+      if (category === undefined || accesses.size > 1) {
         return undefined;
       }
-      skills.push({ ...skill, category: [...accesses][0] });
+      skills.push({ ...skill, category });
     }
     return skills;
   }
@@ -165,32 +163,46 @@ export class SnapshotOrderSearchService {
     );
   }
 
+  /** The steps with their prices as the reported costs. */
+  private withCosts(
+    steps: readonly SnapshotStep[],
+    stepCosts: readonly number[],
+  ): SnapshotStep[] {
+    return steps.map((step, index) => {
+      const reportedCost = stepCosts.at(index);
+      if (reportedCost === undefined) {
+        throw new Error(`Pricing gave no cost for advancement ${index + 1}.`);
+      }
+      return { ...step, reportedCost };
+    });
+  }
+
   /**
    * Whether each fixed report's skill sits where its selection, category and
    * shown cost put it, and the reports sit in the order they were given.
    */
-  private honours(parts: {
-    fixed: readonly SnapshotStep[];
-    steps: readonly SnapshotStep[];
-    stepCosts: readonly number[];
-  }): boolean {
+  private honours(
+    fixed: readonly SnapshotStep[],
+    steps: readonly SnapshotStep[],
+  ): boolean {
     let previous = -1;
-    for (const report of parts.fixed) {
-      const at = parts.steps.findIndex(
-        (step) => step.skillId === report.skillId,
+    for (const report of fixed) {
+      const placed = [...steps.entries()].find(
+        ([, step]) => step.skillId === report.skillId,
       );
-      if (at === -1 || at <= previous) {
+      if (placed === undefined) {
         return false;
       }
-      previous = at;
-      const step = parts.steps[at];
+      const [at, step] = placed;
       if (
+        at <= previous ||
         step.selection !== report.selection ||
         step.category !== report.category ||
-        parts.stepCosts[at] !== report.reportedCost
+        step.reportedCost !== report.reportedCost
       ) {
         return false;
       }
+      previous = at;
     }
     return true;
   }
@@ -200,17 +212,34 @@ export class SnapshotOrderSearchService {
     skills: readonly CategorisedSkill[],
   ): Generator<SnapshotStep[]> {
     for (const order of this.permutations(skills)) {
-      for (const selections of this.selections(order.length)) {
-        yield order.map((skill, at) => ({
-          kind: 'skill',
-          skillId: skill.skillId,
-          skillName: skill.skillName,
-          nameId: skill.nameId,
-          attributeValue: null,
-          selection: selections[at],
-          category: skill.category,
-          reportedCost: 0,
-        }));
+      yield* this.assignments(order);
+    }
+  }
+
+  /** One order of the skills, with every chosen-or-random assignment. */
+  private *assignments(
+    order: readonly CategorisedSkill[],
+  ): Generator<SnapshotStep[]> {
+    const skill = order.at(0);
+    if (skill === undefined) {
+      yield [];
+      return;
+    }
+    for (const tail of this.assignments(order.slice(1))) {
+      for (const selection of SELECTIONS) {
+        yield [
+          {
+            kind: 'skill',
+            skillId: skill.skillId,
+            skillName: skill.skillName,
+            nameId: skill.nameId,
+            attributeValue: null,
+            selection,
+            category: skill.category,
+            reportedCost: 0,
+          },
+          ...tail,
+        ];
       }
     }
   }
@@ -224,18 +253,6 @@ export class SnapshotOrderSearchService {
       const rest = [...items.slice(0, at), ...items.slice(at + 1)];
       for (const tail of this.permutations(rest)) {
         yield [item, ...tail];
-      }
-    }
-  }
-
-  private *selections(count: number): Generator<FeedSelection[]> {
-    if (count === 0) {
-      yield [];
-      return;
-    }
-    for (const tail of this.selections(count - 1)) {
-      for (const selection of SELECTIONS) {
-        yield [selection, ...tail];
       }
     }
   }

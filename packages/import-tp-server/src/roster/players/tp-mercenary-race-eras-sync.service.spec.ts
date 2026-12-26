@@ -85,8 +85,8 @@ describe('TpMercenaryRaceErasSyncService', () => {
 
     expect(positions.syncRaceEras).not.toHaveBeenCalled();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('orc');
-    expect(errors[0].message).toContain('db down');
+    expect(errors[0]?.message).toContain('orc');
+    expect(errors[0]?.message).toContain('db down');
   });
 
   it('records one error and syncs nothing when the race code cannot be resolved', async () => {

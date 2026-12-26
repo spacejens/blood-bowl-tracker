@@ -38,7 +38,7 @@ describe('ManualDataFileSchema date format', () => {
   it('rejects a day no calendar has', () => {
     const result = ManualDataFileSchema.safeParse(competition('2021-02-30'));
 
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.message).toBe(
       'must be an ISO date (YYYY-MM-DD)',
     );
   });
@@ -46,7 +46,7 @@ describe('ManualDataFileSchema date format', () => {
   it('explains that the date must be an ISO date', () => {
     const result = ManualDataFileSchema.safeParse(competition('9 March'));
 
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.message).toBe(
       'must be an ISO date (YYYY-MM-DD)',
     );
   });
@@ -71,7 +71,7 @@ describe('ManualDataFileSchema competition group namePattern', () => {
   it('explains that the pattern must be a valid regular expression', () => {
     const result = ManualDataFileSchema.safeParse(group('^Chaos (Cup'));
 
-    expect(result.error?.issues[0].message).toBe(
+    expect(result.error?.issues[0]?.message).toBe(
       'namePattern must be a valid regular expression',
     );
   });

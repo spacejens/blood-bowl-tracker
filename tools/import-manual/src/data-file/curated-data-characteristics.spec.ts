@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -293,7 +294,7 @@ describe('curated data files - characteristics', () => {
     const keys = positions.flatMap((position) =>
       position.raceEras.map(
         (raceEra) =>
-          `${position.externalIds[0].id}|${raceEra.race.system}:${raceEra.race.id}|${raceEra.era.id}`,
+          `${defined(position.externalIds[0]).id}|${raceEra.race.system}:${raceEra.race.id}|${raceEra.era.id}`,
       ),
     );
 
@@ -475,7 +476,7 @@ describe('curated data files - characteristics', () => {
         .filter((ref) => ref.system === 'Name' && ref.id.includes(': '))
         .map((ref) => ref.id);
       for (const nameId of nameIds) {
-        const race = nameId.split(': ')[0];
+        const race = defined(nameId.split(': ')[0]);
         for (const raceEra of position.raceEras) {
           if (raceEra.race.system === 'tloeg.bbleague.se') {
             raceNameByBblId.set(raceEra.race.id, race);

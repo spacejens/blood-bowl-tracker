@@ -238,6 +238,25 @@ describe('AdvancementFillStageService', () => {
     });
   });
 
+  it('throws when an increase has no report to take its time from', () => {
+    skills.resolve.mockReturnValue([increaseStep()]);
+    pricing.price.mockReturnValue({
+      kind: 'priced',
+      stepCosts: [18],
+      total: 18,
+    });
+
+    expect(() =>
+      service.decide(
+        stageInput({
+          candidate: candidate({ sppTotal: 20, unspentSpp: 2 }),
+          sppTotal: 20,
+          reports: [],
+        }),
+      ),
+    ).toThrow('Advancement 1 was resolved from no report.');
+  });
+
   it('refuses a reported skill that repeats a starting skill with another variant', () => {
     skills.resolve.mockReturnValue([
       skillStep({ skillId: 100, nameId: 'Block', attributeValue: '+1' }),

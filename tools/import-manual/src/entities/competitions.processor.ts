@@ -32,12 +32,13 @@ export class CompetitionsProcessor {
   async process(ctx: ProcessContext): Promise<number> {
     let imported = 0;
     for (const entry of ctx.data.competitions) {
+      const label = `Cannot import competition "${entry.name ?? entry.externalIds[0]?.id ?? '(unnamed)'}"`;
       const era = await this.refResolver.resolveOptionalRef({
         ref: entry.era,
         systemIds: ctx.systemIds,
         errors: ctx.errors,
         item: entry,
-        label: `Cannot import competition "${entry.name ?? entry.externalIds[0].id}"`,
+        label,
         kind: 'era',
       });
       if (!era.ok) {
@@ -48,7 +49,7 @@ export class CompetitionsProcessor {
         systemIds: ctx.systemIds,
         errors: ctx.errors,
         item: entry,
-        label: `Cannot import competition "${entry.name ?? entry.externalIds[0].id}"`,
+        label,
         kind: 'competitionGroup',
       });
       if (!group.ok) {

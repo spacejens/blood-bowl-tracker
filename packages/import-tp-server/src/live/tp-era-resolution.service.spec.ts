@@ -128,7 +128,7 @@ describe('TpEraResolutionService', () => {
       }),
     ).resolves.toBeUndefined();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toBe(
+    expect(errors[0]?.message).toBe(
       'Could not resolve an era for team "Da Boyz": race "Orc" has no ongoing era',
     );
   });

@@ -249,8 +249,8 @@ describe('TpCharacteristicIncreasesService', () => {
 
     expect(counts).toBeUndefined();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Grim (12)');
-    expect(errors[0].message).toContain('BB2020');
+    expect(errors[0]?.message).toContain('Grim (12)');
+    expect(errors[0]?.message).toContain('BB2020');
   });
 
   it('reports a missing baseline once per position and rules set, not once per player', async () => {
@@ -350,9 +350,9 @@ describe('TpCharacteristicIncreasesService', () => {
     }
 
     expect(errors).toHaveLength(2);
-    expect(errors[0].item).toEqual({ position: 3, rulesSet: 7 });
-    expect(errors[1].item).toEqual({ position: 4, rulesSet: 7 });
-    expect(errors[0].message).toContain('position 3 has no stored');
+    expect(errors[0]?.item).toEqual({ position: 3, rulesSet: 7 });
+    expect(errors[1]?.item).toEqual({ position: 4, rulesSet: 7 });
+    expect(errors[0]?.message).toContain('position 3 has no stored');
   });
 
   it('adds no error of its own when the baseline read itself failed', async () => {

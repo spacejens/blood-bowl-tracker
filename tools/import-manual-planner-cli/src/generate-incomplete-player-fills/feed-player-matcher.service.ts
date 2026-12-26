@@ -180,25 +180,25 @@ export class FeedPlayerMatcherService {
 
   /** The claims grouped so that claims sharing a possible owner are together. */
   private components(claims: readonly KeyClaim[]): KeyClaim[][] {
-    const groups: KeyClaim[][] = [];
-    const groupOf = new Map<number, number>();
+    const groups = new Set<KeyClaim[]>();
+    const groupOf = new Map<number, KeyClaim[]>();
     for (const claim of claims) {
       const joined = new Set(
         this.ownerRows([claim]).flatMap((row) => {
-          const at = groupOf.get(row.playerId);
-          return at === undefined ? [] : [at];
+          const group = groupOf.get(row.playerId);
+          return group === undefined ? [] : [group];
         }),
       );
-      const merged = [...[...joined].flatMap((at) => groups[at]), claim];
-      for (const at of joined) {
-        groups[at] = [];
+      const merged = [...[...joined].flat(), claim];
+      for (const group of joined) {
+        groups.delete(group);
       }
-      groups.push(merged);
+      groups.add(merged);
       for (const row of this.ownerRows(merged)) {
-        groupOf.set(row.playerId, groups.length - 1);
+        groupOf.set(row.playerId, merged);
       }
     }
-    return groups.filter((group) => group.length > 0);
+    return [...groups];
   }
 
   /** Each owner's reports, oldest first, when the component proves them. */
@@ -218,8 +218,10 @@ export class FeedPlayerMatcherService {
       .sort((a, b) =>
         this.snowflakes.compare(a.report.messageId, b.report.messageId),
       );
-    if (component.length === 1 && owners.length === 1) {
-      return new Map([[owners[0].playerId, reports.map((row) => row.report)]]);
+    const onlyOwner =
+      component.length === 1 && owners.length === 1 ? owners.at(0) : undefined;
+    if (onlyOwner !== undefined) {
+      return new Map([[onlyOwner.playerId, reports.map((row) => row.report)]]);
     }
     return this.splits.search({
       reports: reports.map((row) => ({

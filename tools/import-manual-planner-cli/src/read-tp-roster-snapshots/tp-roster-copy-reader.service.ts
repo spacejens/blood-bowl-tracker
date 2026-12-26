@@ -79,10 +79,11 @@ export class TpRosterCopyReaderService {
 
   /** The group a copy belongs to, from its path alone. */
   locate(source: string): TpRosterCopyLocation {
-    const segments = source.split('/');
-    const kind = this.names.classify(segments[segments.length - 1]);
+    const fileName = source.slice(source.lastIndexOf('/') + 1);
+    const kind = this.names.classify(fileName);
     return {
-      era: segments[0],
+      // The directory before the first slash, or the whole path when it has none.
+      era: source.replace(/\/.*$/su, ''),
       rosterId: kind.kind === 'rosters' ? kind.rosterId : source,
     };
   }

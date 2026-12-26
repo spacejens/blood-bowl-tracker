@@ -52,7 +52,7 @@ describe('TpCompetitionSpanService', () => {
       startDate: '2026-01-10',
       endDate: '2026-01-13',
     });
-    expect(competitionType.fromSpanDays.mock.calls[0][0]).toBeCloseTo(
+    expect(competitionType.fromSpanDays.mock.calls[0]?.[0]).toBeCloseTo(
       3 + 1 / 86400,
       9,
     );

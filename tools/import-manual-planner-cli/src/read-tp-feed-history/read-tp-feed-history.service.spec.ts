@@ -1,4 +1,5 @@
 import { DiscordRestService } from '@blood-bowl-tracker/production-access';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -475,7 +476,7 @@ describe('ReadTpFeedHistoryService', () => {
 
     expect(summary.newReports).toBe(0);
     expect(index.build).toHaveBeenCalledTimes(1);
-    const input = index.build.mock.calls[0][0];
+    const input = defined(index.build.mock.calls[0]?.[0]);
     expect(input.messages).toBe(stored);
     expect(new Set(input.messages.map((m) => m.id)).size).toBe(
       input.messages.length,

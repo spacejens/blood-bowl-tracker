@@ -1,6 +1,7 @@
 import { players } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { FillCharacteristicNamesService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -96,7 +97,7 @@ describe('LastingInjuryRepairQueriesService', () => {
       },
     ]);
 
-    const playersWhere = renderedWhere(chains[0]);
+    const playersWhere = renderedWhere(defined(chains[0]));
     expect(playersWhere.sql).toContain('not (');
     expect(playersWhere.sql).toContain('"players"."move_reduction_count" = $');
     expect(playersWhere.sql).toContain(
@@ -105,24 +106,26 @@ describe('LastingInjuryRepairQueriesService', () => {
     expect(playersWhere.params).toEqual(
       expect.arrayContaining(['tourplay.net', false, 'stat_reduction_ma']),
     );
-    const increases = renderedWhere(chains[1]);
+    const increases = renderedWhere(defined(chains[1]));
     expect(increases.sql).toContain(
       '"player_advancements"."characteristic" is not null',
     );
     expect(increases.params).toEqual(
       expect.arrayContaining([5, 6, false, 'characteristic']),
     );
-    expect(renderedWhere(chains[2]).params).toEqual([4, 9]);
+    expect(renderedWhere(defined(chains[2])).params).toEqual([4, 9]);
     expect(db.selectDistinctOn).toHaveBeenCalledWith(
       [players.id],
       expect.anything(),
     );
-    const selected = (db.select as unknown as { mock: { calls: unknown[][] } })
-      .mock.calls[0][0] as { characteristic: unknown };
+    const selected = defined(
+      (db.select as unknown as { mock: { calls: unknown[][] } }).mock
+        .calls[0]?.[0],
+    ) as { characteristic: unknown };
     expect(renderSql(selected.characteristic).sql).toContain(
       '"player_advancements"."characteristic"',
     );
-    expect(renderedWhere(chains[3]).params).toEqual([30, 8, 7]);
+    expect(renderedWhere(defined(chains[3])).params).toEqual([30, 8, 7]);
   });
 
   it("ignores another position's start line under the same rules set", async () => {
@@ -154,7 +157,7 @@ describe('LastingInjuryRepairQueriesService', () => {
 
     const [candidate] = await service.candidates(db);
 
-    expect(candidate.context?.baseline).toEqual({
+    expect(candidate?.context?.baseline).toEqual({
       ma: 6,
       st: 3,
       ag: 3,
@@ -182,7 +185,7 @@ describe('LastingInjuryRepairQueriesService', () => {
 
     const [candidate] = await service.candidates(db);
 
-    expect(candidate.context).toEqual({
+    expect(candidate?.context).toEqual({
       formats: { ma: 'bare', st: 'bare', ag: 'bare', pa: 'absent', av: 'plus' },
       baseline: undefined,
     });

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import { GitRootsService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { ManualBatchLayoutService } from '@blood-bowl-tracker/manual-batch';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -62,11 +63,13 @@ describe('ManualBatchFillsStoreService', () => {
   function seed(batches: Record<string, Record<string, unknown>>): void {
     layout.listBatches.mockResolvedValue(Object.keys(batches).map(batch));
     layout.listJson5Files.mockImplementation((dir) =>
-      Promise.resolve(Object.keys(batches[dir.slice(DIR.length + 1)])),
+      Promise.resolve(Object.keys(defined(batches[dir.slice(DIR.length + 1)]))),
     );
     layout.readJson5.mockImplementation((path) => {
-      const rest = path.slice(DIR.length + 1).split('/');
-      return Promise.resolve(batches[rest[0]][rest[1]]);
+      const [batchName, file] = path.slice(DIR.length + 1).split('/');
+      return Promise.resolve(
+        defined(batches[defined(batchName)]?.[defined(file)]),
+      );
     });
   }
 

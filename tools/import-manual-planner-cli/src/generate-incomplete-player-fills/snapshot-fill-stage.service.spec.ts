@@ -1,4 +1,5 @@
 import { CharacteristicDirectionService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -151,7 +152,7 @@ describe('SnapshotFillStageService', () => {
   it('searches with no fixed reports for a player the feed does not name', () => {
     service.decide(stageInput());
 
-    expect(order.search.mock.calls[0][0].fixed).toEqual([]);
+    expect(order.search.mock.calls[0]?.[0].fixed).toEqual([]);
   });
 
   it('hands his resolved feed reports to the search as fixed steps', () => {
@@ -163,7 +164,7 @@ describe('SnapshotFillStageService', () => {
       }),
     );
 
-    expect(order.search.mock.calls[0][0].fixed).toEqual([
+    expect(order.search.mock.calls[0]?.[0].fixed).toEqual([
       {
         kind: 'skill',
         skillId: 200,
@@ -238,7 +239,7 @@ describe('SnapshotFillStageService', () => {
       attributedSkillIds: input.attributedSkillIds,
     });
     expect(order.search).toHaveBeenCalledTimes(1);
-    const [search] = order.search.mock.calls[0];
+    const [search] = defined(order.search.mock.calls[0]);
     expect(search.skills).toEqual([
       { skillId: 200, skillName: 'Dodge', nameId: 'Dodge' },
     ]);
@@ -497,7 +498,7 @@ describe('SnapshotFillStageService', () => {
     expect(reasonFor(stageInput({ snapshot: [{ ...STATE, level: 6 }] }))).toBe(
       'snapshot-order-ambiguous',
     );
-    expect(order.search.mock.calls[0][0].skills).toHaveLength(6);
+    expect(order.search.mock.calls[0]?.[0].skills).toHaveLength(6);
   });
 
   it.each<[OrderSearchOutcome, SkipReason]>([

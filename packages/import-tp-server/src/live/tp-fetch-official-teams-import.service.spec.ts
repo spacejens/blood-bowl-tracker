@@ -99,9 +99,9 @@ describe('TpFetchOfficialTeamsImportService', () => {
     });
 
     expect(fetcher.createSession).not.toHaveBeenCalled();
-    expect(officialTeamsFetch.fetchOfficialTeams.mock.calls[0][0].session).toBe(
-      given,
-    );
+    expect(
+      officialTeamsFetch.fetchOfficialTeams.mock.calls[0]?.[0].session,
+    ).toBe(given);
   });
 
   it('writes nothing for a rules set that fails to fetch, and still imports the others', async () => {
@@ -154,8 +154,8 @@ describe('TpFetchOfficialTeamsImportService', () => {
       write: undefined,
     });
     expect(fetcher.createSession).toHaveBeenCalledTimes(2);
-    expect(result.rulesSets[1].write).toBe(WRITTEN);
-    expect(result.rulesSets[2].write).toBe(WRITTEN);
+    expect(result.rulesSets[1]?.write).toBe(WRITTEN);
+    expect(result.rulesSets[2]?.write).toBe(WRITTEN);
   });
 
   it('reports an unexpected error for one rules set and still imports the others', async () => {
@@ -180,8 +180,8 @@ describe('TpFetchOfficialTeamsImportService', () => {
       },
       write: undefined,
     });
-    expect(result.rulesSets[1].write).toBe(WRITTEN);
-    expect(result.rulesSets[2].write).toBe(WRITTEN);
+    expect(result.rulesSets[1]?.write).toBe(WRITTEN);
+    expect(result.rulesSets[2]?.write).toBe(WRITTEN);
   });
 
   it('stops at a TP block instead of going on to the next rules set', async () => {

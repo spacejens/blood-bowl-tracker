@@ -1,4 +1,5 @@
 import { CoachesImportService } from '@blood-bowl-tracker/import';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -84,7 +85,7 @@ describe('CoachesProcessor', () => {
 
     expect(count).toBe(1);
     expect(refResolver.toExternalIds).toHaveBeenCalledWith(
-      data.coaches[0].externalIds,
+      defined(data.coaches[0]).externalIds,
       ctx.systemIds,
     );
     expect(coaches.upsert).toHaveBeenCalledWith(

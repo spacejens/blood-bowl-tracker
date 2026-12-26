@@ -34,7 +34,7 @@ describe('ManualDataFileSchema incompletePlayerFills', () => {
   it('accepts a complete fill', () => {
     const result = parse(entry);
     expect(result.success).toBe(true);
-    expect(result.data?.incompletePlayerFills[0].advancements).toHaveLength(3);
+    expect(result.data?.incompletePlayerFills[0]?.advancements).toHaveLength(3);
   });
 
   it('accepts a fill without pa, for a rules set without Passing', () => {
@@ -86,7 +86,7 @@ describe('ManualDataFileSchema incompletePlayerFills', () => {
   it('accepts journeyman: true and keeps it', () => {
     const result = parse({ ...entry, journeyman: true });
     expect(result.success).toBe(true);
-    expect(result.data?.incompletePlayerFills[0].journeyman).toBe(true);
+    expect(result.data?.incompletePlayerFills[0]?.journeyman).toBe(true);
   });
 
   it('rejects journeyman: false as meaningless', () => {

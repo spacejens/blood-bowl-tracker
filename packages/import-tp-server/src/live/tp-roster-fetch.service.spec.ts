@@ -103,7 +103,7 @@ describe('TpRosterFetchService', () => {
       session: given,
     });
 
-    expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
+    expect(requestFetch.fetch.mock.calls[0]?.[0].session).toBe(given);
   });
 
   it('yields undefined without parsing when the fetch fails', async () => {
@@ -145,7 +145,7 @@ describe('TpRosterFetchService', () => {
 
     await service.fetchRoster({ ...OUTSIDE_A_RUN, rosterId: '1', errors });
 
-    expect(errors[0].message).toBe('Could not parse TP roster 1: bad shape');
+    expect(errors[0]?.message).toBe('Could not parse TP roster 1: bad shape');
   });
 
   it('lets a TP block stop the import', async () => {

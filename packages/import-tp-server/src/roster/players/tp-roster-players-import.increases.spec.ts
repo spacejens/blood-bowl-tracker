@@ -1,5 +1,6 @@
 import type { ImportError } from '@blood-bowl-tracker/api-contract';
 import type { PlayerCharacteristicCounts } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -61,7 +62,7 @@ describe('TpRosterPlayersImportService characteristic increases', () => {
 
     await run(service, { players: [rosterPlayer({ characteristics })] });
 
-    const payload = mocks.players.upsert.mock.calls[0][0];
+    const payload = defined(mocks.players.upsert.mock.calls[0]?.[0]);
     expect(
       Object.keys(payload).filter((key) => key.endsWith('IncreaseCount')),
     ).toEqual([]);

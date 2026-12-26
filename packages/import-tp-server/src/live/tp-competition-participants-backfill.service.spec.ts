@@ -7,6 +7,7 @@ import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpInscriptionTeam } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -152,7 +153,9 @@ describe('TpCompetitionParticipantsBackfillService', () => {
     it('leaves each team to resolve its own era when none is given', async () => {
       await importRegisteredTeams();
 
-      expect(teamImport.importTeam.mock.calls[0][0]).not.toHaveProperty('era');
+      expect(
+        defined(teamImport.importTeam.mock.calls[0]?.[0]),
+      ).not.toHaveProperty('era');
     });
 
     it('keeps a team that was not imported, and carries on', async () => {

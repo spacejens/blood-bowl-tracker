@@ -132,7 +132,7 @@ describe('TpRosterContextService', () => {
       expect(context?.rulesSet).toBeUndefined();
       expect(context?.era).toEqual({ id: ERA_ID, name: 'Fourth era' });
       expect(errors).toHaveLength(1);
-      expect(errors[0].message).toBe(
+      expect(errors[0]?.message).toBe(
         `Era "Fourth era" ${wording}; characteristics need exactly one, so they are skipped for every roster in this era.`,
       );
     },

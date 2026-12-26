@@ -1,6 +1,7 @@
 import { ReportedAdvancementPricingService } from '@blood-bowl-tracker/game-rules';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   BB2020_COSTS,
@@ -28,6 +29,7 @@ function step(
 
 describe('SnapshotOrderSearchService', () => {
   let service: SnapshotOrderSearchService;
+  let pricing: ReportedAdvancementPricingService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -39,6 +41,7 @@ describe('SnapshotOrderSearchService', () => {
       ],
     }).compile();
     service = moduleRef.get(SnapshotOrderSearchService);
+    pricing = moduleRef.get(ReportedAdvancementPricingService);
   });
 
   const bb2020 = [pricingInput(costRows(BB2020_COSTS))];
@@ -77,6 +80,18 @@ describe('SnapshotOrderSearchService', () => {
         }),
       ],
     });
+  });
+
+  it('throws when pricing gives an advancement no cost', () => {
+    vi.spyOn(pricing, 'price').mockReturnValue({
+      kind: 'priced',
+      stepCosts: [],
+      total: 6,
+    });
+
+    expect(() =>
+      service.search({ skills: [DODGE], rulesSets: bb2020, spent: 6 }),
+    ).toThrow('Pricing gave no cost for advancement 1.');
   });
 
   it('finds no fit when no order and assignment costs the spend', () => {
@@ -158,7 +173,7 @@ describe('SnapshotOrderSearchService', () => {
 
   it('reports a skill a cost row grants', () => {
     const granted = {
-      ...costRows(BB2020_COSTS)[0],
+      ...defined(costRows(BB2020_COSTS)[0]),
       advancementKind: 'granted_skill' as const,
       skillId: 200,
     };
@@ -239,7 +254,7 @@ describe('SnapshotOrderSearchService', () => {
       const rulesSets = [
         pricingInput([
           ...costRows(FIXED_COSTS),
-          { ...costRows(FIXED_COSTS)[0], leagueId: 5, sppCost: 99 },
+          { ...defined(costRows(FIXED_COSTS)[0]), leagueId: 5, sppCost: 99 },
         ]),
       ];
 
@@ -565,7 +580,7 @@ describe('SnapshotOrderSearchService', () => {
 
     describe('with a cost row that grants a skill, which would end a search that ran', () => {
       const granted = {
-        ...costRows(BB2020_COSTS)[0],
+        ...defined(costRows(BB2020_COSTS)[0]),
         advancementKind: 'granted_skill' as const,
         skillId: 200,
       };

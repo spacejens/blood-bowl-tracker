@@ -38,15 +38,16 @@ export class TpCompetitionGroupMatcherService {
     const matched = candidates.filter((candidate) =>
       new RegExp(candidate.namePattern, NAME_PATTERN_FLAGS).test(rawName),
     );
-    if (matched.length === 1) {
-      return { kind: 'matched', group: matched[0] };
-    }
-    if (matched.length === 0) {
+    const group = matched.at(0);
+    if (group === undefined) {
       return { kind: 'unmatched' };
     }
-    return {
-      kind: 'ambiguous',
-      groupNames: matched.map((candidate) => candidate.name),
-    };
+    if (matched.length > 1) {
+      return {
+        kind: 'ambiguous',
+        groupNames: matched.map((candidate) => candidate.name),
+      };
+    }
+    return { kind: 'matched', group };
   }
 }

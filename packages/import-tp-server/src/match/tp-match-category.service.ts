@@ -35,6 +35,11 @@ interface Stage {
   matches: TpBracketMatch[];
 }
 
+/** A stage, and which stage of the playoff's shape it is. */
+interface PlacedStage extends Stage {
+  kind: TpPlayoffStage;
+}
+
 /**
  * Classifies a TP match's category from its `(phaseOrder, round)` position
  * within its competition's bracket — TP names no stage in text (`roundName` is
@@ -97,14 +102,18 @@ export class TpMatchCategoryService {
     const stages = this.buildStages(
       competitionMatches.filter((m) => m.phaseOrder !== 1),
     );
-    if (stages.length > shape.length) {
+    const placed = stages.flatMap((stage, index): PlacedStage[] => {
+      const kind = shape.at(index);
+      return kind === undefined ? [] : [{ ...stage, kind }];
+    });
+    if (placed.length < stages.length) {
       throw this.stageUnknown(
         `its competition has ${stages.length} playoff stages, but one with ` +
           `${playoffPlaces} playoff places has at most ${shape.length}`,
       );
     }
-    for (const [index, stage] of stages.entries()) {
-      const most = this.shapes.matchesInStage(shape[index]);
+    for (const stage of placed) {
+      const most = this.shapes.matchesInStage(stage.kind);
       if (stage.matches.length > most) {
         throw this.stageUnknown(
           `phase order ${stage.phaseOrder} round ${stage.round} has ` +
@@ -112,13 +121,13 @@ export class TpMatchCategoryService {
         );
       }
     }
-    const stageIndex = stages.findIndex((stage) =>
-      stage.matches.some((m) => m.id === match.id),
+    const stage = placed.find(({ matches }) =>
+      matches.some((m) => m.id === match.id),
     );
-    if (stageIndex === -1) {
+    if (stage === undefined) {
       throw this.stageUnknown("it is not in its competition's bracket");
     }
-    switch (shape[stageIndex]) {
+    switch (stage.kind) {
       case 'qualifier':
         return 'season_qualifier';
       case 'semiFinal':
@@ -126,11 +135,13 @@ export class TpMatchCategoryService {
       case 'finalOnly':
         return 'season_final';
       case 'finalAndBronze':
-        // Never the first stage of a shape, so the semifinals precede it.
+        // Every shape with this stage has one semifinal stage, right before it.
         return this.classifyFinalOrBronze(
           match.id,
-          stages[stageIndex - 1].matches,
-          stages[stageIndex].matches,
+          placed
+            .filter(({ kind }) => kind === 'semiFinal')
+            .flatMap(({ matches }) => matches),
+          stage.matches,
         );
     }
   }
@@ -205,8 +216,9 @@ export class TpMatchCategoryService {
           `semifinal winner, but ${finals.length} do`,
       );
     }
-    if (lastMatches.length === 1) {
-      this.checkLoneLastMatch(lastMatches[0], semifinals, winners);
+    const loneMatch = lastMatches.length === 1 ? lastMatches.at(0) : undefined;
+    if (loneMatch !== undefined) {
+      this.checkLoneLastMatch(loneMatch, semifinals, winners);
     }
     return finals.some((m) => m.id === matchId)
       ? 'season_final'

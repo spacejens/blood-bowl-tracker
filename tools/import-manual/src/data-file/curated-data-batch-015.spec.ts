@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -43,7 +44,7 @@ describe('curated batch 015 rules set lasting injuries', () => {
   });
 
   it('states nothing but name, externalIds and lastingInjuriesNeverHeal', () => {
-    for (const entry of readRawBatch(BATCH_015).rulesSets) {
+    for (const entry of defined(readRawBatch(BATCH_015).rulesSets)) {
       expect(Object.keys(entry).sort()).toEqual([
         'externalIds',
         'lastingInjuriesNeverHeal',

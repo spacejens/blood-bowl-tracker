@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -53,7 +54,7 @@ describe('curated batch 022 TP team-era UUIDs', () => {
   });
 
   it('spells out only name, one era with its ids and the matching ids', () => {
-    for (const entry of readRawBatch(BATCH_022).teams) {
+    for (const entry of defined(readRawBatch(BATCH_022).teams)) {
       expect(Object.keys(entry).sort()).toEqual([
         'eras',
         'externalIds',
@@ -65,8 +66,9 @@ describe('curated batch 022 TP team-era UUIDs', () => {
   it('names exactly one TP era per entry', () => {
     for (const entry of teams()) {
       expect(entry.eras).toHaveLength(1);
-      expect(entry.eras[0].system).toBe('Name');
-      expect(TP_ERAS).toContain(entry.eras[0].id);
+      const era = defined(entry.eras[0]);
+      expect(era.system).toBe('Name');
+      expect(TP_ERAS).toContain(era.id);
     }
   });
 

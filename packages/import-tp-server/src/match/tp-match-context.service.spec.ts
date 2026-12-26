@@ -141,7 +141,7 @@ describe('TpMatchContextService', () => {
 
     await expect(resolve()).resolves.toBeUndefined();
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('is not imported');
+    expect(errors[0]?.message).toContain('is not imported');
   });
 
   it('records one error naming every roster whose team era is missing', async () => {
@@ -168,9 +168,23 @@ describe('TpMatchContextService', () => {
       .mockResolvedValueOnce(AWAY_TEAM_ERA_ID);
 
     await expect(resolve()).resolves.toBeUndefined();
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       match: MATCH_TP_ID,
       rosters: [HOME_ROSTER_ID],
+    });
+  });
+
+  it('names only the away roster when only the away team is not found', async () => {
+    teams.resolveBatch.mockResolvedValue([
+      { found: true, id: 501 },
+      { found: false },
+    ]);
+
+    await expect(resolve()).resolves.toBeUndefined();
+    expect(teams.findTeamEraId).toHaveBeenCalledTimes(1);
+    expect(errors[0]?.item).toEqual({
+      match: MATCH_TP_ID,
+      rosters: [AWAY_ROSTER_ID],
     });
   });
 
@@ -181,7 +195,7 @@ describe('TpMatchContextService', () => {
       .mockResolvedValueOnce(undefined);
 
     await expect(resolve()).resolves.toBeUndefined();
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       match: MATCH_TP_ID,
       rosters: [AWAY_ROSTER_ID],
     });
@@ -245,7 +259,7 @@ describe('TpMatchContextService', () => {
 
       await expect(resolveUuidHome()).resolves.toBeUndefined();
       expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
-      expect(errors[0].item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
+      expect(errors[0]?.item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
     });
 
     it('is reported by its UUID when its old numeric id is unknown too', async () => {
@@ -256,7 +270,7 @@ describe('TpMatchContextService', () => {
       teams.findTeamEraId.mockResolvedValue(AWAY_TEAM_ERA_ID);
 
       await expect(resolveUuidHome('220540')).resolves.toBeUndefined();
-      expect(errors[0].item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
+      expect(errors[0]?.item).toEqual({ match: MATCH_TP_ID, rosters: [UUID] });
     });
 
     it('keeps each side its own team when both are looked up again', async () => {
@@ -321,7 +335,7 @@ describe('TpMatchContextService', () => {
       }),
     ).resolves.toBeUndefined();
     expect(teams.resolveBatch).toHaveBeenCalledTimes(1);
-    expect(errors[0].item).toEqual({
+    expect(errors[0]?.item).toEqual({
       match: MATCH_TP_ID,
       rosters: [HOME_ROSTER_ID],
     });

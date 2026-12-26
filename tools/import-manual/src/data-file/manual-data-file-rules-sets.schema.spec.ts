@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import { ManualDataFileSchema } from './manual-data-file.schema';
@@ -12,13 +13,13 @@ describe('ManualDataFileSchema rulesSets lastingInjuriesNeverHeal', () => {
     expect(
       ManualDataFileSchema.parse({
         rulesSets: [{ ...entry, lastingInjuriesNeverHeal: true }],
-      }).rulesSets[0].lastingInjuriesNeverHeal,
+      }).rulesSets[0]?.lastingInjuriesNeverHeal,
     ).toBe(true);
   });
 
   it('leaves an omitted flag undefined rather than defaulting it', () => {
     expect(
-      ManualDataFileSchema.parse({ rulesSets: [entry] }).rulesSets[0]
+      defined(ManualDataFileSchema.parse({ rulesSets: [entry] }).rulesSets[0])
         .lastingInjuriesNeverHeal,
     ).toBeUndefined();
   });

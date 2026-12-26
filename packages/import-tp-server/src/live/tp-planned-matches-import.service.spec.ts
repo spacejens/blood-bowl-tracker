@@ -6,6 +6,7 @@ import {
   PlannedMatchesService,
 } from '@blood-bowl-tracker/game-data';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { MockInstance } from 'vitest';
@@ -206,7 +207,7 @@ describe('TpPlannedMatchesImportService', () => {
       const [lastStored] =
         plannedMatches.importPlannedMatch.mock.invocationCallOrder.slice(-1);
       expect(lastStored).toBeLessThan(
-        removal.removeUnlisted.mock.invocationCallOrder[0],
+        defined(removal.removeUnlisted.mock.invocationCallOrder[0]),
       );
       expect(log.mock.calls).toEqual([
         ['Removed planned match 98 of competition s30: TP no longer lists it'],

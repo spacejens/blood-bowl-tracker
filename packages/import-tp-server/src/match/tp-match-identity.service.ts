@@ -76,10 +76,11 @@ export class TpMatchIdentityService {
           (id) => id === match.id || this.ids.isLegacyNumeric(id),
         ),
     );
-    if (candidates.length !== 1) {
+    const predecessor = candidates.length === 1 ? candidates.at(0) : undefined;
+    if (predecessor === undefined) {
       return [own];
     }
-    const predecessors = candidates[0].externalIds
+    const predecessors = predecessor.externalIds
       .filter((id) => id !== match.id)
       .map((externalId) => ({
         externalSystemId: context.tpSystemId,

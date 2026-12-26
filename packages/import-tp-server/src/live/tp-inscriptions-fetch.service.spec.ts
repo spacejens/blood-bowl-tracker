@@ -178,7 +178,7 @@ describe('TpInscriptionsFetchService', () => {
     });
 
     expect(fetcher.createSession).not.toHaveBeenCalled();
-    expect(requestFetch.fetch.mock.calls[0][0].session).toBe(given);
+    expect(requestFetch.fetch.mock.calls[0]?.[0].session).toBe(given);
   });
 
   it('returns no teams, fetching nothing, for a tournament with no categories', async () => {

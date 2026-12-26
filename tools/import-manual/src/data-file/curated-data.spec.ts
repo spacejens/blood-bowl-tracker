@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -136,7 +137,7 @@ describe('curated data files', () => {
     const keys = new Set<string>();
     for (const competition of competitions) {
       expect(competition.externalIds).toHaveLength(1);
-      const [ref] = competition.externalIds;
+      const ref = defined(competition.externalIds[0]);
       const key = `${ref.system}|${ref.id}`;
       expect(keys, `duplicate external id ${key}`).not.toContain(key);
       keys.add(key);
@@ -390,13 +391,14 @@ describe('curated data files', () => {
     expect(restricted.map((trophy) => trophy.name)).toEqual([
       'Bierhallenführer',
     ]);
-    expect(restricted[0].awardRuleEligiblePositions).toEqual([
+    const bierhallen = defined(restricted[0]);
+    expect(bierhallen.awardRuleEligiblePositions).toEqual([
       'Ogre: Ogre Blocker',
       'Ogre: Ogre Runt Punter',
     ]);
     // The Ogre roster's third position. It is an eligible player of the Ogre
     // team, but it is not an Ogre, so it must not be on the list.
-    expect(restricted[0].awardRuleEligiblePositions).not.toContain(
+    expect(bierhallen.awardRuleEligiblePositions).not.toContain(
       'Ogre: Gnoblar Lineman',
     );
   });
@@ -415,7 +417,7 @@ describe('curated data files', () => {
       // would match no position at all, silently awarding nobody.
       expect(id, id).toMatch(/^[^:]+: .+$/);
       expect(id).not.toContain(' Team: ');
-      expect(raceNames.has(id.split(': ')[0]), id).toBe(true);
+      expect(raceNames.has(defined(id.split(': ')[0])), id).toBe(true);
     }
   });
 

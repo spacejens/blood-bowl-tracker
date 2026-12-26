@@ -3,6 +3,7 @@ import {
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
 import { RosterParserService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -335,7 +336,9 @@ describe('TpRosterImportService', () => {
     });
     expect(
       playersImport.importPlayers.mock.invocationCallOrder[0],
-    ).toBeLessThan(playerSkills.syncPlayerSkills.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      defined(playerSkills.syncPlayerSkills.mock.invocationCallOrder[0]),
+    );
   });
 
   it("reads Loner's skill masters from the raw roster for the players import and the skills sync", async () => {

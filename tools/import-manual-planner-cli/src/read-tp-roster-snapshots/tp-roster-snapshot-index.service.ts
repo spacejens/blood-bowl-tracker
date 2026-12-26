@@ -43,18 +43,23 @@ export class TpRosterSnapshotIndexService {
     }
     const ids = [...byPlayer.keys()].sort((a, b) => Number(a) - Number(b));
     const players: Record<string, TpRosterSnapshotVariant[]> = {};
+    const conflicts: string[] = [];
     for (const id of ids) {
       const states = byPlayer.get(id) ?? new Map<string, Seen>();
-      players[id] = [...states.entries()]
+      const variants: TpRosterSnapshotVariant[] = [...states.entries()]
         .sort(([a], [b]) => this.compare(a, b))
         .map(([, seen]) => ({
           ...seen.state,
           sources: [...seen.sources].sort((a, b) => this.compare(a, b)),
         }));
+      players[id] = variants;
+      if (variants.length > 1) {
+        conflicts.push(id);
+      }
     }
     return {
       players,
-      conflicts: ids.filter((id) => players[id].length > 1),
+      conflicts,
       unreadable: [...input.unreadable].sort((a, b) =>
         this.compare(a.source, b.source),
       ),

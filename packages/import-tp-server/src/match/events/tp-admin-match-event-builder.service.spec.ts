@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -61,7 +62,7 @@ describe('TpAdminMatchEventBuilderService', () => {
   });
 
   it('emits an acting inducements event with inducementsCost and no fromTreasury when absent', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'inducements_roll',
@@ -73,6 +74,7 @@ describe('TpAdminMatchEventBuilderService', () => {
         },
       }),
     );
+    const data = defined(events[0]);
 
     expect(data).toEqual({
       matchId: MATCH_DB_ID,
@@ -85,7 +87,7 @@ describe('TpAdminMatchEventBuilderService', () => {
   });
 
   it('emits inducementsFromTreasury when the event carries it', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'inducements_roll',
@@ -99,11 +101,11 @@ describe('TpAdminMatchEventBuilderService', () => {
       }),
     );
 
-    expect(data.inducementsFromTreasury).toBe(50);
+    expect(events[0]?.inducementsFromTreasury).toBe(50);
   });
 
   it('omits actingTeamEraId for an inducements event with an unresolvable rosterId', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'inducements_roll',
@@ -115,6 +117,7 @@ describe('TpAdminMatchEventBuilderService', () => {
         },
       }),
     );
+    const data = defined(events[0]);
 
     expect(data.actionType).toBe('inducements');
     expect(data.inducementsCost).toBe(40);
@@ -235,7 +238,7 @@ describe('TpAdminMatchEventBuilderService', () => {
       }),
     );
 
-    expect(events.map((e) => e.externalIds[0].externalId)).toEqual([
+    expect(events.map((e) => e.externalIds[0]?.externalId)).toEqual([
       'tp-13-home',
       'tp-13-away',
     ]);
@@ -283,7 +286,7 @@ describe('TpAdminMatchEventBuilderService', () => {
       }),
     );
 
-    expect(events.map((e) => e.externalIds[0].externalId)).toEqual([
+    expect(events.map((e) => e.externalIds[0]?.externalId)).toEqual([
       'tp-26-home',
       'tp-26-away',
     ]);
@@ -314,7 +317,7 @@ describe('TpAdminMatchEventBuilderService', () => {
       }),
     );
 
-    expect(events.map((e) => e.externalIds[0].externalId)).toEqual([
+    expect(events.map((e) => e.externalIds[0]?.externalId)).toEqual([
       'tp-27-away',
     ]);
   });
@@ -336,7 +339,7 @@ describe('TpAdminMatchEventBuilderService', () => {
   });
 
   it('emits a neutral prayers_to_nuffle with the prayersToNuffle payload', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'prayers_to_nuffle',
@@ -346,6 +349,7 @@ describe('TpAdminMatchEventBuilderService', () => {
         },
       }),
     );
+    const data = defined(events[0]);
 
     expect(data).toEqual({
       matchId: MATCH_DB_ID,
@@ -378,7 +382,7 @@ describe('TpAdminMatchEventBuilderService', () => {
   });
 
   it('emits a concession consequence for the conceding away side', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'concession',
@@ -389,13 +393,14 @@ describe('TpAdminMatchEventBuilderService', () => {
         },
       }),
     );
+    const data = defined(events[0]);
 
     expect(data.consequenceType).toBe('concession');
     expect(data.consequenceTeamEraId).toBe(AWAY_TEAM_ERA_ID);
   });
 
   it('omits consequenceTeamEraId for a concession where neither side conceded', () => {
-    const [data] = service.buildAdminEvents(
+    const events = service.buildAdminEvents(
       buildOptions({
         event: {
           type: 'concession',
@@ -406,6 +411,7 @@ describe('TpAdminMatchEventBuilderService', () => {
         },
       }),
     );
+    const data = defined(events[0]);
 
     expect(data.consequenceType).toBe('concession');
     expect(data.consequenceTeamEraId).toBeUndefined();
