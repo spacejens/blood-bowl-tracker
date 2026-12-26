@@ -78,7 +78,7 @@ export class FilterUsageReportService {
   async report(options: FilterUsageReportOptions): Promise<FilterUsageReport> {
     const optionalOptions = this.optionalOptionsByCommand();
     const invocations = await this.events.commandInvocations({
-      ...(options.sinceDays !== undefined && { sinceDays: options.sinceDays }),
+      sinceDays: options.sinceDays,
     });
     const tallies = [...this.tally(invocations, optionalOptions).values()];
     return {

@@ -104,8 +104,8 @@ export class DebugInteractionsCommandService implements OnModuleInit {
     const discordUserId = interaction.options.getUser('user')?.id;
     const outcome = this.outcomeOption(interaction);
     const rows = await this.events.listRecent({
-      ...(discordUserId !== undefined && { discordUserId }),
-      ...(outcome !== undefined && { outcome }),
+      discordUserId,
+      outcome,
       limit: MAX_DEBUG_INTERACTIONS,
     });
     if (rows.length === 0) {

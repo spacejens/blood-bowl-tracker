@@ -48,7 +48,7 @@ export class EraConfigService {
    * entry's eras are flattened into one list and stamped with that league's
    * name and the era's location in the file. Each era is seven nested groups:
    * identity, dates, players (all required), and optional competitions,
-   * teams, matches, positions. See EraConfig for field meanings.
+   * teams, matches, positions. See eraConfigSchema for field meanings.
    */
   getEras(): EraConfig[] {
     const leaguesRaw = this.config.get<unknown>('leagues');

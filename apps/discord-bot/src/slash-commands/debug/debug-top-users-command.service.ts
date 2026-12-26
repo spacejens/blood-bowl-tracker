@@ -105,8 +105,8 @@ export class DebugTopUsersCommandService implements OnModuleInit {
     const kind = this.kindOption(interaction);
     const days = interaction.options.getInteger('days');
     const rows = await this.events.topUsers({
-      ...(kind !== undefined && { kind }),
-      ...(days !== null && { sinceDays: days }),
+      kind,
+      sinceDays: days ?? undefined,
       limit: MAX_DEBUG_TOP_USERS,
     });
     if (rows.length === 0) {

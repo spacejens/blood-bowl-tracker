@@ -128,8 +128,8 @@ export class TpImportDispatchService {
     onProgress,
   }: DispatchTpImportOptions): Promise<TpImportOutcome> {
     // Each entry point takes an absent key, not one holding `undefined`.
-    const eraOption = era === undefined ? {} : { era };
-    const progressOption = onProgress === undefined ? {} : { onProgress };
+    const eraOption = { ...(era !== undefined && { era }) };
+    const progressOption = { ...(onProgress !== undefined && { onProgress }) };
     switch (page.kind) {
       case 'competition':
       case 'competitionScores':
