@@ -7,7 +7,7 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  * `Date` would roll over into March, is rejected. Every failure carries
  * `message`. The pattern check aborts, so a malformed value reports it once.
  */
-export const isoDateSchema = (message: string) =>
+export const isoDateSchema = (message: string): z.ZodString =>
   z
     .string({ error: message })
     .regex(ISO_DATE_PATTERN, { error: message, abort: true })

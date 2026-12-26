@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
+import type { ContractRouter } from './contract-router.types';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -39,7 +40,7 @@ export class RulesSetRoutesService {
   // procedure needs: a characteristic format mismatch and a pair named twice in
   // one batch are authored-data feedback the importer reports per entry, so
   // BAD_REQUEST rather than an internal error.
-  positionRulesSets() {
+  positionRulesSets(): ContractRouter<typeof contract.positionRulesSets> {
     return {
       sync: implement(contract.positionRulesSets.sync).handler(
         ({ input, errors }) =>
@@ -55,7 +56,10 @@ export class RulesSetRoutesService {
   // conflict class. It does go through `runSync`, which maps the service's
   // authored-data rejections — a position that does not exist, and a race/era
   // pair with no race_eras row — to BAD_REQUEST.
-  positionSyncRaceEras() {
+  positionSyncRaceEras(): Pick<
+    ContractRouter<typeof contract.positions>,
+    'syncRaceEras'
+  > {
     return {
       syncRaceEras: implement(contract.positions.syncRaceEras).handler(
         ({ input, errors }) =>
@@ -77,7 +81,7 @@ export class RulesSetRoutesService {
   // `list` is plainly read-only and declares no errors. It delegates to
   // `listBySkill`, whose rows also carry the rules set's name; the contract's
   // output schema does not, so that never reaches the caller.
-  skillRulesSets() {
+  skillRulesSets(): ContractRouter<typeof contract.skillRulesSets> {
     return {
       sync: implement(contract.skillRulesSets.sync).handler(
         ({ input, errors }) =>
@@ -98,7 +102,9 @@ export class RulesSetRoutesService {
   //
   // `list` delegates to `listByPosition`, whose rows also carry the rules set's
   // and the skill's names; the contract's output schema carries neither.
-  positionRulesSetSkills() {
+  positionRulesSetSkills(): ContractRouter<
+    typeof contract.positionRulesSetSkills
+  > {
     return {
       sync: implement(contract.positionRulesSetSkills.sync).handler(
         ({ input, errors }) =>
@@ -120,7 +126,9 @@ export class RulesSetRoutesService {
   // `listByPosition`, whose rows also carry the rules set's and the keyword's
   // names; the contract's output schema carries the keyword's name but not the
   // rules set's.
-  positionRulesSetKeywords() {
+  positionRulesSetKeywords(): ContractRouter<
+    typeof contract.positionRulesSetKeywords
+  > {
     return {
       sync: implement(contract.positionRulesSetKeywords.sync).handler(
         ({ input, errors }) =>
@@ -139,7 +147,9 @@ export class RulesSetRoutesService {
   // above, but sync only. `runSync` maps the service's authored-data
   // rejections to BAD_REQUEST: a pair with no characteristics row, a trait or
   // unique category, a category listed twice, or a pair repeated in the batch.
-  positionRulesSetSkillCategories() {
+  positionRulesSetSkillCategories(): ContractRouter<
+    typeof contract.positionRulesSetSkillCategories
+  > {
     return {
       sync: implement(contract.positionRulesSetSkillCategories.sync).handler(
         ({ input, errors }) =>

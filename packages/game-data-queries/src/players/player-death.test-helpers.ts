@@ -35,16 +35,28 @@ export const undeadSide = {
   coachName: 'Mortis',
 };
 
+export interface DeathEventRow {
+  matchId: number;
+  actionType: string;
+  actingPlayerId: number | null;
+  actingMatchTeamId: number | null;
+  consequenceMatchTeamId: number | null;
+}
+
+export interface KillEventRow {
+  matchId: number;
+  actionType: string;
+  actingMatchTeamId: number | null;
+  consequenceType: string | null;
+  consequencePlayerId: number | null;
+  consequenceMatchTeamId: number | null;
+  consequenceAvoidedBy: 'apothecary' | 'regeneration' | null;
+}
+
 /** A `match_events` death row for player 1, with per-test overrides. */
 export function deathEvent(
-  overrides: Partial<{
-    matchId: number;
-    actionType: string;
-    actingPlayerId: number | null;
-    actingMatchTeamId: number | null;
-    consequenceMatchTeamId: number | null;
-  }> = {},
-) {
+  overrides: Partial<DeathEventRow> = {},
+): DeathEventRow {
   return {
     matchId: 500,
     actionType: 'death',
@@ -56,17 +68,7 @@ export function deathEvent(
 }
 
 /** A `match_events` kill row caused by player 1, with per-test overrides. */
-export function killEvent(
-  overrides: Partial<{
-    matchId: number;
-    actionType: string;
-    actingMatchTeamId: number | null;
-    consequenceType: string | null;
-    consequencePlayerId: number | null;
-    consequenceMatchTeamId: number | null;
-    consequenceAvoidedBy: 'apothecary' | 'regeneration' | null;
-  }> = {},
-) {
+export function killEvent(overrides: Partial<KillEventRow> = {}): KillEventRow {
   return {
     matchId: 500,
     actionType: 'death',

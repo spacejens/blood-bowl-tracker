@@ -1,6 +1,7 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { PlayersQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
+import type { InteractionReplyOptions } from 'discord.js';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import {
@@ -113,94 +114,122 @@ export class PlayerToplistService {
     return `${row.rank}. ${row.name}${row.contextSuffix ?? ''} — ${this.numbers.count(row.count)}`;
   }
 
-  resolveMvps(scope: FactScope) {
+  resolveMvps(scope: FactScope): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countMvpAwardsByPlayer(this.playersQueries, scope);
   }
 
-  resolveTouchdownsScored(scope: FactScope) {
+  resolveTouchdownsScored(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTouchdownsScoredByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveCompletions(scope: FactScope) {
+  resolveCompletions(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCompletionsByPlayer(this.playersQueries, scope);
   }
 
-  resolveInterceptions(scope: FactScope) {
+  resolveInterceptions(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countInterceptionsByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveDeflections(scope: FactScope) {
+  resolveDeflections(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countDeflectionsByPlayer(this.playersQueries, scope);
   }
 
-  resolveCasualtiesCaused(scope: FactScope) {
+  resolveCasualtiesCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCasualtiesCausedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveSeriousInjuriesCaused(scope: FactScope) {
+  resolveSeriousInjuriesCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countSeriousInjuriesCausedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveDeathsCaused(scope: FactScope) {
+  resolveDeathsCaused(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countDeathsCausedByPlayer(this.playersQueries, scope);
   }
 
-  resolveFoulsCommitted(scope: FactScope) {
+  resolveFoulsCommitted(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countFoulsCommittedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveTimesSentOff(scope: FactScope) {
+  resolveTimesSentOff(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTimesSentOffByPlayer(this.playersQueries, scope);
   }
 
-  resolveCasualtiesSuffered(scope: FactScope) {
+  resolveCasualtiesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countCasualtiesSufferedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveSeriousInjuriesSuffered(scope: FactScope) {
+  resolveSeriousInjuriesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countSeriousInjuriesSufferedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveLastingInjuriesSuffered(scope: FactScope) {
+  resolveLastingInjuriesSuffered(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countLastingInjuriesSufferedByPlayer(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveTotalSpp(scope: FactScope) {
+  resolveTotalSpp(scope: FactScope): Promise<string | InteractionReplyOptions> {
     return this.resolvers.topPlayersByTotalSpp(this.playersQueries, scope);
   }
 
-  resolveMatchesWithSpp(scope: FactScope) {
+  resolveMatchesWithSpp(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.topPlayersByMatchesWithSpp(
       this.playersQueries,
       scope,
     );
   }
 
-  resolveTrophiesWon(scope: FactScope) {
+  resolveTrophiesWon(
+    scope: FactScope,
+  ): Promise<string | InteractionReplyOptions> {
     return this.resolvers.countTrophiesByPlayer(this.playersQueries, scope);
   }
 }

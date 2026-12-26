@@ -1,4 +1,4 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, PgAsyncSelectBase } from '@blood-bowl-tracker/db';
 import {
   and,
   DB,
@@ -11,6 +11,32 @@ import {
   teams,
 } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
+
+/**
+ * The unfinished query `base()` returns, open to further joins and clauses.
+ * Every join is an inner join, so no column is nullable. The `Omit` matches
+ * the shape drizzle's own join methods return.
+ */
+export type PlayerProjectionQuery = Omit<
+  PgAsyncSelectBase<
+    'players',
+    {
+      playerId: typeof players.id;
+      externalId: typeof playerExternalIds.externalId;
+      playerName: typeof players.name;
+      teamName: typeof teams.name;
+      positionName: typeof positions.name;
+      eraName: typeof eras.name;
+    },
+    'partial',
+    Record<string, 'not-null'> &
+      Record<
+        'players' | 'team_eras' | 'teams' | 'eras' | 'positions',
+        'not-null'
+      >
+  >,
+  never
+>;
 
 /**
  * The six-column player projection (`playerId`, `externalId`, `playerName`,
@@ -26,7 +52,7 @@ import { Inject, Injectable } from '@nestjs/common';
 export class PlayerProjectionQueryService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  base(externalSystemId: number) {
+  base(externalSystemId: number): PlayerProjectionQuery {
     return this.db
       .select({
         playerId: players.id,

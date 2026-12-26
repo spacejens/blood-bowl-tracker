@@ -3,6 +3,7 @@ import { API_CLIENT } from '@blood-bowl-tracker/api-client';
 import type {
   PositionRulesSetSkillRef,
   SyncPositionRulesSetSkills,
+  SyncPositionRulesSetSkillsResult,
 } from '@blood-bowl-tracker/api-contract';
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -29,7 +30,7 @@ export class PositionRulesSetSkillsImportService {
   syncPositionRulesSetSkills(
     data: SyncPositionRulesSetSkills,
     errors: ImportError[],
-  ) {
+  ): Promise<SyncPositionRulesSetSkillsResult | undefined> {
     return this.importRunner.recordUpsertResult({
       upsert: () => this.client.positionRulesSetSkills.sync(data),
       item: data,

@@ -10,6 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { implement } from '@orpc/server';
 
+import type { ContractRouter } from './contract-router.types';
 import { UpsertHandlerService } from './upsert-handler.service';
 
 /**
@@ -38,7 +39,7 @@ export class CuratedEntityRoutesService {
   // and no entity+created shape to return. It does go through `runSync`, which
   // maps the service's authored-data rejections — a key named twice in one
   // batch, and a rules set or race that does not exist — to BAD_REQUEST.
-  sppAwardValues() {
+  sppAwardValues(): ContractRouter<typeof contract.sppAwardValues> {
     return {
       sync: implement(contract.sppAwardValues.sync).handler(
         ({ input, errors }) =>
@@ -56,7 +57,7 @@ export class CuratedEntityRoutesService {
   // authored-data rejections — a key named twice in one batch, a rules set,
   // league or skill that does not exist, and a kind/skill mismatch — to
   // BAD_REQUEST.
-  advancementCosts() {
+  advancementCosts(): ContractRouter<typeof contract.advancementCosts> {
     return {
       sync: implement(contract.advancementCosts.sync).handler(
         ({ input, errors }) =>
@@ -72,7 +73,7 @@ export class CuratedEntityRoutesService {
   // `upsert`: `trophy_awards` has a database unique constraint on its natural
   // key, so the dedup lookup can never match more than one row.
   // `runWithoutConflict` still maps a recipient-kind mismatch to BAD_REQUEST.
-  trophyAwards() {
+  trophyAwards(): ContractRouter<typeof contract.trophyAwards> {
     return {
       upsert: implement(contract.trophyAwards.upsert).handler(
         ({ input, errors }) =>
@@ -97,7 +98,7 @@ export class CuratedEntityRoutesService {
   // ExternalSystemsService.upsert), so there is no ambiguity between multiple
   // existing rows for it to catch. Hand-written rather than run through the
   // upsert handler so the absence is deliberate and visible.
-  externalSystems() {
+  externalSystems(): ContractRouter<typeof contract.externalSystems> {
     return {
       upsert: implement(contract.externalSystems.upsert).handler(
         async ({ input }) => {
@@ -130,7 +131,7 @@ export class CuratedEntityRoutesService {
   // upsert handler's `runManualImportBatchRecord`, which maps its one domain
   // failure -- a batch already recorded with a different content hash -- to
   // CONFLICT; the route only flattens the created flag into the batch.
-  manualImportBatches() {
+  manualImportBatches(): ContractRouter<typeof contract.manualImportBatches> {
     return {
       list: implement(contract.manualImportBatches.list).handler(() =>
         this.manualImportBatchesService.listAll(),

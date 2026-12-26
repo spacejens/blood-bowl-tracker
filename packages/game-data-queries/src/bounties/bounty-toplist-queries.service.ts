@@ -96,43 +96,73 @@ const TOTAL_GOLD = sql<number>`coalesce(sum(${bounties.amount}), 0)::int`;
 export class BountyToplistQueriesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  sumBountiesPostedByTeam(scope: FactScope, limit: number) {
+  sumBountiesPostedByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyTeamTotal[]> {
     return this.sumByTeam('posted', scope, limit);
   }
 
-  sumBountiesPlacedByTeam(scope: FactScope, limit: number) {
+  sumBountiesPlacedByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyTeamTotal[]> {
     return this.sumByTeam('placed', scope, limit);
   }
 
-  sumBountiesClaimedByTeam(scope: FactScope, limit: number) {
+  sumBountiesClaimedByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyTeamTotal[]> {
     return this.sumByTeam('claimed', scope, limit);
   }
 
-  sumBountiesEscapedByTeam(scope: FactScope, limit: number) {
+  sumBountiesEscapedByTeam(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyTeamTotal[]> {
     return this.sumByTeam('escaped', scope, limit);
   }
 
-  sumBountiesPostedByCoach(scope: FactScope, limit: number) {
+  sumBountiesPostedByCoach(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyCoachTotal[]> {
     return this.sumByCoach('posted', scope, limit);
   }
 
-  sumBountiesPlacedByCoach(scope: FactScope, limit: number) {
+  sumBountiesPlacedByCoach(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyCoachTotal[]> {
     return this.sumByCoach('placed', scope, limit);
   }
 
-  sumBountiesClaimedByCoach(scope: FactScope, limit: number) {
+  sumBountiesClaimedByCoach(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyCoachTotal[]> {
     return this.sumByCoach('claimed', scope, limit);
   }
 
-  sumBountiesEscapedByCoach(scope: FactScope, limit: number) {
+  sumBountiesEscapedByCoach(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyCoachTotal[]> {
     return this.sumByCoach('escaped', scope, limit);
   }
 
-  sumBountiesPlacedByPlayer(scope: FactScope, limit: number) {
+  sumBountiesPlacedByPlayer(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyPlayerTotal[]> {
     return this.sumByPlayer('placed', scope, limit);
   }
 
-  sumBountiesEscapedByPlayer(scope: FactScope, limit: number) {
+  sumBountiesEscapedByPlayer(
+    scope: FactScope,
+    limit: number,
+  ): Promise<BountyPlayerTotal[]> {
     return this.sumByPlayer('escaped', scope, limit);
   }
 

@@ -1,6 +1,10 @@
 import type { ApiClient } from '@blood-bowl-tracker/api-client';
 import { API_CLIENT } from '@blood-bowl-tracker/api-client';
-import type { SyncPositionRulesSetKeywords } from '@blood-bowl-tracker/api-contract';
+import type {
+  PositionRulesSetKeywordRef,
+  SyncPositionRulesSetKeywords,
+  SyncPositionRulesSetKeywordsResult,
+} from '@blood-bowl-tracker/api-contract';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { ImportRunnerService } from './import-runner.service';
@@ -20,7 +24,7 @@ export class PositionRulesSetKeywordsImportService {
   syncPositionRulesSetKeywords(
     data: SyncPositionRulesSetKeywords,
     errors: ImportError[],
-  ) {
+  ): Promise<SyncPositionRulesSetKeywordsResult | undefined> {
     return this.importRunner.recordUpsertResult({
       upsert: () => this.client.positionRulesSetKeywords.sync(data),
       item: data,
@@ -30,7 +34,10 @@ export class PositionRulesSetKeywordsImportService {
     });
   }
 
-  listPositionRulesSetKeywords(positionId: number, errors: ImportError[]) {
+  listPositionRulesSetKeywords(
+    positionId: number,
+    errors: ImportError[],
+  ): Promise<PositionRulesSetKeywordRef[] | undefined> {
     return this.importRunner.recordUpsertResult({
       upsert: () => this.client.positionRulesSetKeywords.list({ positionId }),
       item: { positionId },

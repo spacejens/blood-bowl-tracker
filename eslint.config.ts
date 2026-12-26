@@ -140,6 +140,7 @@ export default tseslint.config(
       ],
       '@typescript-eslint/array-type': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
       '@typescript-eslint/no-unnecessary-condition': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
@@ -194,6 +195,21 @@ export default tseslint.config(
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
+  {
+    // These builders are generic over the schemas or tables passed to them,
+    // and return types that zod, oRPC and drizzle compute from those
+    // arguments. A hand-written copy of such a type would be long, hard to
+    // read and coupled to library internals, so inference states it instead.
+    files: [
+      'packages/api-contract/src/upsert-procedure.ts',
+      'packages/api-contract/src/batch-upsert-procedure.ts',
+      'packages/db/src/schema/history.ts',
+      'packages/db/src/schema/external-ids-table.ts',
+    ],
+    rules: {
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
     },
   },
   {

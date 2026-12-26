@@ -84,6 +84,16 @@ export function makeEvents(
   };
 }
 
+export interface TeamRecord {
+  id: number;
+  name: string;
+  raceId: number;
+  coachId: number;
+  eras: TeamEra[];
+  createdAt: Date;
+  created: boolean;
+}
+
 /**
  * Test-only helper. Do not import from production code.
  *
@@ -91,7 +101,7 @@ export function makeEvents(
  * the API's Team + created shape). The subject under test only reads `.eras`,
  * so the other fields are unremarkable defaults.
  */
-export function makeTeamRecord(eras: TeamEra[]) {
+export function makeTeamRecord(eras: TeamEra[]): TeamRecord {
   return {
     id: 1,
     name: 'Team',
@@ -246,7 +256,16 @@ export async function makeService(): Promise<{
 
 export type UpsertTeamImpl = (
   data: UpsertTeam,
-) => Promise<ReturnType<typeof makeTeamRecord> | undefined>;
+) => Promise<TeamRecord | undefined>;
+
+export interface RunImportResult {
+  captured: UpsertMatchEvent[];
+  resultArgs: ReturnType<typeof resultArgs>;
+  mocks: Mocks;
+  outcome: Awaited<
+    ReturnType<BblMatchEventsImportService['importMatchEvents']>
+  >;
+}
 
 /**
  * Test-only helper. Do not import from production code.
@@ -264,7 +283,7 @@ export async function runImport(
     upsertTeam?: UpsertTeamImpl;
     correlatedEvents?: EmittedEvent[];
   } = {},
-) {
+): Promise<RunImportResult> {
   const { service, mocks } = await makeService();
   mocks.matchListReader.getMatchesByCompetitionId.mockResolvedValue(
     new Map([['3', [{ bblId: MATCH_BBL_ID, date: new Date(0) }]]]),

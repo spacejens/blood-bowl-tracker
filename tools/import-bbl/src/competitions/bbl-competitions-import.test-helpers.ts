@@ -1,4 +1,4 @@
-import type { Era } from '@blood-bowl-tracker/api-contract';
+import type { Competition, Era } from '@blood-bowl-tracker/api-contract';
 import { EraEndDateService } from '@blood-bowl-tracker/game-rules';
 import type { ImportError, MatchDateRange } from '@blood-bowl-tracker/import';
 import {
@@ -100,6 +100,10 @@ const CANNED_RANGE: MatchDateRange = {
   spanDays: 11,
 };
 
+export interface UpsertedCompetition extends Competition {
+  created: boolean;
+}
+
 /**
  * A canned full-row `upsertCompetitionResult` response for a given id. Specs
  * only assert what the service under test passes to upsertCompetitionResult
@@ -107,10 +111,10 @@ const CANNED_RANGE: MatchDateRange = {
  * unused filler needed only to satisfy the widened return type (see
  * packages/import/src/competitions-import.service.ts).
  */
-export const upsertedCompetition = (id: number) => ({
+export const upsertedCompetition = (id: number): UpsertedCompetition => ({
   id,
   name: 'Some competition',
-  type: 'season' as const,
+  type: 'season',
   eraId: 1,
   teamEraIds: [],
   startDate: '2024-01-01',

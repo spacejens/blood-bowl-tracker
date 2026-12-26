@@ -2,8 +2,10 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { sql } from 'drizzle-orm';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import type { Sql } from 'postgres';
 import postgres from 'postgres';
 
 const migrationsFolder = join(__dirname, '../migrations');
@@ -77,7 +79,12 @@ async function withMigrationLock<T>(
   }
 }
 
-export async function createDb(url: string, log?: (msg: string) => void) {
+export type Db = PostgresJsDatabase & { $client: Sql };
+
+export async function createDb(
+  url: string,
+  log?: (msg: string) => void,
+): Promise<Db> {
   const client = postgres(url);
   const db = drizzle({ client });
   await withMigrationLock(
@@ -90,5 +97,3 @@ export async function createDb(url: string, log?: (msg: string) => void) {
   );
   return db;
 }
-
-export type Db = Awaited<ReturnType<typeof createDb>>;

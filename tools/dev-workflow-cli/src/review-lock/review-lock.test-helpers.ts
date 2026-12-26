@@ -2,7 +2,9 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type {
+  ReviewLockHolder,
   ReviewLockMutation,
+  ReviewLockQueueEntry,
   ReviewLockState,
   ReviewLockStateService,
 } from './review-lock-state.service';
@@ -41,11 +43,14 @@ export function createFakeState(
 }
 
 /** A holder entry with fixed timestamps, so assertions stay deterministic. */
-export function holderOf(id: string, heartbeatAt: string) {
+export function holderOf(id: string, heartbeatAt: string): ReviewLockHolder {
   return { id, acquiredAt: '2026-09-06T03:00:00.000Z', heartbeatAt };
 }
 
 /** A queue entry with a fixed timestamp. */
-export function queuedOf(id: string, enqueuedAt = '2026-09-06T03:01:00.000Z') {
+export function queuedOf(
+  id: string,
+  enqueuedAt = '2026-09-06T03:01:00.000Z',
+): ReviewLockQueueEntry {
   return { id, enqueuedAt };
 }

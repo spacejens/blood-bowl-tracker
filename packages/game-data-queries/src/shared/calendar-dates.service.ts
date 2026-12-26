@@ -1,6 +1,12 @@
-import type { Db } from '@blood-bowl-tracker/db';
+import type { Db, SQL, SubqueryWithSelection } from '@blood-bowl-tracker/db';
 import { DB, sql } from '@blood-bowl-tracker/db';
 import { Inject, Injectable } from '@nestjs/common';
+
+/** The subquery `allDates()` returns, named so callers can hold on to it. */
+export type CalendarDates = SubqueryWithSelection<
+  { month: SQL.Aliased<number>; day: SQL.Aliased<number> },
+  'calendar_dates'
+>;
 
 /**
  * Every calendar date that can exist, as a subquery — the candidate set for
@@ -16,7 +22,7 @@ export class CalendarDatesService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** All 366 `{month, day}` pairs, aliased `calendar_dates` for joining. */
-  allDates() {
+  allDates(): CalendarDates {
     return this.db
       .select({
         month: sql<number>`extract(month from d)::int`.as('month'),
@@ -28,6 +34,3 @@ export class CalendarDatesService {
       .as('calendar_dates');
   }
 }
-
-/** The subquery `allDates()` returns, named so callers can hold on to it. */
-export type CalendarDates = ReturnType<CalendarDatesService['allDates']>;

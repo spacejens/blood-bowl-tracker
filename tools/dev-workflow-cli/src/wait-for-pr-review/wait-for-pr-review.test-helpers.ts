@@ -1,3 +1,4 @@
+import type { ProcessResult } from '@blood-bowl-tracker/dev-workflow-shared';
 import { ProcessRunnerService } from '@blood-bowl-tracker/dev-workflow-shared';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -14,6 +15,7 @@ import { ThreadReplyService } from './thread-reply.service';
 import { WaitForPrReviewService } from './wait-for-pr-review.service';
 import { WaitForPrReviewFiltersService } from './wait-for-pr-review-filters.service';
 import { WaitForPrReviewResultsService } from './wait-for-pr-review-results.service';
+import type { WaitForPrReviewResult } from './wait-for-pr-review-types';
 
 export const REVIEW = {
   id: 'PRR_review1',
@@ -116,7 +118,9 @@ export const PR_COMMITS = [
 export const STALE_SKIPPED_AT = '2026-08-16T08:55:00Z';
 
 /** A `gh pr view` invocation that found nothing but reports the head and its commits. */
-export function prViewWithHeadCommit(overrides: Record<string, unknown> = {}) {
+export function prViewWithHeadCommit(
+  overrides: Record<string, unknown> = {},
+): ProcessResult {
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({
@@ -208,7 +212,7 @@ export function extractStarGateFilter(program: string): string {
 }
 
 /** A `gh pr view` invocation whose review half matched the given review. */
-export function foundReview(review: unknown) {
+export function foundReview(review: unknown): ProcessResult {
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({
@@ -422,7 +426,7 @@ export function rollingResult(payload: {
   completion?: unknown;
   rateLimitEdit?: unknown;
   reviewSkippedEdit?: unknown;
-}) {
+}): ProcessResult {
   return {
     exitCode: 0,
     stdout: `${JSON.stringify({
@@ -435,22 +439,22 @@ export function rollingResult(payload: {
 }
 
 /** A `gh api .../comments` invocation whose only match is a completion candidate. */
-export function completionResult(candidate: unknown) {
+export function completionResult(candidate: unknown): ProcessResult {
   return rollingResult({ completion: candidate });
 }
 
 /** A `gh api .../comments` invocation whose only match is a rate-limit-edit candidate. */
-export function rateLimitEditResult(candidate: unknown) {
+export function rateLimitEditResult(candidate: unknown): ProcessResult {
   return rollingResult({ rateLimitEdit: candidate });
 }
 
 /** A completion candidate whose extracted section is replaced wholesale. */
-export function completionWithSection(section: string) {
+export function completionWithSection(section: string): ProcessResult {
   return completionResult({ ...COMPLETION_CANDIDATE, section });
 }
 
 /** Builds a `gh` result whose only match is a rate-limit comment with the given body. */
-export function rateLimitedWithBody(body: string) {
+export function rateLimitedWithBody(body: string): ProcessResult {
   return {
     exitCode: 0,
     stdout: JSON.stringify({
@@ -462,7 +466,7 @@ export function rateLimitedWithBody(body: string) {
 }
 
 /** Builds a `gh` result whose only match is a comment-update-failure comment with the given body. */
-export function commentUpdateFailedWithBody(body: string) {
+export function commentUpdateFailedWithBody(body: string): ProcessResult {
   return {
     exitCode: 0,
     stdout: JSON.stringify({
@@ -475,7 +479,7 @@ export function commentUpdateFailedWithBody(body: string) {
 }
 
 /** Builds a `gh` result whose only match is a star-gate comment with the given body. */
-export function starGatedWithBody(body: string) {
+export function starGatedWithBody(body: string): ProcessResult {
   return {
     exitCode: 0,
     stdout: JSON.stringify({
@@ -488,8 +492,6 @@ export function starGatedWithBody(body: string) {
   };
 }
 
-type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
-
 /**
  * Routes `gh pr view`, `gh api` and `gh pr comment` calls to canned results:
  * `prView` answers the review polls, `comments` the rolling-comment fetch, and
@@ -497,9 +499,9 @@ type RunResult = Awaited<ReturnType<ProcessRunnerService['run']>>;
  */
 export function mockGh(
   processRunner: MockProxy<ProcessRunnerService>,
-  prView: RunResult,
-  comments: RunResult = rollingResult({}),
-) {
+  prView: ProcessResult,
+  comments: ProcessResult = rollingResult({}),
+): void {
   processRunner.run.mockImplementation((_command, args) => {
     if (args[1] === 'comment') {
       return Promise.resolve({ exitCode: 0, stdout: '', stderr: '' });
@@ -512,7 +514,7 @@ export function mockGh(
 export async function runWait(
   service: WaitForPrReviewService,
   options: Parameters<WaitForPrReviewService['run']>[0],
-) {
+): Promise<WaitForPrReviewResult> {
   const pending = service.run(options);
   await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
   return pending;
@@ -522,7 +524,7 @@ export async function runWait(
  * Registers fake timers for each test in the calling suite, optionally
  * pinned to a fixed system time, and restores real timers afterwards.
  */
-export function useFakeTimersForWait(systemTime?: Date) {
+export function useFakeTimersForWait(systemTime?: Date): void {
   beforeEach(() => {
     vi.useFakeTimers();
     if (systemTime) {

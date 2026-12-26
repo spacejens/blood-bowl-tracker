@@ -1,3 +1,4 @@
+import type { contract } from '@blood-bowl-tracker/api-contract';
 import {
   BountiesService,
   CoachesService,
@@ -17,8 +18,10 @@ import {
   TrophiesService,
 } from '@blood-bowl-tracker/game-data';
 import { Test } from '@nestjs/testing';
+import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import type { ContractRouter } from './contract-router.types';
 import { CuratedEntityRoutesService } from './curated-entity-routes.service';
 import { MatchRoutesService } from './match-routes.service';
 import { PlayerRoutesService } from './player-routes.service';
@@ -26,6 +29,36 @@ import { RpcRouterFactoryService } from './rpc-router-factory.service';
 import { RulesSetRoutesService } from './rules-set-routes.service';
 import { TpRoutesService } from './tp-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
+
+export interface RouterHarnessMocks {
+  bountiesService: MockProxy<BountiesService>;
+  coachesService: MockProxy<CoachesService>;
+  leaguesService: MockProxy<LeaguesService>;
+  racesService: MockProxy<RacesService>;
+  rulesSetsService: MockProxy<RulesSetsService>;
+  erasService: MockProxy<ErasService>;
+  positionsService: MockProxy<PositionsService>;
+  skillsService: MockProxy<SkillsService>;
+  keywordsService: MockProxy<KeywordsService>;
+  teamsService: MockProxy<TeamsService>;
+  trophiesService: MockProxy<TrophiesService>;
+  competitionGroupsService: MockProxy<CompetitionGroupsService>;
+  competitionsService: MockProxy<CompetitionsService>;
+  matchesService: MockProxy<MatchesService>;
+  playersService: MockProxy<PlayersService>;
+  matchEventsService: MockProxy<MatchEventsService>;
+  curatedEntityRoutes: MockProxy<CuratedEntityRoutesService>;
+  playerRoutes: MockProxy<PlayerRoutesService>;
+  rulesSetRoutes: MockProxy<RulesSetRoutesService>;
+  matchRoutes: MockProxy<MatchRoutesService>;
+  tpRoutes: MockProxy<TpRoutesService>;
+}
+
+export interface RouterHarness {
+  router: ContractRouter<typeof contract>;
+  factory: RpcRouterFactoryService;
+  mocks: RouterHarnessMocks;
+}
 
 /**
  * Builds the real router with every injected collaborator mocked except
@@ -47,7 +80,7 @@ import { UpsertHandlerService } from './upsert-handler.service';
  * answer `undefined`. A placement spec stubs a route-service method first and
  * then calls `factory.build()` for a router that carries the stubbed block.
  */
-export async function createRouterHarness() {
+export async function createRouterHarness(): Promise<RouterHarness> {
   const mocks = {
     bountiesService: mock<BountiesService>(),
     coachesService: mock<CoachesService>(),
