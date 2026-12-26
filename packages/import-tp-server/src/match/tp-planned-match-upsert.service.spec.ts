@@ -91,7 +91,10 @@ describe('TpPlannedMatchUpsertService', () => {
   });
 
   it('clears any stored date of a match TP gives no date', async () => {
-    await write(plannedMatch({ scheduledDate: undefined }));
+    const undated = plannedMatch();
+    delete undated.scheduledDate;
+
+    await write(undated);
 
     expect(matches.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ scheduledAt: null }),

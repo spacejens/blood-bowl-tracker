@@ -138,7 +138,7 @@ describe('TpTeamUpsertService', () => {
 
   it('keys a UUID team by the given legacyTpId when its image file names no old id', async () => {
     await service.upsertTeam({
-      roster: tpRoster({ id: UUID, legacyId: undefined }),
+      roster: tpRoster({ id: UUID }),
       context: rosterContext(),
       errors,
       legacyTpId: '220540',
@@ -148,7 +148,7 @@ describe('TpTeamUpsertService', () => {
   });
 
   it('keys a UUID team by its UUID alone when no old id is known', async () => {
-    await expect(upsert({ id: UUID, legacyId: undefined })).resolves.toEqual([
+    await expect(upsert({ id: UUID })).resolves.toEqual([
       { id: 30, eraId: 39 },
       { id: 31, eraId: ERA_ID },
     ]);

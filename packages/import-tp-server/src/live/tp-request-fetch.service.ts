@@ -26,8 +26,8 @@ export interface TpRequestFetchOptions {
   item: unknown;
   /** Where a fetch failure is recorded. */
   errors: ImportError[];
-  /** The session to fetch through; a fresh one is started when omitted. */
-  session?: TpFetchSession;
+  /** The session to fetch through; a fresh one is started when undefined. */
+  session: TpFetchSession | undefined;
 }
 
 /** A successful fetch's response, exactly as TP's API returned it. */

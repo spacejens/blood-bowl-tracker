@@ -80,7 +80,7 @@ describe('TpFetchMatchTeamsImportService', () => {
     service.importMatchTeams({
       matchId: MATCH_TP_ID,
       tournamentSlug: 's30',
-      era,
+      ...(era !== undefined && { era }),
     });
 
   it("imports an unfinished match's home team, then its away team in the home team's era, through one fresh session, without error", async () => {

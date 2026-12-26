@@ -609,7 +609,7 @@ describe('TpRosterPlayersImportService', () => {
           characteristics,
         );
       });
-      const player = rosterPlayer({ characteristics: undefined });
+      const player = rosterPlayer();
 
       await run(service, { players: [player] });
 
@@ -638,7 +638,7 @@ describe('TpRosterPlayersImportService', () => {
       });
 
       await run(service, {
-        players: [rosterPlayer({ characteristics: undefined })],
+        players: [rosterPlayer()],
       });
 
       const payload = mocks.players.upsert.mock.calls[0][0];
@@ -683,7 +683,7 @@ describe('TpRosterPlayersImportService', () => {
       });
 
       await run(service, {
-        players: [rosterPlayer({ characteristics: undefined })],
+        players: [rosterPlayer()],
         context: rosterContext({ rulesSet: undefined }),
       });
 

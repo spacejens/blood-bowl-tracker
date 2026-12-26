@@ -24,16 +24,16 @@ export interface ImportMatchTeamsOptions {
   /**
    * The era to import the home team under, by name; the away team follows
    * the era the home team was imported under. Resolved from the home team's
-   * race's one ongoing era when omitted.
+   * race's one ongoing era when undefined.
    */
-  era?: string;
+  era: string | undefined;
   /** The scrape-tp session every request is paced through. */
   session: TpFetchSession;
   /**
    * The import run's fetch cache, so a roster or match page already fetched in
-   * this run is not fetched again. Every page is fetched when omitted.
+   * this run is not fetched again. Every page is fetched when undefined.
    */
-  fetchCache?: TpFetchCache;
+  fetchCache: TpFetchCache | undefined;
   /**
    * Accept a match TP records no result for yet, to be written as a planned
    * match. Default off: such a match is refused, so a caller that expects a
@@ -125,7 +125,7 @@ export class TpMatchDataImportService {
       tournamentSlug,
       errors: matchErrors,
       session,
-      fetchCache,
+      ...(fetchCache !== undefined && { fetchCache }),
     });
     const refused =
       match !== undefined && match.winner === undefined && !acceptUnplayed;
@@ -152,9 +152,9 @@ export class TpMatchDataImportService {
 
     const homeTeam = await this.teamImport.importTeam({
       rosterId: match.homeTeamTpId,
-      era,
+      ...(era !== undefined && { era }),
       session,
-      fetchCache,
+      ...(fetchCache !== undefined && { fetchCache }),
       matchEmbeddedPlayers: match.homeRosterPlayers,
     });
     if (homeTeam.era === undefined) {
@@ -169,7 +169,7 @@ export class TpMatchDataImportService {
       rosterId: match.awayTeamTpId,
       era: homeTeam.era,
       session,
-      fetchCache,
+      ...(fetchCache !== undefined && { fetchCache }),
       matchEmbeddedPlayers: match.awayRosterPlayers,
     });
     if (awayTeam.era === undefined) {

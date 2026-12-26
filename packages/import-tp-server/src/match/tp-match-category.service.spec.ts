@@ -204,8 +204,8 @@ function sixMatchSeasonInvertedGrouping(): TpBracketMatch[] {
 function classify(
   service: TpMatchCategoryService,
   options: Omit<ClassifyTpMatchOptions, 'playoffPlaces' | 'stagesUncertain'> & {
-    playoffPlaces?: number;
-    stagesUncertain?: boolean;
+    playoffPlaces?: number | undefined;
+    stagesUncertain?: boolean | undefined;
   },
 ) {
   return service.classify({

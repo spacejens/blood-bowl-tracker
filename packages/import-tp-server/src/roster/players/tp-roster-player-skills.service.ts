@@ -44,15 +44,17 @@ export interface SyncRosterPlayerSkillsOptions {
    * through TpAdvancementSyncService, so a player with nothing stored has
    * the order of his paid advancements deduced from TP's reported spend.
    */
-  confirmNewAdvancements?: boolean;
+  confirmNewAdvancements: boolean | undefined;
   /**
    * The imported journeymen and Loner's skillMasterIds. A journeyman's
    * gained Loner is left out: the server keeps his Loner as a starting skill.
    */
-  journeymen?: {
-    playerIds: ReadonlySet<number>;
-    lonerMasterIds: ReadonlySet<number>;
-  };
+  journeymen:
+    | {
+        playerIds: ReadonlySet<number>;
+        lonerMasterIds: ReadonlySet<number>;
+      }
+    | undefined;
   context: TpRosterContext;
   errors: ImportError[];
 }
