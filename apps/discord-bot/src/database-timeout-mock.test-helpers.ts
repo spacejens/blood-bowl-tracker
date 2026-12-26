@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { DatabaseTimeoutService } from './database-timeout.service';
+import type { DatabaseTimeoutService } from './database-timeout.service';
 
 /**
  * Test-only helpers for `DatabaseTimeoutService` consumers.

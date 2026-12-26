@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { DateRangeFormatterService } from './date-range-formatter.service';
+import type { DateRangeFormatterService } from './date-range-formatter.service';
 
 /**
  * Test-only helper. Do not import from production code.

@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { TeamContextService } from './team-context.service';
+import type { TeamContextService } from './team-context.service';
 
 /**
  * Test-only helper. Do not import from production code.

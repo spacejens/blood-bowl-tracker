@@ -1,3 +1,5 @@
+import type * as NodeFs from 'node:fs';
+
 import type { SQL } from 'drizzle-orm';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,7 +45,7 @@ const startup = vi.hoisted(() => {
 });
 
 vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs')>();
+  const actual = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
     readdirSync: (...args: Parameters<typeof actual.readdirSync>) => {

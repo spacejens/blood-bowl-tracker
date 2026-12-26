@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { SkillValidationError } from '../shared/skill-validation-error';
-import { PaidAdvancementSlotsService } from './paid-advancement-slots.service';
+import type { PaidAdvancementSlotsService } from './paid-advancement-slots.service';
 import { makeService } from './player-skills.test-helpers';
 
 /** Player 1 exists. */

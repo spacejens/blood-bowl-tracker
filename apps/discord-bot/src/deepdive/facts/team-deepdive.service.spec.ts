@@ -20,9 +20,9 @@ import {
   DEEPDIVE_TEAM_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
-import { LeaderboardService } from '../../insights/leaderboard.service';
+import type { LeaderboardService } from '../../insights/leaderboard.service';
 import { passthroughLeaderboard } from '../../insights/leaderboard-mock.test-helpers';
-import { PlayerContextService } from '../../insights/player-context.service';
+import type { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
 import {
   cannedEraSectionGrouper,

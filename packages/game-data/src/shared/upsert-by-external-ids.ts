@@ -19,7 +19,7 @@ import {
 import { MissingRequiredFieldError } from './missing-required-field-error';
 import { resolveExistingByExternalIds } from './resolve-existing-by-external-ids';
 import { insertMissingExternalIds } from './sync-external-ids';
-import { UpsertConflictError } from './upsert-conflict-error';
+import type { UpsertConflictError } from './upsert-conflict-error';
 
 /**
  * Everything the shared upsert preamble needs. The two table type parameters

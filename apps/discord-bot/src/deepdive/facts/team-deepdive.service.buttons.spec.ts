@@ -12,7 +12,7 @@ import {
 } from '../../error-messages';
 import { expectTimeoutFallback } from '../../insights/facts/toplist.test-helpers';
 import { passthroughLeaderboard } from '../../insights/leaderboard-mock.test-helpers';
-import { PlayerContextService } from '../../insights/player-context.service';
+import type { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,

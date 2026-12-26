@@ -1,7 +1,7 @@
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { PlayerContextService } from './player-context.service';
+import type { PlayerContextService } from './player-context.service';
 
 /**
  * Test-only helper. Do not import from production code.

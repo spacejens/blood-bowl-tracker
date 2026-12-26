@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { runCli } from '@blood-bowl-tracker/cli-shared';
 import { RunProductionQueryService } from '@blood-bowl-tracker/production-access';
-import { INestApplicationContext } from '@nestjs/common';
+import type { INestApplicationContext } from '@nestjs/common';
 
 import { AppModule } from './app.module';
 import { CheckProductionConfigPortService } from './check-production-config-port/check-production-config-port.service';

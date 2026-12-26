@@ -2,7 +2,8 @@ import { LocalDatabaseGuardService } from '@blood-bowl-tracker/dev-workflow-shar
 import { DatabaseUrlRedactorService } from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { BackupConfigService } from '../config/backup-config.service';
 import { DownloadBackupService } from '../download-backup/download-backup.service';

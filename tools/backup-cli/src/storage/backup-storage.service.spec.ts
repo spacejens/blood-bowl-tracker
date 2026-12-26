@@ -1,8 +1,8 @@
+import type { ReadStream } from 'node:fs';
 import {
   existsSync,
   mkdtempSync,
   readFileSync,
-  ReadStream,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -10,21 +10,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 
+import type { S3Client } from '@aws-sdk/client-s3';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
-  S3Client,
 } from '@aws-sdk/client-s3';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
-import {
-  BackupConfigService,
-  StorageSettings,
-} from '../config/backup-config.service';
+import type { StorageSettings } from '../config/backup-config.service';
+import { BackupConfigService } from '../config/backup-config.service';
 import {
   BACKUP_KEY_PREFIX,
   BackupStorageService,

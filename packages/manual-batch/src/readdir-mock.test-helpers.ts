@@ -1,3 +1,5 @@
+import type * as NodeFsPromises from 'node:fs/promises';
+
 import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
@@ -25,7 +27,7 @@ import { vi } from 'vitest';
  * from inside the module mock's factory.
  */
 
-type FsPromises = typeof import('node:fs/promises');
+type FsPromises = typeof NodeFsPromises;
 
 /** The current test's mock; cleared by `resetReaddirMock()`. */
 let installed: Mock | undefined;

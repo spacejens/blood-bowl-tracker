@@ -4,7 +4,8 @@ import {
 } from '@blood-bowl-tracker/production-access';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { PgArchiveService } from '../archive/pg-archive.service';
 import { DownloadBackupService } from '../download-backup/download-backup.service';
@@ -14,9 +15,9 @@ import { KEY_TABLES } from '../verify-backup/key-tables';
 import { RestoredDatabaseQueryService } from '../verify-backup/restored-database-query.service';
 import { BackupInspectionService } from './backup-inspection.service';
 import { ProductionRestoreService } from './production-restore.service';
+import type { RestoreProductionRequest } from './restore-production.service';
 import {
   RESTORE_PRODUCTION_CONFIRMATION,
-  RestoreProductionRequest,
   RestoreProductionService,
 } from './restore-production.service';
 

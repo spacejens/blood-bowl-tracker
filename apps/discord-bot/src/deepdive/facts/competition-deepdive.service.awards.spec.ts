@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { entityComponentsMock } from '../../entity-components-mock.test-helpers';
-import { PlayerContextService } from '../../insights/player-context.service';
-import { TeamContextService } from '../../insights/team-context.service';
+import type { PlayerContextService } from '../../insights/player-context.service';
+import type { TeamContextService } from '../../insights/team-context.service';
 import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,

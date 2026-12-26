@@ -5,7 +5,7 @@ import { mock } from 'vitest-mock-extended';
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import type { EntityComponentEntry } from '../../entity-components.service';
 import { entityComponentsMock } from '../../entity-components-mock.test-helpers';
-import { LeaderboardService } from '../../insights/leaderboard.service';
+import type { LeaderboardService } from '../../insights/leaderboard.service';
 import {
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,

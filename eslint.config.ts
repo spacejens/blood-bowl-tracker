@@ -139,6 +139,7 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/array-type': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
       '@typescript-eslint/no-unnecessary-condition': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
@@ -193,15 +194,6 @@ export default tseslint.config(
     ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'error',
-    },
-  },
-  {
-    files: [
-      'tools/{dev-workflow-cli,import-manual-planner-cli}/**/*.ts',
-      'tools/review-*/**/*.ts',
-    ],
-    rules: {
-      '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
   {

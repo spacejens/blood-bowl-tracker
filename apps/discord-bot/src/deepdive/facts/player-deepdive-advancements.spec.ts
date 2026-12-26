@@ -1,6 +1,6 @@
 import type { PlayerSkillRow } from '@blood-bowl-tracker/game-data';
 import type { PlayerCharacteristicAdvancementRow } from '@blood-bowl-tracker/game-data-queries';
-import { CharacteristicAdvancementsQueriesService } from '@blood-bowl-tracker/game-data-queries';
+import type { CharacteristicAdvancementsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import type { InteractionReplyOptions } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';

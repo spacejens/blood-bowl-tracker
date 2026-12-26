@@ -7,7 +7,7 @@ import type {
   CountedRow,
   MakeResolversOptions,
 } from './toplist-factory.service';
-import { ToplistFactoryService } from './toplist-factory.service';
+import type { ToplistFactoryService } from './toplist-factory.service';
 
 export interface ToplistFactoryMock<
   TMethod extends string,

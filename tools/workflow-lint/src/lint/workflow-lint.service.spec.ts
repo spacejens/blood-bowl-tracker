@@ -10,7 +10,8 @@ import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mock, MockProxy } from 'vitest-mock-extended';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import { WorkflowUsesExtractorService } from '../extract/workflow-uses-extractor.service';
 import { UsesRefClassifierService } from '../uses-ref/uses-ref-classifier.service';

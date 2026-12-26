@@ -2,7 +2,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { EraGroupable, EraSection } from './era-section-grouper.service';
-import { EraSectionGrouperService } from './era-section-grouper.service';
+import type { EraSectionGrouperService } from './era-section-grouper.service';
 
 /**
  * Test-only helper. Do not import from production code.

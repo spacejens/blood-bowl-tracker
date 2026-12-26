@@ -1,10 +1,12 @@
+import type * as NodeFs from 'node:fs';
+
 import { Test } from '@nestjs/testing';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FileSystemService } from './file-system.service';
 
-type Fs = typeof import('node:fs');
+type Fs = typeof NodeFs;
 
 interface FsMocks {
   copyFileSync: Mock<Fs['copyFileSync']>;

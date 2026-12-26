@@ -2,7 +2,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { BblPage } from '../source/bbl-page.types';
-import { BblSourceReader } from '../source/bbl-source-reader';
+import type { BblSourceReader } from '../source/bbl-source-reader';
 
 /**
  * Test-only helper. Do not import from production code.

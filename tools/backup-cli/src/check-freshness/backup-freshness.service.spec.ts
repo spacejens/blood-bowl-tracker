@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { StoredBackup } from '../storage/stored-backup';
+import type { StoredBackup } from '../storage/stored-backup';
 import { BackupFreshnessService } from './backup-freshness.service';
 
 const NOW = new Date('2026-10-15T08:41:00.000Z');

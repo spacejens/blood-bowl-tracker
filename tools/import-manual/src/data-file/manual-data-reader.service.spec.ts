@@ -5,6 +5,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import type * as NodeFsPromises from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,7 +21,7 @@ import { ManualDataReader } from './manual-data-reader.service';
 // readdir hands back names in descending order, so a reader that relied on the
 // directory listing's own order instead of sorting would read files backwards.
 vi.mock('node:fs/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  const actual = await importOriginal<typeof NodeFsPromises>();
   return {
     ...actual,
     readdir: async (path: string, options: { withFileTypes: true }) => {
