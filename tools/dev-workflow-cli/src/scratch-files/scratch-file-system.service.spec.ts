@@ -144,8 +144,8 @@ describe('ScratchFileSystemService', () => {
   });
 
   it('throws when asked to remove something that is not there', () => {
-    expect(() => service.remove(join(fixture, 'missing'))).toThrow(
-      /nothing to remove/,
-    );
+    expect(() => {
+      service.remove(join(fixture, 'missing'));
+    }).toThrow(/nothing to remove/);
   });
 });

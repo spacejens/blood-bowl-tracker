@@ -242,13 +242,13 @@ export class BountySettlementAnnouncerService {
     } catch (error) {
       await this.channelMessages
         .deleteMessage(channelId, messageId)
-        .catch((cleanupError: unknown) =>
+        .catch((cleanupError: unknown) => {
           this.errorLog.logError(
             this.logger,
             `Failed to delete bounty settlement message ${messageId} in channel ${channelId} of player ${run.settled.playerId}, whose id could not be stored; it stays posted until deleted by hand`,
             cleanupError,
-          ),
-        );
+          );
+        });
       throw error;
     }
     return messageId;
@@ -296,13 +296,13 @@ export class BountySettlementAnnouncerService {
     const newMessageId = await this.postAndStore({ ...target, photo }, group);
     await this.channelMessages
       .deleteMessage(channelId, oldMessageId)
-      .catch((deleteError: unknown) =>
+      .catch((deleteError: unknown) => {
         this.errorLog.logError(
           this.logger,
           `Failed to delete bounty settlement message ${oldMessageId} in channel ${channelId} of player ${run.settled.playerId}, replaced by message ${newMessageId}; it stays posted until deleted by hand`,
           deleteError,
-        ),
-      );
+        );
+      });
   }
 
   /** The message for bounties settled together, whose first one tells how, and its post title. */

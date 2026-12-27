@@ -196,15 +196,9 @@ export class ReplyProgressService {
     state: ProgressState,
     task: () => Promise<void>,
   ): Promise<void> {
-    const run = state.chain
-      .then(task)
-      .catch((error: unknown) =>
-        this.errorLog.logWarn(
-          this.logger,
-          'A reply progress task failed',
-          error,
-        ),
-      );
+    const run = state.chain.then(task).catch((error: unknown) => {
+      this.errorLog.logWarn(this.logger, 'A reply progress task failed', error);
+    });
     state.chain = run;
     return run;
   }

@@ -629,7 +629,9 @@ describe('ReplyProgressService', () => {
         'the result',
         'slowstuff',
       );
-      await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
       expect(send).toHaveBeenCalledTimes(1);
 
       finishDeletion();

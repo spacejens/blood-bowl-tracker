@@ -139,7 +139,9 @@ describe('TpGateService', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0); // 5 s
       const slow = () =>
         new Promise<string>((resolve) =>
-          setTimeout(() => resolve('slow'), 2500),
+          setTimeout(() => {
+            resolve('slow');
+          }, 2500),
         );
 
       const first = gate.run(slow, PAGE_A);

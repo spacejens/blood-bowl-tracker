@@ -190,13 +190,13 @@ describe('DiscordClientService connect teardown and handler failure logging', ()
       }),
     );
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.any(Logger),
         'Failed to send failure reply for button deepdive:era:1',
         replyError,
-      ),
-    );
+      );
+    });
   });
 
   it('names the component in an unhandled interaction error', async () => {

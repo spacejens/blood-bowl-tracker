@@ -194,7 +194,9 @@ describe('TpFetcherService', () => {
 
       const result = service.createSession().fetch(URL_A);
       const rejected = expect(result).rejects.toBe(RATE_LIMITED);
-      await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => {
+        expect(cancel).toHaveBeenCalledTimes(1);
+      });
       await Promise.resolve();
       expect(gate.rateLimited).not.toHaveBeenCalled();
 

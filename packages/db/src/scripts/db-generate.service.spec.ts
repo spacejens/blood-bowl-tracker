@@ -824,7 +824,9 @@ describe('DbGenerateService', () => {
           throw new Error(`process.exit: ${String(code)}`);
         });
 
-      expect(() => service.generate([], root)).toThrow('process.exit: 1');
+      expect(() => {
+        service.generate([], root);
+      }).toThrow('process.exit: 1');
       expect(exit).toHaveBeenCalledWith(1);
       expect(childProcess.execFileSync).not.toHaveBeenCalled();
       expect(console.error).toHaveBeenCalledWith(

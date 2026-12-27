@@ -101,7 +101,11 @@ export class TpImportShutdownService {
     }
     const registered = { entry };
     this.running.add(registered);
-    return { release: () => this.release(registered) };
+    return {
+      release: () => {
+        this.release(registered);
+      },
+    };
   }
 
   /**
@@ -194,7 +198,9 @@ export class TpImportShutdownService {
   private async bounded<T>(task: BoundedTask<T>): Promise<T | undefined> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<'timedOut'>((resolve) => {
-      timer = setTimeout(() => resolve('timedOut'), task.timeoutMs);
+      timer = setTimeout(() => {
+        resolve('timedOut');
+      }, task.timeoutMs);
     });
     try {
       const outcome = await Promise.race([

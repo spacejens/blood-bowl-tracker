@@ -32,14 +32,16 @@ const fs = vi.hoisted(() => {
 });
 
 vi.mock('node:fs', () => ({
-  copyFileSync: (...args: Parameters<Fs['copyFileSync']>) =>
-    fs.get().copyFileSync(...args),
+  copyFileSync: (...args: Parameters<Fs['copyFileSync']>) => {
+    fs.get().copyFileSync(...args);
+  },
   existsSync: (...args: Parameters<Fs['existsSync']>) =>
     fs.get().existsSync(...args),
   mkdirSync: (...args: Parameters<Fs['mkdirSync']>) =>
     fs.get().mkdirSync(...args),
-  writeFileSync: (...args: Parameters<Fs['writeFileSync']>) =>
-    fs.get().writeFileSync(...args),
+  writeFileSync: (...args: Parameters<Fs['writeFileSync']>) => {
+    fs.get().writeFileSync(...args);
+  },
 }));
 
 describe('FileSystemService', () => {

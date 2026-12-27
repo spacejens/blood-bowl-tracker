@@ -55,93 +55,93 @@ describe('CharacteristicFormatValidationService', () => {
   });
 
   it('accepts values matching a modern rules set', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: bb2020Values,
         formats: bb2020Formats,
         rulesSetId: 4,
         subject: 'position 3',
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   it('accepts a null value for a characteristic the rules set declares absent', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: crpValues,
         formats: crpFormats,
         rulesSetId: 5,
         subject: 'position 3',
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   it('rejects a value supplied for a characteristic the rules set declares absent', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: { ...crpValues, passing: 4 },
         formats: crpFormats,
         rulesSetId: 5,
         subject: 'position 3',
-      }),
-    ).toThrow(CharacteristicFormatMismatchError);
+      });
+    }).toThrow(CharacteristicFormatMismatchError);
   });
 
   it('names the offending characteristic and the subject in the rejection', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: { ...crpValues, passing: 4 },
         formats: crpFormats,
         rulesSetId: 5,
         subject: 'position 3',
-      }),
-    ).toThrow(/Passing.*position 3/);
+      });
+    }).toThrow(/Passing.*position 3/);
   });
 
   it('rejects a missing value for a characteristic the rules set requires', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: { ...bb2020Values, passing: null },
         formats: bb2020Formats,
         rulesSetId: 4,
         subject: 'position 3',
-      }),
-    ).toThrow(CharacteristicFormatMismatchError);
+      });
+    }).toThrow(CharacteristicFormatMismatchError);
   });
 
   it('names the rules set, characteristic and subject when a required value is missing', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: { ...bb2020Values, passing: null },
         formats: bb2020Formats,
         rulesSetId: 4,
         subject: 'position 3',
-      }),
-    ).toThrow(
+      });
+    }).toThrow(
       'Rules set 4 requires a Passing characteristic, but position 3 supplies none',
     );
   });
 
   it('rejects a rules set that does not exist', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: bb2020Values,
         formats: undefined,
         rulesSetId: 99,
         subject: 'player 1:12345',
-      }),
-    ).toThrow(CharacteristicFormatMismatchError);
+      });
+    }).toThrow(CharacteristicFormatMismatchError);
   });
 
   it('names the missing rules set and the subject in that rejection', () => {
-    expect(() =>
+    expect(() => {
       service.validate({
         values: bb2020Values,
         formats: undefined,
         rulesSetId: 99,
         subject: 'player 1:12345',
-      }),
-    ).toThrow(/99.*player 1:12345/);
+      });
+    }).toThrow(/99.*player 1:12345/);
   });
 
   it('checks every one of the five characteristics', () => {

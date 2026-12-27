@@ -33,7 +33,7 @@ describe('BountyGuildWarmupService', () => {
     config.getBountiesDiscordChannelId.mockReturnValue('channel-1');
     channelMessages.findGuildId.mockReturnValue(new Promise(() => undefined));
 
-    expect(service.onApplicationBootstrap()).toBeUndefined();
+    service.onApplicationBootstrap();
 
     expect(channelMessages.findGuildId).toHaveBeenCalledExactlyOnceWith(
       'channel-1',

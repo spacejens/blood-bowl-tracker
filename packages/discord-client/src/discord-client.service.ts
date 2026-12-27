@@ -529,12 +529,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         error,
       );
       await this.sendReply(interaction, 'I am badly hurt', definition).catch(
-        (replyError: unknown) =>
+        (replyError: unknown) => {
           this.errorLog.logError(
             this.logger,
             `Failed to send failure reply for /${interaction.commandName}`,
             replyError,
-          ),
+          );
+        },
       );
       this.notifyInteractionHandled({
         interaction,
@@ -740,12 +741,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         error,
       );
       await this.sendReply(interaction, 'I am badly hurt').catch(
-        (replyError: unknown) =>
+        (replyError: unknown) => {
           this.errorLog.logError(
             this.logger,
             `Failed to send failure reply for ${options.description}`,
             replyError,
-          ),
+          );
+        },
       );
       this.notifyInteractionHandled({
         interaction,

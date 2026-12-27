@@ -263,7 +263,7 @@ describe('LeaderElectionService', () => {
       }),
     );
 
-    expect(service.onApplicationBootstrap()).toBeUndefined();
+    service.onApplicationBootstrap();
     expect(discordClient.connect).not.toHaveBeenCalled();
 
     resolveAcquire(true);

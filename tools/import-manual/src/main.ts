@@ -14,8 +14,12 @@ void runApp({
       cwd: process.cwd(),
     }),
   onOutcome: (outcome) => {
-    outcome.stdout.forEach((line) => console.log(line));
-    outcome.stderr.forEach((line) => console.error(line));
+    outcome.stdout.forEach((line) => {
+      console.log(line);
+    });
+    outcome.stderr.forEach((line) => {
+      console.error(line);
+    });
     return outcome.exitCode;
   },
   failureLabel: 'Import failed:',

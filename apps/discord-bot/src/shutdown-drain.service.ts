@@ -51,10 +51,9 @@ export class ShutdownDrainService implements OnModuleDestroy {
   private async settleFeed(): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<'timedOut'>((resolve) => {
-      timer = setTimeout(
-        () => resolve('timedOut'),
-        SHUTDOWN_FEED_SETTLE_TIMEOUT_MS,
-      );
+      timer = setTimeout(() => {
+        resolve('timedOut');
+      }, SHUTDOWN_FEED_SETTLE_TIMEOUT_MS);
     });
     try {
       const outcome = await Promise.race([

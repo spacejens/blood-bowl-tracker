@@ -418,9 +418,9 @@ describe('UpsertRecorderService', () => {
         thrown = error;
       }
       expect(thrown).toBe(unreachable);
-      expect(() =>
-        recorder.rethrowIfApiUnreachable(new Error('x')),
-      ).not.toThrow();
+      expect(() => {
+        recorder.rethrowIfApiUnreachable(new Error('x'));
+      }).not.toThrow();
     });
 
     it('record rethrows it instead of recording an error', async () => {
