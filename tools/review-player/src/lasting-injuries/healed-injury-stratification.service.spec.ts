@@ -130,7 +130,7 @@ describe('HealedInjuryStratificationService', () => {
     // the "healed" stratum would wrongly include still-injured players.
     // Asserting the literal ` and ` token immediately before `exists (` pins
     // the join as AND rather than OR.
-    expect(rendered).toMatch(/\)\s+and\s+\(exists \(/i);
+    expect(rendered).toMatch(/\)\s+and\s+\(exists \(/iv);
     expect(rendered.toLowerCase()).not.toContain(') or (exists (');
   });
 
@@ -163,6 +163,6 @@ describe('HealedInjuryStratificationService', () => {
         stratumId: 'nope',
         limit: 5,
       }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 });

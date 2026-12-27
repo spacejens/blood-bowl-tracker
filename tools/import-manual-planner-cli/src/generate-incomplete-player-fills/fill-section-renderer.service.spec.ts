@@ -128,7 +128,7 @@ describe('FillSectionRendererService', () => {
     };
 
     expect(() => service.render([bad], [])).toThrow(
-      /^Generated incompletePlayerFills do not match the batch schema/,
+      /^Generated incompletePlayerFills do not match the batch schema/v,
     );
   });
 
@@ -139,7 +139,7 @@ describe('FillSectionRendererService', () => {
     } as LastingInjuryRepairEntry;
 
     expect(() => service.render([ENTRY], [bad])).toThrow(
-      /^Generated lastingInjuryRepairs do not match the batch schema/,
+      /^Generated lastingInjuryRepairs do not match the batch schema/v,
     );
   });
 });

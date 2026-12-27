@@ -11,7 +11,7 @@ import {
 import type { ExternalRef } from './manual-data-file.schema';
 
 /** A displayed coach name: a first name, then one or more last-name initials. */
-const FIRST_NAME_AND_INITIALS = /^\p{Lu}\p{Ll}+(?: \p{Lu})+$/u;
+const FIRST_NAME_AND_INITIALS = /^\p{Lu}\p{Ll}+(?: \p{Lu})+$/v;
 
 const TP_COACH_ID = 'e4cc5c9f-5728-4ccd-6e75-08da16d8d912';
 

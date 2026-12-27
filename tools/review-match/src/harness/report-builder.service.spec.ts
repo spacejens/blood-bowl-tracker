@@ -236,6 +236,6 @@ describe('ReportBuilderService', () => {
       }),
     );
 
-    expect(html).toMatch(/<h2>[^<]*<\/h2>\s*<p class="result">/);
+    expect(html).toMatch(/<h2>[^<]*<\/h2>\s*<p class="result">/v);
   });
 });

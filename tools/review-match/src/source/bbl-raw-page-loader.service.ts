@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ReviewMatchConfigService } from '../config/review-match-config.service';
 
 /** BBL's own external ids are always plain numbers (the `m=` page parameter). */
-const NUMERIC_EXTERNAL_ID = /^\d+$/;
+const NUMERIC_EXTERNAL_ID = /^\d+$/v;
 
 /**
  * Loads a single BBL match page off the wget mirror. Mirror filenames encode

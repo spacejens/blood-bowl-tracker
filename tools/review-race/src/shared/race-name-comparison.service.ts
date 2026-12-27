@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 /** Trailing "Team"/"Teams", BBL's own race-naming convention. */
-const TEAM_SUFFIX = /\s+teams?$/;
+const TEAM_SUFFIX = /\s+teams?$/v;
 
 /**
  * Compares a race's BBL and TP names. BBL names a race "<Race> Team" or
@@ -20,7 +20,7 @@ export class RaceNameComparisonService {
   normalize(name: string): string {
     return name
       .trim()
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/gv, ' ')
       .toLowerCase()
       .replace(TEAM_SUFFIX, '');
   }

@@ -7,10 +7,10 @@ import { BblRawPlayerPageLoaderService } from './bbl-raw-player-page-loader.serv
 const UNSPENT_LABEL = 'Unspent SPP';
 
 /** BBL prints the figure as a bare integer, negative when overspent. */
-const WHOLE_NUMBER = /^-?\d+$/;
+const WHOLE_NUMBER = /^-?\d+$/v;
 
 /** The career total sits in brackets in the next cell, linked or not. */
-const BRACKETED_NUMBER = /\((-?\d+)\)/;
+const BRACKETED_NUMBER = /\((-?\d+)\)/v;
 
 /** What one BBL player page's "Unspent SPP" row says. */
 export interface BblUnspentSppFigures {
@@ -70,7 +70,8 @@ export class BblUnspentSppReaderService {
     const label = $('td.small')
       .filter(
         (_, element) =>
-          this.normalize($(element).text()).replace(/:$/, '') === UNSPENT_LABEL,
+          this.normalize($(element).text()).replace(/:$/v, '') ===
+          UNSPENT_LABEL,
       )
       .first();
     if (label.length === 0) {
@@ -88,6 +89,6 @@ export class BblUnspentSppReaderService {
   }
 
   private normalize(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

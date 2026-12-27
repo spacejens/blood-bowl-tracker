@@ -61,7 +61,7 @@ function readGenerateIncompletePlayerFillsInput(): GenerateIncompletePlayerFills
     } else if (
       feedChannel === undefined &&
       arg.startsWith(FEED_CHANNEL_FLAG) &&
-      /^\d+$/u.test(arg.slice(FEED_CHANNEL_FLAG.length))
+      /^\d+$/v.test(arg.slice(FEED_CHANNEL_FLAG.length))
     ) {
       feedChannel = arg.slice(FEED_CHANNEL_FLAG.length);
     } else if (snapshots === undefined && arg === SNAPSHOTS_FLAG) {
@@ -101,7 +101,7 @@ function readReadTpFeedHistoryInput(): ReadTpFeedHistoryInput {
   const pages = maxPagesArg.startsWith(MAX_PAGES_FLAG)
     ? maxPagesArg.slice(MAX_PAGES_FLAG.length)
     : '';
-  if (!/^\d+$/u.test(pages)) {
+  if (!/^\d+$/v.test(pages)) {
     throw new Error(READ_TP_FEED_HISTORY_USAGE);
   }
   return { channelId, maxPages: Number(pages) };

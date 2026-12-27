@@ -322,16 +322,7 @@ export class InteractionEventsQueryService {
       .where(inArray(interactionEventParameters.eventId, eventIds))
       .orderBy(asc(interactionEventParameters.id))) as Row[];
 
-    const grouped = new Map<number, Row[]>();
-    for (const row of rows) {
-      const existing = grouped.get(row.eventId);
-      if (existing === undefined) {
-        grouped.set(row.eventId, [row]);
-      } else {
-        existing.push(row);
-      }
-    }
-    return grouped;
+    return Map.groupBy(rows, (row) => row.eventId);
   }
 
   /**

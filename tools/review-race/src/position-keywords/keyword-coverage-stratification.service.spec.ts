@@ -112,6 +112,6 @@ describe('KeywordCoverageStratificationService', () => {
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'tp' }),
-    ).rejects.toThrow(/Unknown race stratum "nope"/);
+    ).rejects.toThrow(/Unknown race stratum "nope"/v);
   });
 });

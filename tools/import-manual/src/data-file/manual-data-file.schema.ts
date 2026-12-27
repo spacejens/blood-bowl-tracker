@@ -375,6 +375,7 @@ const CompetitionGroupEntrySchema = z.object({
     .refine(
       (pattern) => {
         try {
+          // eslint-disable-next-line require-unicode-regexp -- v rejects the unescaped hyphen in [\s-] that curated patterns use
           return new RegExp(pattern, 'iu').source.length > 0;
         } catch {
           return false;

@@ -317,7 +317,10 @@ describe('ManualDataReader', () => {
     const error = await reader.read(dir).catch((e: unknown) => e);
 
     expect((error as Error).message).toMatch(
-      new RegExp(`^Invalid manual data file ${join(dir, 'bad.json5')}: .+`),
+      new RegExp(
+        `^Invalid manual data file ${RegExp.escape(join(dir, 'bad.json5'))}: .+`,
+        'v',
+      ),
     );
     expect((error as Error).cause).toBeInstanceOf(ZodError);
   });
@@ -571,7 +574,7 @@ describe('ManualDataReader', () => {
       write('bad.json5', { notASection: [] });
 
       await expect(reader.readRaw(dir)).rejects.toThrow(
-        /Invalid manual data file/,
+        /Invalid manual data file/v,
       );
     });
   });

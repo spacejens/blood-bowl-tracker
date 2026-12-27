@@ -55,6 +55,6 @@ describe('BblRawPlayerPageLoaderService', () => {
   it('propagates a read failure instead of swallowing it', async () => {
     mirror.readFile.mockRejectedValue(new Error('EISDIR'));
 
-    await expect(service.loadPlayerPage('9999')).rejects.toThrow(/EISDIR/);
+    await expect(service.loadPlayerPage('9999')).rejects.toThrow(/EISDIR/v);
   });
 });

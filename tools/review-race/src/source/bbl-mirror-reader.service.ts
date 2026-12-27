@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { RaceReviewConfigService } from '../config/review-race-config.service';
 
 /** `default.asp?p=tm&t=<code>` — one BBL team page in the wget mirror. */
-const TEAM_PAGE_FILENAME = /^default\.asp\?p=tm&t=[^/\\]+$/;
+const TEAM_PAGE_FILENAME = /^default\.asp\?p=tm&t=[^\/\\]+$/v;
 
 /**
  * Reads files out of the BBL wget mirror. Mirror filenames encode their query

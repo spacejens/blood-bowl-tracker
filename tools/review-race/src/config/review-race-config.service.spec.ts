@@ -51,7 +51,7 @@ describe('RaceReviewConfigService', () => {
     const service = await makeService('{ racesPerStratum: 0 }');
 
     expect(() => service.getRacesPerStratum()).toThrow(
-      /racesPerStratum in review-race-config\.json5/,
+      /racesPerStratum in review-race-config\.json5/v,
     );
   });
 

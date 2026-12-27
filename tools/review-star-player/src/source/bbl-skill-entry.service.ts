@@ -8,7 +8,7 @@ export interface BblRawSkillRef {
 }
 
 /** A trailing parenthetical value; the space before the paren is optional. */
-const PARENTHETICAL_VALUE = /^(.+?) ?\(([^()]+)\)$/;
+const PARENTHETICAL_VALUE = /^(.+?) ?\(([^\(\)]+)\)$/v;
 
 /**
  * Splits a BBL Skills cell into one ref per skill: comma-separated entries,
@@ -39,6 +39,6 @@ export class BblSkillEntryService {
   }
 
   private normalize(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

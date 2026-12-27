@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const snowflake = z.string().regex(/^\d+$/u);
+const snowflake = z.string().regex(/^\d+$/v);
 
 /** Only the embed parts the TP feed parser reads; others are kept. */
 const embedSchema = z.looseObject({

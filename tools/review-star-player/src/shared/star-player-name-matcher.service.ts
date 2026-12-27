@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 /** BBL appends a duo star's partner in parentheses: "Dolfar (& Grak)". */
-const PARENTHETICAL = /\s*\([^)]*\)\s*$/;
+const PARENTHETICAL = /\s*\([^\)]*\)\s*$/v;
 
 /** Every apostrophe-like character the two sources mix freely. */
-const APOSTROPHES = /[‘’ʼ`']/g;
+const APOSTROPHES = /[‘’ʼ`']/gv;
 
 /** Every quote-like character the two sources mix freely. */
-const QUOTES = /[“”"]/g;
+const QUOTES = /[“”"]/gv;
 
 /** One `{ system, id }` external-id reference, as a source names it. */
 export interface ExternalIdRefLike {
@@ -45,7 +45,7 @@ export class StarPlayerNameMatcherService {
       .replace(APOSTROPHES, "'")
       .replace(QUOTES, '"')
       .trim()
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/gv, ' ')
       .toLowerCase();
   }
 

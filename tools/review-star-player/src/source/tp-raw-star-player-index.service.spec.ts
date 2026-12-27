@@ -385,7 +385,7 @@ describe('TpRawStarPlayerIndexService', () => {
       }),
     );
 
-    await expect(service.allNames()).rejects.toThrow(/ENOTDIR/);
+    await expect(service.allNames()).rejects.toThrow(/ENOTDIR/v);
   });
 
   it("reads a star entry's skill refs with their attribute values", async () => {

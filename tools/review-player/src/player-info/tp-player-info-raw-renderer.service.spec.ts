@@ -97,7 +97,7 @@ describe('TpPlayerInfoRawRendererService', () => {
 
     expect(html).toContain('<th>Field</th><th>Value</th>');
     expect(html).toMatch(
-      /<td>Events: Interceptions<\/td><td>2<\/td><\/tr><tr><td>Events: Casualties<\/td><td>1<\/td>/,
+      /<td>Events: Interceptions<\/td><td>2<\/td><\/tr><tr><td>Events: Casualties<\/td><td>1<\/td>/v,
     );
   });
 

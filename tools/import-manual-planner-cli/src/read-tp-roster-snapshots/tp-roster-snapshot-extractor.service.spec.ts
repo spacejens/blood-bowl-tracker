@@ -210,7 +210,7 @@ describe('TpRosterSnapshotExtractorService', () => {
     });
 
     expect(result.kind === 'unreadable' && result.reason).toMatch(
-      /^lineUps\.0\.level: [^;]+; lineUps\.0\.totalStarPlayerPoints: [^;]+$/u,
+      /^lineUps\.0\.level: [^;]+; lineUps\.0\.totalStarPlayerPoints: [^;]+$/v,
     );
   });
 

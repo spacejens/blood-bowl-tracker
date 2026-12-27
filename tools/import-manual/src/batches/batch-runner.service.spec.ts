@@ -214,7 +214,7 @@ describe('BatchRunnerService.apply', () => {
       const attempt = runner.apply({ dataDir: DATA, batch: B3.name });
 
       await expect(attempt).rejects.toThrow(
-        /001-a, 002-b.*Apply them first.*mark-applied/s,
+        /001-a, 002-b.*Apply them first.*mark-applied/sv,
       );
       expect(manualImport.run).not.toHaveBeenCalled();
       expect(ledger.record).not.toHaveBeenCalled();
@@ -259,8 +259,8 @@ describe('BatchRunnerService.apply', () => {
 
       const attempt = runner.apply({ dataDir: DATA, batch: B3.name });
 
-      await expect(attempt).rejects.toThrow(/002-b/);
-      await expect(attempt).rejects.not.toThrow(/001-a/);
+      await expect(attempt).rejects.toThrow(/002-b/v);
+      await expect(attempt).rejects.not.toThrow(/001-a/v);
     });
 
     it('leaves a failing batch unrecorded', async () => {
@@ -288,7 +288,7 @@ describe('BatchRunnerService.apply', () => {
 
       await expect(
         runner.apply({ dataDir: DATA, batch: batchName }),
-      ).rejects.toThrow(/001-a has changed.*new batch/);
+      ).rejects.toThrow(/001-a has changed.*new batch/v);
       expect(manualImport.run).not.toHaveBeenCalled();
     },
   );
@@ -302,7 +302,7 @@ describe('BatchRunnerService.apply', () => {
 
       await expect(
         runner.apply({ dataDir: DATA, batch: batchName }),
-      ).rejects.toThrow(/009-gone.*no longer exists/);
+      ).rejects.toThrow(/009-gone.*no longer exists/v);
       expect(manualImport.run).not.toHaveBeenCalled();
     },
   );
@@ -340,7 +340,7 @@ describe('BatchRunnerService.markApplied', () => {
 
     await expect(
       runner.markApplied([B1.name, '007-typo'], DATA),
-    ).rejects.toThrow(/007-typo/);
+    ).rejects.toThrow(/007-typo/v);
     expect(ledger.record).not.toHaveBeenCalled();
   });
 
@@ -350,7 +350,7 @@ describe('BatchRunnerService.markApplied', () => {
     });
 
     await expect(runner.markApplied([B1.name], DATA)).rejects.toThrow(
-      /001-a has changed/,
+      /001-a has changed/v,
     );
     expect(ledger.record).not.toHaveBeenCalled();
   });
@@ -359,7 +359,7 @@ describe('BatchRunnerService.markApplied', () => {
     const { runner } = await makeService();
 
     await expect(runner.markApplied([], DATA)).rejects.toThrow(
-      /at least one batch/,
+      /at least one batch/v,
     );
   });
 });

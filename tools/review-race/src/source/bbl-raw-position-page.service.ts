@@ -7,7 +7,7 @@ import type { BblRawSkillRef } from './bbl-skill-entry.service';
 import { BblSkillEntryService } from './bbl-skill-entry.service';
 
 /** BBL's own position ids are always plain numbers (the `typID` param). */
-const NUMERIC_TYP_ID = /^\d+$/;
+const NUMERIC_TYP_ID = /^\d+$/v;
 
 /** One position's raw characteristics line, exactly as the page shows it. */
 export interface BblRawCharacteristics {
@@ -83,7 +83,7 @@ export class BblRawPositionPageService {
     const seen = new Set<string>();
     $('a').each((_index, element) => {
       const href = $(element).attr('href') ?? '';
-      const bblId = /[?&]p=tl#(\d+)/.exec(href)?.[1];
+      const bblId = /[&?]p=tl#(\d+)/v.exec(href)?.[1];
       const name = this.text($(element).text());
       if (bblId === undefined || name === '' || seen.has(bblId)) {
         return;
@@ -178,10 +178,10 @@ export class BblRawPositionPageService {
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */
   private value(text: string | undefined): string | undefined {
-    return text !== undefined && /^\d+\+?$/.test(text) ? text : undefined;
+    return text !== undefined && /^\d+\+?$/v.test(text) ? text : undefined;
   }
 
   private text(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

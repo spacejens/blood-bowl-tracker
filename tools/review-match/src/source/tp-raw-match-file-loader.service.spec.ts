@@ -88,7 +88,7 @@ describe('TpRawMatchFileLoaderService', () => {
     );
 
     await expect(service.loadMatchFile('5')).rejects.toThrow(
-      /Failed to parse TP file .*match_5\.json/,
+      /Failed to parse TP file .*match_5\.json/v,
     );
   });
 
@@ -99,7 +99,7 @@ describe('TpRawMatchFileLoaderService', () => {
       }),
     );
 
-    await expect(service.loadMatchFile('1')).rejects.toThrow(/ENOTDIR/);
+    await expect(service.loadMatchFile('1')).rejects.toThrow(/ENOTDIR/v);
   });
 
   it('scans the directory tree only once across calls', async () => {

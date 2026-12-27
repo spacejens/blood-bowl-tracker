@@ -187,6 +187,8 @@ export default tseslint.config(
       'simple-import-sort/exports': 'error',
       'local/max-function-params': ['error', { max: 3 }],
       'local/no-test-helper-imports': 'error',
+      // The v flag parses patterns strictly and reads text by code point.
+      'require-unicode-regexp': ['error', { requireFlag: 'v' }],
       // Built-in constructs over hand-rolled equivalents. Picked one by one
       // instead of taking unicorn's preset. prefer-iterator-to-array-at-end
       // and no-useless-iterator-to-array are left out: they go by the method
@@ -201,16 +203,6 @@ export default tseslint.config(
       'unicorn/prefer-regexp-escape': 'error',
       'unicorn/prefer-set-has': 'error',
       'unicorn/prefer-set-methods': 'error',
-    },
-  },
-  {
-    // The v flag parses patterns strictly and reads text by code point.
-    files: [
-      '{apps,packages}/**/*.ts',
-      'tools/{backup-cli,dev-workflow-cli,download-tp,eslint-rules,fs-utils-cli,import-bbl,import-tp,markdownlint-rules,production-ops-cli,workflow-lint}/**/*.ts',
-    ],
-    rules: {
-      'require-unicode-regexp': ['error', { requireFlag: 'v' }],
     },
   },
   {

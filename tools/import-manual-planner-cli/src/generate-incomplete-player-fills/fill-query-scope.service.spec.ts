@@ -102,7 +102,7 @@ describe('FillQueryScopeService', () => {
       ),
     );
     expect(rendered.sql).toMatch(
-      /\("[a-z_".]*position_id", "[a-z_".]*era_id"\) in \(\(\$1, \$2\), \(\$3, \$4\)\)/,
+      /\("[a-z_".]*position_id", "[a-z_".]*era_id"\) in \(\(\$1, \$2\), \(\$3, \$4\)\)/v,
     );
     expect(rendered.params).toEqual([30, 4, 31, 5]);
   });
@@ -120,7 +120,7 @@ describe('FillQueryScopeService', () => {
   it('finds an external system id by name in a scalar subquery', () => {
     const rendered = renderSql(service.externalSystemId('Name'));
     expect(rendered.sql).toMatch(
-      /^\(select .*"id" from .*"external_systems" where .*"name" = \$1\)$/,
+      /^\(select .*"id" from .*"external_systems" where .*"name" = \$1\)$/v,
     );
     expect(rendered.params).toEqual(['Name']);
   });

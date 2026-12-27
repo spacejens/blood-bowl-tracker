@@ -119,7 +119,7 @@ describe('TpPlayerAdvancementsRawRendererService', () => {
 
     expect(html).toContain('<h5>Skills and advancements</h5><table>');
     expect(html).toMatch(
-      /<h5>Characteristic improvements \(derived from position template\)<\/h5><table>.*<\/table>$/,
+      /<h5>Characteristic improvements \(derived from position template\)<\/h5><table>.*<\/table>$/v,
     );
   });
 

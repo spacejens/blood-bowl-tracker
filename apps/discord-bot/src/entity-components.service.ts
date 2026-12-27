@@ -330,16 +330,7 @@ export class EntityComponentsService {
   private groupByPrefix(
     entries: EntityComponentEntry[],
   ): Map<ButtonCustomIdPrefix, EntityComponentEntry[]> {
-    const groups = new Map<ButtonCustomIdPrefix, EntityComponentEntry[]>();
-    for (const entry of entries) {
-      const group = groups.get(entry.customIdPrefix);
-      if (group === undefined) {
-        groups.set(entry.customIdPrefix, [entry]);
-      } else {
-        group.push(entry);
-      }
-    }
-    return groups;
+    return Map.groupBy(entries, (entry) => entry.customIdPrefix);
   }
 
   private chunk<T>(items: T[], size: number): T[][] {

@@ -105,6 +105,6 @@ describe('CurrentInjuryStratificationService', () => {
         stratumId: 'nope',
         limit: 5,
       }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 });

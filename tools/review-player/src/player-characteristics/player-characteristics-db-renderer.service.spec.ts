@@ -220,7 +220,7 @@ describe('PlayerCharacteristicsDbRendererService', () => {
     const html = await service.render(player);
 
     expect(html).toContain('<td class="mismatch-cell">7 ▲</td>');
-    expect(html.match(/mismatch-cell/g)).toHaveLength(1);
+    expect(html.match(/mismatch-cell/gv)).toHaveLength(1);
     expect(html).not.toContain('<td class="mismatch-cell">9+</td>');
   });
 
@@ -237,6 +237,6 @@ describe('PlayerCharacteristicsDbRendererService', () => {
 
     expect(html).toContain('<td class="mismatch-cell">7 ▲</td>');
     expect(html).toContain('<td class="mismatch-cell">8+ ▼</td>');
-    expect(html.match(/mismatch-cell/g)).toHaveLength(2);
+    expect(html.match(/mismatch-cell/gv)).toHaveLength(2);
   });
 });

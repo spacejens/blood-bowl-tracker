@@ -117,7 +117,7 @@ describe('SppNonStandardContributionStratificationService', () => {
     expect(rendered).toContain('"acting_player_id"');
     // Only action events can carry an award; consequence-only and
     // weather/inducements/winnings events have no action type at all.
-    expect(rendered).toMatch(/"action_type"\s+is not null/i);
+    expect(rendered).toMatch(/"action_type"\s+is not null/iv);
   });
 
   it('compares the recorded per-event value against the award table, treating a missing row as zero', async () => {
@@ -136,7 +136,7 @@ describe('SppNonStandardContributionStratificationService', () => {
     const { sql: rendered } = new PgDialect().sqlToQuery(condition);
     // The recorded per-event figure is the left-hand side...
     expect(rendered).toMatch(
-      /coalesce\([^)]*spp_value[^)]*\)\s*is distinct from/i,
+      /coalesce\([^\)]*spp_value[^\)]*\)\s*is distinct from/iv,
     );
     // ...and the right-hand side re-derives the expected award independently,
     // from spp_award_values via era_rules_sets — never via packages/game-data.
@@ -145,13 +145,13 @@ describe('SppNonStandardContributionStratificationService', () => {
     expect(rendered).toContain('"action_type"');
     // An action type with no row at all (e.g. `foul`) is an expected award of
     // zero, not "no answer" — hence the outer coalesce around the subquery.
-    expect(rendered).toMatch(/coalesce\(\s*\(\s*select/i);
+    expect(rendered).toMatch(/coalesce\(\s*\(\s*select/iv);
     // Baseline (NULL race) rows and the team's own race-specific row both
     // match; the race-specific row must win, which `nulls last` + `limit 1`
     // encodes.
     expect(rendered).toContain('"race_id"');
-    expect(rendered).toMatch(/nulls last/i);
-    expect(rendered).toMatch(/limit 1/i);
+    expect(rendered).toMatch(/nulls last/iv);
+    expect(rendered).toMatch(/limit 1/iv);
   });
 
   it('reports each affected player once however many of their events disagree', async () => {
@@ -167,6 +167,6 @@ describe('SppNonStandardContributionStratificationService', () => {
 
     await expect(
       service.sampleStratum({ source: 'tp', stratumId: 'nope', limit: 3 }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 });

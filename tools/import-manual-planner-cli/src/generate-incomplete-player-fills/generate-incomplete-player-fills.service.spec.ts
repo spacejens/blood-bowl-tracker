@@ -468,7 +468,7 @@ describe('GenerateIncompletePlayerFillsService', () => {
     );
 
     await expect(service.run({ snapshots: true })).rejects.toThrow(
-      /read-tp-roster-snapshots/,
+      /read-tp-roster-snapshots/v,
     );
     expect(queries.load).not.toHaveBeenCalled();
   });

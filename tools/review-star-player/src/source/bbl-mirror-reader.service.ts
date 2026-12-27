@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { StarPlayerReviewConfigService } from '../config/review-star-player-config.service';
 
 /** `default.asp?p=pt&typID=<n>` — one BBL position page in the wget mirror. */
-const POSITION_PAGE_FILENAME = /^default\.asp\?p=pt&typID=\d+$/;
+const POSITION_PAGE_FILENAME = /^default\.asp\?p=pt&typID=\d+$/v;
 
 /**
  * Reads files out of the BBL wget mirror. Mirror filenames encode their query

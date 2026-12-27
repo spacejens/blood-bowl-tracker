@@ -18,7 +18,7 @@ const gainSchema = z.union([
  * advancement was understood, so what it gave and cost is always there.
  */
 const tpFeedHistoryReportSchema = z.object({
-  messageId: z.string().regex(/^\d+$/u),
+  messageId: z.string().regex(/^\d+$/v),
   link: z.string(),
   // JSON holds the time as text. An unreadable time (an invalid Date) is stored
   // as null, and reads back as an invalid Date.

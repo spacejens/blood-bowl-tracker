@@ -58,7 +58,7 @@ export class TpFeedHistoryStoreService {
   ) {}
 
   async directory(channelId: string): Promise<string> {
-    if (!/^\d+$/.test(channelId)) {
+    if (!/^\d+$/v.test(channelId)) {
       throw new Error(`Invalid Discord channel id: ${channelId}`);
     }
     this.root ??= this.gitRoots
@@ -121,7 +121,7 @@ export class TpFeedHistoryStoreService {
       throw error;
     }
     const messages: TpFeedMessage[] = [];
-    for (const name of names.filter((n) => /^\d+\.json$/.test(n))) {
+    for (const name of names.filter((n) => /^\d+\.json$/v.test(n))) {
       const path = join(dir, name);
       const parsed = tpFeedMessageSchema.safeParse(
         this.parseJson(await readFile(path, 'utf8'), path),

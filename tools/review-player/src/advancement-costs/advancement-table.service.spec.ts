@@ -257,7 +257,7 @@ describe('AdvancementTableService', () => {
       increases: increasesMatch([]),
     });
 
-    expect(html.match(/<td>not read<\/td>/g)).toHaveLength(4);
+    expect(html.match(/<td>not read<\/td>/gv)).toHaveLength(4);
   });
 
   it.each([
@@ -421,7 +421,7 @@ describe('AdvancementTableService', () => {
     );
     expect(html).toContain('<td>#7 (fixed by league house rule)</td>');
     expect(html).toContain('<td>125 (league house rule)</td>');
-    expect(html.match(/no cost row at this number/g)).toHaveLength(2);
+    expect(html.match(/no cost row at this number/gv)).toHaveLength(2);
   });
 
   it('says so, instead of a table, for an era with no rules set', () => {

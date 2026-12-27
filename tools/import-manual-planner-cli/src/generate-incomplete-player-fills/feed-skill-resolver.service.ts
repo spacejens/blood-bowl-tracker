@@ -11,7 +11,7 @@ export interface ResolveStepsInput {
 }
 
 /** `Mighty Blow (+1)` -> `Mighty Blow` and `+1`. */
-const VARIANT = /^(.+?)\s*\(([^()]+)\)$/u;
+const VARIANT = /^(.+?)\s*\(([^\(\)]+)\)$/v;
 
 interface NamedSkill {
   skillId: number;

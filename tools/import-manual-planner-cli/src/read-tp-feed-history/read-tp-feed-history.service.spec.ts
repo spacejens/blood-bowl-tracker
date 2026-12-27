@@ -70,7 +70,7 @@ describe('ReadTpFeedHistoryService', () => {
 
   describe('input validation', () => {
     it('rejects a non-numeric channel id before touching Discord or the disk', async () => {
-      await expect(service.run('abc')).rejects.toThrow(/snowflake/);
+      await expect(service.run('abc')).rejects.toThrow(/snowflake/v);
       expect(store.readState).not.toHaveBeenCalled();
       expect(discordRest.getChannel).not.toHaveBeenCalled();
     });
@@ -78,7 +78,7 @@ describe('ReadTpFeedHistoryService', () => {
     it.each(['123abc', 'abc123'])(
       'rejects the channel id %s that has digits only partly',
       async (channelId) => {
-        await expect(service.run(channelId)).rejects.toThrow(/snowflake/);
+        await expect(service.run(channelId)).rejects.toThrow(/snowflake/v);
         expect(store.readState).not.toHaveBeenCalled();
       },
     );
@@ -87,7 +87,7 @@ describe('ReadTpFeedHistoryService', () => {
       'rejects max pages %s before touching Discord or the disk',
       async (maxPages) => {
         await expect(service.run(CHANNEL, maxPages)).rejects.toThrow(
-          /max pages must be a positive integer/,
+          /max pages must be a positive integer/v,
         );
         expect(store.readState).not.toHaveBeenCalled();
       },
@@ -347,7 +347,7 @@ describe('ReadTpFeedHistoryService', () => {
 
     const summary = await service.run(CHANNEL);
 
-    expect(summary.stoppedByError).toMatch(/unexpected shape/);
+    expect(summary.stoppedByError).toMatch(/unexpected shape/v);
     expect(store.writeState).not.toHaveBeenCalled();
   });
 
@@ -398,7 +398,7 @@ describe('ReadTpFeedHistoryService', () => {
 
     expect(discordRest.getRecentMessages).toHaveBeenCalledTimes(1);
     expect(store.writeState).not.toHaveBeenCalled();
-    expect(summary.stoppedByError).toMatch(/does not move past before=300/);
+    expect(summary.stoppedByError).toMatch(/does not move past before=300/v);
   });
 
   it('advances both cursors correctly from a page in ascending order', async () => {

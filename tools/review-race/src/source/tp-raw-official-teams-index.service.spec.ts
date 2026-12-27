@@ -464,7 +464,7 @@ describe('TpRawOfficialTeamsIndexService', () => {
       }),
     );
 
-    await expect(service.raceFor('Dwarf_BB2025')).rejects.toThrow(/ENOTDIR/);
+    await expect(service.raceFor('Dwarf_BB2025')).rejects.toThrow(/ENOTDIR/v);
   });
 
   it('caches the index across multiple raceFor calls', async () => {

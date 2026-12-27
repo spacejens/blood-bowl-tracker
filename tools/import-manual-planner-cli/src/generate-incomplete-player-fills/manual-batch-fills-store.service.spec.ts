@@ -112,7 +112,7 @@ describe('ManualBatchFillsStoreService', () => {
     });
 
     await expect(service.filledTpIds()).rejects.toThrow(
-      /f\.json5 has no readable incompletePlayerFills/,
+      /f\.json5 has no readable incompletePlayerFills/v,
     );
   });
 
@@ -122,7 +122,8 @@ describe('ManualBatchFillsStoreService', () => {
 
     await expect(service.filledTpIds()).rejects.toThrow(
       new RegExp(
-        `${DIR}/007-low/f\\.json5 has no readable incompletePlayerFills`,
+        `${RegExp.escape(DIR)}/007-low/f\\.json5 has no readable incompletePlayerFills`,
+        'v',
       ),
     );
   });
@@ -133,7 +134,7 @@ describe('ManualBatchFillsStoreService', () => {
     );
 
     await expect(service.filledTpIds()).rejects.toThrow(
-      /import-manual\/data\/batches does not exist/,
+      /import-manual\/data\/batches does not exist/v,
     );
   });
 
@@ -153,7 +154,7 @@ describe('ManualBatchFillsStoreService', () => {
       Object.assign(new Error('not a directory'), { code: 'ENOTDIR' }),
     );
 
-    await expect(service.filledTpIds()).rejects.toThrow(/not a directory/);
+    await expect(service.filledTpIds()).rejects.toThrow(/not a directory/v);
   });
 
   it('passes on an error that is not a system error', async () => {

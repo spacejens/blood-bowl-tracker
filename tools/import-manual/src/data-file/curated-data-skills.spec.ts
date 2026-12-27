@@ -349,7 +349,7 @@ describe('curated data files - skills', () => {
         }
         // TP's skillMasterId is numeric; a non-numeric id here would never
         // match what the TP importer resolves against.
-        expect(externalId.id).toMatch(/^\d+$/);
+        expect(externalId.id).toMatch(/^\d+$/v);
         // Two skills claiming the same TP id would make the importer's
         // resolve answer arbitrarily.
         expect(byTpId.has(externalId.id)).toBe(false);

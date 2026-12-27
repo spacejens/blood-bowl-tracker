@@ -6,7 +6,7 @@ import { load } from 'cheerio';
 import { BblRawPageLoaderService } from '../source/bbl-raw-page-loader.service';
 
 /** BBL's player-page links carry the player id as `pid`. */
-const PID_LINK = /[?&]pid=([^&#"']+)/;
+const PID_LINK = /[&?]pid=([^&#"']+)/v;
 
 const FALLBACK_HEADERS = ['Home', 'Label', 'Away'];
 
@@ -103,7 +103,7 @@ export class BblMatchEventsRawRendererService {
   /** One cell's `<br>`-separated segments, rendered as one line each. */
   private cellText($: CheerioAPI, cellHtml: string): string[] {
     return cellHtml
-      .split(/<br\s*\/?>/i)
+      .split(/<br\s*\/?>/iv)
       .map((fragment) => this.segmentText($, fragment))
       .filter((segment) => segment !== '');
   }
@@ -121,7 +121,7 @@ export class BblMatchEventsRawRendererService {
       .map((_index, image) => $(image).attr('alt') ?? '')
       .get()
       .filter((alt) => alt !== '');
-    const text = fragment.text().replace(/\s+/g, ' ').trim();
+    const text = fragment.text().replace(/\s+/gv, ' ').trim();
 
     const parts = [text];
     if (pids.length > 0) {

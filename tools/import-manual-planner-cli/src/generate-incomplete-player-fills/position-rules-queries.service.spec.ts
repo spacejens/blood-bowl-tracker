@@ -14,7 +14,7 @@ import { FillRowShapesService } from './fill-row-shapes.service';
 import { PositionRulesQueriesService } from './position-rules-queries.service';
 
 const PAIRS = [{ positionId: 30, eraId: 4 }];
-const PAIR_FILTER = /"position_id", .*"era_id"\) in \(\(\$\d+, \$\d+\)\)/;
+const PAIR_FILTER = /"position_id", .*"era_id"\) in \(\(\$\d+, \$\d+\)\)/v;
 
 describe('PositionRulesQueriesService', () => {
   let service: PositionRulesQueriesService;

@@ -137,7 +137,7 @@ describe('SppMagnitudeStratificationService', () => {
 
     const { sql: rendered, params } = renderedWhere(dbResult);
     expect(rendered).toContain('"spp_total"');
-    expect(rendered).toMatch(/between/i);
+    expect(rendered).toMatch(/between/iv);
     // 1..20 is the integer-column spelling of `0 < spp_total <= 20`; a
     // regression to 0..20 would silently merge the zero stratum into this one.
     expect(params).toEqual([1, 20]);

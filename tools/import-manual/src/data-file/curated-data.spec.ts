@@ -416,7 +416,7 @@ describe('curated data files', () => {
       // Same id shape NameExternalIdService.forPosition builds, keyed by the
       // canonical race name -- an id carrying BBL's "<Race> Team" spelling
       // would match no position at all, silently awarding nobody.
-      expect(id, id).toMatch(/^[^:]+: .+$/);
+      expect(id, id).toMatch(/^[^:]+: .+$/v);
       expect(id).not.toContain(' Team: ');
       expect(raceNames.has(defined(id.split(': ')[0])), id).toBe(true);
     }

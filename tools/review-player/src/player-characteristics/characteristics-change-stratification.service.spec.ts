@@ -150,6 +150,6 @@ describe('CharacteristicsChangeStratificationService', () => {
   it('rejects an unknown stratum id', async () => {
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 });

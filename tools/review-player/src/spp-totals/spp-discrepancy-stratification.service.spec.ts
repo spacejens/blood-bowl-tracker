@@ -112,10 +112,10 @@ describe('SppDiscrepancyStratificationService', () => {
     //    column, standard SQL `IS DISTINCT FROM` semantics guarantee a NULL
     //    `spp_total` is always "distinct from" it — i.e. always a mismatch.
     const { sql: rendered } = new PgDialect().sqlToQuery(havingCondition);
-    expect(rendered).toMatch(/coalesce\([^)]*spp_adjustment[^)]*\)/);
-    expect(rendered).toMatch(/is distinct from/i);
+    expect(rendered).toMatch(/coalesce\([^\)]*spp_adjustment[^\)]*\)/v);
+    expect(rendered).toMatch(/is distinct from/iv);
     expect(rendered).toContain('"spp_total"');
-    expect(rendered).not.toMatch(/coalesce\([^)]*spp_total[^)]*\)/);
+    expect(rendered).not.toMatch(/coalesce\([^\)]*spp_total[^\)]*\)/v);
     // The four checks above alone don't pin down which SIDE of the
     // comparison the adjustment lands on: a regressed condition like
     // `computed is distinct from "spp_total" + coalesce("spp_adjustment", 0)`
@@ -125,7 +125,7 @@ describe('SppDiscrepancyStratificationService', () => {
     // it's combined into the computed-sum side of the comparison, not the
     // `spp_total` side.
     expect(rendered).toMatch(
-      /coalesce\([^)]*spp_adjustment[^)]*\)\s*is distinct from/i,
+      /coalesce\([^\)]*spp_adjustment[^\)]*\)\s*is distinct from/iv,
     );
   });
 
@@ -134,7 +134,7 @@ describe('SppDiscrepancyStratificationService', () => {
 
     await expect(
       service.sampleStratum({ source: 'bbl', stratumId: 'nope', limit: 3 }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 
   it('scopes the roster filter to non-star players or a star player with a stored total', async () => {
@@ -157,8 +157,8 @@ describe('SppDiscrepancyStratificationService', () => {
     // uncapped stratum, or a genuine mismatch on them would only ever be
     // caught by luck in StarPlayerStratificationService's bounded sample.
     expect(rendered).toContain('"is_star_player"');
-    expect(rendered).toMatch(/\bor\b/i);
-    expect(rendered).toMatch(/"spp_total"\s+is not null/i);
+    expect(rendered).toMatch(/\bor\b/iv);
+    expect(rendered).toMatch(/"spp_total"\s+is not null/iv);
     // drizzle parameterizes the boolean, so the rendered SQL text alone is
     // identical for `true` and `false` — assert the bound value too, or a
     // regression that flips the star-player half of the condition would

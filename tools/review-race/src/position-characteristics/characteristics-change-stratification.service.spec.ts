@@ -137,6 +137,6 @@ describe('CharacteristicsChangeStratificationService', () => {
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown race stratum "nope"/);
+    ).rejects.toThrow(/Unknown race stratum "nope"/v);
   });
 });
