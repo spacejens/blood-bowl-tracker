@@ -54,7 +54,7 @@ export class OfficialTeamsCollectionService {
           item: { scan: teamsDir },
           message:
             `Could not read the official team list directory "${teamsDir}": ` +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
       return entries;
@@ -84,7 +84,7 @@ export class OfficialTeamsCollectionService {
           item: { scan: dir },
           message:
             `Could not read the official team list rules set directory "${dir}": ` +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
       return;
@@ -109,7 +109,7 @@ export class OfficialTeamsCollectionService {
             message:
               `Could not parse official team list file "${filename}" in ` +
               `"${rulesSet}": ` +
-              `${error instanceof Error ? error.message : String(error)}`,
+              (error instanceof Error ? error.message : String(error)),
           }),
         );
       }

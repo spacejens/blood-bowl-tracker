@@ -1,4 +1,5 @@
 import type * as NodeFs from 'node:fs';
+import type { Stats } from 'node:fs';
 import {
   closeSync,
   existsSync,
@@ -335,10 +336,11 @@ describe('ReviewLockStateService', () => {
 
     /** Reports the mutex as `ageMs` old at the faked current time. */
     function stubMutexAge(ageMs: number): void {
-      statSync.mockImplementation(((...args: Parameters<StatSync>) =>
+      statSync.mockImplementation((...args: Parameters<StatSync>) =>
         args[0] === mutexPath
-          ? { mtimeMs: NOW_MS - ageMs }
-          : realStatSync(...args)) as StatSync);
+          ? mock<Stats>({ mtimeMs: NOW_MS - ageMs })
+          : realStatSync(...args),
+      );
     }
 
     /** Starts a mutation against the aged mutex and returns it still pending, boxed so the async return does not await it. */

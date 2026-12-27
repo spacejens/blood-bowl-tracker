@@ -269,7 +269,7 @@ export class TpCompetitionSourcesService {
           item: { scan: 'competition files' },
           message:
             'Could not complete the competition file scan: ' +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
     }
@@ -369,7 +369,7 @@ export class TpCompetitionSourcesService {
           item: { era: group.era, competition: group.competition },
           message:
             `Skipping competition in "${group.folder}": ` +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
       return undefined;

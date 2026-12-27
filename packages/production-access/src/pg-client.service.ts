@@ -11,12 +11,12 @@ import { DatabaseUrlRedactorService } from './database-url-redactor.service';
  * libpq variables that can send a connection somewhere other than the
  * `--dbname` URL the caller passed.
  */
-const REDIRECTING_ENV_VARS = [
+const REDIRECTING_ENV_VARS: ReadonlySet<string> = new Set([
   'PGHOSTADDR',
   'PGHOST',
   'PGSERVICE',
   'PGSERVICEFILE',
-] as const;
+]);
 
 type PgClientProgram = 'pg_dump' | 'pg_restore' | 'psql';
 
@@ -98,10 +98,10 @@ export class PgClientService {
   }
 
   private childEnv(): NodeJS.ProcessEnv {
-    const env = { ...process.env };
-    for (const name of REDIRECTING_ENV_VARS) {
-      delete env[name];
-    }
-    return env;
+    return Object.fromEntries(
+      Object.entries(process.env).filter(
+        ([name]) => !REDIRECTING_ENV_VARS.has(name),
+      ),
+    );
   }
 }

@@ -102,7 +102,7 @@ export class TpAwardsReaderService {
           item: { scan: 'awards and inscriptions files' },
           message:
             'Could not complete the awards and inscriptions file scan: ' +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
     }

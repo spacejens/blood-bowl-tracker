@@ -69,7 +69,7 @@ export class RosterCollectionService {
           item: { scan: 'rosters files' },
           message:
             'Could not complete the rosters file scan: ' +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
     }

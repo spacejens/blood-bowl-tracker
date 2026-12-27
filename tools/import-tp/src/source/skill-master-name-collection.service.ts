@@ -75,7 +75,7 @@ export class SkillMasterNameCollectionService {
               message:
                 `Could not read skill names from "${file.filename}" in ` +
                 `"${file.folder}": ` +
-                `${error instanceof Error ? error.message : String(error)}`,
+                (error instanceof Error ? error.message : String(error)),
             }),
           );
         }
@@ -86,7 +86,7 @@ export class SkillMasterNameCollectionService {
           item: { scan: 'skill names' },
           message:
             'Could not complete the skill name scan: ' +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
     }

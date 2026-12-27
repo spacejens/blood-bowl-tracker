@@ -18,5 +18,5 @@ export class TrophyAwardsImportService extends createUpsertImportServiceBase({
     // player's own row; there is nothing to name here in that case.
     `${data.teamEraId ?? 'derived from the player'}, ` +
     `${data.playerId === null ? 'no player' : `player ${data.playerId}`}): ` +
-    `${err instanceof Error ? err.message : String(err)}`,
+    (err instanceof Error ? err.message : String(err)),
 }) {}

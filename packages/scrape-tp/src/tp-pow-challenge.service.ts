@@ -138,7 +138,7 @@ export class TpPowChallengeService {
    */
   private decodeHeader(header: string): string | undefined {
     let base64 = '';
-    for (const char of [...header].reverse()) {
+    for (const char of Array.from(header).reverse()) {
       if (char === '=') {
         base64 += '=';
         continue;
