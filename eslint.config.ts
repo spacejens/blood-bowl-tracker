@@ -205,7 +205,10 @@ export default tseslint.config(
   },
   {
     // The v flag parses patterns strictly and reads text by code point.
-    files: ['{apps,packages}/**/*.ts'],
+    files: [
+      '{apps,packages}/**/*.ts',
+      'tools/{backup-cli,dev-workflow-cli,download-tp,eslint-rules,fs-utils-cli,import-bbl,import-tp,markdownlint-rules,production-ops-cli,workflow-lint}/**/*.ts',
+    ],
     rules: {
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
     },
