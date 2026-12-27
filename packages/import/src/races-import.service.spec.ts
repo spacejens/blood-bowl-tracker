@@ -66,11 +66,17 @@ describe('RacesImportService', () => {
     runner.recordUpsertResult.mockResolvedValue(undefined);
     const { name: _name, ...unnamed } = data;
 
-    await service.upsert(unnamed, []);
+    await service.upsert(
+      {
+        ...unnamed,
+        externalIds: [{ externalSystemId: 1, externalId: 'race-7' }],
+      },
+      [],
+    );
 
     const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
     expect(options.buildErrorMessage(new Error('conflict'))).toBe(
-      'Failed to import race "Orc": conflict',
+      'Failed to import race "race-7": conflict',
     );
   });
 });
