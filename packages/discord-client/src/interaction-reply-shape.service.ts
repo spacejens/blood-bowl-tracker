@@ -89,9 +89,10 @@ export class InteractionReplyShapeService {
         ? { content }
         : this.withoutChannelReply(content);
     // `flags` is typed as a BitFieldResolvable (number, string or bitfield),
-    // but every interaction reply in this codebase sets it to a plain numeric
-    // combination of MessageFlags, so it is combined as a number. The array
-    // form is used only for channel messages, which never reach this method.
+    // but every interaction reply in this codebase sets it to MessageFlags
+    // values only, so it is combined as a bitwise OR of MessageFlags. The
+    // array form is used only for channel messages, which never reach this
+    // method.
     const flags: ReplyFlags =
       ((reply.flags as ReplyFlags | undefined) ?? MessageFlags.Ephemeral) |
       MessageFlags.Ephemeral;

@@ -14,9 +14,11 @@ import { createRouterHarness } from './rpc-router-factory.test-helpers';
  * per-entity wiring is covered entity by entity in the sibling spec files.
  *
  * That per-entity coverage is not a convenience duplicate of this suite: the
- * generic builders check a service's input type against its procedure's
- * schema, but not the conflict-error class or `unwrap` (each is just a
- * concretely-typed argument at a generic call site), so the sibling specs
+ * generic builders reject a service whose input type is unrelated to its
+ * procedure's schema, but not one that needs more than the schema supplies
+ * (`upsert(...)` is checked bivariantly), and they check neither the
+ * conflict-error class nor `unwrap` (each is just a concretely-typed
+ * argument at a generic call site), so the sibling specs
  * (the other rpc-router-factory*.service.spec.ts files) are the only check
  * that a given entity's procedure/service/conflict-error triple is actually
  * wired correctly. Do not trim them as redundant once this suite exists.

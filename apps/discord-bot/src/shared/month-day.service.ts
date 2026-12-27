@@ -82,7 +82,7 @@ export class MonthDayService {
    */
   format(monthDay: MonthDay): string {
     const monthName = MONTH_NAMES[monthDay.month];
-    if (monthName === undefined) {
+    if (!monthName) {
       throw new Error(`No month has the number ${monthDay.month}`);
     }
     return `${monthName} ${monthDay.day}`;

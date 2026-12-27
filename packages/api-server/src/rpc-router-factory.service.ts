@@ -225,9 +225,12 @@ export class RpcRouterFactoryService {
    * The resolve procedures are one concrete type across every entity, so only
    * the two upsert procedures need their schema generics carried through.
    *
-   * The compiler checks the service's input type against the procedure's
-   * schema, both here and in buildUpsertRoute/buildUpsertBatchRoute
-   * underneath. The conflict class and `unwrap` are unchecked: each is just a
+   * The compiler rejects a service whose input type is unrelated to the
+   * procedure's schema, both here and in
+   * buildUpsertRoute/buildUpsertBatchRoute underneath. It does not reject a
+   * service that needs more than the schema supplies: `upsert(...)` is
+   * declared with method syntax, so its parameter is checked bivariantly.
+   * The conflict class and `unwrap` are unchecked: each is just a
    * concretely-typed value passed to a generic body. TErrorMap's
    * CONFLICT/BAD_REQUEST constraint (see buildUpsertRoute) catches a
    * procedure/handler-shape mismatch, but nothing here checks that
@@ -261,7 +264,7 @@ export class RpcRouterFactoryService {
     };
     service: {
       upsert(
-        input: InferSchemaOutput<TUpsertIn> & BatchItem<TBatchIn>,
+        input: InferSchemaOutput<TUpsertIn> | BatchItem<TBatchIn>,
       ): Promise<TResult>;
     } & ResolvableService;
     conflictError: abstract new (...args: never[]) => Error;

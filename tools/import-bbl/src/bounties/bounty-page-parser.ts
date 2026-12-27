@@ -1,11 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { Cheerio, CheerioAPI } from 'cheerio';
 
+import type { AnyNode } from '../source/any-node.types';
 import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
-
-/** A parsed DOM node, in the type cheerio itself uses. */
-type AnyNode = ReturnType<CheerioAPI['root']>[number]['children'][number];
 
 // e.g. `self.location.href='default.asp?p=pl&pid=4482';`
 const PLAYER_LINK = /[?&]p=pl&pid=(\d+)/;

@@ -13,12 +13,10 @@ import type { CheerioAPI } from 'cheerio';
 
 import type { BblSkillRef } from '../shared/skill-entry.service';
 import { SkillEntryService } from '../shared/skill-entry.service';
+import type { AnyNode } from '../source/any-node.types';
 import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
 import { SustainedInjuriesParser } from './sustained-injuries.parser';
-
-/** A parsed DOM node, in the type cheerio itself uses. */
-type AnyNode = ReturnType<CheerioAPI['root']>[number]['children'][number];
 
 /** The label cell that identifies the sustained-injuries row. */
 const SUSTAINED_INJURIES_LABEL = 'Sustained Injuries:';

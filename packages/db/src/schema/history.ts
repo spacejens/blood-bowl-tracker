@@ -165,6 +165,8 @@ export function historyTrackedTable<
   // `TName` keeps the table's literal name in its type. Drizzle keys the nullability of
   // joined rows by table name, so a plain `string` would type every column of a
   // left-joined query as `never`.
+  // extraConfig's named object is passed on as an array, because drizzle
+  // deprecates the object form.
   const table = schema.table<TName, typeof trackedColumns>(
     name,
     trackedColumns,
