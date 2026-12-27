@@ -29,11 +29,12 @@ export class TpLinkLineService {
    * `Show in TP: [Roster A](u1) · [Roster B](u2)` for several.
    */
   single(urls: readonly string[] | undefined): string | undefined {
-    if (urls === undefined || urls.length === 0) {
+    const first = urls?.at(0);
+    if (urls === undefined || first === undefined) {
       return undefined;
     }
     if (urls.length === 1) {
-      return `[${LINK_TEXT}](${urls[0]})`;
+      return `[${LINK_TEXT}](${first})`;
     }
     return this.line(
       urls.map((url, index) => `[Roster ${this.letters(index)}](${url})`),
@@ -48,7 +49,7 @@ export class TpLinkLineService {
     const parts = links.flatMap(({ label, urls }) => {
       const text = this.escapeLabel(label);
       return urls.length === 1
-        ? [`[${text}](${urls[0]})`]
+        ? urls.map((url) => `[${text}](${url})`)
         : urls.map(
             (url, index) => `[${text} (${this.letters(index)})](${url})`,
           );

@@ -307,52 +307,43 @@ export class CompetitionDeepdiveService {
   private async buildAwardContext(
     awards: CompetitionTrophyAward[],
   ): Promise<AwardContext> {
-    const teamRows = awards.filter((row) => this.isTeamAward(row));
-    const playerRows = awards.filter((row) => !this.isTeamAward(row));
+    const teamRows = awards.filter((row) => !this.namesPlayer(row));
+    const playerRows = awards.filter((row) => this.namesPlayer(row));
     const [decoratedTeams, decoratedPlayers] = await Promise.all([
       this.teamContext.attachSuffixes(teamRows, (row) => row.teamId, {
         includeRace: true,
         includeCoach: true,
       }),
-      this.playerContext.attachSuffixes(
-        playerRows,
-        (row) => row.playerId as number,
-        {
-          includePosition: true,
-          includeTeam: true,
-          includeRace: true,
-          includeEra: false,
-          includeCoach: true,
-        },
-      ),
+      this.playerContext.attachSuffixes(playerRows, (row) => row.playerId, {
+        includePosition: true,
+        includeTeam: true,
+        includeRace: true,
+        includeEra: false,
+        includeCoach: true,
+      }),
     ]);
     return {
       teamSuffixes: new Map(
         decoratedTeams.map((row) => [row.teamId, row.contextSuffix]),
       ),
       playerSuffixes: new Map(
-        decoratedPlayers.map((row) => [
-          row.playerId as number,
-          row.contextSuffix,
-        ]),
+        decoratedPlayers.map((row) => [row.playerId, row.contextSuffix]),
       ),
     };
   }
 
   /**
    * A team award names the team with its race/coach context; a player award
-   * names the player with their position/team/race/coach context. The
-   * `playerId`/`playerName` casts are safe on the player branch: `isTeamAward`
-   * guarantees both are set there, regardless of what `recipientKind` claims.
+   * names the player with their position/team/race/coach context.
    * Mirrors `TrophyDeepdiveService.formatRecipient`.
    */
   private formatAward(
     award: CompetitionTrophyAward,
     context: AwardContext,
   ): string {
-    return this.isTeamAward(award)
-      ? `${award.trophyName}: ${award.teamName}${context.teamSuffixes.get(award.teamId) ?? ''}`
-      : `${award.trophyName}: ${award.playerName}${context.playerSuffixes.get(award.playerId as number) ?? ''}`;
+    return this.namesPlayer(award)
+      ? `${award.trophyName}: ${award.playerName}${context.playerSuffixes.get(award.playerId) ?? ''}`
+      : `${award.trophyName}: ${award.teamName}${context.teamSuffixes.get(award.teamId) ?? ''}`;
   }
 
   /** Drill down to whoever actually received the award. */
@@ -373,28 +364,32 @@ export class CompetitionDeepdiveService {
   }
 
   /**
-   * A plain boolean (rather than a type guard) so it can gate both the
-   * filters in `buildAwardContext` and the ternaries above with one shared
-   * predicate. Checks `playerId` and `playerName` rather than trusting
-   * `recipientKind` alone: `trophy_awards` carries no database constraint
-   * preventing a `player`-kind row from having a null `playerId` or
-   * `playerName` (see `packages/db/src/schema/game-data/trophy-awards.ts`),
-   * so a row like that is treated as a team award — using
-   * `teamName`/`teamId`, which are never null — rather than rendering a
-   * `null` label or a broken button. Mirrors
-   * `TrophyDeepdiveService.isTeamRecipient`.
+   * Whether the award goes to a named player, gating both the filters in
+   * `buildAwardContext` and the ternaries above with one shared predicate.
+   * Checks `playerId` and `playerName` rather than trusting `recipientKind`
+   * alone: `trophy_awards` carries no database constraint preventing a
+   * `player`-kind row from having a null `playerId` or `playerName` (see
+   * `packages/db/src/schema/game-data/trophy-awards.ts`), so a row like that
+   * is treated as a team award — using `teamName`/`teamId`, which are never
+   * null — rather than rendering a `null` label or a broken button. Mirrors
+   * `TrophyDeepdiveService.namesPlayer`.
    */
-  private isTeamAward(award: CompetitionTrophyAward): boolean {
+  private namesPlayer(
+    award: CompetitionTrophyAward,
+  ): award is CompetitionTrophyAward & {
+    playerId: number;
+    playerName: string;
+  } {
     return (
-      award.recipientKind === 'team' ||
-      award.playerId === null ||
-      award.playerName === null
+      award.recipientKind !== 'team' &&
+      award.playerId !== null &&
+      award.playerName !== null
     );
   }
 
   /**
-   * Narrows a `CompetitionTrophyAward` to its player-award shape: the
-   * negation of `isTeamAward`, plus the position fields, checked together
+   * Narrows a `CompetitionTrophyAward` to its player-award shape:
+   * `namesPlayer`, plus the position fields, checked together
    * rather than any one alone — mirroring `TeamDeepdiveService.isPlayerHonor`
    * and `TrophyDeepdiveService.isPlayerRecipient`. `players.name` and
    * `players.position_id` are both `NOT NULL` in the schema, so a present
@@ -412,7 +407,7 @@ export class CompetitionDeepdiveService {
     playerIsStarPlayer: boolean;
   } {
     return (
-      !this.isTeamAward(award) &&
+      this.namesPlayer(award) &&
       award.playerPositionId !== null &&
       award.playerPositionName !== null &&
       award.playerIsStarPlayer !== null

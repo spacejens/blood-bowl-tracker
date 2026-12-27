@@ -248,8 +248,9 @@ export class ReplyProgressService {
     state: ProgressState;
   }): Promise<'sent' | 'notSent' | 'uncertain'> {
     let sending = false;
+    const channelLabel = interaction.channelId ?? 'unknown';
     try {
-      const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${interaction.channelId}`;
+      const who = `${interaction.user.tag} (${interaction.user.id}) to channel ${channelLabel}`;
       const message = this.replyShape.toChannelMessage(
         content,
         interaction.user.id,
@@ -268,7 +269,7 @@ export class ReplyProgressService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        `Failed to post the /${commandName} reply to channel ${interaction.channelId ?? 'unknown'}`,
+        `Failed to post the /${commandName} reply to channel ${channelLabel}`,
         error,
       );
       return sending ? 'uncertain' : 'notSent';
