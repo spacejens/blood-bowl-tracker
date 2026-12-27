@@ -256,12 +256,9 @@ describe('LeaderElectionService', () => {
   });
 
   it('starts the election loop from bootstrap without blocking it', async () => {
-    let resolveAcquire: (value: boolean) => void = () => undefined;
-    lock.tryAcquire.mockReturnValue(
-      new Promise<boolean>((resolve) => {
-        resolveAcquire = resolve;
-      }),
-    );
+    const { promise: acquired, resolve: resolveAcquire } =
+      Promise.withResolvers<boolean>();
+    lock.tryAcquire.mockReturnValue(acquired);
 
     const bootstrap = vi.spyOn(service, 'onApplicationBootstrap');
 

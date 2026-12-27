@@ -263,13 +263,11 @@ describe('TpImportShutdownService', () => {
 
   it('starts the wait before the waiting notice is sent, so a slow notice cannot delay it', async () => {
     service.register(running('a'));
-    let finishNotice!: () => void;
-    notice.announceWaiting.mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          finishNotice = resolve;
-        }),
-    );
+    const {
+      promise: noticeSent,
+      resolve: finishNotice,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    notice.announceWaiting.mockImplementation(() => noticeSent);
 
     const draining = track(service.drain());
     await vi.advanceTimersByTimeAsync(TP_IMPORT_NOTICE_TIMEOUT_MS - 1);

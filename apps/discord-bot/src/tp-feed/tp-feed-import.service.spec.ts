@@ -119,18 +119,6 @@ const assessment = (
     status === 'completed' ? [] : [{ label: 'Team', message: 'no coach' }],
 });
 
-/** A promise the test settles by hand. */
-function deferred<T = void>(): {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-} {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((settle) => {
-    resolve = settle;
-  });
-  return { promise, resolve };
-}
-
 /** Lets every already-settled promise callback run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -399,7 +387,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('skips a trophy announcement for a competition already queued, reporting the queued result', async () => {
-      const first = deferred<TpImportOutcome>();
+      const first = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch
         .mockReturnValueOnce(first.promise)
         .mockResolvedValue(OUTCOME);
@@ -418,7 +406,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('merges an announcement that arrives while the queued one is still waiting out its delay', async () => {
-      const delay = deferred();
+      const delay: PromiseWithResolvers<void> = Promise.withResolvers();
       sleep.sleep.mockReturnValueOnce(delay.promise);
 
       const one = service.enqueue(TROPHY);
@@ -434,7 +422,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('queues a fresh import for an announcement arriving after the queued one started importing', async () => {
-      const running = deferred<TpImportOutcome>();
+      const running = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch
         .mockReturnValueOnce(running.promise)
         .mockResolvedValue(OUTCOME);
@@ -465,7 +453,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('does not merge announcements for different competitions', async () => {
-      const first = deferred<TpImportOutcome>();
+      const first = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch
         .mockReturnValueOnce(first.promise)
         .mockResolvedValue(OUTCOME);
@@ -497,7 +485,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('does not merge other kinds of notification', async () => {
-      const first = deferred<TpImportOutcome>();
+      const first = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch
         .mockReturnValueOnce(first.promise)
         .mockResolvedValue(OUTCOME);
@@ -518,7 +506,7 @@ describe('TpFeedImportService', () => {
         .mockImplementation(() => undefined);
       failure.assess.mockReturnValue(assessment('failed'));
       failure.isRealFailure.mockReturnValue(true);
-      const delay = deferred();
+      const delay: PromiseWithResolvers<void> = Promise.withResolvers();
       sleep.sleep.mockReturnValueOnce(delay.promise);
       const expected = {
         failed: true,
@@ -560,7 +548,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('runs imports one at a time, in arrival order, each after its own delay', async () => {
-      const first = deferred<TpImportOutcome>();
+      const first = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch
         .mockReturnValueOnce(first.promise)
         .mockResolvedValueOnce(OUTCOME);
@@ -744,7 +732,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('holds the jobs behind it back while it waits out a block', async () => {
-      const wait = deferred();
+      const wait: PromiseWithResolvers<void> = Promise.withResolvers();
       sleep.sleep.mockImplementation((ms) =>
         ms === TP_FEED_IMPORT_DELAY_MS ? Promise.resolve() : wait.promise,
       );

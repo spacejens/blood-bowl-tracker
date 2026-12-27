@@ -207,14 +207,12 @@ describe('Game event pruning (real Postgres)', () => {
   it('keeps events of transactions at or above the horizon', async () => {
     const [, z2] = await publishMany(2);
     const producer = await connectTestDb();
-    let releaseProducer: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      releaseProducer = resolve;
-    });
-    let txIdTaken: () => void = () => undefined;
-    const taken = new Promise<void>((resolve) => {
-      txIdTaken = resolve;
-    });
+    const {
+      promise: held,
+      resolve: releaseProducer,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    const { promise: taken, resolve: txIdTaken }: PromiseWithResolvers<void> =
+      Promise.withResolvers();
     const open = producer.transaction(async (tx) => {
       await tx.execute(sql`select pg_current_xact_id()`);
       txIdTaken();

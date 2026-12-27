@@ -175,17 +175,10 @@ describe('Game event dispatcher (real Postgres)', () => {
     producer: Db,
     options: { eraId: number; takeTxIdFirst?: boolean },
   ): OpenTransaction {
-    const signal = <T = void>() => {
-      let resolve: (value: T) => void = () => undefined;
-      const promise = new Promise<T>((r) => {
-        resolve = r;
-      });
-      return { promise, resolve };
-    };
-    const txIdTaken = signal();
-    const insertGate = signal();
-    const inserted = signal<number>();
-    const commitGate = signal();
+    const txIdTaken: PromiseWithResolvers<void> = Promise.withResolvers();
+    const insertGate: PromiseWithResolvers<void> = Promise.withResolvers();
+    const inserted = Promise.withResolvers<number>();
+    const commitGate: PromiseWithResolvers<void> = Promise.withResolvers();
     if (options.takeTxIdFirst !== true) {
       insertGate.resolve();
     }

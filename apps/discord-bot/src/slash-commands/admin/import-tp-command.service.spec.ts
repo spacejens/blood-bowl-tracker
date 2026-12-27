@@ -80,17 +80,6 @@ function interaction(options: {
   return mocked;
 }
 
-/** A promise the test settles by hand. */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((settle, fail) => {
-    resolve = settle;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
 describe('ImportTpCommandService', () => {
   let service: ImportTpCommandService;
   let config: MockProxy<DiscordBotConfigService>;
@@ -315,12 +304,11 @@ describe('ImportTpCommandService', () => {
   });
 
   it('waits for the last progress update before returning the result', async () => {
-    let finish!: () => void;
-    progress.settle.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
+    const {
+      promise: progressSettled,
+      resolve: finish,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    progress.settle.mockReturnValue(progressSettled);
     const invocation = interaction({ url: ROSTER_URL });
     let returned = false;
     const executing = service.execute(invocation).then((result) => {
@@ -499,7 +487,7 @@ describe('ImportTpCommandService', () => {
     });
 
     it('registers the import, describing its URL, and releases it once it finished', async () => {
-      const pending = deferred<TpImportOutcome>();
+      const pending = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);
 
       const executing = service.execute(interaction({ url: ROSTER_URL }));
@@ -602,7 +590,7 @@ describe('ImportTpCommandService', () => {
     });
 
     it('returns the interrupted message, not the result, when the import finishes after the interruption', async () => {
-      const pending = deferred<TpImportOutcome>();
+      const pending = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);
 
       const executing = service.execute(interaction({ url: ROSTER_URL }));
@@ -613,9 +601,9 @@ describe('ImportTpCommandService', () => {
     });
 
     it('returns the interrupted message only once its replacement settled, when the import finishes meanwhile', async () => {
-      const pending = deferred<TpImportOutcome>();
+      const pending = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);
-      const replacing = deferred<undefined>();
+      const replacing = Promise.withResolvers<undefined>();
       replyProgress.replace.mockReturnValue(replacing.promise);
 
       let returned = false;
@@ -639,7 +627,7 @@ describe('ImportTpCommandService', () => {
     });
 
     it('still returns the interrupted message when replacing the reply with it rejected', async () => {
-      const pending = deferred<TpImportOutcome>();
+      const pending = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);
       replyProgress.replace.mockRejectedValue(new Error('gateway gone'));
 
@@ -653,7 +641,7 @@ describe('ImportTpCommandService', () => {
     });
 
     it('returns the interrupted message when the import throws after the interruption', async () => {
-      const pending = deferred<TpImportOutcome>();
+      const pending = Promise.withResolvers<TpImportOutcome>();
       dispatch.dispatch.mockReturnValue(pending.promise);
       reply.buildUnexpectedFailure.mockReturnValue(FAILURE_REPLY);
 
@@ -759,7 +747,7 @@ describe('ImportTpCommandService', () => {
       });
 
       it('does not deliver the result again when the import was interrupted first', async () => {
-        const pending = deferred<TpImportOutcome>();
+        const pending = Promise.withResolvers<TpImportOutcome>();
         dispatch.dispatch.mockReturnValue(pending.promise);
         const invocation = interaction({ url: ROSTER_URL });
 
@@ -776,7 +764,7 @@ describe('ImportTpCommandService', () => {
       });
 
       it('reports nothing, and still returns the result, when interrupted while delivering it', async () => {
-        const delivering = deferred<undefined>();
+        const delivering = Promise.withResolvers<undefined>();
         replyProgress.replace.mockReturnValue(delivering.promise);
         const invocation = interaction({ url: ROSTER_URL });
 
@@ -795,7 +783,7 @@ describe('ImportTpCommandService', () => {
       });
 
       it('waits for the result to be delivered when interrupted while delivering it', async () => {
-        const delivering = deferred<undefined>();
+        const delivering = Promise.withResolvers<undefined>();
         replyProgress.replace.mockReturnValue(delivering.promise);
 
         const executing = service.execute(interaction({ url: ROSTER_URL }));
@@ -819,7 +807,7 @@ describe('ImportTpCommandService', () => {
       });
 
       it('resolves, sending nothing more, when interrupted while a delivery that rejects is underway', async () => {
-        const delivering = deferred<undefined>();
+        const delivering = Promise.withResolvers<undefined>();
         replyProgress.replace.mockReturnValue(delivering.promise);
 
         const executing = service.execute(interaction({ url: ROSTER_URL }));

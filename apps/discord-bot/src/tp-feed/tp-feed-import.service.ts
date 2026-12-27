@@ -153,10 +153,8 @@ export class TpFeedImportService {
     mergeKey: string | undefined,
   ): Promise<TpFeedImportResult> {
     let ended = false;
-    let resolve!: (result: TpFeedImportResult) => void;
-    const result = new Promise<TpFeedImportResult>((settle) => {
-      resolve = settle;
-    });
+    const { promise: result, resolve } =
+      Promise.withResolvers<TpFeedImportResult>();
     /** Ends the job with its first result; false once it has already ended. */
     const end = (outcome: TpFeedImportResult): boolean => {
       if (ended) {

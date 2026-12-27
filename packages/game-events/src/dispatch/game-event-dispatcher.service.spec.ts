@@ -162,12 +162,9 @@ describe('GameEventDispatcherService', () => {
       Promise.resolve(after.eventId === 10 ? makeRow(11) : makeRow(1)),
     );
     h.parser.parse.mockImplementation((row) => okParse(row.id));
-    let release: () => void = () => undefined;
-    slow.handle.mockReturnValue(
-      new Promise<void>((resolve) => {
-        release = resolve;
-      }),
-    );
+    const { promise: handled, resolve: release }: PromiseWithResolvers<void> =
+      Promise.withResolvers();
+    slow.handle.mockReturnValue(handled);
     fast.handle.mockResolvedValue(undefined);
 
     const first = h.service.pollAll();

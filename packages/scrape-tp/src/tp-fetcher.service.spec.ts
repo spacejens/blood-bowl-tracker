@@ -179,13 +179,11 @@ describe('TpFetcherService', () => {
     });
 
     it('waits for the 429 body cancellation before handing it to the gate', async () => {
-      let finishCancel: () => void = () => undefined;
-      const cancel = vi.fn(
-        () =>
-          new Promise<void>((resolve) => {
-            finishCancel = resolve;
-          }),
-      );
+      const {
+        promise: cancelled,
+        resolve: finishCancel,
+      }: PromiseWithResolvers<void> = Promise.withResolvers();
+      const cancel = vi.fn(() => cancelled);
       fetchMock.mockResolvedValue(
         Object.assign(fakeResponse({ status: 429, retryAfter: '120' }), {
           body: { cancel },

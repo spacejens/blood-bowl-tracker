@@ -180,13 +180,9 @@ describe('TpGateService', () => {
 
     it('holds a same-page request until the one before it finishes, then runs it without a page gap', async () => {
       vi.spyOn(Math, 'random').mockReturnValue(1); // a 12 s page gap
-      let finishFirst: (value: string) => void = () => undefined;
-      const first = vi.fn(
-        () =>
-          new Promise<string>((resolve) => {
-            finishFirst = resolve;
-          }),
-      );
+      const { promise: firstResult, resolve: finishFirst } =
+        Promise.withResolvers<string>();
+      const first = vi.fn(() => firstResult);
 
       const firstTurn = gate.run(first, PAGE_A);
       const secondTurn = gate.run(request, PAGE_A);
