@@ -135,7 +135,7 @@ describe('BountyLinesService', () => {
       const line = service.list([bounty({ reason })], ROOMY);
 
       expect(line).toBe(`- **50,000 gp** from Reavers: ${'r'.repeat(998)}…`);
-      expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+      expect(line.isWellFormed()).toBe(true);
     });
 
     it('keeps a surrogate pair that ends just before the cut', () => {
@@ -171,7 +171,9 @@ describe('BountyLinesService', () => {
       const list = service.list(bounties, 3400);
       const lines = list.split('\n');
       const kept = lines.slice(0, -1);
-      const more = /^…and (\d+) more\.$/.exec(defined(lines[lines.length - 1]));
+      const more = /^…and (\d+) more\.$/v.exec(
+        defined(lines[lines.length - 1]),
+      );
 
       expect(more).not.toBeNull();
       expect(kept.length + Number(more?.[1])).toBe(40);

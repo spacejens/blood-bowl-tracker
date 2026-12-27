@@ -11,7 +11,7 @@ import {
 describe('schema-assertions test helpers', () => {
   it('checkSql renders a check without the table qualifier', () => {
     expect(checkSql(matchEvents, 'match_events_action_or_consequence')).toMatch(
-      /^\("event_type" IS NOT NULL AND/,
+      /^\("event_type" IS NOT NULL AND/v,
     );
   });
 

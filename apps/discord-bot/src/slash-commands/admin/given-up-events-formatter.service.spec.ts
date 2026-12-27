@@ -78,7 +78,7 @@ describe('GivenUpEventsFormatterService', () => {
     const exact = 'x'.repeat(MAX_GIVE_UP_ROW_ERROR_LENGTH);
 
     expect(service.select([giveUp({ lastError: exact })]).description).toMatch(
-      new RegExp(`attempts: x{${MAX_GIVE_UP_ROW_ERROR_LENGTH}}$`),
+      new RegExp(`attempts: x{${MAX_GIVE_UP_ROW_ERROR_LENGTH}}$`, 'v'),
     );
   });
 
@@ -87,7 +87,7 @@ describe('GivenUpEventsFormatterService', () => {
 
     expect(
       service.select([giveUp({ lastError: `${prefix}😀😀😀` })]).description,
-    ).toMatch(new RegExp(`attempts: ${prefix}😀…$`, 'u'));
+    ).toMatch(new RegExp(`attempts: ${prefix}😀…$`, 'v'));
   });
 
   it('shows every row when they all fit', () => {
@@ -127,6 +127,6 @@ describe('GivenUpEventsFormatterService', () => {
 
     expect(shown.map((entry) => entry.id)).toEqual([7]);
     expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
-    expect(description).toMatch(/attempts: 😀{1,199}…$/u);
+    expect(description).toMatch(/attempts: 😀{1,199}…$/v);
   });
 });

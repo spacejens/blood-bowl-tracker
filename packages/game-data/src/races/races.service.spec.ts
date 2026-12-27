@@ -203,7 +203,7 @@ describe('RacesService', () => {
       const where = firstCallArg(defined(chains[0]).where);
       expect(extractAllFilterValues(where)).toEqual([7]);
       const text = sqlText(where);
-      expect(text.match(/is null/g)).toHaveLength(1);
+      expect(text.match(/is null/gv)).toHaveLength(1);
       expect(text).toContain('>=');
       expect(text).toContain("now() at time zone 'UTC'");
     });
@@ -214,7 +214,9 @@ describe('RacesService', () => {
       await service.listOngoingEras(7);
 
       const text = sqlText(firstCallArg(defined(chains[0]).where));
-      expect(text.match(/ <= \(now\(\) at time zone 'UTC'\)/g)).toHaveLength(1);
+      expect(text.match(/ <= \(now\(\) at time zone 'UTC'\)/gv)).toHaveLength(
+        1,
+      );
     });
 
     it('orders eras chronologically by start date, then name', async () => {

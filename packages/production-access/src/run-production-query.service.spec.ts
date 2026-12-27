@@ -164,7 +164,7 @@ describe('RunProductionQueryService', () => {
     );
 
     await expect(service.run('SELECT 1;')).rejects.toThrow(
-      /DATABASE_URL in apps\/discord-bot\/\.env\.production/,
+      /DATABASE_URL in apps\/discord-bot\/\.env\.production/v,
     );
     expect(pgClient.runToResult).not.toHaveBeenCalled();
   });
@@ -173,7 +173,7 @@ describe('RunProductionQueryService', () => {
     // If this check ran after credential reading, readDatabaseUrl would have
     // been called here.
     await expect(service.run('   \n\t  ')).rejects.toThrow(
-      /query text is empty/i,
+      /query text is empty/iv,
     );
     expect(productionEnvFile.readDatabaseUrl).not.toHaveBeenCalled();
     expect(pgClient.runToResult).not.toHaveBeenCalled();
@@ -198,7 +198,7 @@ describe('RunProductionQueryService', () => {
   });
 
   it('rejects a meta-command query even with leading whitespace before the backslash', async () => {
-    await expect(service.run('  \\dt')).rejects.toThrow(/meta-command/i);
+    await expect(service.run('  \\dt')).rejects.toThrow(/meta-command/iv);
     expect(productionEnvFile.readDatabaseUrl).not.toHaveBeenCalled();
     expect(pgClient.runToResult).not.toHaveBeenCalled();
   });

@@ -17,7 +17,7 @@ export const RecordManualImportBatchSchema = z.object({
   name: z.string().min(1),
   contentHash: z
     .string()
-    .regex(/^[0-9a-f]{64}$/, 'must be a lowercase hex SHA-256 digest'),
+    .regex(/^[0-9a-f]{64}$/v, 'must be a lowercase hex SHA-256 digest'),
 });
 
 export const RecordManualImportBatchResultSchema =

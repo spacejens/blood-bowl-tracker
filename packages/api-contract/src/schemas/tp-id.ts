@@ -5,7 +5,7 @@ import { z } from 'zod';
  * leading zeros, or a lower-case hyphenated UUID.
  */
 const TP_ID_PATTERN =
-  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/v;
 
 /**
  * A TP roster (team) or match id. TP issues these as positive integers in

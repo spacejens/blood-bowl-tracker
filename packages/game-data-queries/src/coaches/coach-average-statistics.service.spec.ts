@@ -150,9 +150,9 @@ describe('CoachAverageStatisticsService', () => {
       const query = defined(chains[0]);
       const primary = firstCallArg(query.orderBy, 0, 0);
       const tieBreak = firstCallArg(query.orderBy, 0, 1);
-      expect(sqlText(primary)).toMatch(/ desc$/);
+      expect(sqlText(primary)).toMatch(/ desc$/v);
       expect(sqlText(primary)).toContain('round(sum(');
-      expect(sqlText(tieBreak)).toMatch(/ asc$/);
+      expect(sqlText(tieBreak)).toMatch(/ asc$/v);
       expect(extractJoinColumns(tieBreak)).toEqual(['coaches.name']);
     });
 
@@ -162,7 +162,7 @@ describe('CoachAverageStatisticsService', () => {
       const query = defined(chains[0]);
       const primary = firstCallArg(query.orderBy, 0, 0);
       const tieBreak = firstCallArg(query.orderBy, 0, 1);
-      expect(sqlText(primary)).toMatch(/ asc$/);
+      expect(sqlText(primary)).toMatch(/ asc$/v);
       expect(sqlText(primary)).toContain('round(sum(');
       expect(extractJoinColumns(tieBreak)).toEqual(['coaches.name']);
     });
@@ -324,7 +324,7 @@ describe('CoachAverageStatisticsService', () => {
       const query = defined(chains[0]);
       expect(query.leftJoin).toHaveBeenCalledTimes(1);
       const derivedTable = firstCallArg(query.leftJoin, 0, 0);
-      expect(sqlText(derivedTable)).toMatch(/\) as side_event_counts$/);
+      expect(sqlText(derivedTable)).toMatch(/\) as side_event_counts$/v);
       expect(extractJoinColumns(derivedTable)).toEqual([
         sideColumn,
         typeColumn,
@@ -332,7 +332,7 @@ describe('CoachAverageStatisticsService', () => {
       ]);
       expect(extractAllFilterValues(derivedTable)).toEqual([...types]);
       const on = firstCallArg(query.leftJoin, 0, 1);
-      expect(sqlText(on)).toMatch(/^side_event_counts\.match_team_id = /);
+      expect(sqlText(on)).toMatch(/^side_event_counts\.match_team_id = /v);
       expect(extractJoinColumns(on)).toEqual(['match_teams.id']);
     },
   );

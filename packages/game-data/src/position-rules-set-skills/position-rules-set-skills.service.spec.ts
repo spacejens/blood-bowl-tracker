@@ -195,7 +195,7 @@ describe('PositionRulesSetSkillsService', () => {
       const service = await makeService(db);
 
       await expect(service.sync({ entries: [entry] })).rejects.toThrow(
-        /Skill 7 does not exist under rules set 4/,
+        /Skill 7 does not exist under rules set 4/v,
       );
     });
 
@@ -215,7 +215,7 @@ describe('PositionRulesSetSkillsService', () => {
       const service = await makeService(db);
 
       await expect(service.sync({ entries: [entry] })).rejects.toThrow(
-        /Position 3 has no characteristics recorded under rules set 4/,
+        /Position 3 has no characteristics recorded under rules set 4/v,
       );
     });
 

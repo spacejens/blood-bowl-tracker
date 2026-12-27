@@ -23,7 +23,7 @@ export class LocalDatabaseGuardService {
    */
   assertLocal(databaseUrl: string): void {
     const url = URL.canParse(databaseUrl) ? new URL(databaseUrl) : undefined;
-    if (url === undefined || !/^postgres(ql)?:$/.test(url.protocol)) {
+    if (url === undefined || !/^postgres(ql)?:$/v.test(url.protocol)) {
       throw new Error(
         'The target database must be a postgres:// or postgresql:// connection string.',
       );

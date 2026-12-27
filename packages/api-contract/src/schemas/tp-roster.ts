@@ -66,7 +66,7 @@ export const ImportTpRosterSchema = z.object({
    * of the old id this copy's image file names; when absent, that image file
    * id is used. Ignored for a roster whose own id is numeric.
    */
-  legacyTpId: TpIdSchema.regex(/^[1-9]\d*$/).optional(),
+  legacyTpId: TpIdSchema.regex(/^[1-9]\d*$/v).optional(),
   /**
    * Other TP roster ids the caller knows this same team by (the bulk
    * import's other copies of the team, read under its numeric id or a UUID,

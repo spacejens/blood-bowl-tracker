@@ -117,6 +117,6 @@ export class ConfirmedAdvancementOrderRecheckService {
    * (" has ..." or ": this order ..."), as a sentence of its own.
    */
   private standalone(problem: string): string {
-    return problem.replace(/^:?\s*/, '');
+    return problem.replace(/^:?\s*/v, '');
   }
 }

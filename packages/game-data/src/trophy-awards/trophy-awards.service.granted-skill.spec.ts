@@ -376,7 +376,7 @@ describe('TrophyAwardsService.upsert granted skill', () => {
 
     await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
     await expect(promise).rejects.toThrow(
-      /only a player award can grant a skill/,
+      /only a player award can grant a skill/v,
     );
     expect(db.db.insert).not.toHaveBeenCalled();
   });
@@ -393,7 +393,7 @@ describe('TrophyAwardsService.upsert granted skill', () => {
 
     await expect(promise).rejects.toBeInstanceOf(TrophyAwardGrantedSkillError);
     await expect(promise).rejects.toThrow(
-      /Cannot grant skill 404 with trophy 1 to player 4/,
+      /Cannot grant skill 404 with trophy 1 to player 4/v,
     );
     expect(db.db.insert).not.toHaveBeenCalled();
   });
@@ -411,6 +411,6 @@ describe('TrophyAwardsService.upsert granted skill', () => {
 
     await expect(
       service.upsert({ ...playerAward, grantedSkillId: 11 }),
-    ).rejects.toThrow(/update of award 10's granted skill/);
+    ).rejects.toThrow(/update of award 10's granted skill/v);
   });
 });

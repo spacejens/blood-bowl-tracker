@@ -175,6 +175,6 @@ describe('TrophyAwardsService.upsert team era derivation', () => {
 
     await expect(
       service.upsert({ trophyId: 1, competitionId: 2, playerId: null }),
-    ).rejects.toThrow(/team era/);
+    ).rejects.toThrow(/team era/v);
   });
 });

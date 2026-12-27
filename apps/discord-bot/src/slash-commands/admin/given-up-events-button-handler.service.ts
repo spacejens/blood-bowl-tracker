@@ -174,7 +174,7 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
     prefix: string,
   ): number | undefined {
     const segment = interaction.customId.slice(prefix.length);
-    return /^[1-9]\d*$/.test(segment) ? Number(segment) : undefined;
+    return /^[1-9]\d*$/v.test(segment) ? Number(segment) : undefined;
   }
 
   /** The error cut to the limit without splitting a character. */

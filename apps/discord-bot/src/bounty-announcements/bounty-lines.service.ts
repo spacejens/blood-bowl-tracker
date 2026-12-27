@@ -93,7 +93,7 @@ export class BountyLinesService {
 
   /** `text` with every run of whitespace, newlines included, as one space. */
   private oneLine(text: string): string {
-    return text.replace(/\s+/g, ' ').trim();
+    return text.replace(/\s+/gv, ' ').trim();
   }
 
   /**

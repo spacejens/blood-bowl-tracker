@@ -406,7 +406,7 @@ describe('MatchesService', () => {
           externalIds: [{ externalSystemId: 1, externalId: '1830' }],
           teamEraIds: [],
         }),
-      ).rejects.toThrow(/competition 999/);
+      ).rejects.toThrow(/competition 999/v);
     });
 
     it('skips the check when the payload carries no competitionId', async () => {
@@ -501,7 +501,7 @@ describe('MatchesService', () => {
       >;
       expect(is(set.scheduledAt, SQL)).toBe(true);
       const rendered = new PgDialect().sqlToQuery(set.scheduledAt as SQL);
-      expect(rendered.sql).toMatch(/CASE WHEN .*played_at.* IS NULL THEN/);
+      expect(rendered.sql).toMatch(/CASE WHEN .*played_at.* IS NULL THEN/v);
       expect(rendered.sql).toContain('ELSE NULL END');
       expect(rendered.params).toHaveLength(1);
     });

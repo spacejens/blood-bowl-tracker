@@ -524,7 +524,7 @@ describe('CompetitionDeepdiveService', () => {
       embeds: { description: string }[];
     };
     const { description } = defined(result.embeds[0]);
-    expect(description).not.toMatch(/\n$/);
+    expect(description).not.toMatch(/\n$/v);
     expect(description.split('\n').slice(-3)).toEqual([
       '',
       'Participating teams:',

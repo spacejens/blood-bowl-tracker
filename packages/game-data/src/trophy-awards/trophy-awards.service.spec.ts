@@ -261,7 +261,7 @@ describe('TrophyAwardsService', () => {
     ]);
 
     await expect(service.upsert(teamAward)).rejects.toThrow(
-      /trophy 1, competition 2, team era 3, player none reported success/,
+      /trophy 1, competition 2, team era 3, player none reported success/v,
     );
     // No fallback lookup ran: an empty `.returning()` is not the unique-
     // violation conflict path, so it must not be reinterpreted as one.
@@ -278,7 +278,7 @@ describe('TrophyAwardsService', () => {
     );
 
     await expect(service.upsert(teamAward)).rejects.toThrow(
-      /trophy 1, competition 2, team era 3, player none, but no matching row could be read back/,
+      /trophy 1, competition 2, team era 3, player none, but no matching row could be read back/v,
     );
     expect(db.insert).toHaveBeenCalledWith(trophyAwards);
   });

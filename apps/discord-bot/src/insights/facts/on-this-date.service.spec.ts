@@ -555,8 +555,8 @@ describe('OnThisDateFactsService.resolve', () => {
     const description = embed(result).description;
 
     expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
-    const shownRowCount = (description.match(/SPP, killed by/g) ?? []).length;
-    const truncationMatch = /…and (\d+) more not shown\./.exec(description);
+    const shownRowCount = (description.match(/SPP, killed by/gv) ?? []).length;
+    const truncationMatch = /…and (\d+) more not shown\./v.exec(description);
     expect(truncationMatch).not.toBeNull();
     const truncatedCount = Number(truncationMatch?.[1]);
     expect(shownRowCount).toBeGreaterThan(0);
@@ -680,7 +680,7 @@ describe('OnThisDateFactsService victim section', () => {
   }
 
   function shownRows(description: string): number {
-    return (description.match(/SPP, killed by/g) ?? []).length;
+    return (description.match(/SPP, killed by/gv) ?? []).length;
   }
 
   /**

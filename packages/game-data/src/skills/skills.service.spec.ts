@@ -106,6 +106,6 @@ describe('SkillsService', () => {
       { ownerId: 8, externalSystemId: 2, externalId: 'Name: Block' },
     ]);
 
-    await expect(service.upsert(data)).rejects.toThrow(/skills/);
+    await expect(service.upsert(data)).rejects.toThrow(/skills/v);
   });
 });

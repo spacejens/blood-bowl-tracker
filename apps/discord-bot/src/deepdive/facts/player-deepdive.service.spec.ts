@@ -420,7 +420,7 @@ describe('PlayerDeepdiveService', () => {
     const overflowLine = lines.find((line) => line.includes('more not shown.'));
     expect(overflowLine).toBeDefined();
     const remainder = Number(
-      overflowLine?.match(/…and (\d+) more not shown\./)?.[1],
+      overflowLine?.match(/…and (\d+) more not shown\./v)?.[1],
     );
     expect(shownHonorCount + remainder).toBe(30);
     expect(shownHonorCount).toBeGreaterThan(0);

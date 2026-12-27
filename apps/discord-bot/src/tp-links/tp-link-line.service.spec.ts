@@ -49,7 +49,7 @@ describe('TpLinkLineService', () => {
       const urls = Array.from({ length: index + 1 }, (_, i) => `u${i}`);
 
       expect(line.single(urls)).toMatch(
-        new RegExp(` · \\[Roster ${letters}\\]\\(u${index}\\)$`),
+        new RegExp(` · \\[Roster ${letters}\\]\\(u${index}\\)$`, 'v'),
       );
     });
   });
@@ -104,7 +104,7 @@ describe('TpLinkLineService', () => {
     it("continues an era's letters past Z", () => {
       const urls = Array.from({ length: 28 }, (_, index) => `u${index}`);
       expect(line.perEra([{ label: 'Era', urls }])).toMatch(
-        / · \[Era \(AA\)\]\(u26\) · \[Era \(AB\)\]\(u27\)$/,
+        / · \[Era \(AA\)\]\(u26\) · \[Era \(AB\)\]\(u27\)$/v,
       );
     });
 

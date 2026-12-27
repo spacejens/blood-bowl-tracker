@@ -109,7 +109,7 @@ export class DateButtonIdService {
     // A strict digits-only check, not just Number.isInteger: Number('') is 0,
     // and Number(' 5 ')/Number('0x5')/Number('5.0') all coerce to valid
     // integers too, none of which this service's own `encode` ever produces.
-    if (!/^\d+$/.test(value)) {
+    if (!/^\d+$/v.test(value)) {
       return undefined;
     }
     const id = Number(value);

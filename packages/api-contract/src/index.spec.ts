@@ -15,7 +15,7 @@ describe('index', () => {
     're-exports everything from schemas/%s',
     async (file) => {
       const schemaModule = (await import(
-        `./schemas/${file.replace(/\.ts$/, '')}`
+        `./schemas/${file.replace(/\.ts$/v, '')}`
       )) as Record<string, unknown>;
 
       for (const [exportName, exportValue] of Object.entries(schemaModule)) {

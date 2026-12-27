@@ -57,7 +57,7 @@ export class DebugIncompleteImportPageHandlerService implements OnModuleInit {
     const segment = interaction.customId.slice(
       DEBUG_INCOMPLETE_IMPORT_CUSTOM_ID_PREFIX.length,
     );
-    const page = /^[1-9]\d*$/.test(segment) ? Number(segment) : 1;
+    const page = /^[1-9]\d*$/v.test(segment) ? Number(segment) : 1;
     return this.reply.buildReply(page);
   }
 }

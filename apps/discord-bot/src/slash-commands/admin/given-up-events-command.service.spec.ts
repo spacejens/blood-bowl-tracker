@@ -153,7 +153,12 @@ describe('GivenUpEventsCommandService', () => {
       true,
     );
     const ids = JSON.stringify(reply.components)
-      .matchAll(new RegExp(`${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}(\\d+)`, 'g'))
+      .matchAll(
+        new RegExp(
+          `${RegExp.escape(GIVE_UP_REPLAY_CUSTOM_ID_PREFIX)}(\\d+)`,
+          'gv',
+        ),
+      )
       .map((match) => Number(match[1]))
       .toArray();
     expect(ids).toEqual(Array.from({ length: displayed }, (_, i) => i + 1));

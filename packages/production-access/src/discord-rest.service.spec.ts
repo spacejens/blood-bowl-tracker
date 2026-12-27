@@ -144,7 +144,7 @@ describe('DiscordRestService', () => {
       botToken.read.mockRejectedValue(new Error('DISCORD_BOT_TOKEN is empty'));
 
       await expect(service.getMessage('222', '333')).rejects.toThrow(
-        /DISCORD_BOT_TOKEN is empty/,
+        /DISCORD_BOT_TOKEN is empty/v,
       );
       expect(rest.get).not.toHaveBeenCalled();
       expect(restFactory.create).not.toHaveBeenCalled();

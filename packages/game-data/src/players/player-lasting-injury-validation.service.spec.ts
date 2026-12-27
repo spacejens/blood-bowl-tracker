@@ -64,7 +64,9 @@ describe('PlayerLastingInjuryValidationService', () => {
         missNextGame: true,
         externalIds,
       });
-    }).toThrow(new RegExp(PLAYER_LASTING_INJURY_KEYS.join(', ')));
+    }).toThrow(
+      new RegExp(RegExp.escape(PLAYER_LASTING_INJURY_KEYS.join(', ')), 'v'),
+    );
   });
 
   it('names the offending player in the all-or-nothing message', () => {
@@ -74,7 +76,7 @@ describe('PlayerLastingInjuryValidationService', () => {
         missNextGame: true,
         externalIds,
       });
-    }).toThrow(/player 1:pid-7/);
+    }).toThrow(/player 1:pid-7/v);
   });
 
   it('treats missNextGame alone as part of the all-or-nothing group', () => {

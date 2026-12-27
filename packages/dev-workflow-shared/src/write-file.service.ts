@@ -90,7 +90,7 @@ export class WriteFileService {
         `Refusing to write absolute path '${path}': pass a repo-relative path`,
       );
     }
-    if (path.split(/[\\/]/).includes('..')) {
+    if (path.split(/[\\\/]/v).includes('..')) {
       throw new Error(
         `Refusing to write '${path}': paths containing '..' are not allowed`,
       );

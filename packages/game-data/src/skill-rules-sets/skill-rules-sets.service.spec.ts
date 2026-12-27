@@ -125,7 +125,7 @@ describe('SkillRulesSetsService', () => {
         service.sync({
           entries: [blockInBb2020, { ...blockInBb2020, category: 'trait' }],
         }),
-      ).rejects.toThrow(/Skill 7 under rules set 4/);
+      ).rejects.toThrow(/Skill 7 under rules set 4/v);
     });
 
     it('rejects an entry naming a skill that does not exist, writing nothing', async () => {
@@ -169,7 +169,7 @@ describe('SkillRulesSetsService', () => {
             { skillId: 8, rulesSetId: 4, category: 'agility', isElite: false },
           ],
         }),
-      ).rejects.toThrow(/Skill 8 does not exist/);
+      ).rejects.toThrow(/Skill 8 does not exist/v);
       expect(db.chains).toHaveLength(2);
       expect(db.transaction).not.toHaveBeenCalled();
     });

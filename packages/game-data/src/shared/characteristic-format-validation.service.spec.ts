@@ -95,7 +95,7 @@ describe('CharacteristicFormatValidationService', () => {
         rulesSetId: 5,
         subject: 'position 3',
       });
-    }).toThrow(/Passing.*position 3/);
+    }).toThrow(/Passing.*position 3/v);
   });
 
   it('rejects a missing value for a characteristic the rules set requires', () => {
@@ -141,7 +141,7 @@ describe('CharacteristicFormatValidationService', () => {
         rulesSetId: 99,
         subject: 'player 1:12345',
       });
-    }).toThrow(/99.*player 1:12345/);
+    }).toThrow(/99.*player 1:12345/v);
   });
 
   it('checks every one of the five characteristics', () => {

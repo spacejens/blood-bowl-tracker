@@ -59,7 +59,7 @@ describe('createReviewConfigServiceBase', () => {
       const service = await makeService('{}');
 
       expect(() => service.getDatabaseUrl()).toThrow(
-        /database\.url is not set in review-test-config\.json5/,
+        /database\.url is not set in review-test-config\.json5/v,
       );
     });
 
@@ -91,7 +91,7 @@ describe('createReviewConfigServiceBase', () => {
       const service = await makeService('{ thingsPerStratum: 0 }');
 
       expect(() => service.getThingsPerStratum()).toThrow(
-        /thingsPerStratum in review-test-config\.json5 must be a positive integer; got 0\./,
+        /thingsPerStratum in review-test-config\.json5 must be a positive integer; got 0\./v,
       );
     });
   });
@@ -107,7 +107,7 @@ describe('createReviewConfigServiceBase', () => {
       const service = await makeService('{}');
 
       expect(() => service.getDataDir('tp')).toThrow(
-        /tp\.dataDir is not set in review-test-config\.json5.*downloaded TP data/,
+        /tp\.dataDir is not set in review-test-config\.json5.*downloaded TP data/v,
       );
     });
 
@@ -115,9 +115,9 @@ describe('createReviewConfigServiceBase', () => {
       const service = await makeService('{}');
 
       expect(() => service.getDataDir('manual')).toThrow(
-        /manual\.dataDir is not set in review-test-config\.json5.*tools\/import-manual's curated data/,
+        /manual\.dataDir is not set in review-test-config\.json5.*tools\/import-manual's curated data/v,
       );
-      expect(() => service.getDataDir('manual')).not.toThrow(/downloaded/);
+      expect(() => service.getDataDir('manual')).not.toThrow(/downloaded/v);
     });
   });
 
@@ -140,7 +140,7 @@ describe('createReviewConfigServiceBase', () => {
       const service = await makeService("{ overrides: { tp: 'nope' } }");
 
       expect(() => service.getOverrides('tp')).toThrow(
-        /overrides\.tp in review-test-config\.json5 must be an array of external test ids\./,
+        /overrides\.tp in review-test-config\.json5 must be an array of external test ids\./v,
       );
     });
   });
@@ -163,7 +163,7 @@ describe('createReviewConfigServiceBase', () => {
     const service = await makeServiceAt(join(dir, 'does-not-exist.json5'));
 
     expect(service.getThingsPerStratum()).toBe(3);
-    expect(() => service.getDatabaseUrl()).toThrow(/database\.url is not set/);
+    expect(() => service.getDatabaseUrl()).toThrow(/database\.url is not set/v);
   });
 
   it('rethrows a non-ENOENT filesystem error instead of treating it as missing', async () => {
@@ -172,7 +172,7 @@ describe('createReviewConfigServiceBase', () => {
     const path = join(dir, 'review-test-config.json5');
     mkdirSync(path);
 
-    await expect(makeServiceAt(path)).rejects.toThrow(/EISDIR/);
+    await expect(makeServiceAt(path)).rejects.toThrow(/EISDIR/v);
   });
 
   it('throws with the file path when the config file is not valid JSON5', async () => {
@@ -180,7 +180,7 @@ describe('createReviewConfigServiceBase', () => {
     writeFileSync(path, '{ this is not json5', 'utf8');
 
     await expect(makeServiceAt(path)).rejects.toThrow(
-      /Failed to parse .*review-test-config\.json5/,
+      /Failed to parse .*review-test-config\.json5/v,
     );
   });
 

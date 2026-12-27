@@ -228,7 +228,7 @@ describe('Curated advancement orders are checked against the spend (real Postgre
       orderConfirmed: true,
     });
 
-    await expect(service.sync(data)).rejects.toThrow(/not a paid advancement/);
+    await expect(service.sync(data)).rejects.toThrow(/not a paid advancement/v);
   });
 
   describe('with a stored gained Loner stored before the name rule flagged it', () => {

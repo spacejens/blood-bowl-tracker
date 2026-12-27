@@ -517,7 +517,7 @@ describe('DbGenerateService', () => {
         'ALTER TABLE "game_data"."coaches_history" ADD CONSTRAINT "coaches_history_pkey" PRIMARY KEY ("id", "history_version");';
       const result = service.appendMigrationStatements(sql, statements);
       expect(result).toBe(`${sql}\n--> statement-breakpoint\n${statements}\n`);
-      expect((result.match(/--> statement-breakpoint/g) ?? []).length).toBe(1);
+      expect((result.match(/--> statement-breakpoint/gv) ?? []).length).toBe(1);
     });
 
     it('normalizes a dangling trailing breakpoint before appending, leaving exactly one', () => {
@@ -529,7 +529,7 @@ describe('DbGenerateService', () => {
       expect(result).not.toContain(
         '--> statement-breakpoint\n\n--> statement-breakpoint',
       );
-      expect((result.match(/--> statement-breakpoint/g) ?? []).length).toBe(1);
+      expect((result.match(/--> statement-breakpoint/gv) ?? []).length).toBe(1);
       expect(result).toBe(
         'ALTER TABLE "game_data"."zzz_verify_history" ALTER COLUMN "note" DROP NOT NULL;' +
           `\n--> statement-breakpoint\n${statements}\n`,
@@ -544,7 +544,7 @@ describe('DbGenerateService', () => {
       expect(result).not.toContain(
         '--> statement-breakpoint\n\n--> statement-breakpoint',
       );
-      expect((result.match(/--> statement-breakpoint/g) ?? []).length).toBe(1);
+      expect((result.match(/--> statement-breakpoint/gv) ?? []).length).toBe(1);
       expect(result).toBe(
         'ALTER TABLE "game_data"."zzz_verify_history" ALTER COLUMN "note" DROP NOT NULL;' +
           `\n--> statement-breakpoint\n${statements}\n`,

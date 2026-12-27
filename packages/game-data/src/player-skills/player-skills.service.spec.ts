@@ -840,7 +840,7 @@ describe('PlayerSkillsService', () => {
       const service = await makeService(db);
 
       await expect(service.sync({ entries: [entry] })).rejects.toThrow(
-        /Skill 7 does not exist/,
+        /Skill 7 does not exist/v,
       );
       expect(db.transaction).not.toHaveBeenCalled();
     });
@@ -851,7 +851,7 @@ describe('PlayerSkillsService', () => {
 
       await expect(
         service.sync({ entries: [entry, { ...entry, source: 'chosen' }] }),
-      ).rejects.toThrow(/more than once in the same batch/);
+      ).rejects.toThrow(/more than once in the same batch/v);
       expect(db.transaction).not.toHaveBeenCalled();
     });
 
@@ -860,7 +860,7 @@ describe('PlayerSkillsService', () => {
       const service = await makeService(db);
 
       await expect(service.sync({ entries: [entry] })).rejects.toThrow(
-        /did not return a row/,
+        /did not return a row/v,
       );
     });
   });

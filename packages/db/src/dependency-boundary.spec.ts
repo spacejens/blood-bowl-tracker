@@ -31,13 +31,13 @@ function workspaceGlobs(): string[] {
   const globs: string[] = [];
   let inPackages = false;
   for (const line of yaml.split('\n')) {
-    if (/^packages:\s*$/.test(line)) {
+    if (/^packages:\s*$/v.test(line)) {
       inPackages = true;
       continue;
     }
     if (!inPackages) continue;
-    if (/^\s*#/.test(line)) continue;
-    const glob = /^\s+-\s*["']?([^"'\s]+)["']?\s*$/.exec(line)?.[1];
+    if (/^\s*#/v.test(line)) continue;
+    const glob = /^\s+-\s*["']?([^"'\s]+)["']?\s*$/v.exec(line)?.[1];
     if (glob !== undefined) {
       globs.push(glob);
       continue;
