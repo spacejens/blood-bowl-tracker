@@ -130,7 +130,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         '<td class="mismatch-cell">no characteristics table on the page</td>' +
         '<td class="mismatch-cell">—</td>'.repeat(4),
     );
-    expect(html.match(/mismatch-cell/g)).toHaveLength(5);
+    expect(html.match(/mismatch-cell/gv)).toHaveLength(5);
   });
 
   it('renders "page not in the mirror" when the BBL position page cannot be read', async () => {
@@ -146,7 +146,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
         '<td class="mismatch-cell">page not in the mirror</td>' +
         '<td class="mismatch-cell">—</td>'.repeat(4),
     );
-    expect(html.match(/mismatch-cell/g)).toHaveLength(5);
+    expect(html.match(/mismatch-cell/gv)).toHaveLength(5);
   });
 
   it('lists TP official-list characteristics deduplicated by (rules set, name), excluding star players', async () => {
@@ -209,7 +209,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
     expect(html).toContain(
       '<thead><tr><th>Position</th><th>Rules set</th><th>MA</th><th>ST</th><th>AG</th><th>PA</th><th>AV</th></tr></thead>',
     );
-    expect(html.match(/Blitzer/g)?.length).toBe(1);
+    expect(html.match(/Blitzer/gv)?.length).toBe(1);
     expect(html).not.toContain('Deathroller');
     expect(html).toContain(
       '<td>Blitzer</td><td>BB2025</td><td>6</td><td>3</td><td>3</td><td>0</td><td>8</td>',
@@ -313,7 +313,7 @@ describe('PositionCharacteristicsRawRendererService', () => {
 
       const html = await service.render(race);
 
-      expect(html.match(/Yhetee/g)?.length).toBe(1);
+      expect(html.match(/Yhetee/gv)?.length).toBe(1);
       expect(html).toContain(
         '<td>Yhetee</td><td>BB2020</td><td>5</td><td>5</td><td>4</td><td>0</td><td>9</td>',
       );

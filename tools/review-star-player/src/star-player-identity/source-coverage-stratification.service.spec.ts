@@ -249,6 +249,6 @@ describe('SourceCoverageStratificationService', () => {
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown star player stratum/);
+    ).rejects.toThrow(/Unknown star player stratum/v);
   });
 });

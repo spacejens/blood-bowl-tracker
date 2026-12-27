@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ReviewPlayerConfigService } from '../config/review-player-config.service';
 
 /** BBL's own player ids are always plain numbers (the `pid` page parameter). */
-const NUMERIC_EXTERNAL_ID = /^\d+$/;
+const NUMERIC_EXTERNAL_ID = /^\d+$/v;
 
 /**
  * Loads a single BBL player page off the wget mirror. Mirror filenames encode

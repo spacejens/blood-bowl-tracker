@@ -109,6 +109,6 @@ describe('RandomStarPlayerStratificationService', () => {
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'bbl' }),
-    ).rejects.toThrow(/Unknown star player stratum "nope"/);
+    ).rejects.toThrow(/Unknown star player stratum "nope"/v);
   });
 });

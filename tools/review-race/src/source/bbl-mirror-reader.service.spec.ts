@@ -49,7 +49,7 @@ describe('BblMirrorReaderService', () => {
       shared.readFile.mockRejectedValue(new Error('EISDIR'));
 
       await expect(service.readPage('default.asp?p=tl')).rejects.toThrow(
-        /EISDIR/,
+        /EISDIR/v,
       );
     });
   });
@@ -91,7 +91,7 @@ describe('BblMirrorReaderService', () => {
     it('propagates a listing failure instead of swallowing it', async () => {
       shared.listFiles.mockRejectedValue(new Error('ENOTDIR'));
 
-      await expect(service.listTeamPageFilenames()).rejects.toThrow(/ENOTDIR/);
+      await expect(service.listTeamPageFilenames()).rejects.toThrow(/ENOTDIR/v);
     });
   });
 });

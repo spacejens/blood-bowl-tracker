@@ -313,7 +313,7 @@ describe('TpRawPlayerIndexService', () => {
       }),
     );
 
-    await expect(service.aggregateFor('2477481')).rejects.toThrow(/ENOTDIR/);
+    await expect(service.aggregateFor('2477481')).rejects.toThrow(/ENOTDIR/v);
   });
 
   it('reads a player characteristics line from the roster file', async () => {

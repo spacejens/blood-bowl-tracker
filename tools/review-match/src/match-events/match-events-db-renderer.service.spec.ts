@@ -110,7 +110,7 @@ describe('MatchEventsDbRendererService', () => {
 
     // One row, both ids — not one row per id.
     expect(html).toContain('<td>89-awy-death-0<br>89-hme-death-0</td>');
-    expect(html.match(/<tr><td>501</g) ?? []).toHaveLength(1);
+    expect(html.match(/<tr><td>501</gv) ?? []).toHaveLength(1);
   });
 
   it('renders an em dash when an event has no external id for this system', async () => {

@@ -54,15 +54,15 @@ export class BblLastingInjuriesRawRendererService {
    */
   private sustainedInjuriesText(page: cheerio.CheerioAPI): string | undefined {
     for (const element of page('td').toArray()) {
-      if (page(element).text().replace(/\s+/g, ' ').trim() !== LABEL) {
+      if (page(element).text().replace(/\s+/gv, ' ').trim() !== LABEL) {
         continue;
       }
       const valueCell = page(element).next('td');
       if (valueCell.length === 0) {
         return undefined;
       }
-      const html = (valueCell.html() ?? '').replace(/<br\s*\/?>/gi, ' ');
-      return cheerio.load(html).root().text().replace(/\s+/g, ' ').trim();
+      const html = (valueCell.html() ?? '').replace(/<br\s*\/?>/giv, ' ');
+      return cheerio.load(html).root().text().replace(/\s+/gv, ' ').trim();
     }
     return undefined;
   }

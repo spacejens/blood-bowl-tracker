@@ -3,7 +3,7 @@ import { LenientPropertyService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 /** A legacy numeric TP id, as opposed to a UUID. */
-const NUMERIC = /^\d+$/u;
+const NUMERIC = /^\d+$/v;
 
 /** One match file, as far as telling which of two is more recent needs. */
 export interface TpMatchStamp {

@@ -12,7 +12,7 @@ import { BblRawPlayerPageLoaderService } from '../source/bbl-raw-player-page-loa
 const BBL_ABSENT = '-';
 
 /** A cell whose numeric value is zero, in either of BBL's two spellings. */
-const ZERO = /^0\+?$/;
+const ZERO = /^0\+?$/v;
 
 /**
  * What BBL's own player page says a player's MA/ST/AG/PA/AV are, shown as the

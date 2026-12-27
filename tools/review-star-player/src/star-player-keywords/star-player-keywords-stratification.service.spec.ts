@@ -72,6 +72,6 @@ describe('StarPlayerKeywordsStratificationService', () => {
 
     await expect(
       service.sampleStratum({ stratumId: 'nope', limit: 3, source: 'tp' }),
-    ).rejects.toThrow(/Unknown star player stratum "nope"/);
+    ).rejects.toThrow(/Unknown star player stratum "nope"/v);
   });
 });

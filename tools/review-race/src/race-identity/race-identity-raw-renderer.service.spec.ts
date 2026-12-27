@@ -95,7 +95,7 @@ describe('RaceIdentityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>BBL</h5>');
-    expect(html.match(/<td>—<\/td>/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/<td>—<\/td>/gv)?.length).toBeGreaterThanOrEqual(3);
   });
 
   it('appends an "and N more" note to team codes truncated below the team page count', async () => {
@@ -169,8 +169,8 @@ describe('RaceIdentityRawRendererService', () => {
     expect(html).toContain('<h5>TP</h5>');
     expect(html).toContain('Dwarf (dwarf)');
     expect(html).toContain('Dwarf (dwarf2)');
-    expect(html.match(/<td>BB2020, BB2025<\/td>/g)?.length).toBe(2);
-    expect(html.match(/<td>1<\/td>/g)?.length).toBe(2);
+    expect(html.match(/<td>BB2020, BB2025<\/td>/gv)?.length).toBe(2);
+    expect(html.match(/<td>1<\/td>/gv)?.length).toBe(2);
   });
 
   it('renders a TP row with an explanatory note when no official list carries that code', async () => {
@@ -204,7 +204,7 @@ describe('RaceIdentityRawRendererService', () => {
     const html = await service.render(race);
 
     expect(html).toContain('<h5>TP</h5>');
-    expect(html.match(/<td>—<\/td>/g)?.length).toBe(2);
+    expect(html.match(/<td>—<\/td>/gv)?.length).toBe(2);
   });
 
   it('skips an undefined BBL/TP entry when finding the first name for the agreement row', async () => {

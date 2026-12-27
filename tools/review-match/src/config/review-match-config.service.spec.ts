@@ -55,7 +55,7 @@ describe('ReviewMatchConfigService', () => {
       const service = await makeService('{}');
 
       expect(() => service.getDatabaseUrl()).toThrow(
-        /database\.url is not set in review-match-config\.json5/,
+        /database\.url is not set in review-match-config\.json5/v,
       );
     });
   });
@@ -77,7 +77,7 @@ describe('ReviewMatchConfigService', () => {
       const service = await makeService('{ matchesPerStratum: 0 }');
 
       expect(() => service.getMatchesPerStratum()).toThrow(
-        /matchesPerStratum in review-match-config\.json5 must be a positive integer/,
+        /matchesPerStratum in review-match-config\.json5 must be a positive integer/v,
       );
     });
   });
@@ -93,7 +93,7 @@ describe('ReviewMatchConfigService', () => {
       const service = await makeService('{}');
 
       expect(() => service.getDataDir('tp')).toThrow(
-        /tp\.dataDir is not set in review-match-config\.json5/,
+        /tp\.dataDir is not set in review-match-config\.json5/v,
       );
     });
   });
@@ -117,7 +117,7 @@ describe('ReviewMatchConfigService', () => {
       const service = await makeService("{ overrides: { tp: 'nope' } }");
 
       expect(() => service.getOverrides('tp')).toThrow(
-        /overrides\.tp in review-match-config\.json5 must be an array of external match ids\./,
+        /overrides\.tp in review-match-config\.json5 must be an array of external match ids\./v,
       );
     });
   });
@@ -140,7 +140,7 @@ describe('ReviewMatchConfigService', () => {
     const service = await makeServiceAt(join(dir, 'does-not-exist.json5'));
 
     expect(service.getMatchesPerStratum()).toBe(3);
-    expect(() => service.getDatabaseUrl()).toThrow(/database\.url is not set/);
+    expect(() => service.getDatabaseUrl()).toThrow(/database\.url is not set/v);
   });
 
   it('rethrows a non-ENOENT filesystem error instead of treating it as missing', async () => {
@@ -149,12 +149,12 @@ describe('ReviewMatchConfigService', () => {
     const path = join(dir, 'review-match-config.json5');
     mkdirSync(path);
 
-    await expect(makeServiceAt(path)).rejects.toThrow(/EISDIR/);
+    await expect(makeServiceAt(path)).rejects.toThrow(/EISDIR/v);
   });
 
   it('throws with the file path when the config file is not valid JSON5', async () => {
     await expect(makeService('{ this is not json5')).rejects.toThrow(
-      /Failed to parse .*review-match-config\.json5/,
+      /Failed to parse .*review-match-config\.json5/v,
     );
   });
 });

@@ -8,13 +8,13 @@ import type { BblRawSkillRef } from './bbl-skill-entry.service';
 import { BblSkillEntryService } from './bbl-skill-entry.service';
 
 /** BBL's own position ids are always plain numbers (the `typID` param). */
-const NUMERIC_TYP_ID = /^\d+$/;
+const NUMERIC_TYP_ID = /^\d+$/v;
 
 /** The marker cell every star player's page carries. */
 const STAR_MARKER = 'None (star player)';
 
 /** `inducement price: 230 000 gp`, as the page writes a star's cost. */
-const INDUCEMENT_PRICE = /inducement price:\s*([\d\s.,]+gp)/i;
+const INDUCEMENT_PRICE = /inducement price:\s*([\d\s.,]+gp)/iv;
 
 /** One star's raw characteristics line, exactly as the page shows it. */
 export interface BblRawCharacteristics {
@@ -136,7 +136,7 @@ export class BblRawStarPlayerPageService {
   }
 
   private key(name: string): string {
-    return name.trim().replace(/\s+/g, ' ').toLowerCase();
+    return name.trim().replace(/\s+/gv, ' ').toLowerCase();
   }
 
   /** A page is a star player's exactly when it carries the marker cell. */
@@ -256,10 +256,10 @@ export class BblRawStarPlayerPageService {
 
   /** A plain or `+`-suffixed number as scraped; anything else is unreadable. */
   private value(text: string | undefined): string | undefined {
-    return text !== undefined && /^\d+\+?$/.test(text) ? text : undefined;
+    return text !== undefined && /^\d+\+?$/v.test(text) ? text : undefined;
   }
 
   private text(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

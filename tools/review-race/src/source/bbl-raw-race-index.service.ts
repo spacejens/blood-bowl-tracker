@@ -7,10 +7,10 @@ import { BblMirrorReaderService } from './bbl-mirror-reader.service';
 const RACE_LIST_PAGE = 'default.asp?p=tl';
 
 /** `default.asp?p=tm&t=<code>` -> `<code>`. */
-const TEAM_CODE = /^default\.asp\?p=tm&t=(.+)$/;
+const TEAM_CODE = /^default\.asp\?p=tm&t=(.+)$/v;
 
 /** A race-list link's numeric fragment, as team pages write it. */
-const RACE_LINK_ID = /#(\d+)/;
+const RACE_LINK_ID = /#(\d+)/v;
 
 /** What the BBL mirror alone says about one race. */
 export interface BblRawRace {
@@ -70,7 +70,7 @@ export class BblRawRaceIndexService {
       const node = $(element);
       if (node.is('a')) {
         const name = node.attr('name') ?? '';
-        pendingId = /^\d+$/.test(name) ? name : pendingId;
+        pendingId = /^\d+$/v.test(name) ? name : pendingId;
         return;
       }
       if (pendingId !== undefined) {
@@ -140,6 +140,6 @@ export class BblRawRaceIndexService {
 
   /** Trim, drop the `&nbsp;` (U+00A0) padding, collapse internal runs. */
   private text(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

@@ -49,7 +49,7 @@ describe('ReviewPlayerConfigService', () => {
     const service = await makeService('{}');
 
     expect(() => service.getDatabaseUrl()).toThrow(
-      /database\.url is not set in review-player-config\.json5/,
+      /database\.url is not set in review-player-config\.json5/v,
     );
   });
 
@@ -63,7 +63,7 @@ describe('ReviewPlayerConfigService', () => {
     const service = await makeService('{ playersPerStratum: 0 }');
 
     expect(() => service.getPlayersPerStratum()).toThrow(
-      /must be a positive integer/,
+      /must be a positive integer/v,
     );
   });
 
@@ -79,7 +79,7 @@ describe('ReviewPlayerConfigService', () => {
     const service = await makeService('{}');
 
     expect(() => service.getDataDir('bbl')).toThrow(
-      /bbl\.dataDir is not set in review-player-config\.json5/,
+      /bbl\.dataDir is not set in review-player-config\.json5/v,
     );
   });
 
@@ -94,7 +94,7 @@ describe('ReviewPlayerConfigService', () => {
     const service = await makeService("{ overrides: { tp: 'nope' } }");
 
     expect(() => service.getOverrides('tp')).toThrow(
-      /overrides\.tp in review-player-config\.json5 must be an array of external player ids\./,
+      /overrides\.tp in review-player-config\.json5 must be an array of external player ids\./v,
     );
   });
 
@@ -124,7 +124,7 @@ describe('ReviewPlayerConfigService', () => {
 
   it('fails loudly on an unparseable config file', async () => {
     await expect(makeService('{ not json5 ')).rejects.toThrow(
-      /Failed to parse/,
+      /Failed to parse/v,
     );
   });
 

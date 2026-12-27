@@ -354,6 +354,6 @@ describe('BblMatchEventsRawRendererService', () => {
     const html = await service.render(['1', '2']);
 
     expect(html.startsWith('<h5>Source match 1</h5>')).toBe(true);
-    expect(html).toMatch(/<\/table><h5>Source match 2<\/h5><table/);
+    expect(html).toMatch(/<\/table><h5>Source match 2<\/h5><table/v);
   });
 });

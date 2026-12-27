@@ -176,7 +176,7 @@ describe('MergedMatchStratificationService', () => {
           stratumId: 'nonsense',
           limit: 1,
         }),
-      ).rejects.toThrow(/Unknown merged-match stratum "nonsense"/);
+      ).rejects.toThrow(/Unknown merged-match stratum "nonsense"/v);
     });
   });
 

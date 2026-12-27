@@ -216,7 +216,7 @@ describe('PositionAvailabilityRawRendererService', () => {
       '<thead><tr><th>teamRace code</th><th>Rules set</th><th>Position</th></tr></thead>',
     );
     expect(html).toContain('<td>BB2025</td>');
-    expect(html.match(/Blitzer/g)?.length).toBe(1);
+    expect(html.match(/Blitzer/gv)?.length).toBe(1);
     expect(html).not.toContain('Deathroller');
   });
 
@@ -249,7 +249,7 @@ describe('PositionAvailabilityRawRendererService', () => {
 
     const html = await service.render(race);
 
-    expect(html.match(/Blitzer/g)?.length).toBe(2);
+    expect(html.match(/Blitzer/gv)?.length).toBe(2);
     expect(html).toContain('<td>BB2020</td>');
     expect(html).toContain('<td>BB2025</td>');
   });

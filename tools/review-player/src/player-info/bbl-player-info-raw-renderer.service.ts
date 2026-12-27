@@ -84,7 +84,7 @@ export class BblPlayerInfoRawRendererService {
     const values = new Map<string, string>();
     table.find('td.small').each((_, element) => {
       const cell = $(element);
-      const label = cell.text().trim().replace(/:$/, '');
+      const label = cell.text().trim().replace(/:$/v, '');
       const value = cell.next().text().trim();
       if (label !== '' && value !== '') {
         values.set(label, value);

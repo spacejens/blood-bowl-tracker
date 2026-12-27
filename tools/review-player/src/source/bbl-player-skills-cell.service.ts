@@ -21,7 +21,7 @@ const PENDING_MARKER_COLOUR = '#f02020';
 const PENDING_MARKER_TEXT = '?';
 
 /** A trailing parenthetical value; the space before the paren is optional. */
-const PARENTHETICAL_VALUE = /^(.+?) ?\(([^()]+)\)$/;
+const PARENTHETICAL_VALUE = /^(.+?) ?\(([^\(\)]+)\)$/v;
 
 /** How many times each characteristic was raised by advancement. */
 export interface RawCharacteristicIncreases {
@@ -221,6 +221,6 @@ export class BblPlayerSkillsCellService {
   }
 
   private normalize(raw: string): string {
-    return raw.replace(/\xA0/g, ' ').trim().replace(/\s+/g, ' ');
+    return raw.replace(/\xA0/gv, ' ').trim().replace(/\s+/gv, ' ');
   }
 }

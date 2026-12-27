@@ -116,7 +116,7 @@ describe('StarPlayerStratificationService', () => {
 
     await expect(
       service.sampleStratum({ source: 'bbl', stratumId: 'nope', limit: 3 }),
-    ).rejects.toThrow(/Unknown player stratum "nope"/);
+    ).rejects.toThrow(/Unknown player stratum "nope"/v);
   });
 
   it('samples one representative player row per distinct star position', async () => {

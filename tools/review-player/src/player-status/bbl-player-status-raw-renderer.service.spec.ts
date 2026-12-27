@@ -60,7 +60,7 @@ describe('BblPlayerStatusRawRendererService', () => {
     const html = await service.render('1000');
 
     expect(html).toMatch(
-      /<td>retired<\/td><td>retired\.gif<\/td>.*<td>dead<\/td><td>cross\.gif<\/td>/s,
+      /<td>retired<\/td><td>retired\.gif<\/td>.*<td>dead<\/td><td>cross\.gif<\/td>/sv,
     );
   });
 
@@ -72,7 +72,7 @@ describe('BblPlayerStatusRawRendererService', () => {
     const html = await service.render('1000');
 
     expect(html).not.toContain('retired.gif');
-    expect(html.match(/cross\.gif/g)).toHaveLength(1);
+    expect(html.match(/cross\.gif/gv)).toHaveLength(1);
   });
 
   it('does not list the bounty icon', async () => {

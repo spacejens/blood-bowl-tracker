@@ -59,7 +59,7 @@ describe('StarPlayerReviewConfigService', () => {
     const service = await makeService('{ starsPerStratum: 0 }');
 
     expect(() => service.getStarsPerStratum()).toThrow(
-      /starsPerStratum in review-star-player-config\.json5/,
+      /starsPerStratum in review-star-player-config\.json5/v,
     );
   });
 
@@ -67,7 +67,7 @@ describe('StarPlayerReviewConfigService', () => {
     const service = await makeService('{}');
 
     expect(() => service.getDatabaseUrl()).toThrow(
-      /review-star-player-config\.json5/,
+      /review-star-player-config\.json5/v,
     );
   });
 
