@@ -257,17 +257,10 @@ export class TpRosterFilesImportService {
     rosters: RosterEntry[],
     legacyIdsByUuid: ReadonlyMap<string, string>,
   ): DistinctRosterCopy[] {
-    const byKey = new Map<string, RosterEntry[]>();
-    for (const entry of rosters) {
+    const byKey = Map.groupBy(rosters, (entry) => {
       const teamKey = this.ids.teamKey(entry.roster.id, legacyIdsByUuid);
-      const key = `${entry.era}\t${teamKey}`;
-      const bucket = byKey.get(key);
-      if (bucket === undefined) {
-        byKey.set(key, [entry]);
-      } else {
-        bucket.push(entry);
-      }
-    }
+      return `${entry.era}\t${teamKey}`;
+    });
     return byKey
       .values()
       .map((copies) => {

@@ -152,9 +152,7 @@ export class PlayerAdvancementHistoryService {
         ...new Set(
           skillsByPlayer
             .values()
-            .toArray()
-            .flat()
-            .map((skill) => skill.skillId),
+            .flatMap((list) => list.map((skill) => skill.skillId)),
         ),
       ]),
     };
