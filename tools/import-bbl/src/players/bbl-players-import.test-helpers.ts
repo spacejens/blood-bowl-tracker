@@ -98,6 +98,8 @@ const positionIdsByExternalId = new Map<string, number>([['33-7', 200]]);
 
 export const defaultEras: EraConfig[] = [
   {
+    leagueName: 'tLoEG',
+    location: 'leagues[0].eras[0]',
     identity: { name: 'LRB' },
     dates: { autoAssignByDate: true },
     players: {

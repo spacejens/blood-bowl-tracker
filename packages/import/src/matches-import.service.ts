@@ -19,7 +19,7 @@ export class MatchesImportService {
   private static errorMessage(data: UpsertMatch) {
     const bblId = data.externalIds[0]?.externalId;
     return (err: unknown): string =>
-      `Failed to import match "${bblId}": ${err instanceof Error ? err.message : String(err)}`;
+      `Failed to import match "${String(bblId)}": ${err instanceof Error ? err.message : String(err)}`;
   }
 
   upsertMatch(data: UpsertMatch, errors: ImportError[]): Promise<boolean> {
@@ -59,7 +59,7 @@ export class MatchesImportService {
       upsertBatch: (items) => this.client.matches.upsertBatch(items),
       errors,
       buildErrorMessage: (item, message) =>
-        `Failed to import match "${item.externalIds[0]?.externalId}": ${message}`,
+        `Failed to import match "${String(item.externalIds[0]?.externalId)}": ${message}`,
     });
   }
 

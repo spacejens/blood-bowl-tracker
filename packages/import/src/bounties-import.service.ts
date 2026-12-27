@@ -25,7 +25,7 @@ export class BountiesImportService {
       upsertBatch: (items) => this.client.bounties.upsertBatch(items),
       errors,
       buildErrorMessage: (item, message) =>
-        `Failed to import bounty "${item.externalIds[0]?.externalId}": ${message}`,
+        `Failed to import bounty "${String(item.externalIds[0]?.externalId)}": ${message}`,
     });
   }
 

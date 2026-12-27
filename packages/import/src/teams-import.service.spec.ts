@@ -63,4 +63,16 @@ describe('TeamsImportService', () => {
       'Failed to import team "40 grinders": boom',
     );
   });
+
+  it('names the team by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(unnamed, []);
+
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
+    expect(options.buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import team "40g": conflict',
+    );
+  });
 });

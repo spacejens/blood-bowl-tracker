@@ -24,6 +24,8 @@ import { BblPositionRaceErasImportService } from './bbl-position-race-eras-impor
 
 function makeEra(overrides: Partial<EraConfig> = {}): EraConfig {
   return {
+    leagueName: 'tLoEG',
+    location: 'leagues[0].eras[0]',
     identity: { name: 'Living rulebook' },
     dates: { autoAssignByDate: true },
     players: { firstPlayerId: 1, autoAssignByPlayerId: true },

@@ -17,8 +17,11 @@ export class CompetitionsImportService {
   ) {}
 
   private static errorMessage(data: UpsertCompetition) {
+    // A record that only attaches an external id may be sent without a name, so
+    // it is then named by its first external id.
+    const label = data.name ?? data.externalIds.at(0)?.externalId;
     return (err: unknown): string =>
-      `Failed to import competition "${data.name}": ${err instanceof Error ? err.message : String(err)}`;
+      `Failed to import competition "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
   }
 
   upsertCompetition(

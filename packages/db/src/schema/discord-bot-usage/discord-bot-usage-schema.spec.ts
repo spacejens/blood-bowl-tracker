@@ -21,10 +21,10 @@ describe('discord_bot_usage schema', () => {
     expect(config.name).toBe('guilds');
     expect(config.schema).toBe('discord_bot_usage');
     const byName = new Map(config.columns.map((c) => [c.name, c]));
-    expect(byName.get('discord_id')!.notNull).toBe(true);
-    expect(byName.get('discord_id')!.isUnique).toBe(true);
-    expect(byName.get('name')!.notNull).toBe(true);
-    expect(byName.get('updated_at')!.notNull).toBe(true);
+    expect(byName.get('discord_id')?.notNull).toBe(true);
+    expect(byName.get('discord_id')?.isUnique).toBe(true);
+    expect(byName.get('name')?.notNull).toBe(true);
+    expect(byName.get('updated_at')?.notNull).toBe(true);
   });
 
   it('makes channels.guild_id and channels.name nullable', () => {
@@ -33,10 +33,10 @@ describe('discord_bot_usage schema', () => {
     const config = getTableConfig(channels);
     expect(config.schema).toBe('discord_bot_usage');
     const byName = new Map(config.columns.map((c) => [c.name, c]));
-    expect(byName.get('guild_id')!.notNull).toBe(false);
-    expect(byName.get('name')!.notNull).toBe(false);
-    expect(byName.get('discord_id')!.notNull).toBe(true);
-    expect(byName.get('discord_id')!.isUnique).toBe(true);
+    expect(byName.get('guild_id')?.notNull).toBe(false);
+    expect(byName.get('name')?.notNull).toBe(false);
+    expect(byName.get('discord_id')?.notNull).toBe(true);
+    expect(byName.get('discord_id')?.isUnique).toBe(true);
   });
 
   it('names the users table "users" inside discord_bot_usage', () => {
@@ -44,8 +44,8 @@ describe('discord_bot_usage schema', () => {
     expect(config.name).toBe('users');
     expect(config.schema).toBe('discord_bot_usage');
     const byName = new Map(config.columns.map((c) => [c.name, c]));
-    expect(byName.get('username')!.notNull).toBe(true);
-    expect(byName.get('discord_id')!.isUnique).toBe(true);
+    expect(byName.get('username')?.notNull).toBe(true);
+    expect(byName.get('discord_id')?.isUnique).toBe(true);
   });
 
   it('makes guild_members unique on (user_id, guild_id) with a nullable nickname', () => {
@@ -54,9 +54,9 @@ describe('discord_bot_usage schema', () => {
     const unique = defined(config.uniqueConstraints[0]);
     expect(unique.columns.map((c) => c.name)).toEqual(['user_id', 'guild_id']);
     const byName = new Map(config.columns.map((c) => [c.name, c]));
-    expect(byName.get('nickname')!.notNull).toBe(false);
-    expect(byName.get('user_id')!.notNull).toBe(true);
-    expect(byName.get('guild_id')!.notNull).toBe(true);
+    expect(byName.get('nickname')?.notNull).toBe(false);
+    expect(byName.get('user_id')?.notNull).toBe(true);
+    expect(byName.get('guild_id')?.notNull).toBe(true);
   });
 
   it('history-tracks every discord_bot_usage table, matching game_data', () => {
@@ -109,8 +109,8 @@ describe('discord_bot_usage schema', () => {
       const byName = new Map(config.columns.map((c) => [c.name, c]));
       // guild_id is nullable because a DM has no guild; error_message is
       // populated only on a failure row.
-      expect(byName.get('guild_id')!.notNull).toBe(false);
-      expect(byName.get('error_message')!.notNull).toBe(false);
+      expect(byName.get('guild_id')?.notNull).toBe(false);
+      expect(byName.get('error_message')?.notNull).toBe(false);
       for (const name of [
         'interaction_type_id',
         'user_id',
@@ -118,14 +118,14 @@ describe('discord_bot_usage schema', () => {
         'occurred_at',
         'outcome',
       ]) {
-        expect(byName.get(name)!.notNull).toBe(true);
+        expect(byName.get(name)?.notNull).toBe(true);
       }
     });
 
     it('stores interaction_events.occurred_at as a timezone-aware timestamp', () => {
       const config = getTableConfig(interactionEvents);
       const occurredAt = config.columns.find((c) => c.name === 'occurred_at');
-      expect(occurredAt!.getSQLType()).toBe('timestamp with time zone');
+      expect(occurredAt?.getSQLType()).toBe('timestamp with time zone');
     });
 
     it('cascades interaction_event_parameters when its event is deleted', () => {
@@ -136,12 +136,12 @@ describe('discord_bot_usage schema', () => {
           .columns.some((column) => column.name === 'event_id'),
       );
       expect(fk).toBeDefined();
-      expect(fk!.onDelete).toBe('cascade');
-      expect(fk!.reference().foreignTable).toBe(interactionEvents);
+      expect(fk?.onDelete).toBe('cascade');
+      expect(fk?.reference().foreignTable).toBe(interactionEvents);
       const byName = new Map(config.columns.map((c) => [c.name, c]));
-      expect(byName.get('key')!.notNull).toBe(true);
+      expect(byName.get('key')?.notNull).toBe(true);
       // Nullable on purpose: a command option or component value can be absent.
-      expect(byName.get('value')!.notNull).toBe(false);
+      expect(byName.get('value')?.notNull).toBe(false);
     });
   });
 });

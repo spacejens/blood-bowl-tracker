@@ -7,6 +7,10 @@ import { createUpsertImportServiceBase } from './upsert-import-service-base';
 @Injectable()
 export class KeywordsImportService extends createUpsertImportServiceBase({
   resource: (client) => client.keywords,
-  buildErrorMessage: (data: UpsertKeyword, err) =>
-    `Failed to import keyword "${data.name}": ${err instanceof Error ? err.message : String(err)}`,
+  // A record that only attaches an external id may be sent without a name, so
+  // it is then named by its first external id.
+  buildErrorMessage: (data: UpsertKeyword, err) => {
+    const label = data.name ?? data.externalIds.at(0)?.externalId;
+    return `Failed to import keyword "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
+  },
 }) {}

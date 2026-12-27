@@ -186,8 +186,10 @@ export class TpMatchEventsRawRendererService {
         ? (event as Record<string, unknown>)
         : {};
     const code = fields.matchEventType;
-    const idStr =
-      fields.id == null ? NONE : `${fields.id as string | number | boolean}`;
+    // Converted before the null check, which would narrow the raw value to `{}`
+    // and trip no-base-to-string.
+    const idText = String(fields.id);
+    const idStr = fields.id == null ? NONE : idText;
     return [
       String(index + 1),
       typeof code === 'number' ? this.labels.describe(code) : NONE,

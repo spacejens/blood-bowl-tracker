@@ -16,9 +16,10 @@ export class OpponentListFormatterService {
     const names = opponents.map(
       (opponent) => `${opponent.teamName}${opponent.suffix}`,
     );
-    if (names.length <= 2) {
+    const last = names.at(-1);
+    if (last === undefined || names.length <= 2) {
       return names.join(' and ');
     }
-    return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+    return `${names.slice(0, -1).join(', ')}, and ${last}`;
   }
 }

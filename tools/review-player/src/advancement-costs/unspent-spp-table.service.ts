@@ -175,7 +175,7 @@ export class UnspentSppTableService {
       case 'matches':
         return 'matches the source figure';
       case 'differs':
-        return `differs from the source figure, ${check.sourceUnspent}`;
+        return `differs from the source figure, ${String(check.sourceUnspent)}`;
       case 'not_compared':
         return 'not compared with the source figure under this rules set';
       case 'no_figure':

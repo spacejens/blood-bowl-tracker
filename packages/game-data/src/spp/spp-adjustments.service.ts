@@ -268,7 +268,7 @@ export class SppAdjustmentsService {
       { write: AdjustmentWrite; ids: number[] }
     >();
     for (const [playerId, write] of writes) {
-      const key = `${write.sppAdjustment}:${write.sppTotal}:${write.unspentSpp}`;
+      const key = `${String(write.sppAdjustment)}:${write.sppTotal}:${String(write.unspentSpp)}`;
       const group = idsByWrite.get(key);
       if (group === undefined) {
         idsByWrite.set(key, { write, ids: [playerId] });

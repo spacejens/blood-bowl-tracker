@@ -93,6 +93,18 @@ describe('CompetitionsImportService', () => {
       'Failed to import competition "Major Season 24": boom',
     );
   });
+
+  it('names the competition by its first external id when no name is sent', async () => {
+    runner.recordUpsert.mockResolvedValue(false);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsertCompetition(unnamed, []);
+
+    const { buildErrorMessage } = recordUpsertOptions(runner);
+    expect(buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import competition "73": conflict',
+    );
+  });
 });
 
 describe('CompetitionsImportService.upsertCompetitionResult', () => {

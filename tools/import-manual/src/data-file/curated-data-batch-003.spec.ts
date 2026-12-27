@@ -67,7 +67,7 @@ describe('batch 003 (restated curated names)', () => {
         const last = earlier.filter((e) => shares(e, entry)).at(-1);
         expect(
           last,
-          `${kind} "${entry.name}" restates no curated entry`,
+          `${kind} "${String(entry.name)}" restates no curated entry`,
         ).toBeDefined();
         expect(entry.name, JSON.stringify(entry.externalIds)).toBe(last?.name);
       }
@@ -81,9 +81,10 @@ describe('batch 003 (restated curated names)', () => {
       const ids = new Set(restated.flatMap((e) => e.externalIds.map(key)));
       for (const entry of curated(kind)) {
         for (const ref of entry.externalIds) {
-          expect(ids.has(key(ref)), `${kind} "${entry.name}" ${key(ref)}`).toBe(
-            true,
-          );
+          expect(
+            ids.has(key(ref)),
+            `${kind} "${String(entry.name)}" ${key(ref)}`,
+          ).toBe(true);
         }
       }
     },

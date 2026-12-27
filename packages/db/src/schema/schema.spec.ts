@@ -178,8 +178,8 @@ describe('schema', () => {
     expect(sppTotal).toBeDefined();
     // Nullable on purpose: NULL means no source has reported or computed a
     // total for this player yet (e.g. a TP induced star player).
-    expect(sppTotal!.notNull).toBe(false);
-    expect(sppTotal!.getSQLType()).toBe('integer');
+    expect(sppTotal?.notNull).toBe(false);
+    expect(sppTotal?.getSQLType()).toBe('integer');
   });
 
   it('exports players.spp_adjustment as a nullable integer column', () => {
@@ -191,8 +191,8 @@ describe('schema', () => {
     // Nullable on purpose, mirroring spp_total: NULL means no source has
     // computed an adjustment for this player yet. A computed 0 is a real,
     // confirmed "no unexplained SPP" answer and is stored as 0, not NULL.
-    expect(sppAdjustment!.notNull).toBe(false);
-    expect(sppAdjustment!.getSQLType()).toBe('integer');
+    expect(sppAdjustment?.notNull).toBe(false);
+    expect(sppAdjustment?.getSQLType()).toBe('integer');
   });
 
   it('exports the player status enum', () => {
@@ -212,9 +212,9 @@ describe('schema', () => {
     // Nullable on purpose: NULL means no source has reported a status, which
     // must stay distinguishable from a known 'active'. No default, so
     // existing rows are unknown rather than silently active.
-    expect(status!.notNull).toBe(false);
-    expect(status!.hasDefault).toBe(false);
-    expect(status!.getSQLType()).toBe('player_status');
+    expect(status?.notNull).toBe(false);
+    expect(status?.hasDefault).toBe(false);
+    expect(status?.getSQLType()).toBe('player_status');
   });
 
   it('exports matches table', () => {
@@ -255,14 +255,14 @@ describe('schema', () => {
     const config = getTableConfig(matchEvents);
     const sppValue = config.columns.find((c) => c.name === 'spp_value');
     expect(sppValue).toBeDefined();
-    expect(sppValue!.notNull).toBe(false);
+    expect(sppValue?.notNull).toBe(false);
   });
 
   it('match_teams has a non-null score column', () => {
     const config = getTableConfig(matchTeams);
     const score = config.columns.find((c) => c.name === 'score');
     expect(score).toBeDefined();
-    expect(score!.notNull).toBe(true);
+    expect(score?.notNull).toBe(true);
   });
 
   it('matches has a nullable winning_match_team_id referencing match_teams', () => {
@@ -271,15 +271,14 @@ describe('schema', () => {
       (c) => c.name === 'winning_match_team_id',
     );
     expect(winner).toBeDefined();
-    expect(winner!.notNull).toBe(false);
+    expect(winner?.notNull).toBe(false);
 
     const fk = config.foreignKeys.find((foreignKey) =>
       foreignKey
         .reference()
         .columns.some((column) => column.name === 'winning_match_team_id'),
     );
-    expect(fk).toBeDefined();
-    const reference = fk!.reference();
+    const reference = defined(fk).reference();
     expect(reference.foreignTable).toBe(matchTeams);
     expect(reference.foreignColumns.map((column) => column.name)).toEqual([
       'id',
@@ -297,10 +296,10 @@ describe('schema', () => {
   it('spp_award_values has a nullable race_id and non-null rules_set_id/action_type/spp_value', () => {
     const config = getTableConfig(sppAwardValues);
     const byName = new Map(config.columns.map((c) => [c.name, c]));
-    expect(byName.get('race_id')!.notNull).toBe(false);
-    expect(byName.get('rules_set_id')!.notNull).toBe(true);
-    expect(byName.get('action_type')!.notNull).toBe(true);
-    expect(byName.get('spp_value')!.notNull).toBe(true);
+    expect(byName.get('race_id')?.notNull).toBe(false);
+    expect(byName.get('rules_set_id')?.notNull).toBe(true);
+    expect(byName.get('action_type')?.notNull).toBe(true);
+    expect(byName.get('spp_value')?.notNull).toBe(true);
   });
 
   it('spp_award_values is unique on (rules_set_id, race_id, action_type) with NULLS NOT DISTINCT', () => {
@@ -441,16 +440,16 @@ describe('schema', () => {
       'passing_format',
       'armour_format',
     ]) {
-      expect(byName.get(name)!.notNull).toBe(true);
+      expect(byName.get(name)?.notNull).toBe(true);
       // Defaulted on purpose: an upsert may leave the formats out, and a
       // not-null column with no default would make such a create fail.
-      expect(byName.get(name)!.hasDefault).toBe(true);
+      expect(byName.get(name)?.hasDefault).toBe(true);
     }
-    expect(byName.get('move_format')!.default).toBe('bare');
-    expect(byName.get('strength_format')!.default).toBe('bare');
-    expect(byName.get('agility_format')!.default).toBe('bare');
-    expect(byName.get('passing_format')!.default).toBe('absent');
-    expect(byName.get('armour_format')!.default).toBe('bare');
+    expect(byName.get('move_format')?.default).toBe('bare');
+    expect(byName.get('strength_format')?.default).toBe('bare');
+    expect(byName.get('agility_format')?.default).toBe('bare');
+    expect(byName.get('passing_format')?.default).toBe('absent');
+    expect(byName.get('armour_format')?.default).toBe('bare');
   });
 
   it('exports rules_sets.lasting_injuries_never_heal as a not-null boolean defaulting to false', () => {
@@ -486,7 +485,7 @@ describe('schema', () => {
     const byName = new Map(config.columns.map((c) => [c.name, c]));
     // Nullable on purpose: a rules set whose passing_format is 'absent' has
     // no Passing characteristic at all, so its rows carry no value.
-    expect(byName.get('passing')!.notNull).toBe(false);
+    expect(byName.get('passing')?.notNull).toBe(false);
     for (const name of [
       'position_id',
       'rules_set_id',
@@ -495,7 +494,7 @@ describe('schema', () => {
       'agility',
       'armour',
     ]) {
-      expect(byName.get(name)!.notNull).toBe(true);
+      expect(byName.get(name)?.notNull).toBe(true);
     }
   });
 

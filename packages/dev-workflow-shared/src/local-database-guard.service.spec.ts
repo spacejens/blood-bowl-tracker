@@ -23,7 +23,9 @@ describe('LocalDatabaseGuardService', () => {
     'postgresql://localhost/postgres',
     'postgres://blood_bowl:blood_bowl@localhost:5433/blood_bowl',
   ])('accepts the local target %s', (url) => {
-    expect(() => service.assertLocal(url)).not.toThrow();
+    expect(() => {
+      service.assertLocal(url);
+    }).not.toThrow();
   });
 
   it.each([
@@ -33,7 +35,9 @@ describe('LocalDatabaseGuardService', () => {
     'postgresql://localhost,ep-x.neon.tech/postgres',
     'postgresql:///postgres',
   ])('refuses the non-local target %s without echoing it', (url) => {
-    expect(() => service.assertLocal(url)).toThrow(
+    expect(() => {
+      service.assertLocal(url);
+    }).toThrow(
       new Error(
         'Refusing to use a non-local database: the target host must be localhost, 127.0.0.1 or ::1.',
       ),
@@ -43,7 +47,9 @@ describe('LocalDatabaseGuardService', () => {
   it.each(['not-a-url', 'mysql://localhost/db', 'xpostgres://localhost/db'])(
     'refuses a target that is not a postgres connection string: %s',
     (url) => {
-      expect(() => service.assertLocal(url)).toThrow(
+      expect(() => {
+        service.assertLocal(url);
+      }).toThrow(
         new Error(
           'The target database must be a postgres:// or postgresql:// connection string.',
         ),
@@ -52,6 +58,8 @@ describe('LocalDatabaseGuardService', () => {
   );
 
   it('accepts the docker-compose default', () => {
-    expect(() => service.assertLocal(DEFAULT_LOCAL_DATABASE_URL)).not.toThrow();
+    expect(() => {
+      service.assertLocal(DEFAULT_LOCAL_DATABASE_URL);
+    }).not.toThrow();
   });
 });

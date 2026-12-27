@@ -60,4 +60,22 @@ describe('SkillsImportService', () => {
       'Failed to import skill "Dodge": boom',
     );
   });
+
+  it('names the skill by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(
+      {
+        ...unnamed,
+        externalIds: [{ externalSystemId: 1, externalId: 'skill-7' }],
+      },
+      [],
+    );
+
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
+    expect(options.buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import skill "skill-7": conflict',
+    );
+  });
 });

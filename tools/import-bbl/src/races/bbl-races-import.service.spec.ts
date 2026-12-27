@@ -91,8 +91,8 @@ function upsertRaceOk(): (data: Pick<UpsertRace, 'name'>) => Promise<{
       id: nextId++,
       // UpsertRaceSchema.name is optional to support partial-upsert
       // payloads, but this test's own fixtures always supply a race name,
-      // so it is safe to assert non-null here.
-      name: data.name!,
+      // so a missing one fails the test.
+      name: defined(data.name),
       eras: [],
       createdAt: new Date('2026-01-01'),
       created: true,
@@ -121,7 +121,9 @@ async function makeService(
 ): Promise<{ service: BblRacesImportService; mocks: Mocks }> {
   const parser = mock<RacePageParser>();
   parser.extractRace.mockImplementation((p) =>
-    p.params.race ? { id: p.params.raceId!, name: p.params.race } : undefined,
+    p.params.race
+      ? { id: defined(p.params.raceId), name: p.params.race }
+      : undefined,
   );
 
   const listParser = mock<RaceListPageParser>();
@@ -352,7 +354,7 @@ describe('BblRacesImportService', () => {
     mocks.racesImport.upsert.mockImplementation((data) =>
       Promise.resolve({
         id: data.name === 'Orc' ? 100 : 200,
-        name: data.name!, // fixtures always supply a race name
+        name: defined(data.name), // fixtures always supply a race name
         eras: [],
         createdAt: new Date('2026-01-01'),
         created: true,
@@ -372,7 +374,7 @@ describe('BblRacesImportService', () => {
     mocks.racesImport.upsert.mockImplementation((data) =>
       Promise.resolve({
         id: data.name === 'Orc' ? 100 : 200,
-        name: data.name!, // fixtures always supply a race name
+        name: defined(data.name), // fixtures always supply a race name
         eras: [],
         createdAt: new Date('2026-01-01'),
         created: true,
@@ -407,7 +409,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races!) as BblRace[],
+      (p) => JSON.parse(defined(p.params.races)) as BblRace[],
     );
 
     await service.importRaces();
@@ -434,7 +436,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races!) as BblRace[],
+      (p) => JSON.parse(defined(p.params.races)) as BblRace[],
     );
 
     await service.importRaces();
@@ -455,7 +457,7 @@ describe('BblRacesImportService', () => {
       }),
     );
     mocks.listParser.extractRaces.mockImplementation(
-      (p) => JSON.parse(p.params.races!) as BblRace[],
+      (p) => JSON.parse(defined(p.params.races)) as BblRace[],
     );
 
     await service.importRaces();

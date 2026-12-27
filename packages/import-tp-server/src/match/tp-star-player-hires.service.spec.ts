@@ -20,6 +20,7 @@ import {
   TpIdShapeService,
   TpStarHireKeyService,
 } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -113,7 +114,7 @@ describe('TpStarPlayerHiresService', () => {
       [MORG.name, MORG_POSITION_ID],
     ]);
     positions.upsert.mockImplementation((data) => {
-      const name = data.name!;
+      const name = defined(data.name);
       return Promise.resolve({
         position: mock<Position>({ id: positionIds.get(name) ?? 0 }),
         created: true,

@@ -70,6 +70,18 @@ describe('PositionsImportService', () => {
     );
   });
 
+  it('names the position by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(unnamed, []);
+
+    const { buildErrorMessage } = recordUpsertResultOptions(runner);
+    expect(buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import position "10-7": conflict',
+    );
+  });
+
   describe('syncRaceEras', () => {
     const syncData = {
       positionId: 1,

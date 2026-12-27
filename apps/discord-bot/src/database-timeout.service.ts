@@ -24,7 +24,9 @@ export class DatabaseTimeoutService {
     work.catch(() => undefined);
     let timer!: ReturnType<typeof setTimeout>;
     const timeout = new Promise<T>((resolve) => {
-      timer = setTimeout(() => resolve(fallback), timeoutMs);
+      timer = setTimeout(() => {
+        resolve(fallback);
+      }, timeoutMs);
     });
     try {
       return await Promise.race([work, timeout]);

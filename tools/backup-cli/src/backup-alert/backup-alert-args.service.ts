@@ -27,9 +27,10 @@ export class BackupAlertArgsService {
     if (kindId === undefined || runUrl === undefined) {
       throw new Error(BACKUP_ALERT_USAGE);
     }
-    if (argv.length > 5) {
+    const unexpected = argv.at(5);
+    if (unexpected !== undefined) {
       throw new Error(
-        `${BACKUP_ALERT_USAGE} (unexpected argument: ${argv.at(5)})`,
+        `${BACKUP_ALERT_USAGE} (unexpected argument: ${unexpected})`,
       );
     }
     const kind = BACKUP_ALERT_KINDS.find(

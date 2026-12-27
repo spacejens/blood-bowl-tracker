@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -150,7 +151,10 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
 
   it('reads every setting from the same place as the backup-cli steps', () => {
     const expected = Object.fromEntries(
-      keys.map((key) => [key, `\${{ ${workflow.githubNames[key]} }}`]),
+      Object.entries(workflow.githubNames).map(([key, name]) => [
+        key,
+        `\${{ ${name} }}`,
+      ]),
     );
     const cliSteps = job.steps.filter((s) => s.run?.includes(CLI));
 
@@ -166,7 +170,7 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
         0,
       );
       for (const reader of readers) {
-        expect(reader.env[key], `${key} in '${reader.name}'`).toBe(
+        expect(reader.env[key], `${key} in '${String(reader.name)}'`).toBe(
           expected[key],
         );
       }
@@ -178,10 +182,10 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toMatch(/^::error::/);
-    expect(result.stdout).toContain(`'${job.environment}'`);
+    expect(result.stdout).toContain(`'${defined(job.environment)}'`);
     expect(result.stdout).toContain('looks unconfigured');
     expect(result.stdout).toContain(
-      `Settings -> Environments -> ${job.environment}`,
+      `Settings -> Environments -> ${defined(job.environment)}`,
     );
     expect(result.stdout).toContain('docs/discord-bot/production-backups.md');
     expect(result.stdout).not.toContain(CALLED_BY_HINT);
@@ -198,7 +202,7 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toMatch(/^::error::/);
-    expect(result.stdout).toContain(`'${job.environment}'`);
+    expect(result.stdout).toContain(`'${defined(job.environment)}'`);
     expect(result.stdout).not.toContain('looks unconfigured');
     expect(result.stdout).not.toContain(CALLED_BY_HINT);
     for (const key of keys) {

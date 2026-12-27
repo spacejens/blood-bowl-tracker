@@ -142,7 +142,7 @@ export class BblMatchOutcomesImportService {
                 item: { match: match.bblId },
                 message:
                   `Skipping the result override for match ${match.bblId}: ` +
-                  `could not resolve team code "${overrideCode}" to a team ` +
+                  `could not resolve team code "${String(overrideCode)}" to a team ` +
                   'era in its competition.',
               }),
             );

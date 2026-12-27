@@ -40,10 +40,11 @@ export class PlayerKillerInfoFormatterService {
    * the final `or` for three or more.
    */
   joinWithOr(parts: string[]): string {
-    if (parts.length <= 2) {
+    const last = parts.at(-1);
+    if (last === undefined || parts.length <= 2) {
       return parts.join(' or ');
     }
-    return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
+    return `${parts.slice(0, -1).join(', ')}, or ${last}`;
   }
 
   /** The killer/victim clause, at whatever precision `info` was resolved to. */

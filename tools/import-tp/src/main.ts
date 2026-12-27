@@ -344,8 +344,12 @@ void runApp({
   module: AppModule.register(),
   run,
   onOutcome: (summary) => {
-    summary.stdout.forEach((line) => console.log(line));
-    summary.stderr.forEach((line) => console.error(line));
+    summary.stdout.forEach((line) => {
+      console.log(line);
+    });
+    summary.stderr.forEach((line) => {
+      console.error(line);
+    });
     return summary.exitCode;
   },
   failureLabel: 'Import failed:',

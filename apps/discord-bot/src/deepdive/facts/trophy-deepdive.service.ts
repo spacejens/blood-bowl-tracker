@@ -216,7 +216,7 @@ export class TrophyDeepdiveService {
       this.entityComponents.buildEntityComponents(entries);
 
     const description = [
-      `Awarded for: ${trophy.competitionGroupId !== null ? trophy.competitionGroupName : trophy.leagueName}`,
+      `Awarded for: ${String(trophy.competitionGroupId !== null ? trophy.competitionGroupName : trophy.leagueName)}`,
       ...(trophy.description === null
         ? []
         : [`Description: ${trophy.description}`]),
@@ -248,34 +248,27 @@ export class TrophyDeepdiveService {
   private async buildRecipientContext(
     recipients: TrophyRecipient[],
   ): Promise<RecipientContext> {
-    const teamRows = recipients.filter((row) => this.isTeamRecipient(row));
-    const playerRows = recipients.filter((row) => !this.isTeamRecipient(row));
+    const teamRows = recipients.filter((row) => !this.namesPlayer(row));
+    const playerRows = recipients.filter((row) => this.namesPlayer(row));
     const [decoratedTeams, decoratedPlayers] = await Promise.all([
       this.teamContext.attachSuffixes(teamRows, (row) => row.teamId, {
         includeRace: true,
         includeCoach: true,
       }),
-      this.playerContext.attachSuffixes(
-        playerRows,
-        (row) => row.playerId as number,
-        {
-          includePosition: true,
-          includeTeam: true,
-          includeRace: true,
-          includeEra: false,
-          includeCoach: true,
-        },
-      ),
+      this.playerContext.attachSuffixes(playerRows, (row) => row.playerId, {
+        includePosition: true,
+        includeTeam: true,
+        includeRace: true,
+        includeEra: false,
+        includeCoach: true,
+      }),
     ]);
     return {
       teamSuffixes: new Map(
         decoratedTeams.map((row) => [row.teamId, row.contextSuffix]),
       ),
       playerSuffixes: new Map(
-        decoratedPlayers.map((row) => [
-          row.playerId as number,
-          row.contextSuffix,
-        ]),
+        decoratedPlayers.map((row) => [row.playerId, row.contextSuffix]),
       ),
     };
   }
@@ -288,9 +281,9 @@ export class TrophyDeepdiveService {
     recipient: TrophyRecipient,
     context: RecipientContext,
   ): string {
-    return this.isTeamRecipient(recipient)
-      ? `${recipient.competitionName}: ${recipient.teamName}${context.teamSuffixes.get(recipient.teamId) ?? ''}`
-      : `${recipient.competitionName}: ${recipient.playerName}${context.playerSuffixes.get(recipient.playerId as number) ?? ''}`;
+    return this.namesPlayer(recipient)
+      ? `${recipient.competitionName}: ${recipient.playerName}${context.playerSuffixes.get(recipient.playerId) ?? ''}`
+      : `${recipient.competitionName}: ${recipient.teamName}${context.teamSuffixes.get(recipient.teamId) ?? ''}`;
   }
 
   /**
@@ -331,15 +324,14 @@ export class TrophyDeepdiveService {
   }
 
   /**
-   * A plain boolean (rather than a type guard) so it can gate both the
-   * `!isTeamRecipient(...)`-filtered rows above and the ternaries below with
-   * one shared predicate. The trade-off: TypeScript can no longer narrow
-   * `playerId`/`playerName` from this check alone, so call sites that only
-   * run on the "not a team recipient" branch cast them — safe because this
-   * method's own definition guarantees both are non-null there.
+   * Whether the recipient is a named player, gating both the filters in
+   * `buildRecipientContext` and the ternary in `formatRecipient` with one
+   * shared predicate. Anything else is treated as a team recipient.
    */
-  private isTeamRecipient(recipient: TrophyRecipient): boolean {
-    return recipient.playerId === null || recipient.playerName === null;
+  private namesPlayer(
+    recipient: TrophyRecipient,
+  ): recipient is TrophyRecipient & { playerId: number; playerName: string } {
+    return recipient.playerId !== null && recipient.playerName !== null;
   }
 
   /**

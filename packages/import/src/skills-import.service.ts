@@ -11,6 +11,10 @@ import { createUpsertImportServiceBase } from './upsert-import-service-base';
 @Injectable()
 export class SkillsImportService extends createUpsertImportServiceBase({
   resource: (client) => client.skills,
-  buildErrorMessage: (data: UpsertSkill, err) =>
-    `Failed to import skill "${data.name}": ${err instanceof Error ? err.message : String(err)}`,
+  // A record that only attaches an external id may be sent without a name, so
+  // it is then named by its first external id.
+  buildErrorMessage: (data: UpsertSkill, err) => {
+    const label = data.name ?? data.externalIds.at(0)?.externalId;
+    return `Failed to import skill "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
+  },
 }) {}

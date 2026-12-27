@@ -16,6 +16,8 @@ function lrbEra(range: {
   lastPlayerId?: number;
 }): EraConfig {
   return {
+    leagueName: 'tLoEG',
+    location: 'leagues[0].eras[0]',
     identity: { name: 'LRB' },
     dates: { autoAssignByDate: true },
     players: { ...range, autoAssignByPlayerId: true },

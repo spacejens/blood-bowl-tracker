@@ -19,7 +19,9 @@ export class ExternalSystemsProcessor {
     const add = (ref: ExternalRef): void => {
       names.add(ref.system);
     };
-    const addAll = (refs: readonly ExternalRef[]): void => refs.forEach(add);
+    const addAll = (refs: readonly ExternalRef[]): void => {
+      refs.forEach(add);
+    };
     const addIfPresent = (ref: ExternalRef | undefined): void => {
       if (ref !== undefined) {
         add(ref);

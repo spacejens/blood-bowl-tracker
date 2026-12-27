@@ -101,7 +101,9 @@ describe('RandomInsightsSchedulerService', () => {
 
   it('throws at bootstrap when the cron expression is invalid', () => {
     config.getRandomInsightsCron.mockReturnValue('not a cron expression');
-    expect(() => service.start()).toThrow();
+    expect(() => {
+      service.start();
+    }).toThrow();
     expect(registry.addCronJob).not.toHaveBeenCalled();
   });
 
@@ -109,9 +111,9 @@ describe('RandomInsightsSchedulerService', () => {
     config.getRandomInsightsDiscordChannelId.mockImplementation(() => {
       throw new Error('invalid RANDOM_INSIGHTS_DISCORD_CHANNEL_ID');
     });
-    expect(() => service.start()).toThrow(
-      'invalid RANDOM_INSIGHTS_DISCORD_CHANNEL_ID',
-    );
+    expect(() => {
+      service.start();
+    }).toThrow('invalid RANDOM_INSIGHTS_DISCORD_CHANNEL_ID');
     expect(registry.addCronJob).not.toHaveBeenCalled();
   });
 
@@ -119,9 +121,9 @@ describe('RandomInsightsSchedulerService', () => {
     scope.validateConfig.mockImplementation(() => {
       throw new Error('invalid RANDOM_INSIGHTS_FILTER_PROBABILITY');
     });
-    expect(() => service.start()).toThrow(
-      'invalid RANDOM_INSIGHTS_FILTER_PROBABILITY',
-    );
+    expect(() => {
+      service.start();
+    }).toThrow('invalid RANDOM_INSIGHTS_FILTER_PROBABILITY');
     expect(registry.addCronJob).not.toHaveBeenCalled();
   });
 

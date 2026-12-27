@@ -10,6 +10,6 @@ export class ErasImportService extends createUpsertImportServiceBase({
   // so the era is then named by its first external id.
   buildErrorMessage: (data: UpsertEra, err) => {
     const label = data.name ?? data.externalIds.at(0)?.externalId;
-    return `Failed to import era "${label}": ${err instanceof Error ? err.message : String(err)}`;
+    return `Failed to import era "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
   },
 }) {}

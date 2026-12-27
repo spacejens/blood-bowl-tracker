@@ -98,6 +98,11 @@ export class TpMatchCategoryService {
           'read, so an earlier playoff stage may be missing',
       );
     }
+    if (playoffPlaces === undefined) {
+      throw this.stageUnknown(
+        'its tournament gives no single number of playoff places',
+      );
+    }
     const shape = this.playoffShape(playoffPlaces);
     const stages = this.buildStages(
       competitionMatches.filter((m) => m.phaseOrder !== 1),
@@ -146,19 +151,12 @@ export class TpMatchCategoryService {
     }
   }
 
-  private playoffShape(
-    playoffPlaces: number | undefined,
-  ): readonly TpPlayoffStage[] {
-    if (playoffPlaces === undefined) {
-      throw this.stageUnknown(
-        'its tournament gives no single number of playoff places',
-      );
-    }
+  private playoffShape(playoffPlaces: number): readonly TpPlayoffStage[] {
     const shape = this.shapes.stages(playoffPlaces);
     if (shape === undefined) {
       const known = this.shapes.knownPlaces();
       throw this.stageUnknown(
-        `its tournament gives ${playoffPlaces} playoff places, and only ${known.slice(0, -1).join(', ')} and ${known.at(-1)} are known`,
+        `its tournament gives ${playoffPlaces} playoff places, and only ${known.slice(0, -1).join(', ')} and ${String(known.at(-1))} are known`,
       );
     }
     return shape;

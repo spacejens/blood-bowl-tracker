@@ -553,10 +553,14 @@ describe('ReplyProgressService', () => {
     it('logs when the interaction has no channel to post to', async () => {
       const { interaction, fetch, send } = stub({ channelId: null });
       fetch.mockResolvedValue(null);
+      const logSpy = vi.spyOn(Logger.prototype, 'log');
 
       await service.postToChannel(interaction, 'the answer', 'slowstuff');
 
       expect(send).not.toHaveBeenCalled();
+      expect(logSpy).toHaveBeenCalledWith(
+        'Posting the /slowstuff reply for admin#0001 (u1) to channel unknown instead, as the interaction expired',
+      );
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
         'Failed to post the /slowstuff reply to channel unknown',
@@ -629,7 +633,9 @@ describe('ReplyProgressService', () => {
         'the result',
         'slowstuff',
       );
-      await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
       expect(send).toHaveBeenCalledTimes(1);
 
       finishDeletion();

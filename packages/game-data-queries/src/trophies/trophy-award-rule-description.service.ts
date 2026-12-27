@@ -98,15 +98,14 @@ export class TrophyAwardRuleDescriptionService {
 
   /** "a", "a and b", "a, b, and c" — or "qualifying" when nothing is listed. */
   private list(values: readonly string[], conjunction: string): string {
-    if (values.length === 0) {
+    const last = values.at(-1);
+    if (last === undefined) {
       return 'qualifying';
     }
     if (values.length <= 2) {
       return values.join(` ${conjunction} `);
     }
-    return `${values.slice(0, -1).join(', ')}, ${conjunction} ${
-      values[values.length - 1]
-    }`;
+    return `${values.slice(0, -1).join(', ')}, ${conjunction} ${last}`;
   }
 
   /**

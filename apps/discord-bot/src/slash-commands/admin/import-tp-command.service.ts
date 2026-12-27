@@ -241,7 +241,9 @@ export class ImportTpCommandService implements OnModuleInit {
       outcome = await this.dispatch.dispatch({
         page: page.kind === 'match' ? { ...page, acceptUnplayed: true } : page,
         ...(era !== undefined && { era }),
-        onProgress: (progress) => this.progress.report(interaction, progress),
+        onProgress: (progress) => {
+          this.progress.report(interaction, progress);
+        },
       });
     } catch (error) {
       if (error instanceof TpBlockedError) {

@@ -95,6 +95,8 @@ describe('GameEventPollingService', () => {
   });
 
   it('does nothing on shutdown when never started', () => {
-    expect(() => service.onModuleDestroy()).not.toThrow();
+    expect(() => {
+      service.onModuleDestroy();
+    }).not.toThrow();
   });
 });

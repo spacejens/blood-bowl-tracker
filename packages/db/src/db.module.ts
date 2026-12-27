@@ -35,7 +35,9 @@ export class DbModule {
           provide: DB,
           useFactory: async (url: string) => {
             logger.log('Running migrations...');
-            const db = await createDb(url, (msg) => logger.log(msg));
+            const db = await createDb(url, (msg) => {
+              logger.log(msg);
+            });
             logger.log('Migrations complete.');
             return db;
           },

@@ -221,7 +221,8 @@ async function runUpsertAttempt<
     );
   }
 
-  const created = ownerIds.length === 0;
+  const matchedId = ownerIds.at(0);
+  const created = matchedId === undefined;
 
   const values = stripUndefined(opts.values);
   const updateValues = {
@@ -229,13 +230,13 @@ async function runUpsertAttempt<
     ...stripUndefined(opts.updateOnlyValues ?? {}),
   };
 
-  if (!created && opts.detectSemanticConflict) {
+  if (matchedId !== undefined && opts.detectSemanticConflict) {
     const existingRow = (
       (await handle
         .select()
         .from(asBaseTable(opts.entityTable))
         .where(
-          eq(opts.entityIdColumn, ownerIds[0]),
+          eq(opts.entityIdColumn, matchedId),
         )) as InferSelectModel<TEntityTable>[]
     ).at(0);
     if (
@@ -246,7 +247,7 @@ async function runUpsertAttempt<
       )
     ) {
       throw new opts.ConflictErrorClass(
-        `External id(s) matched an existing ${opts.entityLabelPlural} row (id ${ownerIds[0]}) whose stored data conflicts with the incoming values`,
+        `External id(s) matched an existing ${opts.entityLabelPlural} row (id ${matchedId}) whose stored data conflicts with the incoming values`,
       );
     }
   }

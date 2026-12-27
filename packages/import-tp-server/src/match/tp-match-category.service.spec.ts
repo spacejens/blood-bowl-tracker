@@ -262,11 +262,12 @@ describe('TpMatchCategoryService', () => {
       [5, 'season_final'],
       [6, 'season_bronze'],
     ] as const)('classifies match %i as %s', (id, expected) => {
-      const m = matches.find((candidate) => candidate.id === String(id));
-      expect(m).toBeDefined();
+      const m = defined(
+        matches.find((candidate) => candidate.id === String(id)),
+      );
       expect(
         classify(service, {
-          match: m!,
+          match: m,
           competitionType: 'season',
           competitionMatches: matches,
         }),
@@ -287,11 +288,12 @@ describe('TpMatchCategoryService', () => {
     ] as const)(
       'classifies match %i as %s (the sasong-28 inversion)',
       (id, expected) => {
-        const m = matches.find((candidate) => candidate.id === String(id));
-        expect(m).toBeDefined();
+        const m = defined(
+          matches.find((candidate) => candidate.id === String(id)),
+        );
         expect(
           classify(service, {
-            match: m!,
+            match: m,
             competitionType: 'season',
             competitionMatches: matches,
           }),
@@ -309,11 +311,12 @@ describe('TpMatchCategoryService', () => {
       [3, 'season_final'],
       [4, 'season_bronze'],
     ] as const)('classifies match %i as %s', (id, expected) => {
-      const m = matches.find((candidate) => candidate.id === String(id));
-      expect(m).toBeDefined();
+      const m = defined(
+        matches.find((candidate) => candidate.id === String(id)),
+      );
       expect(
         classify(service, {
-          match: m!,
+          match: m,
           competitionType: 'season',
           competitionMatches: matches,
           playoffPlaces: 4,
@@ -365,8 +368,8 @@ describe('TpMatchCategoryService', () => {
       }),
     ];
 
-    const finalMatch = matches.find((m) => m.id === '3')!;
-    const bronzeMatch = matches.find((m) => m.id === '4')!;
+    const finalMatch = defined(matches.find((m) => m.id === '3'));
+    const bronzeMatch = defined(matches.find((m) => m.id === '4'));
 
     expect(
       classify(service, {
@@ -421,7 +424,7 @@ describe('TpMatchCategoryService', () => {
         winner: 'home',
       }),
     ];
-    const terminalMatch = matches.find((m) => m.id === '3')!;
+    const terminalMatch = defined(matches.find((m) => m.id === '3'));
 
     expect(() =>
       classify(service, {
@@ -475,7 +478,7 @@ describe('TpMatchCategoryService', () => {
         winner: 'home',
       }),
     ];
-    const terminalMatch = matches.find((m) => m.id === '3')!;
+    const terminalMatch = defined(matches.find((m) => m.id === '3'));
 
     expect(() =>
       classify(service, {
@@ -930,7 +933,7 @@ describe('TpMatchCategoryService', () => {
 
     const categoryOf = (list: TpBracketMatch[], id: string) =>
       classify(service, {
-        match: list.find((m) => m.id === id)!,
+        match: defined(list.find((m) => m.id === id)),
         competitionType: 'season',
         competitionMatches: list,
       });

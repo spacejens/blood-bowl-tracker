@@ -244,13 +244,13 @@ export class TpCompetitionSourcesService {
   ): Promise<Map<string, CompetitionGroup>> {
     const groups = new Map<string, CompetitionGroup>();
     try {
-      for await (const file of this.sourceReader.files((unreadable) =>
+      for await (const file of this.sourceReader.files((unreadable) => {
         this.addUnreadable(
           this.groupOf(groups, unreadable),
           unreadable,
           errors,
-        ),
-      )) {
+        );
+      })) {
         const group = this.groupOf(groups, file);
         const slug =
           file.type === 'tournament'

@@ -433,7 +433,9 @@ describe('ChannelMessageService', () => {
       // for by one scheduled on them.
       vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
         const controller = new AbortController();
-        setTimeout(() => controller.abort(), ms);
+        setTimeout(() => {
+          controller.abort();
+        }, ms);
         return controller.signal;
       });
       try {

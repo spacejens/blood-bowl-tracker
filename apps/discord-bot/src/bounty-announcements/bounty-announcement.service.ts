@@ -201,13 +201,13 @@ export class BountyAnnouncementService {
     } catch (error) {
       await this.channelMessages
         .deleteMessage(channelId, messageId)
-        .catch((cleanupError: unknown) =>
+        .catch((cleanupError: unknown) => {
           this.errorLog.logError(
             this.logger,
             `Failed to delete bounty announcement message ${messageId} in channel ${channelId} of player ${playerId}, whose id could not be stored; it stays posted until deleted by hand`,
             cleanupError,
-          ),
-        );
+          );
+        });
       throw error;
     }
   }

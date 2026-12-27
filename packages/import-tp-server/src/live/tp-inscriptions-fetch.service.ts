@@ -83,7 +83,7 @@ export class TpInscriptionsFetchService {
         for (const team of this.inscriptionsParser.parseInscriptionTeams(
           fetched.content,
         )) {
-          const key = `${team.inscriptionId}\t${team.rosterId}`;
+          const key = `${String(team.inscriptionId)}\t${team.rosterId}`;
           if (!teams.has(key)) {
             teams.set(key, team);
           }

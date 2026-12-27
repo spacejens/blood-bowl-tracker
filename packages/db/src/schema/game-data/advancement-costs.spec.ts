@@ -36,7 +36,7 @@ describe('advancement_costs', () => {
       f.reference().columns.some((c) => c.name === 'rules_set_id'),
     );
     expect(fk).toBeDefined();
-    expect(fk!.reference().foreignTable).toBe(rulesSets);
+    expect(fk?.reference().foreignTable).toBe(rulesSets);
   });
 
   it('has nullable integer league and skill columns', () => {
@@ -55,7 +55,7 @@ describe('advancement_costs', () => {
       f.reference().columns.some((c) => c.name === column),
     );
     expect(fk).toBeDefined();
-    expect(fk!.reference().foreignTable).toBe(table);
+    expect(fk?.reference().foreignTable).toBe(table);
   });
 
   it('is unique on (rules_set_id, league_id, advancement_number, advancement_kind) with NULLS NOT DISTINCT', () => {
@@ -63,7 +63,7 @@ describe('advancement_costs', () => {
       (c) => c.name === 'advancement_costs_rules_set_league_number_kind_unique',
     );
     expect(constraint).toBeDefined();
-    expect(constraint!.columns.map((c) => c.name)).toEqual([
+    expect(constraint?.columns.map((c) => c.name)).toEqual([
       'rules_set_id',
       'league_id',
       'advancement_number',
@@ -71,7 +71,7 @@ describe('advancement_costs', () => {
     ]);
     // Without NULLS NOT DISTINCT, Postgres would let two rules-set rows
     // (league_id null) share a number and kind.
-    expect(constraint!.nullsNotDistinct).toBe(true);
+    expect(constraint?.nullsNotDistinct).toBe(true);
     expect(config.uniqueConstraints).toHaveLength(1);
   });
 

@@ -94,7 +94,7 @@ describe('StarPlayerReviewerService', () => {
    */
   function stubSections(failing?: string): void {
     sections.render.mockImplementation((_section, label) =>
-      Promise.resolve(label === failing ? NOTE : `[${label}]`),
+      Promise.resolve(label === failing ? NOTE : `[${String(label)}]`),
     );
   }
 

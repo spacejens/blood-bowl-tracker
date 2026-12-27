@@ -116,7 +116,8 @@ describe('curated data files', () => {
 
     expect(data.eras).toHaveLength(8);
     for (const era of data.eras) {
-      expect(leagueIds).toContain(`${era.league!.system}|${era.league!.id}`);
+      const league = defined(era.league);
+      expect(leagueIds).toContain(`${league.system}|${league.id}`);
       expect(
         era.startDate,
         `era "${era.name}" has no start date`,
@@ -145,16 +146,16 @@ describe('curated data files', () => {
         competition.competitionGroup,
         `competition ${key} has no competitionGroup`,
       ).toBeDefined();
-      expect(competition.competitionGroup!.system).toBe('Name');
-      expect(groupNames).toContain(competition.competitionGroup!.id);
+      expect(competition.competitionGroup?.system).toBe('Name');
+      expect(groupNames).toContain(competition.competitionGroup?.id);
       // The create path needs every NOT NULL column competitions has no
       // default for: name, type, era_id and start_date.
       expect(competition.name, `competition ${key} has no name`).toBeDefined();
       expect(competition.type, `competition ${key} has no type`).toBeDefined();
       expect(competition.era, `competition ${key} has no era`).toBeDefined();
-      expect(competition.era!.system).toBe('Name');
+      expect(competition.era?.system).toBe('Name');
       expect(eraNames, `competition ${key} names an uncurated era`).toContain(
-        competition.era!.id,
+        competition.era?.id,
       );
       expect(
         competition.startDate,
@@ -186,8 +187,8 @@ describe('curated data files', () => {
           trophy.competitionGroup,
           `trophy "${trophy.name}" has no competitionGroup or league`,
         ).toBeDefined();
-        expect(trophy.competitionGroup!.system).toBe('Name');
-        expect(groupNames).toContain(trophy.competitionGroup!.id);
+        expect(trophy.competitionGroup?.system).toBe('Name');
+        expect(groupNames).toContain(trophy.competitionGroup?.id);
       }
     }
   });
@@ -442,7 +443,7 @@ describe('curated data files', () => {
       names.map((name) => {
         const trophy = trophies.find((candidate) => candidate.name === name);
         expect(trophy, name).toBeDefined();
-        return trophy!;
+        return defined(trophy);
       });
 
     for (const trophy of findAll('Top Scorer', 'Minor Top Scorer')) {
@@ -713,9 +714,9 @@ describe('curated data files', () => {
           BATCH_001,
           'races-and-positions.json5',
         ).positions;
-        const ownNameId = row.externalIds.find(
-          (ref) => ref.system === 'Name',
-        )!.id;
+        const ownNameId = defined(
+          row.externalIds.find((ref) => ref.system === 'Name'),
+        ).id;
         const entry = positions.find((position) =>
           position.externalIds.some(
             (ref) => ref.system === 'Name' && ref.id === ownNameId,

@@ -182,9 +182,9 @@ describe('ImportTpCommandService', () => {
       throw new Error('TP_FRONTEND_BASE_URL is not configured');
     });
 
-    expect(() => service.onModuleInit()).toThrow(
-      'TP_FRONTEND_BASE_URL is not configured',
-    );
+    expect(() => {
+      service.onModuleInit();
+    }).toThrow('TP_FRONTEND_BASE_URL is not configured');
     expect(registry.register).not.toHaveBeenCalled();
   });
 

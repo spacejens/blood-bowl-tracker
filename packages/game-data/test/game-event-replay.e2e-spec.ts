@@ -229,7 +229,9 @@ describe('Game event replay (real Postgres)', () => {
       const otherDb = await connectTestDb();
       try {
         const first = (await makeReplay([subscriber(handle)])).replay(id);
-        await vi.waitFor(() => expect(handle).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => {
+          expect(handle).toHaveBeenCalledTimes(1);
+        });
         const second = await (
           await makeReplay([subscriber(handle)], otherDb)
         ).replay(id);
@@ -263,7 +265,9 @@ describe('Game event replay (real Postgres)', () => {
       );
       try {
         const replay = (await makeReplay([subscriber(handle)])).replay(id);
-        await vi.waitFor(() => expect(handle).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => {
+          expect(handle).toHaveBeenCalledTimes(1);
+        });
         const dismissers = await Promise.all(dismissDbs.map(makeGiveUps));
         const startedAt = Date.now();
 

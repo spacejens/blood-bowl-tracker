@@ -606,13 +606,13 @@ describe('DiscordClientService', () => {
       reply,
     });
 
-    await vi.waitFor(() =>
+    await vi.waitFor(() => {
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.any(Logger),
         'Failed to send failure reply for /stats',
         replyError,
-      ),
-    );
+      );
+    });
   });
 
   it('responds to an autocomplete interaction with the command choices', async () => {

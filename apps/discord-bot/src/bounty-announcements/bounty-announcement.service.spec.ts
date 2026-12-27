@@ -337,7 +337,9 @@ describe('BountyAnnouncementService', () => {
     let release: () => void = () => undefined;
     channelMessages.postMessage.mockReturnValueOnce(
       new Promise<string>((resolve) => {
-        release = () => resolve('222');
+        release = () => {
+          resolve('222');
+        };
       }),
     );
 

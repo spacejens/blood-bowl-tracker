@@ -57,7 +57,7 @@ export class PlayerLastingInjuryValidationService {
     // every other lasting-injury field.
     if (typeof data.missNextGame !== 'boolean') {
       throw new LastingInjuryValidationError(
-        `missNextGame must be a boolean for ${this.playerSubject(data)}, got ${data.missNextGame}`,
+        `missNextGame must be a boolean for ${this.playerSubject(data)}, got ${String(data.missNextGame)}`,
       );
     }
 

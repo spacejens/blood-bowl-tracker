@@ -86,7 +86,9 @@ export class ImportTpProgressService {
       this.send(interaction, run);
       return;
     }
-    run.timer = setTimeout(() => this.send(interaction, run), wait);
+    run.timer = setTimeout(() => {
+      this.send(interaction, run);
+    }, wait);
   }
 
   /**
@@ -131,13 +133,13 @@ export class ImportTpProgressService {
     run.dirty = false;
     run.sending = this.replyProgress
       .update(interaction, this.text(run))
-      .catch((error: unknown) =>
+      .catch((error: unknown) => {
         this.errorLog.logWarn(
           this.logger,
           'Failed to show the /importtp progress',
           error,
-        ),
-      )
+        );
+      })
       .then(() => {
         run.inFlight = false;
         if (run.dirty && !this.settled.has(interaction)) {

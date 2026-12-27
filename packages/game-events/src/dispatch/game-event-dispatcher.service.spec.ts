@@ -171,7 +171,9 @@ describe('GameEventDispatcherService', () => {
     fast.handle.mockResolvedValue(undefined);
 
     const first = h.service.pollAll();
-    await vi.waitFor(() => expect(slow.handle).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => {
+      expect(slow.handle).toHaveBeenCalledTimes(1);
+    });
     const fastCallsAfterFirst = fast.handle.mock.calls.length;
     h.retries.shouldWait.mockClear();
     await h.service.pollAll();

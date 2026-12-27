@@ -26,7 +26,7 @@ export class MatchEventsImportService {
       item: data,
       errors,
       buildErrorMessage: (err) =>
-        `Failed to import match event "${externalId}": ${err instanceof Error ? err.message : String(err)}`,
+        `Failed to import match event "${String(externalId)}": ${err instanceof Error ? err.message : String(err)}`,
     });
   }
 
@@ -40,7 +40,7 @@ export class MatchEventsImportService {
       upsertBatch: (items) => this.client.matchEvents.upsertBatch(items),
       errors,
       buildErrorMessage: (item, message) =>
-        `Failed to import match event "${item.externalIds[0]?.externalId}": ${message}`,
+        `Failed to import match event "${String(item.externalIds[0]?.externalId)}": ${message}`,
     });
   }
 

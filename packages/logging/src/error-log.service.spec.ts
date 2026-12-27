@@ -69,6 +69,7 @@ describe('ErrorLogService', () => {
 
   it('warns with the summary and an Error stack in one message, never as a second argument', () => {
     const error = new Error('connection refused');
+    error.stack = 'Error: connection refused\n    at connect (db.ts:1:1)';
 
     service.logWarn(logger, 'Lock failed', error);
 

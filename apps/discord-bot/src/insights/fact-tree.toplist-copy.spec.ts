@@ -51,8 +51,11 @@ describe('buildFactTree toplist copy', () => {
 
   it('describes every toplist in full sentences', () => {
     const incomplete = leavesBelow('')
-      .filter(({ leaf }) => leaf.toplist !== undefined)
-      .filter(({ leaf }) => !/^[A-Z].*\.$/.test(leaf.toplist!.description))
+      .filter(
+        ({ leaf }) =>
+          leaf.toplist !== undefined &&
+          !/^[A-Z].*\.$/.test(leaf.toplist.description),
+      )
       .map(({ path }) => path);
     expect(incomplete).toEqual([]);
   });

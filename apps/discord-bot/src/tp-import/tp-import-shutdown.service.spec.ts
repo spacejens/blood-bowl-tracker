@@ -190,7 +190,9 @@ describe('TpImportShutdownService', () => {
         'a',
         () =>
           new Promise<boolean>((resolve) => {
-            finishReport = () => resolve(true);
+            finishReport = () => {
+              resolve(true);
+            };
           }),
       ),
     );

@@ -85,7 +85,9 @@ describe('discord.js REST transport', () => {
     const startedServer = server;
     if (startedServer) {
       await new Promise<void>((resolve) => {
-        startedServer.close(() => resolve());
+        startedServer.close(() => {
+          resolve();
+        });
       });
     }
     if (certDir) rmSync(certDir, { recursive: true, force: true });

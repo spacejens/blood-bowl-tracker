@@ -32,7 +32,7 @@ export class UpsertFieldNarrowingService {
   resolveDefiniteEraId(competition: UpsertCompetition): number {
     return this.resolveDefiniteField({
       value: competition.eraId,
-      entityLabel: `Competition "${competition.name}"`,
+      entityLabel: `Competition "${String(competition.name)}"`,
       fieldName: 'eraId',
     });
   }
@@ -47,7 +47,7 @@ export class UpsertFieldNarrowingService {
   resolveDefiniteRaceId(team: UpsertTeam): number {
     return this.resolveDefiniteField({
       value: team.raceId,
-      entityLabel: `Team "${team.name}"`,
+      entityLabel: `Team "${String(team.name)}"`,
       fieldName: 'raceId',
     });
   }

@@ -75,18 +75,20 @@ describe('BountyPhotoService', () => {
     // for by one scheduled on them.
     vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
       const controller = new AbortController();
-      setTimeout(() => controller.abort(), ms);
+      setTimeout(() => {
+        controller.abort();
+      }, ms);
       return controller.signal;
     });
     try {
       fetchMock.mockImplementation(
         (_url: string, init: { signal: AbortSignal }) =>
           new Promise((_resolve, reject) => {
-            init.signal.addEventListener('abort', () =>
+            init.signal.addEventListener('abort', () => {
               reject(
                 new DOMException('The operation timed out', 'TimeoutError'),
-              ),
-            );
+              );
+            });
           }),
       );
 

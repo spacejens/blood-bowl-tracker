@@ -22,17 +22,15 @@ export interface EraConfig extends ParsedEraConfig {
   /**
    * Name of the league this era belongs to, stamped by getEras() from the
    * containing leagues[] entry. Used to name both leagues when an era name
-   * is reused across them. Optional on the type because hand-built test
-   * fixtures may omit it; getEras() always sets it.
+   * is reused across them.
    */
-  leagueName?: string;
+  leagueName: string;
   /**
    * Where this era sits in import-bbl-config.json5, such as
    * `leagues[1].eras[0]`, stamped by getEras(). Config errors about the
-   * era's contents start with it. Optional on the type because hand-built
-   * test fixtures may omit it; getEras() always sets it.
+   * era's contents start with it.
    */
-  location?: string;
+  location: string;
 }
 
 @Injectable()
@@ -91,9 +89,7 @@ export class EraConfigService {
             `must be unique across all leagues.`,
         );
       }
-      // era.leagueName is always set here: every entry in `eras` was just
-      // constructed above from a validated, non-empty league name.
-      eraNameSeen.set(era.identity.name, era.leagueName as string);
+      eraNameSeen.set(era.identity.name, era.leagueName);
     }
 
     const eraNameByOverriddenPid = new Map<number, string>();

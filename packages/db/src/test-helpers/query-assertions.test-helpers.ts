@@ -1,3 +1,5 @@
+import type { Table } from 'drizzle-orm';
+
 import { getColumnTable, getTableName } from '../index.js';
 import {
   Column,
@@ -122,7 +124,9 @@ export function extractJoinColumns(condition: unknown): string[] {
       // structural-typing artifact of the dual-package split, not a real
       // type mismatch, since both copies describe the same runtime shape.
       const column = node as unknown as Parameters<typeof getColumnTable>[0];
-      columns.push(`${getTableName(getColumnTable(column))}.${node.name}`);
+      columns.push(
+        `${getTableName(getColumnTable<Table>(column))}.${column.name}`,
+      );
     } else if (is(node, SQL)) {
       for (const chunk of node.queryChunks) walk(chunk);
     } else if (Array.isArray(node)) {

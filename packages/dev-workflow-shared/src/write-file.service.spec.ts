@@ -292,12 +292,12 @@ describe('WriteFileService', () => {
       writeNoFollow: WriteNoFollow;
     };
 
-    expect(() =>
+    expect(() => {
       privateService.writeNoFollow(
         join(worktreeRoot, 'missing-dir', 'file.md'),
         'x',
         'missing-dir/file.md',
-      ),
-    ).toThrow(/ENOENT/);
+      );
+    }).toThrow(/ENOENT/);
   });
 });
