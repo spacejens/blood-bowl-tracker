@@ -100,7 +100,7 @@ describe('WaitForPrReviewArgsService', () => {
     // instant it would silently do nothing.
     expect(() =>
       service.parse(argv(...POSITIONAL, '--trigger-merge-main')),
-    ).toThrow(/--trigger-merge-main requires --trigger-after/);
+    ).toThrow(/--trigger-merge-main requires --trigger-after/v);
   });
 
   it('reads --exclude-thread-reply-id and --thread-replies-only', () => {
@@ -135,7 +135,7 @@ describe('WaitForPrReviewArgsService', () => {
           '--trigger-after=1760003600',
         ),
       ),
-    ).toThrow(/--thread-replies-only cannot be combined with --trigger-after/);
+    ).toThrow(/--thread-replies-only cannot be combined with --trigger-after/v);
   });
 
   it.each([
@@ -145,7 +145,7 @@ describe('WaitForPrReviewArgsService', () => {
     ['--trigger-after=1760003600.5'],
   ])('rejects a malformed %s', (flag) => {
     expect(() => service.parse(argv(...POSITIONAL, flag))).toThrow(
-      /bad --trigger-after value/,
+      /bad --trigger-after value/v,
     );
   });
 
@@ -167,7 +167,7 @@ describe('WaitForPrReviewArgsService', () => {
     (prNumber) => {
       expect(() =>
         service.parse(argv(prNumber, 'spacejens', '1760000000')),
-      ).toThrow(/Usage:/);
+      ).toThrow(/Usage:/v);
     },
   );
 
@@ -198,7 +198,7 @@ describe('WaitForPrReviewArgsService', () => {
 
   it('rejects an interval below the minimum', () => {
     expect(() => service.parse(argv(...POSITIONAL, '--interval-ms=1'))).toThrow(
-      /bad --interval-ms value/,
+      /bad --interval-ms value/v,
     );
   });
 
@@ -210,6 +210,6 @@ describe('WaitForPrReviewArgsService', () => {
     [['392', 'spacejens', 'yesterday']],
     [['392', 'spacejens', '']],
   ])('rejects bad positional arguments %j', (args) => {
-    expect(() => service.parse(argv(...args))).toThrow(/Usage:/);
+    expect(() => service.parse(argv(...args))).toThrow(/Usage:/v);
   });
 });

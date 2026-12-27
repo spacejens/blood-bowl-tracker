@@ -14,8 +14,8 @@ const STATUS_END_MARKER = '<!-- recent_review_status_end -->';
 const SECTION_START_MARKER = '<!-- recent_review_start -->';
 const SECTION_END_MARKER = '<!-- recent_review_end -->';
 
-const PROCESSING_BANNER_REGEX = new RegExp(PROCESSING_BANNER_PHRASES, 'i');
-const VERDICT_REGEX = new RegExp(NO_ACTIONABLE_COMMENTS_PHRASES, 'i');
+const PROCESSING_BANNER_REGEX = new RegExp(PROCESSING_BANNER_PHRASES, 'iv');
+const VERDICT_REGEX = new RegExp(NO_ACTIONABLE_COMMENTS_PHRASES, 'iv');
 
 export type LayoutMarker =
   'statusBlock' | 'recentReviewSection' | 'processingBanner';

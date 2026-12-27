@@ -165,7 +165,7 @@ export class WorkflowUsesExtractorService {
    */
   private trailingComment(node: Node, ctx: Context): string | undefined {
     const [, end] = node.range as [number, number, number];
-    const [rest = ''] = ctx.source.slice(end).split(/\r?\n/, 1);
-    return /^[ \t]+#(.*)$/.exec(rest)?.[1]?.trim();
+    const [rest = ''] = ctx.source.slice(end).split(/\r?\n/v, 1);
+    return /^[ \t]+#(.*)$/v.exec(rest)?.[1]?.trim();
   }
 }

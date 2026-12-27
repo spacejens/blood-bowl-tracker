@@ -44,7 +44,7 @@ export class ScratchDirectoryExpanderService {
 
   expand(options: ExpandDirectoryOptions): readonly ScratchCandidate[] {
     const { checkout, root, entry } = options;
-    const directory = entry.path.replace(/\/+$/, '');
+    const directory = entry.path.replace(/\/+$/v, '');
     const facts = this.fileSystem.lstat(join(root, directory));
     if (!facts?.isDirectory) {
       return [];

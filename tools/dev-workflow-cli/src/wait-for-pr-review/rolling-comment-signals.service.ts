@@ -20,14 +20,14 @@ import {
 import { CodeRabbitComment } from './wait-for-pr-review-types';
 
 /** Mirrors `RATE_LIMIT_PHRASES` for the stricter TypeScript re-check. */
-const RATE_LIMIT_PHRASE_REGEX = new RegExp(RATE_LIMIT_PHRASES, 'i');
+const RATE_LIMIT_PHRASE_REGEX = new RegExp(RATE_LIMIT_PHRASES, 'iv');
 /** Mirrors `NO_ACTIONABLE_COMMENTS_PHRASES` for the stricter TypeScript re-check. */
 const NO_ACTIONABLE_COMMENTS_PHRASE_REGEX = new RegExp(
   NO_ACTIONABLE_COMMENTS_PHRASES,
-  'i',
+  'iv',
 );
 /** Mirrors `REVIEW_SKIPPED_PHRASES` for the stricter TypeScript re-check. */
-const REVIEW_SKIPPED_PHRASE_REGEX = new RegExp(REVIEW_SKIPPED_PHRASES, 'i');
+const REVIEW_SKIPPED_PHRASE_REGEX = new RegExp(REVIEW_SKIPPED_PHRASES, 'iv');
 /**
  * How much of the section's SHA-1 digest goes into its composite id. Not a
  * security boundary — this only has to distinguish one rendering of the

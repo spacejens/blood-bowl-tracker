@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 /** A fenced code block: three backticks, any content, three backticks. */
-export const FENCED_CODE_BLOCK = /```[\s\S]*?```/g;
+export const FENCED_CODE_BLOCK = /```[\s\S]*?```/gv;
 /** An inline code span: a backtick, no-backtick content, a backtick. */
-export const INLINE_CODE_SPAN = /`[^`]*`/g;
+export const INLINE_CODE_SPAN = /`[^`]*`/gv;
 
 /**
  * The stricter TypeScript re-check every CodeRabbit wording match gets after

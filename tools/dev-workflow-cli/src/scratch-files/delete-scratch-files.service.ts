@@ -97,7 +97,7 @@ export class DeleteScratchFilesService {
 
   /** A directory may be named with or without its trailing `/`. */
   private key(checkout: ScratchCheckout, path: string): string {
-    return `${checkout}:${path.replace(/\/+$/, '')}`;
+    return `${checkout}:${path.replace(/\/+$/v, '')}`;
   }
 
   private pathProblem(path: string): string | undefined {
@@ -107,7 +107,7 @@ export class DeleteScratchFilesService {
     if (isAbsolute(path)) {
       return 'absolute path: pass a path relative to its checkout';
     }
-    if (path.split(/[\\/]/).includes('..')) {
+    if (path.split(/[\\\/]/v).includes('..')) {
       return "path contains a '..' segment";
     }
     return undefined;

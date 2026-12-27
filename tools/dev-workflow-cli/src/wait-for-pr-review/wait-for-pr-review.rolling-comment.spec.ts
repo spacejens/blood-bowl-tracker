@@ -69,7 +69,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
       rateLimitComment: {
         // `<commentId>@<12-hex content fingerprint>` — opaque to callers, and
         // asserted by shape here so the test does not re-derive the hash.
-        id: expect.stringMatching(/^5304526638@[0-9a-f]{12}$/) as unknown,
+        id: expect.stringMatching(/^5304526638@[0-9a-f]{12}$/v) as unknown,
         body: RATE_LIMIT_EDIT_SECTION,
         submittedAt: '2026-08-15T22:38:27Z',
       },
@@ -165,7 +165,7 @@ describe('WaitForPrReviewService rolling-comment rate-limit edits', () => {
 
     expect(second).toMatchObject({ found: false, rateLimited: true });
     expect(second.rateLimitComment?.id).not.toBe(excludeCommentId);
-    expect(second.rateLimitComment?.id).toMatch(/^5304526638@[0-9a-f]{12}$/);
+    expect(second.rateLimitComment?.id).toMatch(/^5304526638@[0-9a-f]{12}$/v);
     // Anchored to the comment's own updated_at, not to "now".
     expect(second.availableAtEpochSeconds).toBe(
       Math.floor(new Date('2026-08-15T23:10:00Z').getTime() / 1000) +

@@ -124,7 +124,7 @@ describe('WaitForPrReviewService rate-limit-edit exclusion', () => {
     // a SHA-1 digest that would have to change with the fixture's section
     // text.
     expect(result.rateLimitComment?.id).toMatch(
-      new RegExp(`^${RATE_LIMIT_EDIT_CANDIDATE.id}@`),
+      new RegExp(`^${RegExp.escape(RATE_LIMIT_EDIT_CANDIDATE.id)}@`, 'v'),
     );
     expect(result.rateLimitComment?.id).not.toBe(RATE_LIMIT_COMMENT.id);
   });

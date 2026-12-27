@@ -18,7 +18,7 @@ const LOCKED = 'locked';
 export class WorktreePorcelainParserService {
   parse(stdout: string): readonly WorktreeListEntry[] {
     const entries: WorktreeListEntry[] = [];
-    for (const block of stdout.split(/\n\s*\n/)) {
+    for (const block of stdout.split(/\n\s*\n/v)) {
       const lines = block
         .split('\n')
         .map((line) => line.trim())
@@ -36,7 +36,7 @@ export class WorktreePorcelainParserService {
         branch:
           branchLine === undefined
             ? undefined
-            : branchLine.slice(BRANCH.length).replace(/^refs\/heads\//, ''),
+            : branchLine.slice(BRANCH.length).replace(/^refs\/heads\//v, ''),
         prunable: lines.some(
           (line) => line === 'prunable' || line.startsWith('prunable '),
         ),

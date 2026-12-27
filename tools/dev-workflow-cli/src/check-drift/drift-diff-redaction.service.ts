@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 /** A `diff` line that carries file content starts with one of these. */
-const DIFF_CONTENT_PREFIX = /^[<>] /;
+const DIFF_CONTENT_PREFIX = /^[<>] /v;
 const PREFIX_LENGTH = 2;
 
 /** `.env`-style assignment, e.g. `DATABASE_URL=postgres://...`. */
-const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/;
+const ENV_ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/v;
 
 /** JSON5-style key, quoted or bare, e.g. `apiToken:` or `'apiToken':`. */
-const JSON5_KEY = /^\s*(['"]?)([A-Za-z_][\w.-]*)\1\s*:/;
+const JSON5_KEY = /^\s*(['"]?)([A-Za-z_][\w.\-]*)\1\s*:/v;
 
 /**
  * JSON5 punctuation that opens or closes a structure. Such a line can never
@@ -51,7 +51,7 @@ export class DriftDiffRedactionService {
       // Preserve the original indentation so a redacted line still lines up
       // with its surrounding structural (unredacted) JSON5 punctuation.
       // Whitespace cannot carry a secret, so this is safe to keep.
-      const indent = /^\s*/.exec(body)?.[0] ?? '';
+      const indent = /^\s*/v.exec(body)?.[0] ?? '';
       return `${prefix}${indent}${jsonKey} (value changed)`;
     }
     // Fail closed: an unrecognized line may continue a secret value.

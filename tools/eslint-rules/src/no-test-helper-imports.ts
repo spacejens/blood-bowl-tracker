@@ -9,13 +9,13 @@ import type { Rule } from 'eslint';
  * unrelated specifier that merely ends with those letters (e.g.
  * `'./not-test-helpers'`).
  */
-const TEST_HELPER_SOURCE = /(^|[./])test-helpers(\.[jt]s)?$/;
+const TEST_HELPER_SOURCE = /(^|[.\/])test-helpers(\.[jt]s)?$/v;
 
 /**
  * The workspace package that holds nothing but test-only helpers, imported by
  * its name or by a path into it.
  */
-const TEST_SUPPORT_SOURCE = /^@blood-bowl-tracker\/test-support(\/|$)/;
+const TEST_SUPPORT_SOURCE = /^@blood-bowl-tracker\/test-support(\/|$)/v;
 
 /**
  * A file is itself a test file — and therefore allowed to import test
@@ -34,7 +34,7 @@ const TEST_SUPPORT_SOURCE = /^@blood-bowl-tracker\/test-support(\/|$)/;
  * test-only.
  */
 const TEST_FILE =
-  /(?:\.(spec|e2e-spec|test-helpers)\.ts|(?:^|\/)(?:packages|apps|tools)\/[^/]+\/test\/[^/]+\.ts)$/;
+  /(?:\.(spec|e2e-spec|test-helpers)\.ts|(?:^|\/)(?:packages|apps|tools)\/[^\/]+\/test\/[^\/]+\.ts)$/v;
 
 const MESSAGE =
   'Test helpers (*.test-helpers.ts and @blood-bowl-tracker/test-support) are test-only and must not be imported by production code. Move the logic into a real module if production needs it.';

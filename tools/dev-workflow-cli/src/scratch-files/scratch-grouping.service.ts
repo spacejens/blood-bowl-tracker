@@ -40,7 +40,7 @@ export class ScratchGroupingService {
    * SchemaSpy's output, and mutation testing's reports and temp directory.
    */
   isRegenerable(path: string): boolean {
-    const segments = path.replace(/\/+$/, '').split('/');
+    const segments = path.replace(/\/+$/v, '').split('/');
     if (
       segments[0] === 'tools' &&
       (segments[1] ?? '').startsWith('review-') &&

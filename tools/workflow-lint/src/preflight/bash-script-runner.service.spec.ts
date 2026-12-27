@@ -41,6 +41,6 @@ describe('BashScriptRunnerService', () => {
   });
 
   it('throws when bash cannot be started', () => {
-    expect(() => service.run('true', { PATH: '' })).toThrow(/ENOENT/);
+    expect(() => service.run('true', { PATH: '' })).toThrow(/ENOENT/v);
   });
 });

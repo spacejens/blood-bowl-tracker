@@ -19,7 +19,7 @@ const DIFF_TIMEOUT_MS = 30_000;
  * 3. New file range length (omitted if absent)
  * Trailing section-heading text (after @@) is allowed and ignored.
  */
-const HUNK_HEADER_REGEX = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+const HUNK_HEADER_REGEX = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/v;
 
 @Injectable()
 export class DiffHunkMembershipService {

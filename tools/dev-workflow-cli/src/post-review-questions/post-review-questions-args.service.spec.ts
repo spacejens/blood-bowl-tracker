@@ -54,25 +54,25 @@ describe('PostReviewQuestionsArgsService', () => {
   it.each([[[]], [['0']], [['abc']], [['-5']], [['01']]])(
     'rejects a bad PR argument %j',
     (args) => {
-      expect(() => service.parse(argv(...args), '[]')).toThrow(/Usage:/);
+      expect(() => service.parse(argv(...args), '[]')).toThrow(/Usage:/v);
     },
   );
 
   it('rejects an unexpected extra positional argument after the PR number', () => {
     expect(() => service.parse(argv('392', 'unexpected'), '[]')).toThrow(
-      /Usage:/,
+      /Usage:/v,
     );
   });
 
   it('rejects empty stdin', () => {
     expect(() => service.parse(argv('392'), '')).toThrow(
-      /Usage:.*\(bad JSON\)/s,
+      /Usage:.*\(bad JSON\)/sv,
     );
   });
 
   it('rejects malformed JSON', () => {
     expect(() => service.parse(argv('392'), '{not json')).toThrow(
-      /Usage:.*\(bad JSON\)/s,
+      /Usage:.*\(bad JSON\)/sv,
     );
   });
 
@@ -82,55 +82,55 @@ describe('PostReviewQuestionsArgsService', () => {
         argv('392'),
         JSON.stringify({ file: 'a', line: 1, body: 'b' }),
       ),
-    ).toThrow(/Usage:.*\(not an array\)/s);
+    ).toThrow(/Usage:.*\(not an array\)/sv);
   });
 
   it('rejects a question missing file', () => {
     const stdin = JSON.stringify([{ line: 1, body: 'b' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question with empty-string file', () => {
     const stdin = JSON.stringify([{ file: '', line: 1, body: 'b' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question with line as a string', () => {
     const stdin = JSON.stringify([{ file: 'a', line: '1', body: 'b' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question with line zero', () => {
     const stdin = JSON.stringify([{ file: 'a', line: 0, body: 'b' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question with a fractional line', () => {
     const stdin = JSON.stringify([{ file: 'a', line: 1.5, body: 'b' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question missing body', () => {
     const stdin = JSON.stringify([{ file: 'a', line: 1 }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
   it('rejects a question with empty-string body', () => {
     const stdin = JSON.stringify([{ file: 'a', line: 1, body: '' }]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
@@ -142,7 +142,7 @@ describe('PostReviewQuestionsArgsService', () => {
   ])('rejects a question with %s', (_description, element) => {
     const stdin = JSON.stringify([element]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 0\)/s,
+      /Usage:.*\(bad question at index 0\)/sv,
     );
   });
 
@@ -152,7 +152,7 @@ describe('PostReviewQuestionsArgsService', () => {
       { file: 'a', line: 0, body: 'bad' },
     ]);
     expect(() => service.parse(argv('392'), stdin)).toThrow(
-      /Usage:.*\(bad question at index 1\)/s,
+      /Usage:.*\(bad question at index 1\)/sv,
     );
   });
 

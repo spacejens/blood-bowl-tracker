@@ -116,7 +116,7 @@ describe('CheckDependencyDashboardService', () => {
   });
 
   it('rejects malformed JSON', () => {
-    expect(() => service.run('{not json')).toThrow(/bad JSON/);
+    expect(() => service.run('{not json')).toThrow(/bad JSON/v);
   });
 
   it('prints the full usage text for both failure modes', () => {
@@ -134,40 +134,40 @@ describe('CheckDependencyDashboardService', () => {
   });
 
   it('rejects empty stdin', () => {
-    expect(() => service.run('')).toThrow(/bad JSON/);
+    expect(() => service.run('')).toThrow(/bad JSON/v);
   });
 
   it('rejects an issue missing its title', () => {
     const input = { author: { login: 'app/renovate' } };
     expect(() => service.run(JSON.stringify(input))).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 
   it('rejects an issue missing its author', () => {
     const input = { title: 'Dependency Dashboard' };
     expect(() => service.run(JSON.stringify(input))).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 
   it('rejects an author without a login', () => {
     const input = { title: 'x', author: {} };
     expect(() => service.run(JSON.stringify(input))).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 
   it('rejects a non-string title', () => {
     const input = { title: 7, author: { login: 'a' } };
     expect(() => service.run(JSON.stringify(input))).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 
   it('rejects a bare JSON string', () => {
     expect(() => service.run('"Dependency Dashboard"')).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 
@@ -181,7 +181,7 @@ describe('CheckDependencyDashboardService', () => {
       { title: 'no author here' },
     ];
     expect(() => service.run(JSON.stringify(input))).toThrow(
-      /unexpected shape/,
+      /unexpected shape/v,
     );
   });
 });

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 /** A sentence must mention one of these to be read as stating a wait time. */
-const WAIT_TIME_KEYWORDS = /\b(again|retry|available|resets|wait|before)\b/i;
+const WAIT_TIME_KEYWORDS = /\b(again|retry|available|resets|wait|before)\b/iv;
 /** The duration itself: a number followed by a minute/hour unit. */
-const WAIT_TIME_DURATION = /(\d+)\s*(minute|hour)s?\b/i;
+const WAIT_TIME_DURATION = /(\d+)\s*(minute|hour)s?\b/iv;
 
 /**
  * Added to every parsed wait time. CodeRabbit's own rate-limit window can
@@ -54,7 +54,7 @@ export class RateLimitWaitTimeService {
    * the caller's own default applies instead.
    */
   availableAt(notice: RateLimitNotice): number | undefined {
-    for (const sentence of notice.body.split(/(?<=[.!?])\s+|\n+/)) {
+    for (const sentence of notice.body.split(/(?<=[.!?])\s+|\n+/v)) {
       if (!WAIT_TIME_KEYWORDS.test(sentence)) continue;
       const [, amount, unit] = WAIT_TIME_DURATION.exec(sentence) ?? [];
       if (amount === undefined || unit === undefined) continue;

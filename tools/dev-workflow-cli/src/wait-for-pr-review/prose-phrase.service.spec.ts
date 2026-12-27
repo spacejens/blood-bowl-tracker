@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ProsePhraseService } from './prose-phrase.service';
 
-const PHRASE = /rate limit/i;
+const PHRASE = /rate limit/iv;
 
 describe('ProsePhraseService', () => {
   let service: ProsePhraseService;

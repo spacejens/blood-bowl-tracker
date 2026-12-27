@@ -82,7 +82,7 @@ describe('PullRequestReviewCommentsService', () => {
       'api',
       'graphql',
       '-f',
-      expect.stringMatching(/^query=query\(\$id: ID!\)/),
+      expect.stringMatching(/^query=query\(\$id: ID!\)/v),
       '-f',
       'id=PRR_kwDO1',
       '--jq',

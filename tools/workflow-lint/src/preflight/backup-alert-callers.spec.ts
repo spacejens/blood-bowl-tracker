@@ -33,7 +33,7 @@ function record(value: unknown): Record<string, unknown> {
 function alertCallers(): AlertCaller[] {
   const callers: AlertCaller[] = [];
   for (const file of readdirSync(DEFAULT_WORKFLOWS_DIR)) {
-    if (!/\.ya?ml$/.test(file)) {
+    if (!/\.ya?ml$/v.test(file)) {
       continue;
     }
     const root = record(
@@ -81,7 +81,7 @@ describe('backup-alert.yml failure handling', () => {
   // behavior no spec can show; this only keeps the setting from being lost
   // or widened to the raise path.
   const RESOLVE_ONLY =
-    /^\$\{\{\s*inputs\.command\s*==\s*'resolve-alert'\s*\}\}$/;
+    /^\$\{\{\s*inputs\.command\s*==\s*'resolve-alert'\s*\}\}$/v;
 
   it('lets only a failed resolve-alert continue on error', () => {
     expect(String(alertJob()['continue-on-error'])).toMatch(RESOLVE_ONLY);
