@@ -102,7 +102,7 @@ Run this section only if "Deploy the stack" was selected in step 0 above.
    ```bash
    docker compose ps
    ```
-   Retry every few seconds, up to a reasonable timeout (e.g. 60 seconds). If `discord-bot` is `Restarting` or `Exited`, or `postgres` never reports healthy within the timeout, stop and report the failure along with the relevant `docker compose logs <service>` output.
+   Retry every few seconds, up to a reasonable timeout (e.g. 60 seconds). If `discord-bot` is `Restarting` or `Exited`, or `postgres` never reports healthy within the timeout, stop and report the failure along with the relevant `docker compose logs <service>` output. If the `postgres` log reports data in another major version's directory, the `postgres_data` volume was written by a different Postgres major: `docker compose down -v` discards that local database, so ask the developer before running it.
 5. Confirm `discord-bot` connected successfully by checking its logs for the
    startup notifier's success line, with no fatal error logged first:
    ```bash

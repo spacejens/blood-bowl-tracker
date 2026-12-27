@@ -30,6 +30,29 @@
   // creation. Security PRs and manual rebases (the PR's rebase checkbox)
   // bypass this limit.
   prHourlyLimit: 1,
+  // Postgres major versions written where no built-in manager looks. Tracked
+  // as the `postgres` Docker image, so they move in the same PR as
+  // docker-compose.yml and the workflow service containers. Not covered by
+  // the automerge rule below, which names other managers.
+  customManagers: [
+    {
+      // The integration tests' testcontainers image.
+      customType: 'regex',
+      managerFilePatterns: ['/\\.test-helpers\\.ts$/'],
+      matchStrings: ["'postgres:(?<currentValue>\\d+(-alpine)?)'"],
+      depNameTemplate: 'postgres',
+      datasourceTemplate: 'docker',
+    },
+    {
+      // The pg_dump/pg_restore major the workflows install. It may run ahead
+      // of the production server, so it can move before Neon is upgraded.
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/[^/]+\\.ya?ml$/'],
+      matchStrings: ["POSTGRES_CLIENT_MAJOR_VERSION: '(?<currentValue>\\d+)'"],
+      depNameTemplate: 'postgres',
+      datasourceTemplate: 'docker',
+    },
+  ],
   // GitHub's native vulnerability alerts (Dependabot alerts) are enabled on
   // this repo (detection only — Dependabot's own automated-security-fixes PR
   // creation stays off, so Renovate remains the only tool opening PRs here),
@@ -92,7 +115,7 @@
       //   run, postgres by docker-build and schemaspy-build, SchemaSpy by
       //   schemaspy-build against the migrated schema. CI checks that
       //   SchemaSpy exits successfully, not what it generates. In practice
-      //   this covers SchemaSpy only: the postgres:18-alpine tag only gets
+      //   this covers SchemaSpy only: the postgres image tag only gets
       //   major updates, which keep waiting for a human.
       // The dockerfile manager is left out because its only images are
       // node, which Renovate does not update at all (see the node rule
@@ -103,7 +126,7 @@
       // pinning. CI would not catch a bad one either: it never runs the
       // workflows that hold production credentials (deploy.yml and the
       // backup workflows), nor the flyctl action only deploy.yml uses. The
-      // same manager covers the workflows' postgres:18 service images,
+      // same manager covers the workflows' postgres service images,
       // whose tag only gets major updates anyway.
       matchManagers: ['npm', 'docker-compose'],
       matchUpdateTypes: ['patch', 'minor'],
