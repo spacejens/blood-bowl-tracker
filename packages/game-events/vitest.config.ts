@@ -20,5 +20,11 @@ export default defineConfig({
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },
   },
-  plugins: [swc.vite({ module: { type: 'es6' } })],
+  plugins: [
+    swc.vite({
+      module: { type: 'es6' },
+      // SWC has no es2025 target, so the one in tsconfig.json cannot be used.
+      jsc: { target: 'esnext' },
+    }),
+  ],
 });

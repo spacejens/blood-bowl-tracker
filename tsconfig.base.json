@@ -3,7 +3,7 @@
     "types": ["node"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "target": "ES2023",
+    "target": "ES2025",
     "declaration": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
