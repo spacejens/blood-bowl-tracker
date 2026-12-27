@@ -53,7 +53,7 @@ const POST_TIMEOUT_MS = 30_000;
  * on stderr — used to detect a line-not-in-diff rejection from the inline
  * pulls-comments endpoint, distinct from any other failure.
  */
-const HTTP_422_PATTERN = /http 422/i;
+const HTTP_422_PATTERN = /http 422/iv;
 
 /** One outcome of attempting to post a question inline. */
 type InlineOutcome =

@@ -6,7 +6,7 @@ import type { BblPage } from '../source/bbl-page.types';
 
 // e.g. `onclick="gototeam('äng')"`. Team codes can contain non-ASCII letters,
 // so capture everything up to the closing quote rather than an ASCII class.
-const GOTOTEAM = /gototeam\('([^']+)'\)/;
+const GOTOTEAM = /gototeam\('([^']+)'\)/v;
 
 @Injectable()
 export class CompetitionStandingsPageParser {

@@ -6,7 +6,7 @@ import { NormalizeExtractedTextService } from '../source/normalize-extracted-tex
 // e.g. `default.asp?p=tm&t=vor` off a match page's team link. Team codes can
 // contain non-ASCII letters (e.g. "gås", "äng"), so match everything up to the
 // next query param or fragment rather than an ASCII-only character class.
-const TEAM_LINK = /[?&]p=tm&t=([^&#]+)/;
+const TEAM_LINK = /[&?]p=tm&t=([^&#]+)/v;
 
 /** The teams and display name of a single match, read off its detail page. */
 export interface BblMatchDetails {
@@ -66,7 +66,7 @@ export class MatchTeamsPageParser {
       header
         .text()
         .slice(compText.length)
-        .replace(/^\s*,\s*/, ''),
+        .replace(/^\s*,\s*/v, ''),
     );
     if (name.length === 0) {
       return undefined;

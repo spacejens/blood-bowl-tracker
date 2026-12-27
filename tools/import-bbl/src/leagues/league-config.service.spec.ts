@@ -67,6 +67,6 @@ describe('LeagueConfigService', () => {
       { name: 'tLoEG', eras: [] },
     ];
     const service = await makeService(leagues);
-    expect(() => service.getLeagueNames()).toThrow(/tLoEG/);
+    expect(() => service.getLeagueNames()).toThrow(/tLoEG/v);
   });
 });

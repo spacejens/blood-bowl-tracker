@@ -6,15 +6,15 @@ import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
 
 // e.g. `self.location.href='default.asp?p=pl&pid=4482';`
-const PLAYER_LINK = /[?&]p=pl&pid=(\d+)/;
+const PLAYER_LINK = /[&?]p=pl&pid=(\d+)/v;
 // e.g. `default.asp?p=tm&t=dri`. Team codes can contain non-ASCII letters,
 // so everything up to the next param, fragment or quote is the code.
-const TEAM_LINK = /[?&]p=tm&t=([^&#'"]+)/;
+const TEAM_LINK = /[&?]p=tm&t=([^&#'"]+)/v;
 // e.g. `default.asp?p=m&m=1034`
-const MATCH_LINK = /[?&]p=m&m=(\d+)/;
+const MATCH_LINK = /[&?]p=m&m=(\d+)/v;
 // A donation cell's text once its reason is removed: `70000 from Drive-by Kings`.
-const DONATION_AMOUNT = /^(\d+) from\b/;
-const WRAPPING_QUOTES = /^"(.*)"$/;
+const DONATION_AMOUNT = /^(\d+) from\b/v;
+const WRAPPING_QUOTES = /^"(.*)"$/v;
 const TOTAL_LABEL = 'Bounty:';
 const DONATIONS_HEADING = 'Recorded donations:';
 const KILLED_MARKER = 'Was killed in the match:';
@@ -82,8 +82,8 @@ export class BountyPageParser {
       .find('td')
       .filter((_index, cell) => this.text($(cell)).startsWith(TOTAL_LABEL))
       .first();
-    const total = totalCell.find('b').first().text().replace(/\s/g, '');
-    if (!/^\d+$/.test(total)) {
+    const total = totalCell.find('b').first().text().replace(/\s/gv, '');
+    if (!/^\d+$/v.test(total)) {
       throw new Error(
         `the bounty card for player ${pid} has no readable total`,
       );

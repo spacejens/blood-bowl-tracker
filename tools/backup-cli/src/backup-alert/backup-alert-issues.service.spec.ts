@@ -84,7 +84,7 @@ describe('BackupAlertIssuesService', () => {
     it('rejects JSON of the wrong shape', async () => {
       processRunner.run.mockResolvedValue(ghResult('[{"number":"x"}]'));
 
-      await expect(service.findOpen('x')).rejects.toThrow(/unexpected output/);
+      await expect(service.findOpen('x')).rejects.toThrow(/unexpected output/v);
     });
 
     it('surfaces gh stderr when the lookup fails', async () => {

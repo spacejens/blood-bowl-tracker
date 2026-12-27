@@ -156,7 +156,7 @@ describe('ArchiveParserService', () => {
         service.contents(
           'COPY drizzle.__drizzle_migrations (name, hash) FROM stdin;\n0001_a\th1\n\\.\n',
         ),
-      ).toThrow(/has no id or name column \(columns: name, hash\)/);
+      ).toThrow(/has no id or name column \(columns: name, hash\)/v);
     });
 
     it('throws when a COPY block never ends', () => {
@@ -174,7 +174,7 @@ describe('ArchiveParserService', () => {
         service.contents(
           'COPY drizzle.__drizzle_migrations (id, hash) FROM stdin;\n1\th1\n\\.\n',
         ),
-      ).toThrow(/has no id or name column \(columns: id, hash\)/);
+      ).toThrow(/has no id or name column \(columns: id, hash\)/v);
     });
 
     it('rejects a migrations row with too few columns', () => {
@@ -184,7 +184,7 @@ describe('ArchiveParserService', () => {
         '\\.',
       ].join('\n');
 
-      expect(() => service.contents(script)).toThrow(/too few columns/);
+      expect(() => service.contents(script)).toThrow(/too few columns/v);
     });
   });
 });

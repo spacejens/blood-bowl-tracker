@@ -393,7 +393,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(() => service.getEras()).toThrow(/4907/);
+    expect(() => service.getEras()).toThrow(/4907/v);
   });
 
   it('parses competitions.overrides when present, leaving the group undefined when absent', async () => {
@@ -614,7 +614,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(() => service.getEras()).toThrow(/30/);
+    expect(() => service.getEras()).toThrow(/30/v);
   });
 
   it('parses teamCodeOverrides when present, leaving the group undefined when absent', async () => {
@@ -661,7 +661,7 @@ describe('EraConfigService', () => {
       },
     ];
     const service = await makeService(eras);
-    expect(() => service.getEras()).toThrow(/rad/);
+    expect(() => service.getEras()).toThrow(/rad/v);
   });
 
   it('parses matches.merges when present, leaving the group undefined when absent', async () => {
@@ -750,7 +750,7 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     expect(() => service.getEras()).toThrow(
-      /matches\.categoryOverrides must be an array/,
+      /matches\.categoryOverrides must be an array/v,
     );
   });
 
@@ -803,7 +803,7 @@ describe('EraConfigService', () => {
     ];
     const service = await makeService(eras);
     expect(() => service.getEras()).toThrow(
-      /matches\.resultOverrides must be an array/,
+      /matches\.resultOverrides must be an array/v,
     );
   });
 

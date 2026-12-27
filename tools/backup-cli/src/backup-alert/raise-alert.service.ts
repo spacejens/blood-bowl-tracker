@@ -62,7 +62,7 @@ export class RaiseAlertService {
    * (already validated) run URL belongs to.
    */
   private docsUrl(runUrl: string): string {
-    const repoUrl = runUrl.replace(/\/actions\/runs\/\d+$/, '');
+    const repoUrl = runUrl.replace(/\/actions\/runs\/\d+$/v, '');
     return `${repoUrl}/blob/main/docs/discord-bot/production-backups.md#alerts`;
   }
 }

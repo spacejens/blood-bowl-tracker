@@ -87,7 +87,7 @@ describe('RetentionService', () => {
       const b = backup('b', '2025-02-01T00:00:00.000Z');
 
       expect(() => service.selectExpired([bad, a, b], policy())).toThrow(
-        /bad-key.*unparseable/,
+        /bad-key.*unparseable/v,
       );
     });
 
@@ -96,7 +96,7 @@ describe('RetentionService', () => {
       const bad = backup('later-bad-key', '');
 
       expect(() => service.selectExpired([a, bad], policy())).toThrow(
-        /later-bad-key.*unparseable/,
+        /later-bad-key.*unparseable/v,
       );
     });
 
@@ -105,7 +105,7 @@ describe('RetentionService', () => {
 
       expect(() =>
         service.selectExpired([a], policy({ retentionDays: Number.NaN })),
-      ).toThrow(/retentionDays/);
+      ).toThrow(/retentionDays/v);
     });
   });
 
@@ -324,7 +324,7 @@ describe('RetentionService', () => {
           [a, bad],
           policy({ retentionWeeks: 8, retentionMonths: 12 }),
         ),
-      ).toThrow(/bad-key.*unparseable/);
+      ).toThrow(/bad-key.*unparseable/v);
     });
 
     it.each([

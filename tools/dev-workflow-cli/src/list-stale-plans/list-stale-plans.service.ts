@@ -14,7 +14,7 @@ import {
 const PLAN_DIRS = ['docs/plans', 'docs/superpowers'];
 
 /** `issue-<N>` or `pr-<N>` starting a word of the file name. */
-const NUMBER_IN_NAME = /(?:^|[^a-z0-9])(?:issue|pr)-(\d+)/i;
+const NUMBER_IN_NAME = /(?:^|[^a-z0-9])(?:issue|pr)-(\d+)/iv;
 
 /** How many `gh` lookups run at once. */
 const LOOKUP_CONCURRENCY = 8;

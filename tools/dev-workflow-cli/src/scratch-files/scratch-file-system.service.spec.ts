@@ -90,7 +90,7 @@ describe('ScratchFileSystemService', () => {
 
       try {
         expect(() => service.readDirectory(join(fixture, 'locked'))).toThrow(
-          /EACCES/,
+          /EACCES/v,
         );
       } finally {
         chmodSync(join(fixture, 'locked'), 0o700);
@@ -107,7 +107,7 @@ describe('ScratchFileSystemService', () => {
 
       try {
         expect(() => service.lstat(join(fixture, 'locked', 'a.txt'))).toThrow(
-          /EACCES/,
+          /EACCES/v,
         );
       } finally {
         chmodSync(join(fixture, 'locked'), 0o700);
@@ -146,6 +146,6 @@ describe('ScratchFileSystemService', () => {
   it('throws when asked to remove something that is not there', () => {
     expect(() => {
       service.remove(join(fixture, 'missing'));
-    }).toThrow(/nothing to remove/);
+    }).toThrow(/nothing to remove/v);
   });
 });

@@ -23,6 +23,6 @@ import { Injectable } from '@nestjs/common';
 export class BblRaceNameService {
   /** The BBL race name with its team-page "Team"/"Teams" suffix removed. */
   canonical(name: string): string {
-    return name.replace(/ Teams?$/, '');
+    return name.replace(/ Teams?$/v, '');
   }
 }

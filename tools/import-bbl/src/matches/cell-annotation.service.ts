@@ -62,7 +62,7 @@ const IGNORED_NOTES = new Set(['extra shoot-out td after tied overtime']);
 @Injectable()
 export class CellAnnotationService {
   classify(text: string): CellAnnotation {
-    const key = text.replace(/\s+/g, ' ').trim().toLowerCase();
+    const key = text.replace(/\s+/gv, ' ').trim().toLowerCase();
 
     const participant = UNIDENTIFIED_PARTICIPANTS.get(key);
     if (participant !== undefined) {

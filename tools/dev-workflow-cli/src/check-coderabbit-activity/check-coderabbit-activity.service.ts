@@ -73,7 +73,7 @@ export class CheckCoderabbitActivityService {
   async run(
     prNumber: string | undefined,
   ): Promise<CheckCoderabbitActivityResult> {
-    if (prNumber === undefined || !/^[1-9]\d*$/.test(prNumber)) {
+    if (prNumber === undefined || !/^[1-9]\d*$/v.test(prNumber)) {
       throw new Error(CHECK_CODERABBIT_ACTIVITY_USAGE);
     }
 

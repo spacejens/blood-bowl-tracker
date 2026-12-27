@@ -72,7 +72,7 @@ describe('BackupFreshnessService', () => {
     const late = backup('production/late.dump', '2026-10-13T20:40:59.999Z');
 
     expect(() => service.assess([late], POLICY)).toThrow(
-      /production\/late\.dump .*older than the 36-hour limit/,
+      /production\/late\.dump .*older than the 36-hour limit/v,
     );
   });
 
@@ -86,7 +86,7 @@ describe('BackupFreshnessService', () => {
   });
 
   it('fails when there are no backups', () => {
-    expect(() => service.assess([], POLICY)).toThrow(/No backups found/);
+    expect(() => service.assess([], POLICY)).toThrow(/No backups found/v);
   });
 
   it('fails naming the key when a timestamp is unparseable', () => {
@@ -94,7 +94,7 @@ describe('BackupFreshnessService', () => {
     const bad = backup('production/bad.dump', 'not a date');
 
     expect(() => service.assess([fresh, bad], POLICY)).toThrow(
-      /production\/bad\.dump.*unparseable/,
+      /production\/bad\.dump.*unparseable/v,
     );
   });
 });

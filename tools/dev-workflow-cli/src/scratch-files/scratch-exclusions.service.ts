@@ -43,7 +43,7 @@ const CONFIG_FILES: ReadonlySet<string> = new Set(GITIGNORED_DRIFT_FILES);
 export class ScratchExclusionsService {
   /** `path` is relative to its checkout; a trailing `/` is ignored. */
   isExcluded(path: string): boolean {
-    const normalized = path.replace(/\/+$/, '');
+    const normalized = path.replace(/\/+$/v, '');
     const segments = normalized.split('/');
     if (
       segments.some(

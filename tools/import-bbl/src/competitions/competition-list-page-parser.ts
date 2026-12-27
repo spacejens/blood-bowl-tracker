@@ -10,7 +10,7 @@ export interface BblCompetition {
 }
 
 // Matches an option value like `default.asp?p=se&s=73`.
-const SE_OPTION = /[?&]p=se&s=(\d+)/;
+const SE_OPTION = /[&?]p=se&s=(\d+)/v;
 
 @Injectable()
 export class CompetitionListPageParser {

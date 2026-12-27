@@ -152,7 +152,7 @@ describe('WorkflowLintService', () => {
   it('fails when the workflows directory does not exist', () => {
     rmSync(dir, { recursive: true, force: true });
 
-    expect(() => service.run()).toThrow(/Workflows directory not found/);
+    expect(() => service.run()).toThrow(/Workflows directory not found/v);
   });
 
   it('fails, naming the directory, when it contains no workflow files', () => {

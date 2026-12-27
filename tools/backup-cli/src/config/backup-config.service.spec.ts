@@ -128,7 +128,7 @@ describe('BackupConfigService', () => {
     const service = await makeService({ file: '{ storage: {} }' });
 
     expect(() => service.getStorageSettings()).toThrow(
-      /storage\.endpoint is not set: set BACKUP_STORAGE_ENDPOINT or storage\.endpoint in backup-cli-config\.json5/,
+      /storage\.endpoint is not set: set BACKUP_STORAGE_ENDPOINT or storage\.endpoint in backup-cli-config\.json5/v,
     );
   });
 
@@ -146,7 +146,7 @@ describe('BackupConfigService', () => {
     expect(() => service.getDatabaseUrl()).toThrow(
       'database.url (DATABASE_URL) is not a postgres:// or postgresql:// connection string.',
     );
-    expect(() => service.getDatabaseUrl()).not.toThrow(/secret-value/);
+    expect(() => service.getDatabaseUrl()).not.toThrow(/secret-value/v);
   });
 
   it('rejects a database url that only contains a postgres scheme later on', async () => {
@@ -187,7 +187,7 @@ describe('BackupConfigService', () => {
       });
 
       expect(() => service.getRetentionDays()).toThrow(
-        /retentionDays .* must be a positive integer/,
+        /retentionDays .* must be a positive integer/v,
       );
     },
   );
@@ -303,7 +303,7 @@ describe('BackupConfigService', () => {
       });
 
       expect(() => service.getMaxAgeHours()).toThrow(
-        /maxAgeHours .* must be a positive integer/,
+        /maxAgeHours .* must be a positive integer/v,
       );
     },
   );
@@ -376,7 +376,7 @@ describe('BackupConfigService', () => {
       });
 
       expect(() => service.getRetentionWeeks()).toThrow(
-        /retentionWeeks .* must be a non-negative integer/,
+        /retentionWeeks .* must be a non-negative integer/v,
       );
     },
   );
@@ -389,7 +389,7 @@ describe('BackupConfigService', () => {
       });
 
       expect(() => service.getRetentionMonths()).toThrow(
-        /retentionMonths .* must be a non-negative integer/,
+        /retentionMonths .* must be a non-negative integer/v,
       );
     },
   );
@@ -407,7 +407,7 @@ describe('BackupConfigService', () => {
     const service = await makeService({ file: '{ retentionWeeks: -1 }' });
 
     expect(() => service.getRetentionWeeks()).toThrow(
-      /retentionWeeks .* must be a non-negative integer/,
+      /retentionWeeks .* must be a non-negative integer/v,
     );
   });
 
@@ -415,7 +415,7 @@ describe('BackupConfigService', () => {
     const service = await makeService({ file: '{ retentionMonths: -1 }' });
 
     expect(() => service.getRetentionMonths()).toThrow(
-      /retentionMonths .* must be a non-negative integer/,
+      /retentionMonths .* must be a non-negative integer/v,
     );
   });
 

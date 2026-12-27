@@ -34,7 +34,7 @@ const SKIPPED_RESULT = {
   found: false,
   reviewSkipped: true,
   reviewSkippedComment: {
-    id: expect.stringMatching(/^5263781074@[0-9a-f]{12}$/) as unknown,
+    id: expect.stringMatching(/^5263781074@[0-9a-f]{12}$/v) as unknown,
     body: REVIEW_SKIPPED_SECTION,
     submittedAt: REVIEW_SKIPPED_CANDIDATE.submittedAt,
   },

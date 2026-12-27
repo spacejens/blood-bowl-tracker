@@ -4,10 +4,10 @@ import type { CheerioAPI } from 'cheerio';
 import type { BblPage } from '../source/bbl-page.types';
 
 /** e.g. `self.location.href='default.asp?p=tm&t=sew';` */
-const TEAM_LINK = /default\.asp\?p=tm&t=([^'"]+)/;
+const TEAM_LINK = /default\.asp\?p=tm&t=([^'"]+)/v;
 
 /** e.g. `self.location.href='default.asp?p=pl&pid=102';` */
-const PLAYER_LINK = /default\.asp\?p=pl&pid=([^'"]+)/;
+const PLAYER_LINK = /default\.asp\?p=pl&pid=([^'"]+)/v;
 
 /**
  * The placement each label suffix denotes. Labels are prefixed by the
@@ -91,7 +91,7 @@ export class CompetitionTrophyPageParser {
     const codesByPlacement = new Map<string, Set<string>>();
     for (const row of rows) {
       const placement = PLACEMENT_SUFFIXES.find(([suffix]) =>
-        new RegExp(`\\b${suffix}\\b`).test(row.label),
+        new RegExp(`\\b${suffix}\\b`, 'v').test(row.label),
       )?.[1];
       if (placement === undefined) {
         continue;
@@ -145,7 +145,7 @@ export class CompetitionTrophyPageParser {
         // rewrite an interior NBSP if a label ever had one, but none in the
         // mirrored data do, and BBL is a frozen, final export that will never
         // add one, so this has no real effect today.
-        .replace(/\u00a0/g, ' ')
+        .replace(/\u00a0/gv, ' ')
         .trim()
         .normalize('NFC');
       if (label === '') {

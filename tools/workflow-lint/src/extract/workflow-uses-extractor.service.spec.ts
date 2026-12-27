@@ -397,14 +397,14 @@ describe('WorkflowUsesExtractorService', () => {
 
   it('throws on invalid YAML', () => {
     expect(() => service.extract(yaml(['jobs:', '  lint: [unclosed']))).toThrow(
-      /^Invalid YAML: /,
+      /^Invalid YAML: /v,
     );
   });
 
   it('throws on duplicate keys, which YAML forbids', () => {
     expect(() =>
       service.extract(yaml(['jobs:', '  a: {}', '  a: {}'])),
-    ).toThrow(/^Invalid YAML: /);
+    ).toThrow(/^Invalid YAML: /v);
   });
 
   it('returns the comment trailing a uses value on its own line', () => {

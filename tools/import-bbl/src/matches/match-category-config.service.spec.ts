@@ -56,7 +56,7 @@ describe('MatchCategoryConfigService', () => {
       ),
     ]);
     expect(() => service.getCategoryOverrides()).toThrow(
-      /leagues\[0\]\.eras\[0\]\.matches\.categoryOverrides\[0\].*leagues\[1\]\.eras\[0\]\.matches\.categoryOverrides\[0\]/,
+      /leagues\[0\]\.eras\[0\]\.matches\.categoryOverrides\[0\].*leagues\[1\]\.eras\[0\]\.matches\.categoryOverrides\[0\]/v,
     );
   });
 
@@ -79,7 +79,7 @@ describe('MatchCategoryConfigService', () => {
 
   it('rejects a non-object entry', () => {
     eraConfig.getEras.mockReturnValue([era(['1061'])]);
-    expect(() => service.getCategoryOverrides()).toThrow(/must be an object/);
+    expect(() => service.getCategoryOverrides()).toThrow(/must be an object/v);
   });
 
   it('rejects a blank matchId', () => {
@@ -87,7 +87,7 @@ describe('MatchCategoryConfigService', () => {
       era([{ matchId: ' ', category: 'cup_final' }]),
     ]);
     expect(() => service.getCategoryOverrides()).toThrow(
-      /matchId must be a non-empty string/,
+      /matchId must be a non-empty string/v,
     );
   });
 
@@ -96,7 +96,7 @@ describe('MatchCategoryConfigService', () => {
       era([{ matchId: '1061', category: 'grand_final' }]),
     ]);
     expect(() => service.getCategoryOverrides()).toThrow(
-      /category must be one of/,
+      /category must be one of/v,
     );
   });
 });

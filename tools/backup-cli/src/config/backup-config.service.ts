@@ -97,7 +97,7 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
       key: 'url',
       envVar: 'DATABASE_URL',
     });
-    if (!/^postgres(ql)?:\/\//.test(url)) {
+    if (!/^postgres(ql)?:\/\//v.test(url)) {
       throw new Error(
         'database.url (DATABASE_URL) is not a postgres:// or ' +
           'postgresql:// connection string.',

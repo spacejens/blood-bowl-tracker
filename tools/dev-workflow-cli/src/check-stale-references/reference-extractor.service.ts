@@ -19,7 +19,7 @@ type Candidate = Omit<ExtractedReference, 'line'>;
 const PATH_PREFIXES = ['apps/', 'packages/', 'tools/', 'docs/', '.claude/'];
 
 /** A glob or a placeholder such as `<name>` or `...`. */
-const PLACEHOLDER = /[*?{}<>$[\]…]|\.\.\./;
+const PLACEHOLDER = /[*?\{\}<>$\[\]…]|\.\.\./v;
 
 /** Path segments that are build output or local data, never committed. */
 const GENERATED_SEGMENTS = new Set([
@@ -89,11 +89,11 @@ const PNPM_BUILTINS = new Set([
   'why',
 ]);
 
-const SCRIPT = /(?:^|[^\w@/.-])pnpm\s+(?:run\s+)?([a-z][\w:.-]*)/g;
-const WORKSPACE = /@blood-bowl-tracker\/([a-z0-9][a-z0-9-]*)/g;
-const BACKTICK_SPAN = /`([^`]+)`/g;
-const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
-const TOKEN_SEPARATORS = /[\s=(),'"]+/;
+const SCRIPT = /(?:^|[^\w@\/.\-])pnpm\s+(?:run\s+)?([a-z][\w:.\-]*)/gv;
+const WORKSPACE = /@blood-bowl-tracker\/([a-z0-9][a-z0-9\-]*)/gv;
+const BACKTICK_SPAN = /`([^`]+)`/gv;
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/v;
+const TOKEN_SEPARATORS = /[\s=\(\),'"]+/v;
 
 /**
  * Pulls candidate references out of a markdown file: repo paths, root pnpm
@@ -173,10 +173,10 @@ export class ReferenceExtractorService {
 
   private cleanPath(token: string): string {
     return token
-      .replace(/^\.\//, '')
-      .replace(/[.,;:]+$/, '')
-      .replace(/#.*$/, '')
-      .replace(/:\d+(?:-\d+)?$/, '');
+      .replace(/^\.\//v, '')
+      .replace(/[.,;:]+$/v, '')
+      .replace(/#.*$/v, '')
+      .replace(/:\d+(?:-\d+)?$/v, '');
   }
 
   private isCheckablePath(path: string): boolean {
@@ -202,7 +202,7 @@ export class ReferenceExtractorService {
 
   private scriptsIn(code: string): readonly string[] {
     return this.firstGroups(code, SCRIPT)
-      .map((script) => script.replace(/[.:]+$/, ''))
+      .map((script) => script.replace(/[.:]+$/v, ''))
       .filter((script) => !PNPM_BUILTINS.has(script));
   }
 

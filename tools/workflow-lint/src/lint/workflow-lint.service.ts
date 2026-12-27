@@ -31,7 +31,7 @@ export const DEFAULT_WORKFLOWS_DIR = join(
 /** How problems name a file: the only directory this tool ever scans. */
 const DISPLAY_DIR = '.github/workflows/';
 
-const WORKFLOW_FILE = /\.ya?ml$/;
+const WORKFLOW_FILE = /\.ya?ml$/v;
 
 /** Outcome of one scan; `problems` is empty when every reference passes. */
 export interface WorkflowLintResult {

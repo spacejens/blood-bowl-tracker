@@ -65,7 +65,7 @@ describe('MatchResultConfigService', () => {
       ),
     ]);
     expect(() => service.getResultOverrides()).toThrow(
-      /leagues\[1\]\.eras\[0\]\.matches\.resultOverrides\[1\]/,
+      /leagues\[1\]\.eras\[0\]\.matches\.resultOverrides\[1\]/v,
     );
   });
 
@@ -96,21 +96,21 @@ describe('MatchResultConfigService', () => {
   it('rejects a non-object entry', async () => {
     await build([era(['nope'])]);
     expect(() => service.getResultOverrides()).toThrow(
-      /must be an object of the form \{ matchId, winnerTeamCode \}/,
+      /must be an object of the form \{ matchId, winnerTeamCode \}/v,
     );
   });
 
   it('rejects a blank matchId', async () => {
     await build([era([{ matchId: '  ', winnerTeamCode: 'sew' }])]);
     expect(() => service.getResultOverrides()).toThrow(
-      /matchId must be a non-empty string/,
+      /matchId must be a non-empty string/v,
     );
   });
 
   it('rejects a blank winnerTeamCode', async () => {
     await build([era([{ matchId: '1061', winnerTeamCode: '' }])]);
     expect(() => service.getResultOverrides()).toThrow(
-      /winnerTeamCode must be a non-empty string/,
+      /winnerTeamCode must be a non-empty string/v,
     );
   });
 });

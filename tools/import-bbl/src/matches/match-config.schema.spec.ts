@@ -70,7 +70,7 @@ describe('matchCategoryOverrideSchema', () => {
       category: 'brunch',
     });
     expect(result.error?.issues[0]?.path).toEqual(['category']);
-    expect(result.error?.issues[0]?.message).toMatch(/^must be one of: /);
+    expect(result.error?.issues[0]?.message).toMatch(/^must be one of: /v);
     expect(result.error?.issues[0]?.message).toContain(
       MATCH_CATEGORIES.join(', '),
     );

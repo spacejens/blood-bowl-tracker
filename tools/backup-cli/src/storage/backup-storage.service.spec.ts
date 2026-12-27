@@ -117,7 +117,7 @@ describe('BackupStorageService', () => {
           key: 'production/a.dump',
           filePath: join(dir, 'missing.dump'),
         }),
-      ).rejects.toThrow(/ENOENT/);
+      ).rejects.toThrow(/ENOENT/v);
       expect(client.send).not.toHaveBeenCalled();
     });
 
@@ -369,7 +369,7 @@ describe('BackupStorageService', () => {
 
       await expect(
         service.download({ key: 'production/a.dump', destinationPath }),
-      ).rejects.toThrow(/EEXIST/);
+      ).rejects.toThrow(/EEXIST/v);
       expect(readFileSync(destinationPath, 'utf8')).toBe('keep-me');
     });
 
@@ -381,7 +381,7 @@ describe('BackupStorageService', () => {
 
       await expect(
         service.download({ key: 'production/a.dump', destinationPath }),
-      ).rejects.toThrow(/EEXIST/);
+      ).rejects.toThrow(/EEXIST/v);
       expect(body.destroyed).toBe(true);
     });
 
@@ -451,7 +451,7 @@ describe('BackupStorageService', () => {
 
       await expect(
         service.download({ key: 'production/a.dump', destinationPath }),
-      ).rejects.toThrow(/production\/a\.dump returned no readable body/);
+      ).rejects.toThrow(/production\/a\.dump returned no readable body/v);
       expect(existsSync(destinationPath)).toBe(false);
     });
   });

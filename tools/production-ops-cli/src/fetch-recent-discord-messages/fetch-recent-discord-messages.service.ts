@@ -29,12 +29,12 @@ export class FetchRecentDiscordMessagesService {
           `(Discord's own limit for this endpoint), got ${String(count)}.`,
       );
     }
-    if (!/^\d+$/.test(channelId)) {
+    if (!/^\d+$/v.test(channelId)) {
       throw new Error(
         `channel id must be a Discord snowflake (digits only), got '${channelId}'.`,
       );
     }
-    if (before !== undefined && !/^\d+$/.test(before)) {
+    if (before !== undefined && !/^\d+$/v.test(before)) {
       throw new Error(
         `before must be a Discord message id (digits only), got '${before}'.`,
       );

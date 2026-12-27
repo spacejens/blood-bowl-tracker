@@ -111,7 +111,7 @@ export class MatchCategoryClassifierService {
     return name
       .trim()
       .toLowerCase()
-      .replace(/\s+/g, ' ')
-      .replace(/\s+\d+$/, '');
+      .replace(/\s+/gv, ' ')
+      .replace(/\s+\d+$/v, '');
   }
 }

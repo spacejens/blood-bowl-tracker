@@ -385,7 +385,7 @@ describe('RestoreProductionService', () => {
 
     await expect(failure(REAL)).resolves.toHaveProperty(
       'message',
-      expect.stringMatching(/production is unchanged\. boom$/),
+      expect.stringMatching(/production is unchanged\. boom$/v),
     );
   });
 

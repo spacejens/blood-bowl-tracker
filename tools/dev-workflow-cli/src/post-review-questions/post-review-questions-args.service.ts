@@ -21,7 +21,7 @@ export class PostReviewQuestionsArgsService {
     if (
       argv.length !== 4 ||
       prNumber === undefined ||
-      !/^[1-9]\d*$/.test(prNumber)
+      !/^[1-9]\d*$/v.test(prNumber)
     ) {
       throw new Error(POST_REVIEW_QUESTIONS_USAGE);
     }

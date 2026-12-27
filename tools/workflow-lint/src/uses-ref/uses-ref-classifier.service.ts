@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 
 /** `owner/repo[/path]@<40 lowercase hex>`: a remote action or reusable workflow. */
-const PINNED_REMOTE = /^[^/@\s]+\/[^@\s]+@[0-9a-f]{40}$/;
+const PINNED_REMOTE = /^[^\/@\s]+\/[^@\s]+@[0-9a-f]{40}$/v;
 
 /** `docker://image[:tag]@sha256:<64 lowercase hex>`. */
-const PINNED_DOCKER = /^docker:\/\/[^@\s]+@sha256:[0-9a-f]{64}$/;
+const PINNED_DOCKER = /^docker:\/\/[^@\s]+@sha256:[0-9a-f]{64}$/v;
 
 /**
  * A release or prerelease tag with at least two version parts, optionally
  * followed by free text.
  */
-const VERSION_LABEL = /^v?\d+(\.\d+)+(-[0-9A-Za-z.-]+)?(\s|$)/;
+const VERSION_LABEL = /^v?\d+(\.\d+)+(-[0-9A-Za-z.\-]+)?(\s|$)/v;
 
 /**
  * Decides whether one workflow `uses:` value is immutable: a local path, a

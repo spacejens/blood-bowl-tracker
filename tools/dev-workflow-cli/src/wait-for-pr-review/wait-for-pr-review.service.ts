@@ -103,14 +103,14 @@ interface RollingCommentPollContext {
  * first pass and can be fooled by a phrase appearing only inside markdown
  * code formatting (e.g. a branch name quoted in an inline code span).
  */
-const RATE_LIMIT_PHRASE_REGEX = new RegExp(RATE_LIMIT_PHRASES, 'i');
+const RATE_LIMIT_PHRASE_REGEX = new RegExp(RATE_LIMIT_PHRASES, 'iv');
 /** Mirrors `COMMENT_UPDATE_FAILED_PHRASES` for the stricter TypeScript re-check. */
 const COMMENT_UPDATE_FAILED_PHRASE_REGEX = new RegExp(
   COMMENT_UPDATE_FAILED_PHRASES,
-  'i',
+  'iv',
 );
 /** Mirrors `STAR_GATE_PHRASES` for the stricter TypeScript re-check. */
-const STAR_GATE_PHRASE_REGEX = new RegExp(STAR_GATE_PHRASES, 'i');
+const STAR_GATE_PHRASE_REGEX = new RegExp(STAR_GATE_PHRASES, 'iv');
 
 /** How many commits `gh pr view --json commits` returns for a PR, at most. */
 const COMMITS_PAGE_SIZE = 100;

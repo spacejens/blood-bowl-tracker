@@ -143,7 +143,7 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
   });
 
   it("names the job's own GitHub environment", () => {
-    const match = /^environment=([A-Za-z0-9_-]+)$/m.exec(script);
+    const match = /^environment=([A-Za-z0-9_\-]+)$/mv.exec(script);
 
     expect(job.environment).toBeDefined();
     expect(match?.[1]).toBe(job.environment);
@@ -181,7 +181,7 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
     const result = runner.run(script, settings(keys, keys, workflow.ownName));
 
     expect(result.status).not.toBe(0);
-    expect(result.stdout).toMatch(/^::error::/);
+    expect(result.stdout).toMatch(/^::error::/v);
     expect(result.stdout).toContain(`'${defined(job.environment)}'`);
     expect(result.stdout).toContain('looks unconfigured');
     expect(result.stdout).toContain(
@@ -201,7 +201,7 @@ describe.each(CASES)('$file required-settings pre-flight', (workflow) => {
     );
 
     expect(result.status).not.toBe(0);
-    expect(result.stdout).toMatch(/^::error::/);
+    expect(result.stdout).toMatch(/^::error::/v);
     expect(result.stdout).toContain(`'${defined(job.environment)}'`);
     expect(result.stdout).not.toContain('looks unconfigured');
     expect(result.stdout).not.toContain(CALLED_BY_HINT);
@@ -261,7 +261,7 @@ describe.each(CALLED_CASES)('$file pre-flight when called', (workflow) => {
       const result = runner.run(script, settings(keys, [empty], CALLER));
 
       expect(result.status).not.toBe(0);
-      expect(result.stdout).toMatch(/^::error::/);
+      expect(result.stdout).toMatch(/^::error::/v);
       expect(result.stdout).toContain('Required settings empty');
       expect(result.stdout).toContain(workflow.githubNames[empty]);
       const hint = result.stdout
@@ -289,7 +289,7 @@ describe.each(CALLED_CASES)('$file pre-flight when called', (workflow) => {
       const result = runner.run(script, settings(keys, [empty], CALLER));
 
       expect(result.status).not.toBe(0);
-      expect(result.stdout).toMatch(/^::error::/);
+      expect(result.stdout).toMatch(/^::error::/v);
       expect(result.stdout).toContain(workflow.githubNames[empty]);
       expect(result.stdout).not.toContain(CALLED_BY_HINT);
       expectNoSampleValues(result.stdout);

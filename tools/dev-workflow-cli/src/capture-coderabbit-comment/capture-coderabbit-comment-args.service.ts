@@ -9,7 +9,7 @@ export const CAPTURE_CODERABBIT_COMMENT_USAGE =
 /** Below this, `--interval-ms` would hammer `gh` in a tight loop. */
 const MIN_INTERVAL_MS = 1000;
 
-const FLAG_PATTERN = /^--(timeout-ms|interval-ms|settle-ms)=([1-9]\d*)$/;
+const FLAG_PATTERN = /^--(timeout-ms|interval-ms|settle-ms)=([1-9]\d*)$/v;
 
 /**
  * Turns `capture-coderabbit-comment`'s argv into its options object, kept
@@ -19,7 +19,7 @@ const FLAG_PATTERN = /^--(timeout-ms|interval-ms|settle-ms)=([1-9]\d*)$/;
 export class CaptureCoderabbitCommentArgsService {
   parse(argv: readonly string[]): CaptureCoderabbitCommentOptions {
     const prNumber = argv.at(3);
-    if (prNumber === undefined || !/^[1-9]\d*$/.test(prNumber)) {
+    if (prNumber === undefined || !/^[1-9]\d*$/v.test(prNumber)) {
       throw new Error(CAPTURE_CODERABBIT_COMMENT_USAGE);
     }
     const flags = new Map<string, number>();

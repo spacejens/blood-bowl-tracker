@@ -27,7 +27,7 @@ export interface MergeRetriggerResult {
 }
 
 /** A git diagnostic line worth reporting ahead of any other stderr line. */
-const GIT_ERROR_LINE = /^(fatal|error):/;
+const GIT_ERROR_LINE = /^(fatal|error):/v;
 
 /** The conflict check and the abort are cleanup that must still run once the attempt's budget is spent. */
 const ABORT_TIMEOUT_MS = 10_000;

@@ -42,7 +42,7 @@ describe('RollingCommentSignalsService', () => {
       service.outcome({ rateLimitEdit: RATE_LIMIT_EDIT_CANDIDATE }, CONTEXT),
     ).toEqual({
       rateLimitComment: {
-        id: expect.stringMatching(/^5304526638@[0-9a-f]{12}$/) as unknown,
+        id: expect.stringMatching(/^5304526638@[0-9a-f]{12}$/v) as unknown,
         body: RATE_LIMIT_EDIT_SECTION,
         submittedAt: RATE_LIMIT_EDIT_CANDIDATE.submittedAt,
       },
@@ -97,7 +97,7 @@ describe('RollingCommentSignalsService', () => {
     it('reports a block edited after the head commit under a composite id', () => {
       expect(service.outcome(skipped(), CONTEXT)).toEqual({
         reviewSkippedComment: {
-          id: expect.stringMatching(/^5263781074@[0-9a-f]{12}$/) as unknown,
+          id: expect.stringMatching(/^5263781074@[0-9a-f]{12}$/v) as unknown,
           body: REVIEW_SKIPPED_SECTION,
           submittedAt: REVIEW_SKIPPED_CANDIDATE.submittedAt,
         },

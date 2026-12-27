@@ -36,7 +36,7 @@ export class WaitForPrReviewArgsService {
     const sinceEpochSeconds = Number(sinceEpochSecondsRaw);
     if (
       prNumber === undefined ||
-      !/^[1-9]\d*$/.test(prNumber) ||
+      !/^[1-9]\d*$/v.test(prNumber) ||
       developerLogin === undefined ||
       developerLogin === '' ||
       sinceEpochSecondsRaw === undefined ||

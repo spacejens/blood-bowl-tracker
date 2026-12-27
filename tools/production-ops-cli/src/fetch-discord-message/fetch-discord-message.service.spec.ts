@@ -49,12 +49,12 @@ describe('FetchDiscordMessageService', () => {
 
     await expect(
       service.run('https://discord.com/channels/111/222/333'),
-    ).rejects.toThrow(/message 333 in channel 222 failed/);
+    ).rejects.toThrow(/message 333 in channel 222 failed/v);
   });
 
   it('rejects a link that is not a Discord message link, before reading the token or calling Discord', async () => {
     await expect(service.run('https://example.com/whatever')).rejects.toThrow(
-      /discord\.com\/channels/,
+      /discord\.com\/channels/v,
     );
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
@@ -62,28 +62,28 @@ describe('FetchDiscordMessageService', () => {
   it('rejects a channel link with no message id', async () => {
     await expect(
       service.run('https://discord.com/channels/111/222'),
-    ).rejects.toThrow(/discord\.com\/channels/);
+    ).rejects.toThrow(/discord\.com\/channels/v);
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
 
   it('rejects a link whose ids are not numeric', async () => {
     await expect(
       service.run('https://discord.com/channels/guild/channel/message'),
-    ).rejects.toThrow(/discord\.com\/channels/);
+    ).rejects.toThrow(/discord\.com\/channels/v);
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
 
   it('rejects a link with text before the https scheme', async () => {
     await expect(
       service.run('see https://discord.com/channels/111/222/333'),
-    ).rejects.toThrow(/discord\.com\/channels/);
+    ).rejects.toThrow(/discord\.com\/channels/v);
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
 
   it('rejects a link with anything after the message id', async () => {
     await expect(
       service.run('https://discord.com/channels/111/222/333/extra'),
-    ).rejects.toThrow(/discord\.com\/channels/);
+    ).rejects.toThrow(/discord\.com\/channels/v);
     expect(discordRest.getMessage).not.toHaveBeenCalled();
   });
 

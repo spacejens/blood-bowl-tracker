@@ -123,7 +123,7 @@ describe.skipIf(!JQ_AVAILABLE)(
 
       expect(rateLimitEdit).toBeNull();
       expect(completion).not.toBeNull();
-      expect(completion?.id).toMatch(/^6637445153@\d+$/);
+      expect(completion?.id).toMatch(/^6637445153@\d+$/v);
       expect(completion?.submittedAt).toBe('2026-11-04T18:18:16Z');
       expect(completion?.author).toEqual({ login: 'coderabbitai[bot]' });
       expect(completion?.status.trim()).toBe(CLEAN_VERDICT);

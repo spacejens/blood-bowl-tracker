@@ -40,7 +40,7 @@ describe('BackupAlertArgsService', () => {
 
   it('rejects an unknown kind, naming it', () => {
     expect(() => service.parse(argv('backups', RUN_URL))).toThrow(
-      /^Usage: .*\(unknown kind: backups\)$/,
+      /^Usage: .*\(unknown kind: backups\)$/v,
     );
   });
 
@@ -67,7 +67,7 @@ describe('BackupAlertArgsService', () => {
     [`see ${RUN_URL}`],
   ])('rejects %s as a run url', (url) => {
     expect(() => service.parse(argv('backup', url))).toThrow(
-      /not a GitHub Actions run URL/,
+      /not a GitHub Actions run URL/v,
     );
   });
 

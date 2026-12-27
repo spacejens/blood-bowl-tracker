@@ -198,14 +198,14 @@ describe('DownloadTpConfigService', () => {
 
     it('throws naming the key when the download group is missing', async () => {
       const service = await makeService(writeConfig(`{}`));
-      expect(() => service.getRulesSets()).toThrow(/download is not set/);
+      expect(() => service.getRulesSets()).toThrow(/download is not set/v);
     });
 
     it('throws naming the key when rulesSets is missing entirely', async () => {
       const missing = await makeService(
         writeConfig(`{ download: { tournaments: [] } }`),
       );
-      expect(() => missing.getRulesSets()).toThrow(/download\.rulesSets/);
+      expect(() => missing.getRulesSets()).toThrow(/download\.rulesSets/v);
     });
 
     it('accepts an empty rulesSets list, skipping the official-teams download entirely', async () => {
@@ -228,7 +228,7 @@ describe('DownloadTpConfigService', () => {
       const service = await makeService(
         writeConfig(`{ download: { rulesSets: ['BB2020'] } }`),
       );
-      expect(() => service.getTournaments()).toThrow(/download\.tournaments/);
+      expect(() => service.getTournaments()).toThrow(/download\.tournaments/v);
     });
   });
 
