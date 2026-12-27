@@ -507,37 +507,37 @@ export class IncompletePlayerFillPlannerService {
       diedAtByPlayerId: new Map(
         input.deathTimes.map((row) => [row.playerId, row.diedAt]),
       ),
-      storedAdvancementsByPlayerId: this.groupBy(
+      storedAdvancementsByPlayerId: Map.groupBy(
         input.storedAdvancements,
         (row) => row.playerId,
       ),
       freeSkillRiskPlayerIds: new Set(input.freeSkillRiskPlayerIds),
       ongoingTeamIds: new Set(input.ongoingTeamIds),
-      positionRulesSetsByPositionEra: this.groupBy(
+      positionRulesSetsByPositionEra: Map.groupBy(
         input.positionRulesSets,
         (row) => `${row.positionId}|${row.eraId}`,
       ),
-      positionSkillsByPositionRulesSetId: this.groupBy(
+      positionSkillsByPositionRulesSetId: Map.groupBy(
         input.positionSkills,
         (row) => row.positionRulesSetId,
       ),
-      eraRulesSetsByEraId: this.groupBy(input.eraRulesSets, (row) => row.eraId),
+      eraRulesSetsByEraId: Map.groupBy(input.eraRulesSets, (row) => row.eraId),
       feedMatchByPlayerId: feed,
       skillNames: input.skillNames,
       skillCategories: input.skillCategories,
-      positionAccessByPositionId: this.groupBy(
+      positionAccessByPositionId: Map.groupBy(
         input.positionAccess,
         (row) => row.positionId,
       ),
-      advancementCostsByEraId: this.groupBy(
+      advancementCostsByEraId: Map.groupBy(
         input.advancementCosts,
         (row) => row.eraId,
       ),
-      statReductionsByPlayerId: this.groupBy(
+      statReductionsByPlayerId: Map.groupBy(
         input.statReductionEvents,
         (row) => row.playerId,
       ),
-      teamCompetitionsByPlayerId: this.groupBy(
+      teamCompetitionsByPlayerId: Map.groupBy(
         input.teamCompetitions,
         (row) => row.playerId,
       ),
@@ -554,21 +554,11 @@ export class IncompletePlayerFillPlannerService {
           ? undefined
           : new Map(Object.entries(input.snapshots.players)),
       tpSkillIds: input.tpSkillIds,
-      tpPositionIdsByPositionId: this.groupBy(
+      tpPositionIdsByPositionId: Map.groupBy(
         input.tpPositionIds,
         (row) => row.positionId,
       ),
       attributedSkillIds: new Set(input.attributedSkillIds),
     };
-  }
-
-  private groupBy<T, K>(rows: readonly T[], key: (row: T) => K): Map<K, T[]> {
-    const grouped = new Map<K, T[]>();
-    for (const row of rows) {
-      const group = grouped.get(key(row)) ?? [];
-      group.push(row);
-      grouped.set(key(row), group);
-    }
-    return grouped;
   }
 }

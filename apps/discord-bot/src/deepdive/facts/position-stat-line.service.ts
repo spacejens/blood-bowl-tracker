@@ -42,15 +42,7 @@ export class PositionStatLineService {
     rows: PositionCharacteristics[],
     skills: PositionStartingSkill[],
   ): string[] {
-    const byRulesSet = new Map<number, PositionStartingSkill[]>();
-    for (const skill of skills) {
-      const existing = byRulesSet.get(skill.rulesSetId);
-      if (existing === undefined) {
-        byRulesSet.set(skill.rulesSetId, [skill]);
-      } else {
-        existing.push(skill);
-      }
-    }
+    const byRulesSet = Map.groupBy(skills, (skill) => skill.rulesSetId);
     return rows.map((row) =>
       this.formatLine(row, byRulesSet.get(row.rulesSetId) ?? []),
     );

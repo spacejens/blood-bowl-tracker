@@ -219,10 +219,8 @@ describe('Game event replay (real Postgres)', () => {
   it(
     'reports busy to a replay that cannot get the row lock in time, and the first replay still resolves',
     async () => {
-      let finish: () => void = () => undefined;
-      const handle = vi.fn<Handle>(
-        () => new Promise<void>((resolve) => (finish = resolve)),
-      );
+      const gate: PromiseWithResolvers<void> = Promise.withResolvers();
+      const handle = vi.fn<Handle>(() => gate.promise);
       const id = await giveUp(await publish());
       // A client of its own for the second replay, so its wait for the row
       // lock cannot be confused with the first replay's connection use.
@@ -235,12 +233,12 @@ describe('Game event replay (real Postgres)', () => {
         const second = await (
           await makeReplay([subscriber(handle)], otherDb)
         ).replay(id);
-        finish();
+        gate.resolve();
 
         expect(second).toEqual({ kind: 'busy' });
         expect(await first).toMatchObject({ kind: 'replayed' });
       } finally {
-        finish();
+        gate.resolve();
         await closeTestDb(otherDb);
       }
       expect(handle).toHaveBeenCalledTimes(1);
@@ -252,10 +250,8 @@ describe('Game event replay (real Postgres)', () => {
   it(
     'bounds repeated Dismiss clicks on a give-up a running replay holds, which then resolves as retried',
     async () => {
-      let finish: () => void = () => undefined;
-      const handle = vi.fn<Handle>(
-        () => new Promise<void>((resolve) => (finish = resolve)),
-      );
+      const gate: PromiseWithResolvers<void> = Promise.withResolvers();
+      const handle = vi.fn<Handle>(() => gate.promise);
       const id = await giveUp(await publish());
       // Each Dismiss click gets a client of its own, so every wait for the row
       // lock has a connection of its own and the waits overlap for certain,
@@ -291,14 +287,14 @@ describe('Game event replay (real Postgres)', () => {
         expect(waitedMs).toBeLessThan(GAME_EVENT_GIVE_UP_LOCK_TIMEOUT_MS * 3);
         expect((await giveUpRow(id)).resolvedAt).toBeNull();
 
-        finish();
+        gate.resolve();
         expect(await replay).toMatchObject({ kind: 'replayed' });
         expect((await giveUpRow(id)).resolution).toBe('retried');
         await expect(
           defined(dismissers[0]).resolveBounded(id, 'dismissed'),
         ).resolves.toEqual({ kind: 'not-open' });
       } finally {
-        finish();
+        gate.resolve();
         await Promise.all(dismissDbs.map((client) => closeTestDb(client)));
       }
       expect(handle).toHaveBeenCalledTimes(1);
