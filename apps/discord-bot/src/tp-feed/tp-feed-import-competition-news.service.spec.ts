@@ -53,15 +53,6 @@ const NEW_COMPETITION = {
   page: { kind: 'newCompetition', tournamentSlug: SLUG },
 };
 
-/** A promise the test settles by hand. */
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((settle) => {
-    resolve = settle;
-  });
-  return { promise, resolve };
-}
-
 describe('TpFeedImportService competition news', () => {
   let service: TpFeedImportService;
   let classifier: MockProxy<TpPageClassifierService>;
@@ -129,7 +120,7 @@ describe('TpFeedImportService competition news', () => {
   });
 
   it('merges news posts for a competition whose news import is already queued', async () => {
-    const blocker = deferred<TpImportOutcome>();
+    const blocker = Promise.withResolvers<TpImportOutcome>();
     dispatch.dispatch
       .mockReturnValueOnce(blocker.promise)
       .mockResolvedValue(OUTCOME);
@@ -144,7 +135,7 @@ describe('TpFeedImportService competition news', () => {
   });
 
   it('does not merge a news post into a queued trophy import of the same competition', async () => {
-    const blocker = deferred<TpImportOutcome>();
+    const blocker = Promise.withResolvers<TpImportOutcome>();
     dispatch.dispatch
       .mockReturnValueOnce(blocker.promise)
       .mockResolvedValue(OUTCOME);

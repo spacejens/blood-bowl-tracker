@@ -40,7 +40,9 @@ export class TpPlayerInfoRawRendererService {
       ],
       ['SPP summed from raw match events', String(player.starPointsFromEvents)],
       ['Matches appeared in', String(player.matchCount)],
-      ...[...player.eventCounts.entries()]
+      ...player.eventCounts
+        .entries()
+        .toArray()
         .sort(([a], [b]) => a - b)
         .map(([code, count]): TableCell[] => [
           `Events: ${this.labels.describe(code)}`,

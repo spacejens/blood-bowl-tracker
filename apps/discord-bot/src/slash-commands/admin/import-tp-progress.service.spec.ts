@@ -98,12 +98,11 @@ describe('ImportTpProgressService', () => {
   });
 
   it('waits for one update to finish before sending the next', async () => {
-    let finishFirst!: () => void;
-    replyProgress.update.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finishFirst = resolve;
-      }),
-    );
+    const {
+      promise: firstUpdate,
+      resolve: finishFirst,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    replyProgress.update.mockReturnValueOnce(firstUpdate);
     service.report(interaction, { stage: 'teams', done: 0, total: 2 });
     await vi.advanceTimersByTimeAsync(INTERVAL);
     service.report(interaction, { stage: 'teams', done: 1, total: 2 });
@@ -117,12 +116,11 @@ describe('ImportTpProgressService', () => {
   });
 
   it('sends one follow-up with the latest state after a slow update', async () => {
-    let finishFirst!: () => void;
-    replyProgress.update.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finishFirst = resolve;
-      }),
-    );
+    const {
+      promise: firstUpdate,
+      resolve: finishFirst,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    replyProgress.update.mockReturnValueOnce(firstUpdate);
     service.report(interaction, { stage: 'teams', done: 0, total: 9 });
     await vi.advanceTimersByTimeAsync(INTERVAL);
     service.report(interaction, { stage: 'teams', done: 1, total: 9 });
@@ -140,12 +138,11 @@ describe('ImportTpProgressService', () => {
   });
 
   it('waits out the interval from the start of the update before the follow-up', async () => {
-    let finishFirst!: () => void;
-    replyProgress.update.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finishFirst = resolve;
-      }),
-    );
+    const {
+      promise: firstUpdate,
+      resolve: finishFirst,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    replyProgress.update.mockReturnValueOnce(firstUpdate);
     service.report(interaction, { stage: 'teams', done: 0, total: 9 });
     await vi.advanceTimersByTimeAsync(100);
     service.report(interaction, { stage: 'teams', done: 1, total: 9 });
@@ -159,12 +156,11 @@ describe('ImportTpProgressService', () => {
   });
 
   it('settling during a slow update neither waits for nor sends a follow-up', async () => {
-    let finishFirst!: () => void;
-    replyProgress.update.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finishFirst = resolve;
-      }),
-    );
+    const {
+      promise: firstUpdate,
+      resolve: finishFirst,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    replyProgress.update.mockReturnValueOnce(firstUpdate);
     service.report(interaction, { stage: 'teams', done: 0, total: 9 });
     await vi.advanceTimersByTimeAsync(INTERVAL);
     service.report(interaction, { stage: 'teams', done: 1, total: 9 });
@@ -178,12 +174,9 @@ describe('ImportTpProgressService', () => {
   });
 
   it('settles only once the update underway has finished', async () => {
-    let finish!: () => void;
-    replyProgress.update.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
+    const { promise: update, resolve: finish }: PromiseWithResolvers<void> =
+      Promise.withResolvers();
+    replyProgress.update.mockReturnValueOnce(update);
     service.report(interaction, { stage: 'teams', done: 0, total: 2 });
     let settled = false;
     const settling = service.settle(interaction).then(() => {

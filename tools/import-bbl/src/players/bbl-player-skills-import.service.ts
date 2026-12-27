@@ -118,7 +118,10 @@ export class BblPlayerSkillsImportService {
 
     const errorsBeforeSync = errors.length;
     const imported = await this.playerSkills.syncPlayerSkills(
-      { entries, characteristicPlayerIds: [...advancementsByPlayerId.keys()] },
+      {
+        entries,
+        characteristicPlayerIds: advancementsByPlayerId.keys().toArray(),
+      },
       errors,
     );
     return {

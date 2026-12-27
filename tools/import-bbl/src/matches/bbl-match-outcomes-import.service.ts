@@ -24,10 +24,10 @@ export interface ImportBblMatchOutcomesOptions {
 }
 
 /** Categories whose tie-break winner is the competition's 1st-place team. */
-const FIRST_PLACE_CATEGORIES: readonly MatchCategory[] = [
+const FIRST_PLACE_CATEGORIES: ReadonlySet<MatchCategory> = new Set([
   'cup_final',
   'season_final',
-];
+]);
 
 @Injectable()
 export class BblMatchOutcomesImportService {
@@ -232,7 +232,7 @@ export class BblMatchOutcomesImportService {
     if (category === undefined) {
       return undefined;
     }
-    if (FIRST_PLACE_CATEGORIES.includes(category)) {
+    if (FIRST_PLACE_CATEGORIES.has(category)) {
       return placements.first;
     }
     return category === 'season_bronze' ? placements.third : undefined;

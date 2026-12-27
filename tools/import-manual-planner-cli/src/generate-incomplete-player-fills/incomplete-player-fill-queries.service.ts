@@ -160,9 +160,12 @@ export class IncompletePlayerFillQueriesService {
       summary.teamCount += 1;
       byId.set(row.competitionId, summary);
     }
-    return [...byId.values()].sort(
-      (a, b) =>
-        a.name.localeCompare(b.name) || a.competitionId - b.competitionId,
-    );
+    return byId
+      .values()
+      .toArray()
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name) || a.competitionId - b.competitionId,
+      );
   }
 }

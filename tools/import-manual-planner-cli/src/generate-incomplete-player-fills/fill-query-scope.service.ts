@@ -72,6 +72,6 @@ export class FillQueryScopeService {
         eraId: row.eraId,
       });
     }
-    return [...byKey.values()];
+    return byKey.values().toArray();
   }
 }

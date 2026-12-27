@@ -8,12 +8,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CharacteristicDirectionService } from './characteristic-direction.service';
 
 /** Every pair for which a lower value is better; all others are higher. */
-const LOWER_IS_BETTER = [
+const LOWER_IS_BETTER = new Set([
   'AG plus',
   'AG plus_zero_legal',
   'PA plus',
   'PA plus_zero_legal',
-];
+]);
 
 describe('CharacteristicDirectionService', () => {
   let service: CharacteristicDirectionService;
@@ -33,7 +33,7 @@ describe('CharacteristicDirectionService', () => {
     'reads $characteristic under $format the right way round',
     ({ characteristic, format }) => {
       expect(service.lowerIsBetter(characteristic, format)).toBe(
-        LOWER_IS_BETTER.includes(`${characteristic} ${format}`),
+        LOWER_IS_BETTER.has(`${characteristic} ${format}`),
       );
     },
   );

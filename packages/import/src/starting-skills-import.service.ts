@@ -233,7 +233,7 @@ export class StartingSkillsImportService {
             attributeValue,
           });
         }
-        const entries = [...entriesBySkillId.values()];
+        const entries = entriesBySkillId.values().toArray();
         if (entries.length === 0) {
           continue;
         }

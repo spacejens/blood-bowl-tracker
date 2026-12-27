@@ -134,7 +134,7 @@ export class CharacteristicReplayService {
       const utcDay = event.at.toISOString().slice(0, 10);
       byDay.set(utcDay, [...(byDay.get(utcDay) ?? []), event.kind]);
     }
-    return [...byDay.values()];
+    return byDay.values().toArray();
   }
 
   /** Every distinct order of a group's event kinds. */
@@ -204,6 +204,6 @@ export class CharacteristicReplayService {
     for (const state of states) {
       seen.set(JSON.stringify([state.line, state.worsened]), state);
     }
-    return [...seen.values()];
+    return seen.values().toArray();
   }
 }

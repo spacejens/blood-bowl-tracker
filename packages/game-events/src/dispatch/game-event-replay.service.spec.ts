@@ -296,10 +296,8 @@ describe('GameEventReplayService', () => {
       transaction: ReturnType<typeof mockDb>['transaction'],
       count: number,
     ) {
-      let release = (): void => undefined;
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      const { promise: gate, resolve: release }: PromiseWithResolvers<void> =
+        Promise.withResolvers();
       for (let i = 0; i < count; i++) {
         transaction.mockImplementationOnce(async () => {
           await gate;

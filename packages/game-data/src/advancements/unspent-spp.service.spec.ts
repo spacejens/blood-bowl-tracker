@@ -74,7 +74,7 @@ describe('UnspentSppService loading', () => {
 
     const results = await service.modelledForPlayers([1, 2]);
 
-    expect([...results.keys()]).toEqual([1, 2]);
+    expect(results.keys().toArray()).toEqual([1, 2]);
     expect(db.chains).toHaveLength(6);
     expect(filterValues(defined(db.chains[0]).where)).toEqual([1, 2]);
     expect(filterValues(defined(db.chains[1]).where)).toEqual([ERA, 21]);

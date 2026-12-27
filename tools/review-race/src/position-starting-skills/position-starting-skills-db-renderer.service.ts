@@ -75,9 +75,9 @@ export class PositionStartingSkillsDbRendererService {
         `Race "${race.raceName}" has no era mapped to a rules set.`,
       );
     }
-    const positionIds = [...positionNames.keys()];
+    const positionIds = positionNames.keys().toArray();
     const rowIds = await this.rowIds(positionIds);
-    const stored = await this.storedSkills([...rowIds.values()]);
+    const stored = await this.storedSkills(rowIds.values().toArray());
     // A position row carries the one era it belongs to; a race can span
     // several eras, and each era maps to its own rules set(s), so a position
     // from one era is not automatically available under another era's rules
@@ -121,11 +121,13 @@ export class PositionStartingSkillsDbRendererService {
     // kept only as a defensive default for the Map lookup.
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
-    const rows: TableRow[] = [...positionNames.entries()]
-      .filter(([positionId]) =>
-        [...(positionEraIds.get(positionId) ?? new Set<number>())].some(
-          (eraId) => validEraIds.has(eraId),
-        ),
+    const rows: TableRow[] = positionNames
+      .entries()
+      .filter(
+        ([positionId]) =>
+          !(positionEraIds.get(positionId) ?? new Set<number>()).isDisjointFrom(
+            validEraIds,
+          ),
       )
       .map(([positionId, positionName]) => {
         const rowId = rowIds.get(`${positionId}:${rulesSet.rulesSetId}`);
@@ -138,7 +140,8 @@ export class PositionStartingSkillsDbRendererService {
           positionName,
           skillTexts.length === 0 ? NO_SKILLS : skillTexts.join(', '),
         ];
-      });
+      })
+      .toArray();
     return (
       this.html.subheading(rulesSet.rulesSetName) +
       this.html.table(['Position', 'Starting skills'], rows)

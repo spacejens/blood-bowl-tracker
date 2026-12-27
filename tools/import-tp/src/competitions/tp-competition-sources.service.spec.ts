@@ -277,7 +277,7 @@ describe('TpCompetitionSourcesService', () => {
 
     const collected = await service.collect();
 
-    expect([...collected.competitionsByTpId.keys()]).toEqual([18442, 99]);
+    expect(collected.competitionsByTpId.keys().toArray()).toEqual([18442, 99]);
     expect(collected.matchesByCompetitionTpId).toEqual(
       new Map([
         [18442, [tpMatch('1')]],
@@ -301,7 +301,7 @@ describe('TpCompetitionSourcesService', () => {
 
     const collected = await service.collect();
 
-    expect([...collected.competitionsByTpId.keys()]).toEqual([18442]);
+    expect(collected.competitionsByTpId.keys().toArray()).toEqual([18442]);
   });
 
   it('treats a match file as a match even when its filename looks like a base tournament file', async () => {
@@ -380,7 +380,7 @@ describe('TpCompetitionSourcesService', () => {
 
       const collected = await service.collect();
 
-      expect([...collected.competitionsByTpId.keys()]).toEqual([99]);
+      expect(collected.competitionsByTpId.keys().toArray()).toEqual([99]);
       expect(collected.matchesByCompetitionTpId).toEqual(
         new Map([[99, [tpMatch('3')]]]),
       );

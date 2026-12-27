@@ -103,7 +103,7 @@ describe('BblMatchListReaderService', () => {
 
     const result = await service.getMatchesByCompetitionId([]);
 
-    expect([...result.keys()]).toEqual(['1']);
+    expect(result.keys().toArray()).toEqual(['1']);
   });
 
   it('skips a season-sorted page with no s param', async () => {

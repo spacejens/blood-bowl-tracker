@@ -508,12 +508,9 @@ describe('TpFeedListenerService', () => {
     });
 
     it('waits for a handler whose import has not finished, failure line included', async () => {
-      let finishImport!: (result: TpFeedImportFailure) => void;
-      feedImport.enqueue.mockReturnValue(
-        new Promise((resolve) => {
-          finishImport = resolve;
-        }),
-      );
+      const { promise: imported, resolve: finishImport } =
+        Promise.withResolvers<TpFeedImportFailure>();
+      feedImport.enqueue.mockReturnValue(imported);
       service.onModuleInit();
       const handled = registeredHandler()(message(SOURCE_CHANNEL));
       let settled = false;

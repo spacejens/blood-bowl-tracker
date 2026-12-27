@@ -282,12 +282,9 @@ describe('ShareReplyService', () => {
 
     it('refuses a second click while the first share is still being sent', async () => {
       const first = shareClick();
-      let finishSend: () => void = () => undefined;
-      first.send.mockReturnValue(
-        new Promise<void>((resolve) => {
-          finishSend = resolve;
-        }),
-      );
+      const { promise: sent, resolve: finishSend }: PromiseWithResolvers<void> =
+        Promise.withResolvers();
+      first.send.mockReturnValue(sent);
       const second = shareClick();
 
       const firstShare = service.share(first.interaction);
@@ -385,12 +382,9 @@ describe('ShareReplyService', () => {
 
     it('keeps refusing a share that is still being sent however many others complete meanwhile', async () => {
       const slow = shareClick({ messageId: 'slow' });
-      let finishSend: () => void = () => undefined;
-      slow.send.mockReturnValue(
-        new Promise<void>((resolve) => {
-          finishSend = resolve;
-        }),
-      );
+      const { promise: sent, resolve: finishSend }: PromiseWithResolvers<void> =
+        Promise.withResolvers();
+      slow.send.mockReturnValue(sent);
       const pending = service.share(slow.interaction);
       for (let n = 0; n < 1001; n += 1) {
         await service.share(shareClick({ messageId: `m${n}` }).interaction);

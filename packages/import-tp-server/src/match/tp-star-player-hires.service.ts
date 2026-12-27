@@ -175,7 +175,7 @@ export class TpStarPlayerHiresService {
         }
       }
     }
-    return [...hires.values()];
+    return hires.values().toArray();
   }
 
   /**

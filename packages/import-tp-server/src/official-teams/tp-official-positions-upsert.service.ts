@@ -176,7 +176,7 @@ export class TpOfficialPositionsUpsertService {
         });
       }
     }
-    return { imported, slots: [...slotsByPositionId.values()] };
+    return { imported, slots: slotsByPositionId.values().toArray() };
   }
 
   /** Every listed position grouped by (race row, name), official values winning. */

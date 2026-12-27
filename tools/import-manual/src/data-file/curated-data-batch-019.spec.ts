@@ -63,7 +63,7 @@ function trophiesBefore019(): TrophyEntry[] {
       byName.set(trophy.name, trophy);
     }
   }
-  return [...byName.values()];
+  return byName.values().toArray();
 }
 
 describe('curated batch 019 trophy sort order', () => {

@@ -109,7 +109,7 @@ describe('BblMatchDetailReaderService', () => {
 
     const result = await service.getMatchTeamsByBblId([]);
 
-    expect([...result.keys()]).toEqual(['100']);
+    expect(result.keys().toArray()).toEqual(['100']);
   });
 
   it('memoizes: a second call does not re-read the source', async () => {

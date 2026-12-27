@@ -75,9 +75,13 @@ export class TpOfficialStarNormalizerService {
     const winners = new Map<string, TpOfficialPosition>();
     for (const [name, byRaceName] of byStar) {
       // Never empty: a star name is only added along with a listing.
-      const winner = [...byRaceName.values()].reduce((current, candidate) =>
-        this.precedence.replaces({ current, candidate }) ? candidate : current,
-      );
+      const winner = byRaceName
+        .values()
+        .reduce((current, candidate) =>
+          this.precedence.replaces({ current, candidate })
+            ? candidate
+            : current,
+        );
       winners.set(name, winner.position);
     }
     return winners;

@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
+import eslintPluginUnicorn from 'eslint-plugin-unicorn';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -132,6 +133,7 @@ export default tseslint.config(
   {
     plugins: {
       'simple-import-sort': simpleImportSort,
+      unicorn: eslintPluginUnicorn,
       local: {
         rules: {
           'max-function-params': maxFunctionParams,
@@ -185,6 +187,20 @@ export default tseslint.config(
       'simple-import-sort/exports': 'error',
       'local/max-function-params': ['error', { max: 3 }],
       'local/no-test-helper-imports': 'error',
+      // Built-in constructs over hand-rolled equivalents. Picked one by one
+      // instead of taking unicorn's preset. prefer-iterator-to-array-at-end
+      // and no-useless-iterator-to-array are left out: they go by the method
+      // name, so they also report cheerio's toArray(), whose map and filter
+      // pass their arguments in another order.
+      'unicorn/no-unused-iterator-helper': 'error',
+      'unicorn/prefer-group-by': 'error',
+      'unicorn/prefer-iterator-helpers': 'error',
+      'unicorn/prefer-iterator-to-array': 'error',
+      'unicorn/prefer-promise-try': 'error',
+      'unicorn/prefer-promise-with-resolvers': 'error',
+      'unicorn/prefer-regexp-escape': 'error',
+      'unicorn/prefer-set-has': 'error',
+      'unicorn/prefer-set-methods': 'error',
     },
   },
   {

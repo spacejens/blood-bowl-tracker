@@ -54,7 +54,7 @@ export class StoredSkillRawMatchService {
         rawOnly: [],
       };
     }
-    const idByName = await this.resolveRawSkillIds([...raw.keys()]);
+    const idByName = await this.resolveRawSkillIds(raw.keys().toArray());
     const accounts = (
       name: string,
       origin: SkillOrigin,

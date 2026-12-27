@@ -256,17 +256,19 @@ export class PlayerPageParser {
     if (header.length === 0) {
       return undefined;
     }
-    const sources = header
-      .find('img')
-      .toArray()
-      .map((image) => $(image).attr('src') ?? '');
-    if (sources.includes(DEAD_ICON_SRC)) {
+    const sources = new Set(
+      header
+        .find('img')
+        .toArray()
+        .map((image) => $(image).attr('src') ?? ''),
+    );
+    if (sources.has(DEAD_ICON_SRC)) {
       return 'dead';
     }
-    if (sources.includes(RETIRED_ICON_SRC)) {
+    if (sources.has(RETIRED_ICON_SRC)) {
       return 'retired';
     }
-    if (sources.includes(TEMPORARILY_RETIRED_ICON_SRC)) {
+    if (sources.has(TEMPORARILY_RETIRED_ICON_SRC)) {
       return 'temporarily_retired';
     }
     return 'active';

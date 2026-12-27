@@ -257,33 +257,29 @@ export class TpRosterFilesImportService {
     rosters: RosterEntry[],
     legacyIdsByUuid: ReadonlyMap<string, string>,
   ): DistinctRosterCopy[] {
-    const byKey = new Map<string, RosterEntry[]>();
-    for (const entry of rosters) {
+    const byKey = Map.groupBy(rosters, (entry) => {
       const teamKey = this.ids.teamKey(entry.roster.id, legacyIdsByUuid);
-      const key = `${entry.era}\t${teamKey}`;
-      const bucket = byKey.get(key);
-      if (bucket === undefined) {
-        byKey.set(key, [entry]);
-      } else {
-        bucket.push(entry);
-      }
-    }
-    return [...byKey.values()].map((copies) => {
-      const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
-      const tied = this.precedence.newest({
-        copies,
-        finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
-        ties: 'all',
-      });
-      const entry =
-        tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
-      if (entry === undefined) {
-        throw new Error(
-          `No roster copy was chosen among those read as ${bucketTpIds.join(', ')}.`,
-        );
-      }
-      return { entry, bucketTpIds };
+      return `${entry.era}\t${teamKey}`;
     });
+    return byKey
+      .values()
+      .map((copies) => {
+        const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
+        const tied = this.precedence.newest({
+          copies,
+          finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
+          ties: 'all',
+        });
+        const entry =
+          tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
+        if (entry === undefined) {
+          throw new Error(
+            `No roster copy was chosen among those read as ${bucketTpIds.join(', ')}.`,
+          );
+        }
+        return { entry, bucketTpIds };
+      })
+      .toArray();
   }
 
   private statesModifiers(roster: RosterEntry['roster']): boolean {

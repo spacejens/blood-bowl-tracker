@@ -81,12 +81,11 @@ describe('ShutdownDrainService', () => {
   });
 
   it('drains running TP imports when the module is destroyed, waiting for the drain', async () => {
-    let finishDrain!: () => void;
-    tpImportShutdown.drain.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finishDrain = resolve;
-      }),
-    );
+    const {
+      promise: drained,
+      resolve: finishDrain,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    tpImportShutdown.drain.mockReturnValue(drained);
     let done = false;
     const destroying = service.onModuleDestroy().then(() => {
       done = true;
@@ -123,12 +122,11 @@ describe('ShutdownDrainService', () => {
   });
 
   it('waits for the TP feed handlers only after the drain has finished', async () => {
-    let finishDrain!: () => void;
-    tpImportShutdown.drain.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finishDrain = resolve;
-      }),
-    );
+    const {
+      promise: drained,
+      resolve: finishDrain,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    tpImportShutdown.drain.mockReturnValue(drained);
 
     const destroying = service.onModuleDestroy();
     await new Promise((resolve) => setImmediate(resolve));
@@ -140,12 +138,11 @@ describe('ShutdownDrainService', () => {
   });
 
   it('waits for the TP feed handlers to settle', async () => {
-    let finishSettle!: () => void;
-    feedListener.settle.mockReturnValue(
-      new Promise<void>((resolve) => {
-        finishSettle = resolve;
-      }),
-    );
+    const {
+      promise: feedSettled,
+      resolve: finishSettle,
+    }: PromiseWithResolvers<void> = Promise.withResolvers();
+    feedListener.settle.mockReturnValue(feedSettled);
     let done = false;
 
     const destroying = service.onModuleDestroy().then(() => {

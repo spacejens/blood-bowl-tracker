@@ -435,7 +435,7 @@ describe('curated data files - characteristics', () => {
     // "First era" and "First Stunty Leeg era" span CRP, CRP+ and BB2016
     // together, so a position curated for CRP was playable under BB2016 too
     // unless BB2016 dropped its team list.
-    expect([...crp].filter((id) => !bb2016.has(id)).sort()).toEqual(
+    expect([...crp.difference(bb2016)].sort()).toEqual(
       [...droppedInBb2016].sort(),
     );
   });

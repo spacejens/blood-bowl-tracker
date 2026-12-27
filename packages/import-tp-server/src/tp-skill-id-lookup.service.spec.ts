@@ -44,7 +44,7 @@ describe('TpSkillIdLookupService', () => {
           ['Loner', new Set([60])],
         ]),
       );
-      expect([...byName.keys()]).toEqual(['Block', 'Loner']);
+      expect(byName.keys().toArray()).toEqual(['Block', 'Loner']);
       expect([...(byName.get('Block') ?? [])]).toEqual([41, 1041]);
     });
 

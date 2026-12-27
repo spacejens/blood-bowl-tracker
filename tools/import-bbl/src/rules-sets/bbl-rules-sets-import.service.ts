@@ -45,7 +45,7 @@ export class BblRulesSetsImportService {
     const rulesSetsByName = new Map<string, RulesSet>();
 
     const names = [
-      ...new Set([...erasByName.values()].flatMap((e) => e.rulesSetNames)),
+      ...new Set(erasByName.values().flatMap((e) => e.rulesSetNames)),
     ];
 
     const bootstrap = await this.externalSystemBootstrap.bootstrap([

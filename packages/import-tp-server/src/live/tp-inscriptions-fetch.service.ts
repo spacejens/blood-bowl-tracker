@@ -98,6 +98,6 @@ export class TpInscriptionsFetchService {
         return undefined;
       }
     }
-    return [...teams.values()];
+    return teams.values().toArray();
   }
 }

@@ -174,7 +174,7 @@ export class TpBracketFetchService {
         listed.set(fixture.id, { fixture, phase });
       }
     }
-    const entries = [...listed.values()];
+    const entries = listed.values().toArray();
     const matches = entries.map(({ fixture, phase }) => ({
       id: fixture.id,
       phaseOrder: phase.order,

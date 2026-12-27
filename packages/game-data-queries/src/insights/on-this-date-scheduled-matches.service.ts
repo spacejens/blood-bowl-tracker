@@ -102,6 +102,6 @@ export class OnThisDateScheduledMatchesService {
       entry.teams.push({ teamId, teamName, raceName, coachName });
       byMatch.set(match.matchId, entry);
     }
-    return [...byMatch.values()];
+    return byMatch.values().toArray();
   }
 }

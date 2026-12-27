@@ -115,7 +115,7 @@ Turns a free-form idea (`/write-issue <text>`) into one or more well-worded GitH
 
 ## codebase-review
 
-Reviews the whole codebase against a fixed list of criteria — repo conventions no ESLint rule enforces, plus documentation quality — and, once you confirm what it found, reports it as GitHub issues (`/codebase-review`). It changes nothing and opens no PR; see `.claude/skills/codebase-review/SKILL.md` for the exact criteria and confirmation flow. Run it periodically, independent of feature work; `code-hygiene` is its counterpart for the mechanical checks a tool can fix on its own.
+Reviews the whole codebase against a fixed list of criteria — repo conventions no ESLint rule enforces, whether the language target is current and well used, plus documentation quality — and, once you confirm what it found, reports it as GitHub issues (`/codebase-review`). It changes nothing and opens no PR; see `.claude/skills/codebase-review/SKILL.md` for the exact criteria and confirmation flow. Run it periodically, independent of feature work; `code-hygiene` is its counterpart for the mechanical checks a tool can fix on its own.
 
 ## Continuous integration
 

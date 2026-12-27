@@ -38,8 +38,9 @@ export class PositionKeywordsSectionService {
         existing.keywords.push(row.keywordName);
       }
     }
-    return [...byRulesSet.values()].map(
-      (group) => `${group.name} keywords: ${group.keywords.join(', ')}`,
-    );
+    return byRulesSet
+      .values()
+      .map((group) => `${group.name} keywords: ${group.keywords.join(', ')}`)
+      .toArray();
   }
 }

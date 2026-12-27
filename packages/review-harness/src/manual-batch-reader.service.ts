@@ -51,7 +51,7 @@ export class ManualBatchReaderService {
       const key = keyOf(entry);
       byKey.set(key === '' ? `#${index}` : key, entry);
     });
-    return [...byKey.values()];
+    return byKey.values().toArray();
   }
 
   /** Every top-level array section of every `.json5` file of every batch. */

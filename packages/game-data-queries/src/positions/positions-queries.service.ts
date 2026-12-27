@@ -106,7 +106,7 @@ export class PositionsQueriesService {
         racesById.set(row.raceId, { id: row.raceId, name: row.raceName });
       }
     }
-    return { name: first.name, races: [...racesById.values()] };
+    return { name: first.name, races: racesById.values().toArray() };
   }
 
   /**

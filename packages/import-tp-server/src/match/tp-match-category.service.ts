@@ -178,9 +178,10 @@ export class TpMatchCategoryService {
         });
       }
     }
-    return [...byKey.values()].sort(
-      (a, b) => a.phaseOrder - b.phaseOrder || a.round - b.round,
-    );
+    return byKey
+      .values()
+      .toArray()
+      .sort((a, b) => a.phaseOrder - b.phaseOrder || a.round - b.round);
   }
 
   /**
@@ -234,11 +235,10 @@ export class TpMatchCategoryService {
     winners: string[],
   ): void {
     const teams = [homeTeamTpId, awayTeamTpId];
-    const semifinalists = semifinals.flatMap((m) => [
-      m.homeTeamTpId,
-      m.awayTeamTpId,
-    ]);
-    if (!teams.every((team) => semifinalists.includes(team))) {
+    const semifinalists = new Set(
+      semifinals.flatMap((m) => [m.homeTeamTpId, m.awayTeamTpId]),
+    );
+    if (!teams.every((team) => semifinalists.has(team))) {
       throw this.stageUnknown(
         semifinals.length === 1
           ? 'the only match of its last stage has a team that did not play in ' +

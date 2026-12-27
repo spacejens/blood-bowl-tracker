@@ -57,7 +57,7 @@ export class PositionCharacteristicsDbRendererService {
         `Race "${race.raceName}" has no era mapped to a rules set.`,
       );
     }
-    const stored = await this.storedRows([...unique.keys()]);
+    const stored = await this.storedRows(unique.keys().toArray());
     // A position row carries the one era it belongs to; a race can span
     // several eras, and each era maps to its own rules set(s), so a position
     // from one era is not automatically available under another era's rules
@@ -92,11 +92,13 @@ export class PositionCharacteristicsDbRendererService {
     // kept only as a defensive default for the Map lookup.
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
-    const rows: TableRow[] = [...unique.entries()]
-      .filter(([positionId]) =>
-        [...(positionEraIds.get(positionId) ?? new Set<number>())].some(
-          (eraId) => validEraIds.has(eraId),
-        ),
+    const rows: TableRow[] = unique
+      .entries()
+      .filter(
+        ([positionId]) =>
+          !(positionEraIds.get(positionId) ?? new Set<number>()).isDisjointFrom(
+            validEraIds,
+          ),
       )
       .map(([positionId, positionName]) => {
         const row = stored.get(`${positionId}:${rulesSet.rulesSetId}`);
@@ -124,7 +126,8 @@ export class PositionCharacteristicsDbRendererService {
           this.formats.format(row.armour, rulesSet.armourFormat),
         ];
         return cells;
-      });
+      })
+      .toArray();
     return (
       this.html.subheading(rulesSet.rulesSetName) +
       this.html.table(['Position', ...PLAYER_CHARACTERISTICS], rows)

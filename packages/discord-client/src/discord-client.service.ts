@@ -702,9 +702,9 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     handlers: Map<string, T>,
     customId: string,
   ): { prefix: string; handler: T } | undefined {
-    const entry = [...handlers.entries()].find(([prefix]) =>
-      customId.startsWith(prefix),
-    );
+    const entry = handlers
+      .entries()
+      .find(([prefix]) => customId.startsWith(prefix));
     return entry ? { prefix: entry[0], handler: entry[1] } : undefined;
   }
 

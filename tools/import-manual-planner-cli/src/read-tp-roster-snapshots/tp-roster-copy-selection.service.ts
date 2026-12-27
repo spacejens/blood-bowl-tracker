@@ -80,7 +80,9 @@ export class TpRosterCopySelectionService {
     for (const location of input.unreadable) {
       groupOf(location).undetermined = true;
     }
-    return [...groups.values()]
+    return groups
+      .values()
+      .toArray()
       .sort((a, b) => this.compareGroups(a, b))
       .map((group) => this.group(group));
   }
@@ -121,9 +123,7 @@ export class TpRosterCopySelectionService {
         .map((copy) => copy.source)
         .sort((a, b) => this.compare(a, b)),
       listed: this.ids(listed),
-      listedElsewhere: this.ids(
-        new Set([...all].filter((id) => !listed.has(id))),
-      ),
+      listedElsewhere: this.ids(all.difference(listed)),
     };
   }
 

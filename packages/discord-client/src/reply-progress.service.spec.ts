@@ -621,12 +621,11 @@ describe('ReplyProgressService', () => {
       const { interaction, editReply, send, remove } = stub();
       editReply.mockRejectedValue(EXPIRED);
       await service.update(interaction, 'Teams: 1/2');
-      let finishDeletion!: () => void;
-      remove.mockReturnValue(
-        new Promise<void>((resolve) => {
-          finishDeletion = resolve;
-        }),
-      );
+      const {
+        promise: deleted,
+        resolve: finishDeletion,
+      }: PromiseWithResolvers<void> = Promise.withResolvers();
+      remove.mockReturnValue(deleted);
 
       const posting = service.postToChannel(
         interaction,

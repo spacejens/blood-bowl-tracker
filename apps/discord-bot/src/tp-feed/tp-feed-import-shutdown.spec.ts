@@ -55,18 +55,6 @@ const INTERRUPTED = {
   alreadyReported: true,
 };
 
-/** A promise the test settles by hand. */
-function deferred<T = void>(): {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-} {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((settle) => {
-    resolve = settle;
-  });
-  return { promise, resolve };
-}
-
 /** Lets every already-settled promise callback run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -156,7 +144,7 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('fails the jobs queued behind the running one as not run once shutdown has begun', async () => {
-    const running = deferred<TpImportOutcome>();
+    const running = Promise.withResolvers<TpImportOutcome>();
     dispatch.dispatch.mockReturnValueOnce(running.promise);
     shutdown.register
       .mockReturnValueOnce(registration)
@@ -191,7 +179,7 @@ describe('TpFeedImportService at shutdown', () => {
     dispatch.dispatch.mockReturnValue(
       new Promise<TpImportOutcome>(() => undefined),
     );
-    const posted = deferred();
+    const posted: PromiseWithResolvers<void> = Promise.withResolvers();
     blockNotice.announceInterrupted.mockReturnValue(posted.promise);
 
     void service.enqueue(HIRED);
@@ -214,7 +202,7 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('ignores the import finishing after the interruption', async () => {
-    const running = deferred<TpImportOutcome>();
+    const running = Promise.withResolvers<TpImportOutcome>();
     dispatch.dispatch.mockReturnValue(running.promise);
 
     const job = service.enqueue(HIRED);
@@ -227,7 +215,7 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('posts no interruption for a job whose import already finished', async () => {
-    const running = deferred<TpImportOutcome>();
+    const running = Promise.withResolvers<TpImportOutcome>();
     dispatch.dispatch.mockReturnValue(running.promise);
 
     const job = service.enqueue(HIRED);

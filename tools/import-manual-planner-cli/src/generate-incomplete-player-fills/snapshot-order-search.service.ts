@@ -187,9 +187,9 @@ export class SnapshotOrderSearchService {
   ): boolean {
     let previous = -1;
     for (const report of fixed) {
-      const placed = [...steps.entries()].find(
-        ([, step]) => step.skillId === report.skillId,
-      );
+      const placed = steps
+        .entries()
+        .find(([, step]) => step.skillId === report.skillId);
       if (placed === undefined) {
         return false;
       }

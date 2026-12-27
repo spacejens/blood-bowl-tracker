@@ -59,7 +59,7 @@ export class ReferenceLookupService {
     for (const ref of refs) {
       distinct.set(this.keyOf(ref), ref);
     }
-    const unique = [...distinct.values()];
+    const unique = distinct.values().toArray();
     if (unique.length === 0) {
       return new ResolvedReferences();
     }

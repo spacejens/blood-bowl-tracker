@@ -171,7 +171,10 @@ describe('BblRulesSetsImportService', () => {
 
     const outcome = await service.importRulesSets(firstEraOnly);
 
-    expect([...outcome.rulesSetsByName.keys()]).toEqual(['CRP+', 'BB2016']);
+    expect(outcome.rulesSetsByName.keys().toArray()).toEqual([
+      'CRP+',
+      'BB2016',
+    ]);
     expect(resultArgs(mocks.importResults)).toEqual({
       imported: 2,
       errors: [missingField],

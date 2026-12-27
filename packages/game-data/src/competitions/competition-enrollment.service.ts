@@ -99,9 +99,7 @@ export class CompetitionEnrollmentService {
       this.checkEraChange({ competitionName, eraId, enrolled });
     }
     const enrolledIds = new Set(enrolled.map((row) => row.teamEraId));
-    const newIds = [...new Set(data.teamEraIds)].filter(
-      (id) => !enrolledIds.has(id),
-    );
+    const newIds = [...new Set(data.teamEraIds).difference(enrolledIds)];
     if (newIds.length === 0) {
       return;
     }

@@ -149,7 +149,7 @@ export class PlannedMatchesService {
         );
       }
       const linked = new Set(links.map(({ teamEraId }) => teamEraId));
-      const missing = [...current].filter((id) => !linked.has(id));
+      const missing = [...current.difference(linked)];
       const stale = links.filter(({ teamEraId }) => !current.has(teamEraId));
       // There are at most as many links as current teams, so every stale link
       // has a missing team to take over.

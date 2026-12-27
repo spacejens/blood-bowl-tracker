@@ -376,19 +376,17 @@ describe('ResilientFetchService', () => {
           method: 'POST',
           body: '{}',
         });
-      let succeed!: (response: Response) => void;
-      let failFirstAttempt!: (error: unknown) => void;
+      const { promise: okResponse, resolve: succeed } =
+        Promise.withResolvers<Response>();
+      const { promise: firstSlowAttempt, reject: failFirstAttempt } =
+        Promise.withResolvers<Response>();
       let slowCalls = 0;
       fetchMock.mockImplementation((request: Request): unknown => {
         if (request.url.endsWith('/ok')) {
-          return new Promise<Response>((resolve) => {
-            succeed = resolve;
-          });
+          return okResponse;
         }
         if (request.url.endsWith('/slow') && slowCalls++ === 0) {
-          return new Promise<Response>((_resolve, reject) => {
-            failFirstAttempt = reject;
-          });
+          return firstSlowAttempt;
         }
         return Promise.reject(new TypeError('fetch failed'));
       });

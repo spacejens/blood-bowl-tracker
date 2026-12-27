@@ -411,6 +411,6 @@ export class TpRosterPlayerSkillsService {
       }
       byKey.set(key, free ? { ...winner, isFreeExtra: true } : winner);
     }
-    return [...byKey.values()];
+    return byKey.values().toArray();
   }
 }
