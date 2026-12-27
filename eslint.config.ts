@@ -113,12 +113,15 @@ export default tseslint.config(
           defaultProject: 'tsconfig.eslint.json',
           // typescript-eslint caps the synthetic default project at 8 files
           // and then refuses to lint, because a large default project is slow.
-          // The cap is one number for the whole repository, and editors and
-          // runs from the root can reach files from many workspaces at once,
-          // so it is set higher here. A `test/` directory that grows large
-          // gets its own tsconfig.json, extending its package's
-          // tsconfig.test.json, instead of this number being raised: its files
-          // then belong to a real project and do not count toward the cap.
+          // The cap applies to each ESLint process. `pnpm lint` runs one per
+          // workspace and stays well below it; the higher number is headroom
+          // for an editor or a run from the root, which can open files from
+          // several workspaces (though not every file listed above). A `test/`
+          // directory that grows large gets its own tsconfig.json, extending
+          // its package's tsconfig.test.json (create one if missing), and
+          // loses its entry above, instead of this number being raised: its
+          // files then belong to a real project and do not count toward the
+          // cap.
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 50,
         },
         tsconfigRootDir: import.meta.dirname,
