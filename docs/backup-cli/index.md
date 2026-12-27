@@ -261,10 +261,11 @@ node tools/backup-cli/dist/main.js <subcommand>
 
 On success, every subcommand prints JSON on stdout. On failure it prints
 `{"error": ...}` on stderr and exits with status 1, like the repo's other
-CLIs. `create` needs `pg_dump` on `PATH`, and `verify`, `restore` and
-`restore-production` need `pg_restore` and `psql`, each at the production
-server's major version or newer. `raise-alert` and `resolve-alert` need `gh`
-on `PATH`.
+CLIs. `create` needs `pg_dump` on `PATH`, at the production server's major
+version or newer. `verify`, `restore` and `restore-production` need
+`pg_restore` and `psql`, at the major version of the `pg_dump` that wrote the
+backup (`POSTGRES_CLIENT_MAJOR_VERSION` in `backup-production.yml`) or newer.
+`raise-alert` and `resolve-alert` need `gh` on `PATH`.
 
 ## Configuration
 
