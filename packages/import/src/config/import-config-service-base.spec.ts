@@ -49,7 +49,7 @@ describe('createImportConfigServiceBase', () => {
   it('exposes raw top-level values through the config-loader base', async () => {
     const path = writeConfig(`{ league: { name: 'tLoEG' } }`);
     const service = await makeService(path);
-    expect(service.get<{ name: string }>('league')?.name).toBe('tLoEG');
+    expect(service.get('league')).toMatchObject({ name: 'tLoEG' });
   });
 
   it('throws when the file is missing, since connection is not set', async () => {

@@ -18,7 +18,7 @@ export class LeagueConfigService {
    * systems. Order is preserved. League names must be unique.
    */
   getLeagueNames(): string[] {
-    const raw = this.config.get<unknown>('leagues');
+    const raw = this.config.get('leagues');
     if (raw === undefined) {
       throw new Error(
         'leagues is not set in import-bbl-config.json5. Set it to a ' +

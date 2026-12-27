@@ -10,16 +10,34 @@ import {
 } from '@blood-bowl-tracker/import';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import type { MockInstance } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
-import { asProviderMethod, curatedEra } from '../import-package.test-helpers';
+import { curatedEra } from '../import-package.test-helpers';
 import { TpRulesSetsImportService } from './tp-rules-sets-import.service';
 
 interface MakeServiceOptions {
-  bootstrap: ReturnType<typeof vi.fn>;
-  upsertRulesSet: ReturnType<typeof vi.fn>;
+  bootstrap: Mock<ExternalSystemBootstrapService['bootstrap']>;
+  upsertRulesSet: Mock<RulesSetsImportService['upsert']>;
+}
+
+type RulesSetRecord = Awaited<ReturnType<RulesSetsImportService['upsert']>>;
+
+/** A full upsert result for the tests that only care about a rules set's identity. */
+function rulesSetRecord(id: number, name: string): NonNullable<RulesSetRecord> {
+  return {
+    id,
+    name,
+    moveFormat: 'bare',
+    strengthFormat: 'bare',
+    agilityFormat: 'plus',
+    passingFormat: 'plus',
+    armourFormat: 'plus',
+    lastingInjuriesNeverHeal: false,
+    createdAt: new Date('2024-01-01T00:00:00Z'),
+    created: true,
+  };
 }
 
 type ResultSpy = MockInstance<ImportResultService['result']>;
@@ -40,11 +58,9 @@ async function makeService({
   resultSpy: ResultSpy;
 }> {
   const rulesSetsImport = mock<RulesSetsImportService>();
-  rulesSetsImport.upsert.mockImplementation(asProviderMethod(upsertRulesSet));
+  rulesSetsImport.upsert.mockImplementation(upsertRulesSet);
   const externalSystemBootstrap = mock<ExternalSystemBootstrapService>();
-  externalSystemBootstrap.bootstrap.mockImplementation(
-    asProviderMethod(bootstrap),
-  );
+  externalSystemBootstrap.bootstrap.mockImplementation(bootstrap);
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -76,11 +92,13 @@ const erasByName = new Map<string, Era>([
 
 describe('TpRulesSetsImportService', () => {
   it('attaches the TP id to each distinct curated rules set, found by its Name id', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertRulesSet = vi
-      .fn()
-      .mockResolvedValueOnce({ id: 100, name: 'LRB6' })
-      .mockResolvedValueOnce({ id: 200, name: 'BB2020' });
+      .fn<RulesSetsImportService['upsert']>()
+      .mockResolvedValueOnce(rulesSetRecord(100, 'LRB6'))
+      .mockResolvedValueOnce(rulesSetRecord(200, 'BB2020'));
     const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
@@ -120,8 +138,10 @@ describe('TpRulesSetsImportService', () => {
   });
 
   it('upserts nothing when no era was imported', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertRulesSet = vi.fn();
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertRulesSet = vi.fn<RulesSetsImportService['upsert']>();
     const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
@@ -134,14 +154,16 @@ describe('TpRulesSetsImportService', () => {
   });
 
   it('records one error and imports nothing when an external system upsert fails', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({
-      ok: false,
-      error: {
-        item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'] },
-        message: 'network timeout',
-      },
-    });
-    const upsertRulesSet = vi.fn();
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({
+        ok: false,
+        error: {
+          item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'] },
+          message: 'network timeout',
+        },
+      });
+    const upsertRulesSet = vi.fn<RulesSetsImportService['upsert']>();
     const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,
@@ -160,14 +182,16 @@ describe('TpRulesSetsImportService', () => {
   });
 
   it('keeps only the upsert error for a rules set missing from the catalog, and imports the rest', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const missingField = {
       item: { externalIds: [] },
       message: 'Failed to import rules set "BB2020": name is required',
     };
     const upsertRulesSet = vi
-      .fn()
-      .mockResolvedValueOnce({ id: 100, name: 'LRB6' })
+      .fn<RulesSetsImportService['upsert']>()
+      .mockResolvedValueOnce(rulesSetRecord(100, 'LRB6'))
       .mockImplementationOnce((_data: unknown, errors: unknown[]) => {
         errors.push(missingField);
         return Promise.resolve(undefined);
@@ -186,11 +210,13 @@ describe('TpRulesSetsImportService', () => {
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertRulesSet = vi
-      .fn()
-      .mockResolvedValueOnce({ id: 100, name: 'LRB6' })
-      .mockResolvedValueOnce({ id: 200, name: 'BB2020' });
+      .fn<RulesSetsImportService['upsert']>()
+      .mockResolvedValueOnce(rulesSetRecord(100, 'LRB6'))
+      .mockResolvedValueOnce(rulesSetRecord(200, 'BB2020'));
     const { service, resultSpy } = await makeService({
       bootstrap,
       upsertRulesSet,

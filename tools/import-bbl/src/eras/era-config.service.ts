@@ -51,7 +51,7 @@ export class EraConfigService {
    * teams, matches, positions. See eraConfigSchema for field meanings.
    */
   getEras(): EraConfig[] {
-    const leaguesRaw = this.config.get<unknown>('leagues');
+    const leaguesRaw = this.config.get('leagues');
     if (leaguesRaw === undefined) {
       throw new Error(
         'leagues is not set in import-bbl-config.json5. Set it to a ' +

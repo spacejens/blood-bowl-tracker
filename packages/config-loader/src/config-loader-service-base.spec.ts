@@ -78,7 +78,7 @@ describe('createConfigLoaderServiceBase', () => {
       dataDir: 'data/',
     }`);
     const service = await makeService(path);
-    expect(service.get<{ name: string }>('league')?.name).toBe('tLoEG');
+    expect(service.get('league')).toMatchObject({ name: 'tLoEG' });
     expect(service.get('dataDir')).toBe('data/');
   });
 
