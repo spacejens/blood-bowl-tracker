@@ -39,6 +39,7 @@ import type {
   ContractProcedure,
   ErrorMap,
   InferSchemaInput,
+  InferSchemaOutput,
   Meta,
 } from '@orpc/contract';
 import { implement } from '@orpc/server';
@@ -57,6 +58,12 @@ import type {
 import { RulesSetRoutesService } from './rules-set-routes.service';
 import { TpRoutesService } from './tp-routes.service';
 import { UpsertHandlerService } from './upsert-handler.service';
+
+/** One element of a batch procedure's parsed input array. */
+type BatchItem<TInputSchema extends AnySchema> =
+  InferSchemaOutput<TInputSchema> extends readonly (infer TItem)[]
+    ? TItem
+    : never;
 
 /**
  * Assembles the oRPC router and supplies it through DI (the `RPC_ROUTER`
@@ -124,14 +131,14 @@ export class RpcRouterFactoryService {
     TOutputSchema extends AnySchema,
     TErrorMap extends ErrorMap & { CONFLICT: unknown; BAD_REQUEST: unknown },
     TMeta extends Meta,
-    TInput,
     TResult,
-    TEntity extends object,
   >(options: {
     procedure: ContractProcedure<TInputSchema, TOutputSchema, TErrorMap, TMeta>;
-    service: { upsert(input: TInput): Promise<TResult> };
+    service: {
+      upsert(input: InferSchemaOutput<TInputSchema>): Promise<TResult>;
+    };
     conflictError: abstract new (...args: never[]) => Error;
-    unwrap: (result: TResult) => { entity: TEntity; created: boolean };
+    unwrap: (result: TResult) => { entity: object; created: boolean };
   }) {
     return {
       upsert: implement(options.procedure).handler(
@@ -166,18 +173,16 @@ export class RpcRouterFactoryService {
     TOutputSchema extends AnySchema,
     TErrorMap extends ErrorMap,
     TMeta extends Meta,
-    TInput,
     TResult,
-    TEntity extends object,
   >(options: {
     procedure: ContractProcedure<TInputSchema, TOutputSchema, TErrorMap, TMeta>;
-    service: { upsert(input: TInput): Promise<TResult> };
+    service: { upsert(input: BatchItem<TInputSchema>): Promise<TResult> };
     conflictError: abstract new (...args: never[]) => Error;
-    unwrap: (result: TResult) => { entity: TEntity; created: boolean };
+    unwrap: (result: TResult) => { entity: object; created: boolean };
   }) {
     return {
       upsertBatch: implement(options.procedure).handler(async ({ input }) => {
-        const items = input as unknown as TInput[];
+        const items = input as unknown as BatchItem<TInputSchema>[];
         const results = await this.upsertHandler.runBatch(
           options.conflictError,
           items.map(
@@ -220,16 +225,16 @@ export class RpcRouterFactoryService {
    * The resolve procedures are one concrete type across every entity, so only
    * the two upsert procedures need their schema generics carried through.
    *
-   * This builder (and buildUpsertRoute/buildUpsertBatchRoute underneath it)
-   * erases the compile-time link between one entity's procedure, its
-   * game-data service, and its conflict-error class -- each is just a
+   * The compiler checks the service's input type against the procedure's
+   * schema, both here and in buildUpsertRoute/buildUpsertBatchRoute
+   * underneath. The conflict class and `unwrap` are unchecked: each is just a
    * concretely-typed value passed to a generic body. TErrorMap's
    * CONFLICT/BAD_REQUEST constraint (see buildUpsertRoute) catches a
    * procedure/handler-shape mismatch, but nothing here checks that
    * `conflictError` is actually *this* entity's conflict class, or that
-   * `unwrap` reads the right key off `service.upsert`'s result. That
-   * per-entity triple is verified only by each entity's own spec file
-   * exercising build()'s output end to end -- see the note on
+   * `unwrap` reads the right key off `service.upsert`'s result. That is
+   * verified only by each entity's own spec file exercising build()'s output
+   * end to end -- see the note on
    * rpc-router-factory-builders.service.spec.ts.
    */
   private buildStandardEntityRoutes<
@@ -241,9 +246,7 @@ export class RpcRouterFactoryService {
     TBatchOut extends AnySchema,
     TBatchErr extends ErrorMap,
     TBatchMeta extends Meta,
-    TInput,
     TResult,
-    TEntity extends object,
   >(options: {
     procedures: {
       upsert: ContractProcedure<TUpsertIn, TUpsertOut, TUpsertErr, TUpsertMeta>;
@@ -256,9 +259,13 @@ export class RpcRouterFactoryService {
       resolve: ResolveProcedure;
       resolveBatch: ResolveBatchProcedure;
     };
-    service: { upsert(input: TInput): Promise<TResult> } & ResolvableService;
+    service: {
+      upsert(
+        input: InferSchemaOutput<TUpsertIn> & BatchItem<TBatchIn>,
+      ): Promise<TResult>;
+    } & ResolvableService;
     conflictError: abstract new (...args: never[]) => Error;
-    unwrap: (result: TResult) => { entity: TEntity; created: boolean };
+    unwrap: (result: TResult) => { entity: object; created: boolean };
   }) {
     return {
       ...this.buildUpsertRoute({

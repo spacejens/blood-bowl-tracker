@@ -79,8 +79,9 @@ describe('FillIncompletePlayerSchema', () => {
 
   it('requires every field', () => {
     for (const key of Object.keys(fill)) {
-      const partial: Record<string, unknown> = { ...fill };
-      delete partial[key];
+      const partial = Object.fromEntries(
+        Object.entries(fill).filter(([name]) => name !== key),
+      );
       expect(FillIncompletePlayerSchema.safeParse(partial).success).toBe(false);
     }
   });

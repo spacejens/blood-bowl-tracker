@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { NothingDeclared } from '@blood-bowl-tracker/api-contract';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { defined } from '@blood-bowl-tracker/test-support';
@@ -67,7 +68,7 @@ describe('RpcMiddleware', () => {
 
   type RpcInterceptor = (options: {
     prefix: string;
-    context: Record<never, never>;
+    context: NothingDeclared;
     request: { method: string; url: URL };
     next: () => Promise<StandardHandleResult>;
   }) => Promise<StandardHandleResult>;
@@ -131,7 +132,7 @@ describe('RpcMiddleware', () => {
       url: '/rpc/coaches/upsert',
       headers: { authorization: 'Bearer bbl-secret' },
     } as unknown as IncomingMessage;
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 
@@ -168,7 +169,7 @@ describe('RpcMiddleware', () => {
       headers: { authorization: 'Bearer tp-secret' },
     } as unknown as IncomingMessage;
 
-    await middleware.use(req, {} as ServerResponse, next);
+    await middleware.use(req, mock<ServerResponse>(), next);
 
     expect(originContext.run).toHaveBeenCalledWith(
       'tp-import',
@@ -184,7 +185,7 @@ describe('RpcMiddleware', () => {
       url: '/rpc/unknown',
       headers: { authorization: 'Bearer bbl-secret' },
     } as unknown as IncomingMessage;
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 
@@ -197,7 +198,7 @@ describe('RpcMiddleware', () => {
       url: '/',
       headers: { authorization: 'Bearer bbl-secret' },
     } as unknown as IncomingMessage;
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 
@@ -213,7 +214,7 @@ describe('RpcMiddleware', () => {
       originalUrl: '/rpc/coaches/upsert',
       headers: { authorization: 'Bearer bbl-secret' },
     } as unknown as IncomingMessage & { originalUrl: string };
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 
@@ -307,7 +308,7 @@ describe('RpcMiddleware', () => {
       url: '/rpc/coaches/upsert',
       headers: { authorization: 'Bearer bbl-secret' },
     } as unknown as IncomingMessage;
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 
@@ -354,7 +355,7 @@ describe('RpcMiddleware', () => {
       url: '/',
       headers: {},
     } as unknown as IncomingMessage;
-    const res = {} as ServerResponse;
+    const res = mock<ServerResponse>();
 
     await middleware.use(req, res, next);
 

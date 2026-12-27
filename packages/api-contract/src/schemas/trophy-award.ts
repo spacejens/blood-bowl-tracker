@@ -55,7 +55,7 @@ export const UpsertTrophyAwardSchema = z
     grantedSkillId: z.number().int().nullable().optional(),
   })
   .refine((v) => v.teamEraId !== undefined || v.playerId !== null, {
-    message: 'teamEraId is required for a team award (playerId is null)',
+    error: 'teamEraId is required for a team award (playerId is null)',
     path: ['teamEraId'],
   });
 export type UpsertTrophyAward = z.infer<typeof UpsertTrophyAwardSchema>;

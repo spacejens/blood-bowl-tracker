@@ -1,5 +1,6 @@
 export { ApiUnreachableError } from './api-unreachable-error';
 export { contract } from './contract';
+export type { NothingDeclared } from './nothing-declared';
 export type { ResolveResult } from './resolve-procedure';
 export * from './schemas/advancement-cost';
 export * from './schemas/bounty';

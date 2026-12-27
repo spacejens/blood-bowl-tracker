@@ -4,6 +4,8 @@ import {
 } from '@orpc/contract';
 import { z } from 'zod';
 
+import type { NothingDeclared } from './nothing-declared';
+
 // The declared return type below is derived from these values with `typeof`,
 // so it follows what the builder passes to zod.
 const successShape = { success: z.literal(true), created: z.boolean() };
@@ -25,9 +27,6 @@ type BatchUpsertItemResult<TShape extends z.ZodRawShape> =
     'success'
   >;
 
-/** What oRPC's types use for "no errors declared" and "no metadata". */
-type Empty = Record<never, never>;
-
 /** A batch upsert contract procedure, declaring no errors and no metadata. */
 type BatchUpsertProcedure<
   TInput extends z.ZodType,
@@ -35,8 +34,8 @@ type BatchUpsertProcedure<
 > = ContractProcedureBuilderWithInputOutput<
   z.ZodArray<TInput>,
   z.ZodArray<BatchUpsertItemResult<TShape>>,
-  Empty,
-  Empty
+  NothingDeclared,
+  NothingDeclared
 >;
 
 /**

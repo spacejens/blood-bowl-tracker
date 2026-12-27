@@ -23,8 +23,7 @@ describe('UpsertMatchSchema', () => {
   });
 
   it('accepts a match with no name', () => {
-    const { name, ...withoutName } = valid;
-    void name;
+    const { name: _name, ...withoutName } = valid;
     const parsed = UpsertMatchSchema.parse(withoutName);
     expect(parsed.name).toBeUndefined();
   });

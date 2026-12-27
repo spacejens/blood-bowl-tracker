@@ -2,6 +2,7 @@ import type { ContractProcedureBuilderWithInputOutput } from '@orpc/contract';
 import { oc } from '@orpc/contract';
 import { z } from 'zod';
 
+import type { NothingDeclared } from './nothing-declared';
 import { ExternalIdSchema } from './schemas/external-id';
 
 /**
@@ -26,8 +27,8 @@ type ResolveProcedure<
 > = ContractProcedureBuilderWithInputOutput<
   TInput,
   TOutput,
-  Record<never, never>,
-  Record<never, never>
+  NothingDeclared,
+  NothingDeclared
 >;
 
 /** Resolve one external-id pair to the entity that already declares it. */

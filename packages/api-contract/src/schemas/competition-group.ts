@@ -42,7 +42,7 @@ export const UpsertCompetitionGroupSchema = z.object({
           return false;
         }
       },
-      { message: 'namePattern must be a valid regular expression' },
+      { error: 'namePattern must be a valid regular expression' },
     ),
   externalIds: z.array(ExternalIdSchema).min(1),
 });

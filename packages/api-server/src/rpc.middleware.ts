@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { NothingDeclared } from '@blood-bowl-tracker/api-contract';
 import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { NestMiddleware } from '@nestjs/common';
@@ -15,7 +16,7 @@ const RPC_PREFIX = '/rpc';
 
 @Injectable()
 export class RpcMiddleware implements NestMiddleware {
-  private readonly handler: RPCHandler<Record<never, never>>;
+  private readonly handler: RPCHandler<NothingDeclared>;
 
   private readonly logger = new Logger(RpcMiddleware.name);
 
