@@ -1,4 +1,6 @@
-import type { HtmlService } from './html.service';
+import { Injectable } from '@nestjs/common';
+
+import { HtmlService } from './html.service';
 import type { ReviewGap, ReviewSource } from './review.types';
 
 /** One data type's two panels for one reviewed entity. */
@@ -66,9 +68,11 @@ const STYLES = `
  * A tool subclasses this and supplies only what differs between reports: the
  * title, the noun for the reviewed entity, and how one entity's section looks.
  *
- * Deliberately not `@Injectable()`: it is never a provider itself — each
- * tool's concrete subclass carries the decorator.
+ * `@Injectable()` although it is never a provider itself: NestJS finds the
+ * constructor's metadata through the subclass's prototype chain, which is why
+ * a subclass needs no constructor of its own.
  */
+@Injectable()
 export abstract class ReportBuilderBase<TReviewed> {
   constructor(protected readonly html: HtmlService) {}
 

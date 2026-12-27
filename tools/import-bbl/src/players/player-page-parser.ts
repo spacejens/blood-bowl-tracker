@@ -10,13 +10,15 @@ import type {
 import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 import type { CheerioAPI } from 'cheerio';
-import type { AnyNode } from 'domhandler';
 
 import type { BblSkillRef } from '../shared/skill-entry.service';
 import { SkillEntryService } from '../shared/skill-entry.service';
 import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
 import { SustainedInjuriesParser } from './sustained-injuries.parser';
+
+/** A parsed DOM node, in the type cheerio itself uses. */
+type AnyNode = ReturnType<CheerioAPI['root']>[number]['children'][number];
 
 /** The label cell that identifies the sustained-injuries row. */
 const SUSTAINED_INJURIES_LABEL = 'Sustained Injuries:';
@@ -519,11 +521,11 @@ export class PlayerPageParser {
         }
         continue;
       }
-      const parts = element.text().split(',');
-      text += parts[0];
-      for (const part of parts.slice(1)) {
-        flush();
-        text = part;
+      for (const [index, part] of element.text().split(',').entries()) {
+        if (index > 0) {
+          flush();
+        }
+        text += part;
       }
     }
     flush();

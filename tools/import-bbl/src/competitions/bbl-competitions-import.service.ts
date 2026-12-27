@@ -498,7 +498,7 @@ export class BblCompetitionsImportService {
   } {
     const day = this.eraEndDate.isoDayOf(date);
     for (const era of eras) {
-      if (era.dates.autoAssignByDate === false) {
+      if (!era.dates.autoAssignByDate) {
         continue;
       }
       const curated = erasByName.get(era.identity.name);

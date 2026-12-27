@@ -1,5 +1,5 @@
 import { defined } from '@blood-bowl-tracker/test-support';
-import type { INestApplicationContext } from '@nestjs/common';
+import { type INestApplicationContext, Module } from '@nestjs/common';
 import type { Mock, MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,6 +39,7 @@ vi.mock('@blood-bowl-tracker/cli-shared', () => ({
     cliShared.get()(options),
 }));
 
+@Module({})
 class TestAppModule {}
 
 class StubReviewRunner {

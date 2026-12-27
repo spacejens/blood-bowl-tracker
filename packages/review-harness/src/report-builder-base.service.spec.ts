@@ -29,10 +29,6 @@ class TestReportBuilderService extends ReportBuilderBase<TestItem> {
     plural: 'things',
   };
 
-  constructor(html: HtmlService) {
-    super(html);
-  }
-
   protected renderSection(item: TestItem, panels: ReviewPanel[]): string {
     return `<section class="thing"><h2>${this.html.escape(item.name)}</h2>${panels
       .map((panel) => this.panelPair(panel, item.source))
@@ -52,10 +48,6 @@ class NoSourceTestReportBuilderService extends ReportBuilderBase<TestItem> {
     singular: 'thing',
     plural: 'things',
   };
-
-  constructor(html: HtmlService) {
-    super(html);
-  }
 
   protected renderSection(item: TestItem, panels: ReviewPanel[]): string {
     return `<section class="thing"><h2>${this.html.escape(item.name)}</h2>${panels

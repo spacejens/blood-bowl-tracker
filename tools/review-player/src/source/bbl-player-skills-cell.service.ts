@@ -2,7 +2,11 @@ import type { PlayerCharacteristic } from '@blood-bowl-tracker/domain-enums';
 import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 import * as cheerio from 'cheerio';
-import type { AnyNode } from 'domhandler';
+
+/** A parsed DOM node, in the type cheerio itself uses. */
+type AnyNode = ReturnType<
+  cheerio.CheerioAPI['root']
+>[number]['children'][number];
 
 /** How many cells precede the Skills cell in the characteristics row. */
 const SKILLS_CELL_INDEX = PLAYER_CHARACTERISTICS.length;
@@ -170,11 +174,11 @@ export class BblPlayerSkillsCellService {
         }
         continue;
       }
-      const parts = element.text().split(',');
-      text += parts[0];
-      for (const part of parts.slice(1)) {
-        flush();
-        text = part;
+      for (const [index, part] of element.text().split(',').entries()) {
+        if (index > 0) {
+          flush();
+        }
+        text += part;
       }
     }
     flush();
