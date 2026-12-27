@@ -364,7 +364,7 @@ describe('Marking a trophy-granted skill free closes its slot (real Postgres)', 
 
     await service.unmarkTrophyGranted(
       fixtures.playerId,
-      defined(fixtures.skillIds['Tentacles']),
+      defined(fixtures.skillIds.Tentacles),
     );
 
     expect(await states()).toEqual([

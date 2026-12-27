@@ -102,7 +102,7 @@ function mockCompetitionLookup(
 async function makeService(
   matchesById: Record<string, BblMatch[]>,
   detailsById: Record<string, BblMatchDetails>,
-  competitionIdsByBblId: Map<string, number> = new Map(),
+  competitionIdsByBblId = new Map<string, number>(),
 ): Promise<{ service: BblMatchesImportService; mocks: Mocks }> {
   const matchListReader = mock<BblMatchListReaderService>();
   matchListReader.getMatchesByCompetitionId.mockResolvedValue(

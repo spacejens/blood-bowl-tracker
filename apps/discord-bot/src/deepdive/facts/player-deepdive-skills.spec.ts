@@ -101,9 +101,9 @@ describe('PlayerDeepdiveService skill lines', () => {
       description.indexOf('Starting skills:'),
     );
     expect(description.indexOf('Starting skills:')).toBeLessThan(
-      description.indexOf('Trophies:') === -1
-        ? description.length
-        : description.indexOf('Trophies:'),
+      description.includes('Trophies:')
+        ? description.indexOf('Trophies:')
+        : description.length,
     );
   });
 

@@ -28,8 +28,8 @@ describe('TpFeedBlockNoticeService', () => {
     formatter = mock<TpFeedFormatterService>();
     formatter.formatBlocked.mockReturnValue('blocked notice');
     formatter.formatResumed.mockReturnValue('resumed notice');
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [

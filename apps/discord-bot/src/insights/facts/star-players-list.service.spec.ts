@@ -218,7 +218,7 @@ describe('StarPlayersListService.resolve', () => {
       () => {
         const starPlayers = mock<StarPlayersService>();
 
-        starPlayers.listAll.mockReturnValue(new Promise(() => {}));
+        starPlayers.listAll.mockReturnValue(new Promise(() => undefined));
         return starPlayers;
       },
       STAR_PLAYERS_LIST_TIMEOUT_MESSAGE,

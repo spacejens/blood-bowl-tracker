@@ -7,14 +7,12 @@ import { TpBlockedError } from './tp-blocked.error';
  * is sent to TP before `retryAt`, the end of the last pause.
  */
 export class TpRateLimitedError extends TpBlockedError {
+  /** The HTTP status TP answered with: 429. */
+  override readonly httpStatus: number = 429;
+
   constructor(retryAt: Date) {
     super(retryAt);
     this.name = 'TpRateLimitedError';
     this.message = `TP kept answering HTTP 429 Too Many Requests, so the request was given up; no request is sent to TP before ${retryAt.toISOString()}`;
-  }
-
-  /** The HTTP status TP answered with: 429. */
-  override get httpStatus(): number {
-    return 429;
   }
 }

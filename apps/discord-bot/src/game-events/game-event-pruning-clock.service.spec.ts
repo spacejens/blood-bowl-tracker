@@ -62,7 +62,9 @@ describe('GameEventPruningClockService', () => {
   });
 
   it('logs how many events were pruned, without an error', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
     pruner.prune.mockResolvedValue(1200);
 
     await service.tick();
@@ -72,7 +74,9 @@ describe('GameEventPruningClockService', () => {
   });
 
   it('logs nothing when no event was pruned', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
 
     await service.tick();
 

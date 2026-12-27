@@ -20,7 +20,11 @@ describe('DatabaseTimeoutService', () => {
   it('falls back when work does not settle before the timeout', async () => {
     vi.useFakeTimers();
     try {
-      const promise = service.run<number>(new Promise(() => {}), -1, 2000);
+      const promise = service.run<number>(
+        new Promise(() => undefined),
+        -1,
+        2000,
+      );
       await vi.advanceTimersByTimeAsync(2000);
       await expect(promise).resolves.toBe(-1);
     } finally {

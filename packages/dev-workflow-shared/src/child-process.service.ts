@@ -27,7 +27,7 @@ export class ChildProcessService {
     // caller left to hand that to once the pid check below has passed, so
     // swallow it here rather than letting it become an unhandled exception —
     // the synchronous pid check is this method's only error signal.
-    child.on('error', () => {});
+    child.on('error', () => undefined);
     if (child.pid === undefined) {
       throw new Error(`${command} ${args.join(' ')} failed to start (no pid)`);
     }

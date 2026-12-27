@@ -29,7 +29,7 @@ describe('TpImportShutdownNoticeService', () => {
     config = mock<DiscordBotConfigService>();
     config.getDebugDiscordChannelId.mockReturnValue(DEBUG_CHANNEL);
     errorLog = mock<ErrorLogService>();
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpImportShutdownNoticeService,

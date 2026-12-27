@@ -411,7 +411,7 @@ describe('ErasListService.resolve', () => {
         (await makeServiceFromEras(eras)).resolve(FACT_SCOPE_ALL_TIME),
       () => {
         const eras = mock<ErasQueriesService>();
-        eras.listErasWithLeague.mockReturnValue(new Promise(() => {}));
+        eras.listErasWithLeague.mockReturnValue(new Promise(() => undefined));
         return eras;
       },
       ERAS_LIST_TIMEOUT_MESSAGE,

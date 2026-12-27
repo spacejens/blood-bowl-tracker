@@ -219,7 +219,7 @@ describe('CompetitionGroupsListService.resolve', () => {
       () => {
         const competitionGroups = mock<CompetitionGroupsQueriesService>();
         competitionGroups.listAllWithLeagueAndCount.mockReturnValue(
-          new Promise(() => {}),
+          new Promise(() => undefined),
         );
         return competitionGroups;
       },
