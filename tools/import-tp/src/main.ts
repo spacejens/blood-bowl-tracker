@@ -181,9 +181,13 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
     }
   }
   const matchEmbeddedPlayersByRosterId = new Map(
-    Array.from(matchEmbeddedPlayersByRosterIdMut.entries()).map(
-      ([rosterId, byPlayerId]) => [rosterId, freshness.entries(byPlayerId)],
-    ),
+    matchEmbeddedPlayersByRosterIdMut
+      .entries()
+      .map<[string, TpMatchEmbeddedPlayer[]]>(([rosterId, byPlayerId]) => [
+        rosterId,
+        freshness.entries(byPlayerId),
+      ])
+      .toArray(),
   );
 
   // Each roster file goes to the server as-is (tpRosters.import), which

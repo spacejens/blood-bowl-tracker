@@ -45,11 +45,14 @@ export class TpMatchEmbeddedPlayerFreshnessService {
   entries(
     freshest: Map<number, FreshestMatchEntries>,
   ): TpMatchEmbeddedPlayer[] {
-    return Array.from(freshest.values()).flatMap(({ latest, withUnspent }) =>
-      withUnspent === undefined || withUnspent === latest
-        ? [latest]
-        : [withUnspent, latest],
-    );
+    return freshest
+      .values()
+      .flatMap(({ latest, withUnspent }) =>
+        withUnspent === undefined || withUnspent === latest
+          ? [latest]
+          : [withUnspent, latest],
+      )
+      .toArray();
   }
 
   private fresher(

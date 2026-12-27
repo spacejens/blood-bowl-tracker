@@ -271,6 +271,7 @@ describe('TpImportShutdownService', () => {
 
     const draining = track(service.drain());
     await vi.advanceTimersByTimeAsync(TP_IMPORT_NOTICE_TIMEOUT_MS - 1);
+    expect(notice.announceWaiting).toHaveBeenCalledTimes(1);
     finishNotice();
     await vi.advanceTimersByTimeAsync(
       TP_IMPORT_SHUTDOWN_WAIT_MS - TP_IMPORT_NOTICE_TIMEOUT_MS,
