@@ -3,7 +3,8 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import type { RepliableInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -13,10 +14,12 @@ describe('CommandDeferralService', () => {
   let service: CommandDeferralService;
   let errorLog: MockProxy<ErrorLogService>;
   let interaction: MockProxy<RepliableInteraction>;
+  let deferReply: Mock;
 
   beforeEach(async () => {
     errorLog = mock<ErrorLogService>();
-    interaction = mock<RepliableInteraction>();
+    deferReply = vi.fn();
+    interaction = Object.assign(mock<RepliableInteraction>(), { deferReply });
     const moduleRef = await Test.createTestingModule({
       providers: [
         CommandDeferralService,
@@ -32,14 +35,14 @@ describe('CommandDeferralService', () => {
       deferredMessage: 'Working on it.',
     });
 
-    expect(interaction.deferReply).not.toHaveBeenCalled();
+    expect(deferReply).not.toHaveBeenCalled();
     expect(interaction.editReply).not.toHaveBeenCalled();
   });
 
   it('defers ephemerally and sends nothing more for a command with no deferred message', async () => {
     await service.defer(interaction, { name: 'slow', deferEphemeral: true });
 
-    expect(interaction.deferReply).toHaveBeenCalledWith({
+    expect(deferReply).toHaveBeenCalledWith({
       flags: MessageFlags.Ephemeral,
     });
     expect(interaction.editReply).not.toHaveBeenCalled();
@@ -53,7 +56,7 @@ describe('CommandDeferralService', () => {
     });
 
     expect(interaction.editReply).toHaveBeenCalledWith('Working on it.');
-    expect(interaction.deferReply.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(deferReply.mock.invocationCallOrder[0]).toBeLessThan(
       defined(interaction.editReply.mock.invocationCallOrder[0]),
     );
     expect(errorLog.logWarn).not.toHaveBeenCalled();
@@ -80,7 +83,7 @@ describe('CommandDeferralService', () => {
 
   it('lets a failing deferral reject, without sending the deferred message', async () => {
     const error = new Error('expired interaction');
-    interaction.deferReply.mockRejectedValue(error);
+    deferReply.mockRejectedValue(error);
 
     await expect(
       service.defer(interaction, {

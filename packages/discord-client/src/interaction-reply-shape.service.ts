@@ -41,6 +41,9 @@ export interface CommandReplyOptions extends InteractionReplyOptions {
 /** What a slash command's `execute` returns. */
 export type CommandReply = string | CommandReplyOptions;
 
+/** The `MessageFlags` members Discord accepts on an interaction reply. */
+type ReplyFlags = Extract<InteractionReplyOptions['flags'], MessageFlags>;
+
 /**
  * Builds the dispatcher's own replies, reshapes a command's or component
  * handler's reply for the way it is actually delivered, and recognises when
@@ -89,8 +92,9 @@ export class InteractionReplyShapeService {
     // but every interaction reply in this codebase sets it to a plain numeric
     // combination of MessageFlags, so it is combined as a number. The array
     // form is used only for channel messages, which never reach this method.
-    const flags =
-      ((reply.flags as number | undefined) ?? 0) | MessageFlags.Ephemeral;
+    const flags: ReplyFlags =
+      ((reply.flags as ReplyFlags | undefined) ?? MessageFlags.Ephemeral) |
+      MessageFlags.Ephemeral;
     if (!this.offersShare(reply.components, interaction)) {
       return { ...reply, flags };
     }
