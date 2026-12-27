@@ -118,7 +118,7 @@ export class BackupAlertIssuesService {
     const result = await this.processRunner.run('gh', args, GH_TIMEOUT_MS);
     if (result.exitCode !== 0) {
       throw new Error(
-        `gh ${args[0]} ${args[1]} failed (exit ${result.exitCode}): ` +
+        `gh ${args.slice(0, 2).join(' ')} failed (exit ${result.exitCode}): ` +
           result.stderr.trim(),
       );
     }

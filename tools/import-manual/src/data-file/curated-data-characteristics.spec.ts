@@ -494,7 +494,9 @@ describe('curated data files - characteristics', () => {
         const eraRaces = eraRaceByPositionId.get(nameId) ?? new Set<string>();
         for (const raceEra of position.raceEras) {
           const race = raceNameByBblId.get(raceEra.race.id);
-          eraRaces.add(`${raceEra.era.id}|${race}`);
+          if (race !== undefined) {
+            eraRaces.add(`${raceEra.era.id}|${race}`);
+          }
         }
         eraRaceByPositionId.set(nameId, eraRaces);
       }
@@ -508,7 +510,7 @@ describe('curated data files - characteristics', () => {
         const expectedEra = id.startsWith('SL - ')
           ? 'First Stunty Leeg era'
           : 'First era';
-        const expectedRace = id.split(': ')[0];
+        const expectedRace = defined(id.split(': ')[0]);
         return !eraRaceByPositionId
           .get(id)
           ?.has(`${expectedEra}|${expectedRace}`);
