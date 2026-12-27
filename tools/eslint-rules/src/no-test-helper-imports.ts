@@ -25,9 +25,8 @@ const TEST_SUPPORT_SOURCE = /^@blood-bowl-tracker\/test-support(\/|$)/;
  * `tools/<name>/test/*.ts`. That directory is this repo's dedicated home for
  * Vitest plumbing that isn't itself named with one of those suffixes — e.g. a
  * `test/setup.ts` or an e2e suite's `test/global-setup.ts` and
- * `test/e2e-database.ts` — never for production code, matching the
- * non-recursive `<package>/test/*.ts` globs already used for
- * `allowDefaultProject` in `eslint.config.ts`. The path is anchored to a
+ * `test/e2e-database.ts` — never for production code. The match is
+ * non-recursive: only `<package>/test/*.ts`. The path is anchored to a
  * top-level `test/` directory directly under one of the three workspace
  * roots, not any `test/` path segment at arbitrary depth — otherwise a
  * production file nested under its own `test/` subdirectory (e.g.
