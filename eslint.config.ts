@@ -15,7 +15,7 @@ export default tseslint.config(
     ignores: ['**/dist/**', '**/coverage/**', 'eslint.config.ts'],
   },
   eslint.configs.recommended,
-  ...tseslint.configs.recommendedTypeChecked,
+  ...tseslint.configs.strictTypeChecked,
   eslintPluginPrettierRecommended,
   {
     languageOptions: {
@@ -140,6 +140,27 @@ export default tseslint.config(
     },
     rules: {
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
+      // NestJS modules are decorated classes with no members of their own.
+      '@typescript-eslint/no-extraneous-class': [
+        'error',
+        { allowWithDecorator: true },
+      ],
+      // Allows everything the rule's defaults allow. Tightened in the next step,
+      // once the existing violations are fixed.
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        {
+          allowAny: true,
+          allowBoolean: true,
+          allowNullish: true,
+          allowNumber: true,
+          allowRegExp: true,
+        },
+      ],
+      // Adopted in the next step, once the existing violations are fixed.
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      // A leading underscore marks a parameter or variable that is
+      // deliberately unused.
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
@@ -148,11 +169,9 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
-      '@typescript-eslint/no-unnecessary-condition': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
       '@typescript-eslint/prefer-optional-chain': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
-      '@typescript-eslint/use-unknown-in-catch-callback-variable': 'error',
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
       'local/max-function-params': ['error', { max: 3 }],
@@ -190,17 +209,17 @@ export default tseslint.config(
     },
   },
   {
-    // Tests may assert a value they have just set up; production code handles
-    // its absence.
-    files: ['**/*.ts'],
-    ignores: [
+    // Production code handles a missing value instead of asserting it away.
+    // Test files adopt the rule in the next step, once their existing
+    // assertions are fixed.
+    files: [
       '**/*.spec.ts',
       '**/*.e2e-spec.ts',
       '**/*.test-helpers.ts',
       '{apps,packages,tools}/*/test/**',
     ],
     rules: {
-      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
   {

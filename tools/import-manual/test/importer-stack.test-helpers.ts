@@ -51,6 +51,7 @@ export async function startImporterStack(
       ApiServerModule,
     ],
   }).compile();
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest types its options as a class but documents a plain object
   const server = serverModule.createNestApplication(new ExpressAdapter(), {
     logger: false,
   });

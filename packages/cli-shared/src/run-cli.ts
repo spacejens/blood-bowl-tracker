@@ -100,6 +100,7 @@ export async function runCli<TSubcommand extends string, TArgs>(
     const subcommand = readSubcommand(options.argv, options.subcommands);
     // Must complete before the Nest context is created — see readArgs.
     const args = options.readArgs(subcommand);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest types its options as a class but documents a plain object
     const app = await NestFactory.createApplicationContext(options.module, {
       logger: false,
       // Without this Nest exits the process itself when a provider throws

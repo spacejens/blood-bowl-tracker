@@ -169,6 +169,7 @@ async function onCleanupFailureAfterDispatch(
   result: unknown,
   subcommand: Subcommand,
 ): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest types its options as a class but documents a plain object
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: false,
   });
