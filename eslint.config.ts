@@ -147,20 +147,18 @@ export default tseslint.config(
         'error',
         { allowWithDecorator: true },
       ],
-      // Allows everything the rule's defaults allow. Tightened in the next step,
-      // once the existing violations are fixed.
+      // A number in a template string is safe. A missing value, a boolean or a
+      // pattern is usually a mistake.
       '@typescript-eslint/restrict-template-expressions': [
         'error',
         {
-          allowAny: true,
-          allowBoolean: true,
-          allowNullish: true,
+          allowAny: false,
+          allowBoolean: false,
+          allowNullish: false,
           allowNumber: true,
-          allowRegExp: true,
+          allowRegExp: false,
         },
       ],
-      // Adopted in the next step, once the existing violations are fixed.
-      '@typescript-eslint/no-confusing-void-expression': 'off',
       // A leading underscore marks a parameter or variable that is
       // deliberately unused.
       '@typescript-eslint/no-unused-vars': [
@@ -208,20 +206,6 @@ export default tseslint.config(
     ],
     rules: {
       'local/no-raw-matches-table': 'error',
-    },
-  },
-  {
-    // Production code handles a missing value instead of asserting it away.
-    // Test files adopt the rule in the next step, once their existing
-    // assertions are fixed.
-    files: [
-      '**/*.spec.ts',
-      '**/*.e2e-spec.ts',
-      '**/*.test-helpers.ts',
-      '{apps,packages,tools}/*/test/**',
-    ],
-    rules: {
-      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
   {
