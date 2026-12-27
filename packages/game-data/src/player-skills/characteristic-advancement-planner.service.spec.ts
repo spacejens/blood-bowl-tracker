@@ -302,7 +302,7 @@ describe('CharacteristicAdvancementPlannerService', () => {
       highestOrder: 0,
     });
 
-    expect([...plan.existingIdsByIndex.entries()].sort()).toEqual([
+    expect(plan.existingIdsByIndex.entries().toArray().sort()).toEqual([
       [0, 1],
       [1, 2],
       [2, 3],

@@ -152,11 +152,10 @@ describe('GivenUpEventsCommandService', () => {
     expect(description.split('\n\n').every((row) => row.endsWith(long))).toBe(
       true,
     );
-    const ids = [
-      ...JSON.stringify(reply.components).matchAll(
-        new RegExp(`${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}(\\d+)`, 'g'),
-      ),
-    ].map((match) => Number(match[1]));
+    const ids = JSON.stringify(reply.components)
+      .matchAll(new RegExp(`${GIVE_UP_REPLAY_CUSTOM_ID_PREFIX}(\\d+)`, 'g'))
+      .map((match) => Number(match[1]))
+      .toArray();
     expect(ids).toEqual(Array.from({ length: displayed }, (_, i) => i + 1));
     expect(embed.footer?.text).toBe(
       `${MAX_LISTED_GIVE_UPS - displayed} more not shown. Resolve some and run /givenupevents again.`,

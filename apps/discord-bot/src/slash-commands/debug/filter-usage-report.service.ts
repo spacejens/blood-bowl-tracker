@@ -80,7 +80,7 @@ export class FilterUsageReportService {
     const invocations = await this.events.commandInvocations({
       sinceDays: options.sinceDays,
     });
-    const tallies = [...this.tally(invocations, optionalOptions).values()];
+    const tallies = this.tally(invocations, optionalOptions).values().toArray();
     return {
       usesFilters: tallies
         .filter((tally) => tally.usedFilter)

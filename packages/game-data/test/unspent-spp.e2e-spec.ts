@@ -482,7 +482,12 @@ describe('UnspentSppService.modelledForPlayers (real Postgres)', () => {
     ]);
 
     // Only the requested players come back; the outsider's rows stay out.
-    expect([...results.keys()].sort((a, b) => a - b)).toEqual(
+    expect(
+      results
+        .keys()
+        .toArray()
+        .sort((a, b) => a - b),
+    ).toEqual(
       [
         seeded.fixedThreshold,
         seeded.fanFavourite,

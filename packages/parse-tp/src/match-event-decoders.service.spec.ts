@@ -50,7 +50,12 @@ describe('MatchEventDecodersService', () => {
   }
 
   it('registers exactly the known codes', () => {
-    expect([...decoders.keys()].sort((a, b) => a - b)).toEqual([
+    expect(
+      decoders
+        .keys()
+        .toArray()
+        .sort((a, b) => a - b),
+    ).toEqual([
       3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 20, 23, 25, 26, 31, 32, 42, 45,
       46, 47,
     ]);

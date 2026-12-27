@@ -171,7 +171,7 @@ export class TpOfficialStartingSkillsService {
           : { attributeValue: ref.attributeValue }),
       });
     }
-    return [...bySkillId.values()];
+    return bySkillId.values().toArray();
   }
 
   /** The skill's id, upserted by name at most once per call. */

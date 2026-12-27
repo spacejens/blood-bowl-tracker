@@ -367,7 +367,7 @@ describe('AdvancementOrderSpendCheckService', () => {
       expect(unspentSpp.advancementInputsForPlayers).toHaveBeenCalledWith([
         1, 2,
       ]);
-      expect([...problems.keys()]).toEqual([2]);
+      expect(problems.keys().toArray()).toEqual([2]);
     });
   });
 

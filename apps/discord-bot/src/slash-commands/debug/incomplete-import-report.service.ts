@@ -76,7 +76,7 @@ export class IncompleteImportReportService {
       group.teams.push(row);
       byCoach.set(row.coachId, group);
     }
-    const groups = [...byCoach.values()];
+    const groups = byCoach.values().toArray();
     for (const group of groups) {
       group.teams.sort(
         (a, b) =>

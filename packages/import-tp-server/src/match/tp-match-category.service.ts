@@ -178,9 +178,10 @@ export class TpMatchCategoryService {
         });
       }
     }
-    return [...byKey.values()].sort(
-      (a, b) => a.phaseOrder - b.phaseOrder || a.round - b.round,
-    );
+    return byKey
+      .values()
+      .toArray()
+      .sort((a, b) => a.phaseOrder - b.phaseOrder || a.round - b.round);
   }
 
   /**

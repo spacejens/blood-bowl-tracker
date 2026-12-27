@@ -98,7 +98,7 @@ export class TpSppAdjustmentsService {
           : this.combine(existing, player),
       );
     }
-    return [...byPlayerId.values()];
+    return byPlayerId.values().toArray();
   }
 
   /** One player's facts from two entries, keeping only the fields set. */

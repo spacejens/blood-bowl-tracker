@@ -150,10 +150,13 @@ export class ImportTpProgressService {
   }
 
   private text(run: ProgressRun): string {
-    const lines = [...run.stages.values()].map(
-      ({ stage, done, total }) =>
-        `${STAGE_LABELS[stage]}: ${this.numbers.count(done)}/${this.numbers.count(total)}${done === total ? ' ✓' : ''}`,
-    );
+    const lines = run.stages
+      .values()
+      .map(
+        ({ stage, done, total }) =>
+          `${STAGE_LABELS[stage]}: ${this.numbers.count(done)}/${this.numbers.count(total)}${done === total ? ' ✓' : ''}`,
+      )
+      .toArray();
     return `${IMPORT_TP_PROGRESS_MESSAGE}\n\n${lines.join('\n')}`;
   }
 }

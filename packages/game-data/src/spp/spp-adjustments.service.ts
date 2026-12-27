@@ -85,7 +85,7 @@ export class SppAdjustmentsService {
     for (const entry of data.players) {
       scrapedByPlayerId.set(entry.playerId, entry);
     }
-    const ids = [...scrapedByPlayerId.keys()];
+    const ids = scrapedByPlayerId.keys().toArray();
     if (ids.length === 0) {
       return { updatedPlayerIds: [] };
     }
@@ -155,7 +155,7 @@ export class SppAdjustmentsService {
     // computed; the rest keep spp_adjustment NULL. The stored spp_total is
     // never read: this sync is its only writer, so a re-run with the same
     // payload writes the same values.
-    const ids = [...reportedByPlayerId.keys()];
+    const ids = reportedByPlayerId.keys().toArray();
     if (ids.length === 0) {
       return {
         updatedPlayerIds: [],

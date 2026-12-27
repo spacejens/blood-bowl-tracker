@@ -31,7 +31,9 @@ export class TpPlayoffShapeService {
 
   /** The numbers of playoff places that have a known shape, ascending. */
   knownPlaces(): readonly number[] {
-    return [...STAGES_BY_PLACES.keys()].sort((a, b) => a - b);
+    return STAGES_BY_PLACES.keys()
+      .toArray()
+      .sort((a, b) => a - b);
   }
 
   /** How many matches the stage has once all of them are drawn up. */

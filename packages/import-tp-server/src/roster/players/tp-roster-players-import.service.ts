@@ -342,11 +342,14 @@ export class TpRosterPlayersImportService {
         ),
       );
     }
-    return [...merged.values()].map((player) => ({
-      ...player,
-      totalStarPlayerPoints:
-        maxSpp.get(player.id) ?? player.totalStarPlayerPoints,
-    }));
+    return merged
+      .values()
+      .map((player) => ({
+        ...player,
+        totalStarPlayerPoints:
+          maxSpp.get(player.id) ?? player.totalStarPlayerPoints,
+      }))
+      .toArray();
   }
 
   /**
