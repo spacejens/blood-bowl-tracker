@@ -60,4 +60,16 @@ describe('CoachesImportService', () => {
       'Failed to import coach "Roze Madder": boom',
     );
   });
+
+  it('names the coach by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(unnamed, []);
+
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
+    expect(options.buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import coach "id:1": conflict',
+    );
+  });
 });

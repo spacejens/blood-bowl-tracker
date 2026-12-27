@@ -10,6 +10,6 @@ export class LeaguesImportService extends createUpsertImportServiceBase({
   // name, so the league is then named by its first external id.
   buildErrorMessage: (data: UpsertLeague, err) => {
     const label = data.name ?? data.externalIds.at(0)?.externalId;
-    return `Failed to import league "${label}": ${err instanceof Error ? err.message : String(err)}`;
+    return `Failed to import league "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
   },
 }) {}

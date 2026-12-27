@@ -61,4 +61,16 @@ describe('RacesImportService', () => {
       'Failed to import race "Orc": boom',
     );
   });
+
+  it('names the race by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(unnamed, []);
+
+    const options = defined(runner.recordUpsertResult.mock.calls[0])[0];
+    expect(options.buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import race "Orc": conflict',
+    );
+  });
 });

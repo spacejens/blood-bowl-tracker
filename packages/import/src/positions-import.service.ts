@@ -11,8 +11,12 @@ import { createUpsertImportServiceBase } from './upsert-import-service-base';
 @Injectable()
 export class PositionsImportService extends createUpsertImportServiceBase({
   resource: (client) => client.positions,
-  buildErrorMessage: (data: UpsertPosition, err) =>
-    `Failed to import position "${data.name}": ${err instanceof Error ? err.message : String(err)}`,
+  // A record that only attaches an external id may be sent without a name, so
+  // it is then named by its first external id.
+  buildErrorMessage: (data: UpsertPosition, err) => {
+    const label = data.name ?? data.externalIds.at(0)?.externalId;
+    return `Failed to import position "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
+  },
 }) {
   syncRaceEras(
     data: SyncPositionRaceEras,

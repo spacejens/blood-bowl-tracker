@@ -102,6 +102,18 @@ describe('PlayersImportService', () => {
       'Failed to import player "Griff Oberwald": boom',
     );
   });
+
+  it('names the player by its first external id when no name is sent', async () => {
+    runner.recordUpsert.mockResolvedValue(false);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsertPlayer(unnamed, []);
+
+    const { buildErrorMessage } = recordUpsertOptions(runner);
+    expect(buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import player "12345": conflict',
+    );
+  });
 });
 
 describe('PlayersImportService.upsertPlayerResult', () => {

@@ -10,6 +10,6 @@ export class RulesSetsImportService extends createUpsertImportServiceBase({
   // name, so the rules set is then named by its first external id.
   buildErrorMessage: (data: UpsertRulesSet, err) => {
     const label = data.name ?? data.externalIds.at(0)?.externalId;
-    return `Failed to import rules set "${label}": ${err instanceof Error ? err.message : String(err)}`;
+    return `Failed to import rules set "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
   },
 }) {}

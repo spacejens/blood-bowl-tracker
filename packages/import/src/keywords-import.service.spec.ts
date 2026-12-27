@@ -75,4 +75,16 @@ describe('KeywordsImportService', () => {
       'Failed to import keyword "Goblin": boom',
     );
   });
+
+  it('names the keyword by its first external id when no name is sent', async () => {
+    runner.recordUpsertResult.mockResolvedValue(undefined);
+    const { name: _name, ...unnamed } = data;
+
+    await service.upsert(unnamed, []);
+
+    const { buildErrorMessage } = recordUpsertResultOptions(runner);
+    expect(buildErrorMessage(new Error('conflict'))).toBe(
+      'Failed to import keyword "111": conflict',
+    );
+  });
 });

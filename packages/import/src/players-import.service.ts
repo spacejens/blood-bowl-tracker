@@ -14,8 +14,11 @@ export class PlayersImportService {
   ) {}
 
   private static errorMessage(data: UpsertPlayer) {
+    // A record that only attaches an external id may be sent without a name, so
+    // it is then named by its first external id.
+    const label = data.name ?? data.externalIds.at(0)?.externalId;
     return (err: unknown): string =>
-      `Failed to import player "${data.name}": ${err instanceof Error ? err.message : String(err)}`;
+      `Failed to import player "${String(label)}": ${err instanceof Error ? err.message : String(err)}`;
   }
 
   upsertPlayer(data: UpsertPlayer, errors: ImportError[]): Promise<boolean> {
