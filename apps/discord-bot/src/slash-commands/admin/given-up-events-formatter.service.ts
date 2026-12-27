@@ -77,7 +77,7 @@ export class GivenUpEventsFormatterService {
     }
     const shownErrorLength = Math.min(
       MAX_GIVE_UP_ROW_ERROR_LENGTH,
-      [...giveUp.lastError.replace(/\s+/g, ' ').trim()].length,
+      Array.from(giveUp.lastError.replace(/\s+/g, ' ').trim()).length,
     );
     return this.row(giveUp, 1, Math.max(1, shownErrorLength - overflow));
   }
@@ -100,7 +100,7 @@ export class GivenUpEventsFormatterService {
 
   /** The error on one line, shortened without splitting a character. */
   private error(lastError: string, maxLength: number): string {
-    const characters = [...lastError.replace(/\s+/g, ' ').trim()];
+    const characters = Array.from(lastError.replace(/\s+/g, ' ').trim());
     if (characters.length <= maxLength) {
       return characters.join('');
     }

@@ -120,7 +120,10 @@ const assessment = (
 });
 
 /** A promise the test settles by hand. */
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+function deferred<T = void>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+} {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
@@ -413,7 +416,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('merges an announcement that arrives while the queued one is still waiting out its delay', async () => {
-      const delay = deferred<void>();
+      const delay = deferred();
       sleep.sleep.mockReturnValueOnce(delay.promise);
 
       const one = service.enqueue(TROPHY);
@@ -513,7 +516,7 @@ describe('TpFeedImportService', () => {
         .mockImplementation(() => {});
       failure.assess.mockReturnValue(assessment('failed'));
       failure.isRealFailure.mockReturnValue(true);
-      const delay = deferred<void>();
+      const delay = deferred();
       sleep.sleep.mockReturnValueOnce(delay.promise);
       const expected = {
         failed: true,
@@ -739,7 +742,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('holds the jobs behind it back while it waits out a block', async () => {
-      const wait = deferred<void>();
+      const wait = deferred();
       sleep.sleep.mockImplementation((ms) =>
         ms === TP_FEED_IMPORT_DELAY_MS ? Promise.resolve() : wait.promise,
       );

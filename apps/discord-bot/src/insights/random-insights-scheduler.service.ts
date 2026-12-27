@@ -51,7 +51,7 @@ export class RandomInsightsSchedulerService {
     // env var forever instead of failing startup, so validate eagerly.
     this.config.getRandomInsightsDiscordChannelId();
     this.scope.validateConfig();
-    const job: CronJob<null, null> = CronJob.from({
+    const job: CronJob = CronJob.from({
       cronTime,
       onTick: () => {
         void this.postRandomInsight();

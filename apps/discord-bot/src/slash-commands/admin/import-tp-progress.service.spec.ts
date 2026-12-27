@@ -27,7 +27,7 @@ describe('ImportTpProgressService', () => {
     replyProgress = mock<ReplyProgressService>();
     replyProgress.update.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
-    interaction = {} as ChatInputCommandInteraction;
+    interaction = mock<ChatInputCommandInteraction>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ImportTpProgressService,
@@ -239,7 +239,7 @@ describe('ImportTpProgressService', () => {
   });
 
   it('tracks each interaction on its own', async () => {
-    const other = {} as ChatInputCommandInteraction;
+    const other = mock<ChatInputCommandInteraction>();
     service.report(interaction, { stage: 'teams', done: 0, total: 2 });
     service.report(other, { stage: 'matches', done: 0, total: 5 });
     await vi.advanceTimersByTimeAsync(0);

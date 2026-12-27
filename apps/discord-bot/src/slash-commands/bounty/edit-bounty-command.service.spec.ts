@@ -37,7 +37,10 @@ const BOUNTY: LabelledBounty = {
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty edited' }],
 };
-const ATTACHMENT = { name: 'grim.png', contentType: 'image/png' } as Attachment;
+const ATTACHMENT = mock<Attachment>({
+  name: 'grim.png',
+  contentType: 'image/png',
+});
 const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 

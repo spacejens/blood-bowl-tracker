@@ -150,11 +150,12 @@ describe('TpFeedListenerService', () => {
     const embed = { title: ':football:  1 min - Start of match' };
     service.onModuleInit();
 
-    await registeredHandler()({
-      ...message(SOURCE_CHANNEL),
-      webhookId: 'w1',
-      embeds: [embed, { title: 'second' }],
-    } as unknown as Message);
+    await registeredHandler()(
+      Object.assign(message(SOURCE_CHANNEL), {
+        webhookId: 'w1',
+        embeds: [embed, { title: 'second' }],
+      }),
+    );
 
     expect(parser.parse).toHaveBeenCalledExactlyOnceWith({
       id: 'm1',

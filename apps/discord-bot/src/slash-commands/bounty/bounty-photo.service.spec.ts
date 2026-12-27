@@ -11,13 +11,13 @@ import { MAX_BOUNTY_PHOTO_BYTES } from './bounty-limits';
 import { BountyPhotoService } from './bounty-photo.service';
 
 function attachment(fields: Partial<Attachment>): Attachment {
-  return {
+  return mock<Attachment>({
     name: 'Grim on the pitch.PNG',
     contentType: 'image/png',
     size: 1000,
     url: 'https://cdn/grim.png',
     ...fields,
-  } as Attachment;
+  });
 }
 
 describe('BountyPhotoService', () => {

@@ -4,6 +4,7 @@ import type {
   PlayerKillerInfo,
 } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
+import { ButtonStyle, ComponentType } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
@@ -11,6 +12,7 @@ import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
+import type { EntityComponents } from '../../entity-components.service';
 import {
   entityComponentsMock,
   realEntityComponents,
@@ -215,13 +217,13 @@ describe('PlayerDeepdiveService', () => {
   // buildEntityComponents.
   it('builds team, era, race, and position entries from the header, in header order', async () => {
     const entityComponents = entityComponentsMock();
-    const cannedComponents = [
+    const cannedComponents: EntityComponents['components'] = [
       {
-        type: 1,
+        type: ComponentType.ActionRow,
         components: [
           {
-            type: 2,
-            style: 1,
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
             label: 'canned',
             custom_id: 'canned',
             emoji: STUB_BUTTON_EMOJI,

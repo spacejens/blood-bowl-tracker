@@ -23,7 +23,7 @@ export class GameEventPruningClockService {
   ) {}
 
   start(): void {
-    const job: CronJob<null, null> = CronJob.from({
+    const job: CronJob = CronJob.from({
       cronTime: GAME_EVENT_PRUNING_CRON,
       timeZone: 'UTC',
       onTick: () => void this.tick(),

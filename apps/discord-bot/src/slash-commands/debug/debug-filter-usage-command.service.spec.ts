@@ -80,9 +80,7 @@ describe('DebugFilterUsageCommandService', () => {
     expect(command.options?.map((option) => option.name)).toEqual(['days']);
     const option = command.options?.[0];
     expect(
-      option === undefined ||
-        !('required' in option) ||
-        option.required !== true,
+      option === undefined || !('required' in option) || !option.required,
     ).toBe(true);
     expect((option as { minValue?: number }).minValue).toBe(1);
   });

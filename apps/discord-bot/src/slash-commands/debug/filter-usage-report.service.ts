@@ -140,7 +140,7 @@ export class FilterUsageReportService {
    * `required` is read through an `in` guard because `ApplicationCommandOptionData`
    * is a union in which only some members declare the property; a member
    * without it is optional by Discord's own default, which is exactly what
-   * `!('required' in option) || option.required !== true` expresses.
+   * `!('required' in option) || !option.required` expresses.
    *
    * `debug`-prefixed commands are skipped entirely - not merely reported as
    * having no optional options, but omitted from the map so `tally` treats
@@ -158,9 +158,7 @@ export class FilterUsageReportService {
           command.name,
           new Set(
             (command.options ?? [])
-              .filter(
-                (option) => !('required' in option) || option.required !== true,
-              )
+              .filter((option) => !('required' in option) || !option.required)
               .map((option) => option.name),
           ),
         ]),

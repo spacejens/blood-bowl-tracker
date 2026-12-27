@@ -81,6 +81,10 @@ export class MonthDayService {
    * Formats a month/day pair as English text, e.g. "February 29".
    */
   format(monthDay: MonthDay): string {
-    return MONTH_NAMES[monthDay.month] + ' ' + monthDay.day;
+    const monthName = MONTH_NAMES[monthDay.month];
+    if (monthName === undefined) {
+      throw new Error(`No month has the number ${monthDay.month}`);
+    }
+    return `${monthName} ${monthDay.day}`;
   }
 }

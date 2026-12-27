@@ -31,7 +31,7 @@ export class EraEndClockService {
   ) {}
 
   start(): void {
-    const job: CronJob<null, null> = CronJob.from({
+    const job: CronJob = CronJob.from({
       cronTime: ERA_END_CLOCK_CRON,
       timeZone: 'UTC',
       onTick: () => void this.tick(),

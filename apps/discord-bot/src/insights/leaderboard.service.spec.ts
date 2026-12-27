@@ -1,5 +1,6 @@
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
+import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 
@@ -13,6 +14,7 @@ import {
   POSITION_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
+import type { EntityComponents } from '../entity-components.service';
 import { EntityComponentsService } from '../entity-components.service';
 import { entityComponentsMock } from '../entity-components-mock.test-helpers';
 import { NumberFormatterService } from '../shared/number-formatter.service';
@@ -365,7 +367,9 @@ describe('formatLeaderboardEmbed', () => {
   });
 
   it('hands one entry per ranked row to EntityComponentsService and returns its components', async () => {
-    const cannedComponents = [{ type: 1, components: [] }];
+    const cannedComponents: EntityComponents['components'] = [
+      { type: ComponentType.ActionRow, components: [] },
+    ];
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: cannedComponents,
@@ -544,7 +548,9 @@ describe('formatLeaderboardEmbed', () => {
   });
 
   it('uses entityLink.label to build the component label when supplied, overriding row.name', async () => {
-    const cannedComponents = [{ type: 1, components: [] }];
+    const cannedComponents: EntityComponents['components'] = [
+      { type: ComponentType.ActionRow, components: [] },
+    ];
     const components = entityComponentsMock();
     components.buildEntityComponents.mockReturnValue({
       components: cannedComponents,

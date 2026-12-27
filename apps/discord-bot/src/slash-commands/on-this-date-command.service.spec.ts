@@ -4,6 +4,7 @@ import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
 } from 'discord.js';
+import { ApplicationCommandOptionType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy } from 'vitest-mock-extended';
 import { mockDeep } from 'vitest-mock-extended';
@@ -57,7 +58,7 @@ describe('OnThisDateCommandService', () => {
       {
         name: 'league',
         description: 'Scope the insight to a single league (optional)',
-        type: 3,
+        type: ApplicationCommandOptionType.String,
         autocomplete: true,
       },
     ]);
