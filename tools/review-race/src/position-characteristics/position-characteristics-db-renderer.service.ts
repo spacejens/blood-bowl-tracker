@@ -93,10 +93,11 @@ export class PositionCharacteristicsDbRendererService {
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
     const rows: TableRow[] = [...unique.entries()]
-      .filter(([positionId]) =>
-        [...(positionEraIds.get(positionId) ?? new Set<number>())].some(
-          (eraId) => validEraIds.has(eraId),
-        ),
+      .filter(
+        ([positionId]) =>
+          !(positionEraIds.get(positionId) ?? new Set<number>()).isDisjointFrom(
+            validEraIds,
+          ),
       )
       .map(([positionId, positionName]) => {
         const row = stored.get(`${positionId}:${rulesSet.rulesSetId}`);

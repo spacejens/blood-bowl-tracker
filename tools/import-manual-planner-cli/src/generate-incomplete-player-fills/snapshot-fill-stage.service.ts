@@ -248,7 +248,7 @@ export class SnapshotFillStageService {
         unmatched.set(skill.skillId, left - 1);
       }
     }
-    if ([...unmatched.values()].some((left) => left > 0)) {
+    if (unmatched.values().some((left) => left > 0)) {
       return 'snapshot-conflicts-stored';
     }
     if (new Set(gained.map((skill) => skill.skillId)).size !== gained.length) {

@@ -119,9 +119,7 @@ export class PositionKeywordsDbRendererService {
     const rows: TableRow[] = [];
     for (const [positionId, positionName] of positionNames.entries()) {
       const eraIds = positionEraIds.get(positionId) ?? new Set<number>();
-      const availableUnderThisRulesSet = [...eraIds].some((eraId) =>
-        validEraIds.has(eraId),
-      );
+      const availableUnderThisRulesSet = !eraIds.isDisjointFrom(validEraIds);
       if (!availableUnderThisRulesSet) {
         continue;
       }

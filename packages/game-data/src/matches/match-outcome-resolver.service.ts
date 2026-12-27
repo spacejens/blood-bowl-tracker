@@ -30,7 +30,7 @@ export interface OutcomeResolution {
 }
 
 /** The only category a tied match may be recorded as a draw for. */
-const DRAWABLE_CATEGORIES: readonly MatchCategory[] = ['normal'];
+const DRAWABLE_CATEGORIES: ReadonlySet<MatchCategory> = new Set(['normal']);
 
 /**
  * Which later stage a tied match's winner can be traced to. A semifinal's
@@ -111,7 +111,7 @@ export class MatchOutcomeResolverService {
       };
     }
 
-    if (DRAWABLE_CATEGORIES.includes(match.category)) {
+    if (DRAWABLE_CATEGORIES.has(match.category)) {
       return { matchId: match.matchId, winningMatchTeamId: null };
     }
 

@@ -119,7 +119,7 @@ export class ReportedAdvancementPricingService {
         prices.set(key, (prices.get(key) ?? new Set()).add(cost.sppCost));
       }
     }
-    return [...prices.values()].some((set) => set.size > 1);
+    return prices.values().some((set) => set.size > 1);
   }
 
   private priceUnder(

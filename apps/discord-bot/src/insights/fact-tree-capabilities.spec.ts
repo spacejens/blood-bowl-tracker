@@ -101,13 +101,13 @@ describe('buildFactTree league capabilities', () => {
     // starPlayers.toplist.hires.distinctTeams are deliberately NOT in this
     // group: they support neither, so they satisfy the correspondence
     // trivially.
-    const listLeaves = [
+    const listLeaves = new Set([
       factTreeNavigation.resolvePath(tree, 'eras.list'),
       factTreeNavigation.resolvePath(tree, 'trophies.list'),
       factTreeNavigation.resolvePath(tree, 'competitionGroups.list'),
-    ];
+    ]);
     for (const leaf of leaves) {
-      if (listLeaves.includes(leaf)) {
+      if (listLeaves.has(leaf)) {
         expect(leaf.supportsLeague).toBe(true);
         expect(leaf.supportsEra).toBe(false);
       } else {

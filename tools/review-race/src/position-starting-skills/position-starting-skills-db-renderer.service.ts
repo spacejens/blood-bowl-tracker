@@ -122,10 +122,11 @@ export class PositionStartingSkillsDbRendererService {
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
     const rows: TableRow[] = [...positionNames.entries()]
-      .filter(([positionId]) =>
-        [...(positionEraIds.get(positionId) ?? new Set<number>())].some(
-          (eraId) => validEraIds.has(eraId),
-        ),
+      .filter(
+        ([positionId]) =>
+          !(positionEraIds.get(positionId) ?? new Set<number>()).isDisjointFrom(
+            validEraIds,
+          ),
       )
       .map(([positionId, positionName]) => {
         const rowId = rowIds.get(`${positionId}:${rulesSet.rulesSetId}`);

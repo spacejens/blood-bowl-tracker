@@ -58,12 +58,8 @@ export class TpOfficialTeamsChunkerService {
 
   /** The races grouped by name, groups and members in first-seen order. */
   private variantsByRaceName(races: TpOfficialRace[]): TpOfficialRace[][] {
-    const byName = new Map<string, TpOfficialRace[]>();
-    for (const race of races) {
-      const variants = byName.get(race.name) ?? [];
-      variants.push(race);
-      byName.set(race.name, variants);
-    }
-    return [...byName.values()];
+    return Map.groupBy(races, (race) => race.name)
+      .values()
+      .toArray();
   }
 }

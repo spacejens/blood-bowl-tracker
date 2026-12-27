@@ -121,8 +121,8 @@ export class TpTeamKeysService {
         continue;
       }
       if (
-        !this.disjoint(uuidCopies.names, oldCopies.names) ||
-        !this.disjoint(uuidCopies.coaches, oldCopies.coaches)
+        !uuidCopies.names.isDisjointFrom(oldCopies.names) ||
+        !uuidCopies.coaches.isDisjointFrom(oldCopies.coaches)
       ) {
         continue;
       }
@@ -133,10 +133,6 @@ export class TpTeamKeysService {
         }),
       );
     }
-  }
-
-  private disjoint(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-    return ![...a].some((value) => b.has(value));
   }
 
   private quoted(names: ReadonlySet<string>): string {

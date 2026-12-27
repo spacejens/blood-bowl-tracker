@@ -34,7 +34,10 @@ export class TpOfficialTeamsTimingReportService {
       return [];
     }
     const lines = ['Official team list import timing:'];
-    for (const [rulesSet, requests] of this.byRulesSet(timings)) {
+    for (const [rulesSet, requests] of Map.groupBy(
+      timings,
+      (timing) => timing.rulesSet,
+    )) {
       const total = requests.reduce((sum, request) => sum + request.wallMs, 0);
       lines.push(
         `  ${rulesSet}: ${requests.length} request(s), ${this.ms(total)} wall-clock`,
@@ -44,18 +47,6 @@ export class TpOfficialTeamsTimingReportService {
       });
     }
     return lines;
-  }
-
-  private byRulesSet(
-    timings: OfficialTeamsRequestTiming[],
-  ): Map<string, OfficialTeamsRequestTiming[]> {
-    const byRulesSet = new Map<string, OfficialTeamsRequestTiming[]>();
-    for (const timing of timings) {
-      const requests = byRulesSet.get(timing.rulesSet) ?? [];
-      requests.push(timing);
-      byRulesSet.set(timing.rulesSet, requests);
-    }
-    return byRulesSet;
   }
 
   private requestLine(

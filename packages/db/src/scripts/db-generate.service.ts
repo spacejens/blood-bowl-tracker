@@ -97,10 +97,6 @@ export class DbGenerateService {
     ].join('\n--> statement-breakpoint\n');
   }
 
-  private escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  }
-
   /**
    * Builds the PK and self-referencing FK for a new history table created via
    * LIKE (which copies neither). The FK is DEFERRABLE INITIALLY DEFERRED from
@@ -251,9 +247,9 @@ export class DbGenerateService {
     tableName: string,
   ): string {
     const historyTableName = `${tableName}_history`;
-    const s = this.escapeRegExp(schemaName);
-    const h = this.escapeRegExp(historyTableName);
-    const t = this.escapeRegExp(tableName);
+    const s = RegExp.escape(schemaName);
+    const h = RegExp.escape(historyTableName);
+    const t = RegExp.escape(tableName);
 
     const createPattern = new RegExp(
       `CREATE TABLE "${s}"\\."${h}" \\([\\s\\S]*?\\n\\);`,

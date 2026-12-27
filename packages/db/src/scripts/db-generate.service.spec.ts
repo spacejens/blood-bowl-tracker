@@ -499,6 +499,14 @@ describe('DbGenerateService', () => {
       );
       expect(result).not.toContain('FOREIGN KEY ("id")');
     });
+
+    it('takes regular expression characters in a table name literally', () => {
+      const sql = createBlock.replaceAll('coaches', 'coXches');
+
+      expect(
+        service.rewriteNewHistoryTableCreate(sql, 'game_data', 'co.ches'),
+      ).toBe(sql);
+    });
   });
 
   describe('appendMigrationStatements', () => {

@@ -20,7 +20,7 @@ const NONE = '—';
  */
 const MAX_FIELDS_LENGTH = 1000;
 /** Shown in their own columns, so left out of the "other fields" JSON. */
-const OWN_COLUMN_FIELDS = ['matchEventType', 'id'];
+const OWN_COLUMN_FIELDS = new Set(['matchEventType', 'id']);
 /** The codes whose gist lives in their own `extraData`, not a player. */
 const WEATHER_CODE = 10;
 const INDUCEMENTS_CODE = 11;
@@ -281,9 +281,7 @@ export class TpMatchEventsRawRendererService {
    */
   private otherFields(fields: Record<string, unknown>): TableCell {
     const rest = Object.fromEntries(
-      Object.entries(fields).filter(
-        ([key]) => !OWN_COLUMN_FIELDS.includes(key),
-      ),
+      Object.entries(fields).filter(([key]) => !OWN_COLUMN_FIELDS.has(key)),
     );
     const json = JSON.stringify(rest, null, 2);
     if (json === '{}') {
