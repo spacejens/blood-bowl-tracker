@@ -204,6 +204,13 @@ export default tseslint.config(
     },
   },
   {
+    // The v flag parses patterns strictly and reads text by code point.
+    files: ['{apps,packages}/**/*.ts'],
+    rules: {
+      'require-unicode-regexp': ['error', { requireFlag: 'v' }],
+    },
+  },
+  {
     files: ['**/*.ts'],
     ignores: [
       '**/*.spec.ts',

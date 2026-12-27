@@ -100,7 +100,7 @@ describe('PlayerCharacteristicsValidationService', () => {
 
     await expect(
       service.validate({ move: 6, strength: 3, externalIds }),
-    ).rejects.toThrow(/all-or-nothing.*player 1:pid-7/s);
+    ).rejects.toThrow(/all-or-nothing.*player 1:pid-7/sv);
   });
 
   it('lists every characteristic key in the partial-line rejection', async () => {
@@ -120,7 +120,7 @@ describe('PlayerCharacteristicsValidationService', () => {
 
     await expect(
       service.validate({ ...withoutRulesSet, externalIds }),
-    ).rejects.toThrow(/without a rules set to validate them against/);
+    ).rejects.toThrow(/without a rules set to validate them against/v);
   });
 
   it('rejects a rules set supplied without any characteristics', async () => {
@@ -128,7 +128,7 @@ describe('PlayerCharacteristicsValidationService', () => {
 
     await expect(
       service.validate({ rulesSetId: 20, externalIds }),
-    ).rejects.toThrow(/without a complete set of characteristics/);
+    ).rejects.toThrow(/without a complete set of characteristics/v);
   });
 
   it('treats an explicit null passing as supplied', async () => {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-const BATCH_NAME = /^(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*)$/u;
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const BATCH_NAME = /^(\d{3})-([a-z0-9]+(?:-[a-z0-9]+)*)$/v;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/v;
 
 /** The `NNN-<slug>` batch directory name: three digits, then a lowercase hyphenated slug. */
 @Injectable()

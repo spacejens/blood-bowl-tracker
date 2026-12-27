@@ -100,7 +100,7 @@ describe('ManualBatchLayoutService', () => {
       batch('1-a');
 
       await expect(layout.listBatches(batchesDir)).rejects.toThrow(
-        /NNN-<slug>/,
+        /NNN-<slug>/v,
       );
     });
 
@@ -121,7 +121,7 @@ describe('ManualBatchLayoutService', () => {
 
     it('fails when the batches directory is missing', async () => {
       await expect(layout.listBatches(join(root, 'nope'))).rejects.toThrow(
-        /ENOENT/,
+        /ENOENT/v,
       );
     });
   });
@@ -168,7 +168,7 @@ describe('ManualBatchLayoutService', () => {
 
     it('propagates an unreadable directory when strict', async () => {
       await expect(layout.listJson5Files(join(root, 'nope'))).rejects.toThrow(
-        /ENOENT/,
+        /ENOENT/v,
       );
     });
 

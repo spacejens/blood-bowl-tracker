@@ -653,7 +653,7 @@ describe('MatchParserService', () => {
     it('throws when its scheduled date is not a valid date string', () => {
       expect(() =>
         service.parse(matchBody({ scheduledDate: 'not-a-date' })),
-      ).toThrow(/not-a-date/);
+      ).toThrow(/not-a-date/v);
     });
   });
 
@@ -666,12 +666,12 @@ describe('MatchParserService', () => {
         inscriptionLocal: { roster: { id: 10, lineUps: [] } },
         inscriptionVisitor: { roster: { id: 20, lineUps: [] } },
       }),
-    ).toThrow(/matchId/);
+    ).toThrow(/matchId/v);
   });
 
   it('throws naming the field when matchId is neither a number nor a string', () => {
     expect(() => service.parse(matchBody({ matchId: true }))).toThrow(
-      /matchId/,
+      /matchId/v,
     );
   });
 
@@ -684,7 +684,7 @@ describe('MatchParserService', () => {
         inscriptionLocal: { roster: { id: 10, lineUps: [] } },
         inscriptionVisitor: { roster: { id: 20, lineUps: [] } },
       }),
-    ).toThrow(/round/);
+    ).toThrow(/round/v);
   });
 
   it('throws naming the field when group.phase.roundName is missing', () => {
@@ -697,7 +697,7 @@ describe('MatchParserService', () => {
         inscriptionLocal: { roster: { id: 10, lineUps: [] } },
         inscriptionVisitor: { roster: { id: 20, lineUps: [] } },
       }),
-    ).toThrow(/roundName/);
+    ).toThrow(/roundName/v);
   });
 
   it('throws naming the field when createdInstant is missing', () => {
@@ -711,19 +711,19 @@ describe('MatchParserService', () => {
         inscriptionLocal: { roster: { id: 10, lineUps: [] } },
         inscriptionVisitor: { roster: { id: 20, lineUps: [] } },
       }),
-    ).toThrow(/createdInstant/);
+    ).toThrow(/createdInstant/v);
   });
 
   it('throws naming the field when inscriptionLocal.roster.id is missing', () => {
     expect(() =>
       service.parse(matchBody({ inscriptionLocal: { roster: {} } })),
-    ).toThrow(/inscriptionLocal/);
+    ).toThrow(/inscriptionLocal/v);
   });
 
   it('throws naming the field when inscriptionVisitor.roster.id is missing', () => {
     expect(() =>
       service.parse(matchBody({ inscriptionVisitor: { roster: {} } })),
-    ).toThrow(/inscriptionVisitor/);
+    ).toThrow(/inscriptionVisitor/v);
   });
 
   it('throws naming the field when inscriptionLocal.roster.id is neither a number nor a string', () => {
@@ -731,7 +731,7 @@ describe('MatchParserService', () => {
       service.parse(
         matchBody({ inscriptionLocal: { roster: { id: true, lineUps: [] } } }),
       ),
-    ).toThrow(/inscriptionLocal/);
+    ).toThrow(/inscriptionLocal/v);
   });
 
   it('throws naming the field when a side roster id is a UUID as 32 bare hex digits', () => {
@@ -743,7 +743,7 @@ describe('MatchParserService', () => {
           },
         }),
       ),
-    ).toThrow(/inscriptionLocal/);
+    ).toThrow(/inscriptionLocal/v);
   });
 
   it('throws when the resolved date is not a valid date string', () => {
@@ -754,7 +754,7 @@ describe('MatchParserService', () => {
           scoreResume: { winner: 'Draw' },
         }),
       ),
-    ).toThrow(/date/);
+    ).toThrow(/date/v);
   });
 
   it('ignores characteristic modifiers on a roster snapshot, even unreadable ones', () => {

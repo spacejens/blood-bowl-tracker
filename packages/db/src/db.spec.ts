@@ -93,7 +93,7 @@ function createStartupMocks(): StartupMocks {
     strings: TemplateStringsArray,
     ...values: unknown[]
   ): Promise<unknown[]> => {
-    const text = strings.join('?').replace(/\s+/g, ' ').trim();
+    const text = strings.join('?').replace(/\s+/gv, ' ').trim();
     events.push(`query: ${text}`);
     lockValues.push(values);
     for (const [fragment, error] of failingQueries) {
@@ -156,7 +156,7 @@ describe('createDb', () => {
     expect(db).toBe(mocks.db);
     expect(mocks.drizzle).toHaveBeenCalledWith({ client: mocks.poolClient });
     expect(mocks.migrate).toHaveBeenCalledWith(mocks.db, {
-      migrationsFolder: expect.stringMatching(/migrations$/) as unknown,
+      migrationsFolder: expect.stringMatching(/migrations$/v) as unknown,
     });
   });
 

@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 const MAX_PAUSE_MS = 30 * 60_000;
 
 /** Delay-seconds: a non-negative integer. */
-const DELAY_SECONDS = /^\d+$/;
+const DELAY_SECONDS = /^\d+$/v;
 
 /**
  * An HTTP-date in the IMF-fixdate form, such as
@@ -13,7 +13,7 @@ const DELAY_SECONDS = /^\d+$/;
  * or `9999.5`, as some far-off date.
  */
 const IMF_FIXDATE =
-  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/v;
 
 /**
  * Reads the `Retry-After` header of a 429 response: delay-seconds or an

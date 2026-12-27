@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 /**
  * The flags every curated `namePattern` is compiled with: case-insensitive,
- * and Unicode-aware so alternations such as `Säsong` behave. tools/import-manual
- * validates curated patterns with these same flags.
+ * and Unicode-aware so alternations such as `Säsong` behave. Not `v`, which
+ * rejects the unescaped hyphen in `[\s-]` that curated and stored patterns
+ * use. tools/import-manual validates curated patterns with these same flags.
  */
 const NAME_PATTERN_FLAGS = 'iu';
 
@@ -36,6 +37,7 @@ export class TpCompetitionGroupMatcherService {
     candidates: readonly NamePatternCandidate[],
   ): CompetitionGroupMatch {
     const matched = candidates.filter((candidate) =>
+      // eslint-disable-next-line require-unicode-regexp -- stored patterns are valid under u, not v
       new RegExp(candidate.namePattern, NAME_PATTERN_FLAGS).test(rawName),
     );
     const group = matched.at(0);

@@ -65,7 +65,7 @@ describe('player schemas', () => {
         .unspentSpp,
     ).toBe(7);
     expect(() => PlayerSchema.parse({ ...valid, isJourneyman: false })).toThrow(
-      /unspentSpp/,
+      /unspentSpp/v,
     );
   });
 
@@ -87,7 +87,7 @@ describe('player schemas', () => {
     expect(
       PlayerSchema.parse({ ...valid, isJourneyman: true }).isJourneyman,
     ).toBe(true);
-    expect(() => PlayerSchema.parse(valid)).toThrow(/isJourneyman/);
+    expect(() => PlayerSchema.parse(valid)).toThrow(/isJourneyman/v);
   });
 
   it.each([true, false])(

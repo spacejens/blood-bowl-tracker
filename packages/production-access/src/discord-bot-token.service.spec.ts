@@ -50,7 +50,7 @@ describe('DiscordBotTokenService', () => {
     );
 
     await expect(service.read()).rejects.toThrow(
-      /apps\/discord-bot\/\.env\.production/,
+      /apps\/discord-bot\/\.env\.production/v,
     );
   });
 });

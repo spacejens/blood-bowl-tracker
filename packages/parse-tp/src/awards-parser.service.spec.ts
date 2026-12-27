@@ -109,12 +109,12 @@ describe('AwardsParserService', () => {
     const content = { '6196': [{ id: 1, awardType: 1, inscription: {} }] };
 
     expect(() => service.parse(content)).toThrow(
-      /Invalid TP awards JSON:.*roster/,
+      /Invalid TP awards JSON:.*roster/v,
     );
   });
 
   it('throws when the body is not an object of award arrays', () => {
-    expect(() => service.parse([])).toThrow(/Invalid TP awards JSON/);
-    expect(() => service.parse(null)).toThrow(/Invalid TP awards JSON/);
+    expect(() => service.parse([])).toThrow(/Invalid TP awards JSON/v);
+    expect(() => service.parse(null)).toThrow(/Invalid TP awards JSON/v);
   });
 });

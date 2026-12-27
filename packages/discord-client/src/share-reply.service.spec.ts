@@ -577,7 +577,10 @@ describe('ShareReplyService', () => {
               {
                 ...EXPECTED_SHARE_ROW.components[0],
                 custom_id: expect.stringMatching(
-                  new RegExp(`^${SHARE_BUTTON_CUSTOM_ID}:.+`),
+                  new RegExp(
+                    `^${RegExp.escape(SHARE_BUTTON_CUSTOM_ID)}:.+`,
+                    'v',
+                  ),
                 ) as unknown,
               },
             ],

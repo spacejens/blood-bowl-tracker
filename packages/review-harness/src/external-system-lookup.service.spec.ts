@@ -57,7 +57,7 @@ describe('ExternalSystemLookupService', () => {
     const service = await makeService(mockDb([]));
 
     await expect(service.getSystemId('tp')).rejects.toThrow(
-      /No external system named "tourplay\.net"/,
+      /No external system named "tourplay\.net"/v,
     );
   });
 

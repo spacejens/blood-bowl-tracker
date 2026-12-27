@@ -24,7 +24,7 @@ export function renderSql(table: PgTable, condition: SQL | undefined): string {
   return new PgDialect()
     .sqlToQuery(condition)
     .sql.replaceAll(qualifier, '')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/gv, ' ');
 }
 
 /** Renders the named check constraint of `table` via {@link renderSql}. */

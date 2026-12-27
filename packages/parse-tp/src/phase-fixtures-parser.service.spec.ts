@@ -163,7 +163,7 @@ describe('PhaseFixturesParserService', () => {
   it('throws naming the field on a shape mismatch', () => {
     expect(() =>
       service.parse({ matches: [fixture({ matchId: true })] }),
-    ).toThrow(/matches\.0\.matchId/);
+    ).toThrow(/matches\.0\.matchId/v);
   });
 
   it('throws on a date string that does not parse', () => {
@@ -175,6 +175,6 @@ describe('PhaseFixturesParserService', () => {
           }),
         ],
       }),
-    ).toThrow(/not a date/);
+    ).toThrow(/not a date/v);
   });
 });

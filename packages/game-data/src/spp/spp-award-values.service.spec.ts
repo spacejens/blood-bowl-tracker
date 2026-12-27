@@ -342,7 +342,7 @@ describe('SppAwardValuesService', () => {
             },
           ],
         }),
-      ).rejects.toThrow(/Rules set 2 does not exist/);
+      ).rejects.toThrow(/Rules set 2 does not exist/v);
       expect(db.chains).toHaveLength(1);
       expect(db.transaction).not.toHaveBeenCalled();
     });

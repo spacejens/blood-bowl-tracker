@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/v;
 
 /**
  * An ISO `YYYY-MM-DD` string that is a real calendar day: 2021-02-30, which

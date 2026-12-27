@@ -7,7 +7,7 @@ export interface MonthDay {
   day: number;
 }
 
-const MONTH_DAY_PATTERN = /^(\d{2})-(\d{2})$/;
+const MONTH_DAY_PATTERN = /^(\d{2})-(\d{2})$/v;
 
 /**
  * Maximum day in each month (1-indexed). February is 29 because February 29 is

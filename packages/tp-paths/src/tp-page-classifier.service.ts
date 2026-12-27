@@ -91,7 +91,7 @@ export class TpPageClassifierService {
       ? base.pathname
       : `${base.pathname}/`;
     if (!parsed.pathname.startsWith(basePath)) return undefined;
-    return parsed.pathname.slice(basePath.length).replace(/\/+$/, '');
+    return parsed.pathname.slice(basePath.length).replace(/\/+$/v, '');
   }
 
   /**

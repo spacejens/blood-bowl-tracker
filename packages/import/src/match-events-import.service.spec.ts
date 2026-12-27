@@ -125,7 +125,7 @@ describe('MatchEventsImportService', () => {
     await service.upsertMatchEvent({ ...data, externalIds: [] }, []);
 
     const { buildErrorMessage } = recordUpsertOptions(runner);
-    expect(buildErrorMessage(new Error('conflict'))).toMatch(/: conflict$/);
+    expect(buildErrorMessage(new Error('conflict'))).toMatch(/: conflict$/v);
   });
 
   it('createBatch still builds a failure message for an event that has no external id', () => {

@@ -613,7 +613,7 @@ describe('upsertByExternalIds', () => {
 
       await expect(
         upsertByExternalIds({ ...baseOpts(db), afterUpsert }),
-      ).rejects.toThrow(/after 3 attempts/);
+      ).rejects.toThrow(/after 3 attempts/v);
       expect(transaction).toHaveBeenCalledTimes(3);
       expect(afterUpsert).toHaveBeenCalledTimes(3);
     });
@@ -660,7 +660,7 @@ describe('upsertByExternalIds', () => {
       });
 
       await expect(upsertByExternalIds(baseOpts(db))).rejects.toThrow(
-        /after 3 attempts/,
+        /after 3 attempts/v,
       );
       expect(transaction).toHaveBeenCalledTimes(3);
       // Per attempt: one entity insert plus one external-id insert.

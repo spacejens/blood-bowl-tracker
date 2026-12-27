@@ -44,7 +44,7 @@ export class ReportWriterService {
   private timestampedPath(configuredPath: string, generatedAt: Date): string {
     const stamp = generatedAt
       .toISOString()
-      .replace(/\.\d{3}Z$/, 'Z')
+      .replace(/\.\d{3}Z$/v, 'Z')
       .replaceAll(':', '-');
     const ext = extname(configuredPath);
     const base = configuredPath.slice(0, configuredPath.length - ext.length);

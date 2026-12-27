@@ -45,7 +45,7 @@ describe('GameEventParserService', () => {
     const result = service.parse(row({ payload: { eraId: 'x' } }));
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.reason).toMatch(/eraId/);
+      expect(result.reason).toMatch(/eraId/v);
     }
   });
 

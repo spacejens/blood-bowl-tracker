@@ -54,7 +54,7 @@ describe('buildFactTree toplist copy', () => {
       .filter(
         ({ leaf }) =>
           leaf.toplist !== undefined &&
-          !/^[A-Z].*\.$/.test(leaf.toplist.description),
+          !/^[A-Z].*\.$/v.test(leaf.toplist.description),
       )
       .map(({ path }) => path);
     expect(incomplete).toEqual([]);

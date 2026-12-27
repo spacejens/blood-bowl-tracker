@@ -131,7 +131,7 @@ export class DbGenerateService {
   appendMigrationStatements(sql: string, statements: string): string {
     if (statements.length === 0) return sql;
 
-    const trimmed = sql.replace(/(?:--> statement-breakpoint\s*)+$/, '');
+    const trimmed = sql.replace(/(?:--> statement-breakpoint\s*)+$/v, '');
     const base = trimmed.endsWith('\n') ? trimmed.slice(0, -1) : trimmed;
     return `${base}\n--> statement-breakpoint\n${statements}\n`;
   }
@@ -161,7 +161,7 @@ export class DbGenerateService {
    */
   rewriteHistoryDropColumns(migrationSql: string): string {
     const pattern =
-      /ALTER TABLE ("[^"]+"\."[^"]+_history") DROP COLUMN ("[^"]+");/g;
+      /ALTER TABLE ("[^"]+"\."[^"]+_history") DROP COLUMN ("[^"]+");/gv;
     return migrationSql.replace(
       pattern,
       (_match, table: string, column: string) =>
@@ -191,7 +191,7 @@ export class DbGenerateService {
   rewriteHistorySetNotNull(migrationSql: string): string {
     const separator = '--> statement-breakpoint\n';
     const statementPattern =
-      /^ALTER TABLE "[^"]+"\."[^"]+_history" ALTER COLUMN "[^"]+" SET NOT NULL;$/;
+      /^ALTER TABLE "[^"]+"\."[^"]+_history" ALTER COLUMN "[^"]+" SET NOT NULL;$/v;
     const statements = migrationSql
       .split(separator)
       .filter((statement) => !statementPattern.test(statement.trim()));
@@ -219,7 +219,7 @@ export class DbGenerateService {
   rewriteHistoryAddColumnNotNull(migrationSql: string): string {
     const separator = '--> statement-breakpoint\n';
     const statementPattern =
-      /^(ALTER TABLE "[^"]+"\."[^"]+_history" ADD COLUMN\b[\s\S]*) NOT NULL;$/;
+      /^(ALTER TABLE "[^"]+"\."[^"]+_history" ADD COLUMN\b[\s\S]*) NOT NULL;$/v;
     return migrationSql
       .split(separator)
       .map((statement) => {
@@ -253,6 +253,7 @@ export class DbGenerateService {
 
     const createPattern = new RegExp(
       `CREATE TABLE "${s}"\\."${h}" \\([\\s\\S]*?\\n\\);`,
+      'v',
     );
     const withLike = migrationSql.replace(
       createPattern,
@@ -261,6 +262,7 @@ export class DbGenerateService {
 
     const fkPattern = new RegExp(
       `ALTER TABLE "${s}"\\."${h}" ADD CONSTRAINT "[^"]+" FOREIGN KEY \\("id"\\) REFERENCES "${s}"\\."${t}"\\("id"\\)[^;]*;(--> statement-breakpoint\\n)?`,
+      'v',
     );
     return withLike.replace(fkPattern, '');
   }
@@ -276,7 +278,10 @@ export class DbGenerateService {
         `Expected <schema>.<table>, got "${qualifiedHistoryTable}".`,
       );
     }
-    return { schemaName, tableName: historyTableName.replace(/_history$/, '') };
+    return {
+      schemaName,
+      tableName: historyTableName.replace(/_history$/v, ''),
+    };
   }
 
   generate(args: string[], packageRoot: string): void {

@@ -219,7 +219,7 @@ describe('upsertByExternalIds (real Postgres)', () => {
           externalId: 'era-dup',
         }),
       }),
-    ).rejects.toThrow(/after 3 attempts/);
+    ).rejects.toThrow(/after 3 attempts/v);
 
     // Every attempt ran in its own transaction, so nothing was committed.
     expect(await db.select().from(eras)).toHaveLength(0);
@@ -309,9 +309,9 @@ describe('upsertByExternalIds (real Postgres)', () => {
     }
 
     expect(caught).toBeInstanceOf(Error);
-    expect((caught as Error).message).not.toMatch(/after 3 attempts/);
+    expect((caught as Error).message).not.toMatch(/after 3 attempts/v);
     expect((caught as { cause?: { message?: string } }).cause?.message).toMatch(
-      /violates foreign key constraint/,
+      /violates foreign key constraint/v,
     );
 
     expect(await db.select().from(eras)).toHaveLength(0);

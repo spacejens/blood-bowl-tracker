@@ -19,7 +19,7 @@ import { DiscordRestFactoryService } from './discord-rest-factory.service';
 const PHOTO_DOWNLOAD_TIMEOUT_MS = 15_000;
 
 /** The file extensions of the image formats a bounty photo may have. */
-const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/i;
+const IMAGE_FILE_EXTENSION = /\.(png|jpe?g|gif|webp)$/iv;
 
 /** Discord's limit on the length of a thread's name, and so a post's title. */
 const MAX_POST_TITLE_LENGTH = 100;

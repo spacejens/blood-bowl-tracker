@@ -97,10 +97,10 @@ describe('PerMatchAverageSqlService', () => {
       );
       const derivedText = sqlText(perSideJoin.table);
       expect(derivedText).toMatch(
-        /^\(select .* as match_team_id, count\(\*\) as event_count from /,
+        /^\(select .* as match_team_id, count\(\*\) as event_count from /v,
       );
       expect(derivedText).toContain(' group by ');
-      expect(derivedText).toMatch(/\) as side_event_counts$/);
+      expect(derivedText).toMatch(/\) as side_event_counts$/v);
       expect(extractJoinColumns(perSideJoin.table)).toEqual([
         'match_events.acting_match_team_id',
         'match_events.action_type',
@@ -110,7 +110,7 @@ describe('PerMatchAverageSqlService', () => {
         ...CASUALTY_CAUSED_TYPES,
       ]);
       expect(sqlText(perSideJoin.on)).toMatch(
-        /^side_event_counts\.match_team_id = /,
+        /^side_event_counts\.match_team_id = /v,
       );
       expect(extractJoinColumns(perSideJoin.on)).toEqual(['match_teams.id']);
     });

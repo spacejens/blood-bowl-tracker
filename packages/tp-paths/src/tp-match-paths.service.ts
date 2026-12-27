@@ -5,8 +5,8 @@ import type { TpBaseUrls, TpRequest } from './tp-request';
 
 /** A match page path: `<slug>/match/<TP match id>`, nothing else. */
 const MATCH_FRONTEND_PATH = new RegExp(
-  `^([^/]+)\\/match\\/(${TP_ENTITY_ID})$`,
-  'u',
+  `^([^\\/]+)\\/match\\/(${TP_ENTITY_ID})$`,
+  'v',
 );
 
 /**

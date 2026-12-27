@@ -2,7 +2,7 @@ import type { Logger } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 
 /** The frame shape Nest's logger requires before it prints a string as a stack. */
-const STACK_FRAME = /\n[ \t]+at .+:\d+:\d+/;
+const STACK_FRAME = /\n[ \t]+at .+:\d+:\d+/v;
 
 /**
  * Logs a caught exception the same way at every call site, in the bot and in

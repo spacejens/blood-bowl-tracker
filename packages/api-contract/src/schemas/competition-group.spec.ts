@@ -113,6 +113,17 @@ describe('UpsertCompetitionGroupSchema', () => {
     ).toBe(false);
   });
 
+  it('accepts an unescaped hyphen in a character class', () => {
+    expect(
+      UpsertCompetitionGroupSchema.safeParse({
+        name: 'Chaos Cup',
+        leagueId: 1,
+        namePattern: '^Chaos[\\s-]*Cup$',
+        externalIds,
+      }).success,
+    ).toBe(true);
+  });
+
   it('rejects a name pattern that is not a valid regular expression', () => {
     expect(
       UpsertCompetitionGroupSchema.safeParse({

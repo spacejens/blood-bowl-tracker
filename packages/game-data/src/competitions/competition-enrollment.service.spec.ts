@@ -126,7 +126,7 @@ describe('CompetitionEnrollmentService', () => {
       await expect(
         service.validate({ ...data, teamEraIds: [101, 100] }),
       ).rejects.toThrow(
-        /^Cannot enroll team era 100 .* already has team era 101 /,
+        /^Cannot enroll team era 100 .* already has team era 101 /v,
       );
     });
 
@@ -267,7 +267,7 @@ describe('CompetitionEnrollmentService', () => {
 
       await expect(
         service.validate({ ...data, eraId: 21, teamEraIds: [] }),
-      ).rejects.toThrow(/enrolled team era 101 .* belongs to era 22$/);
+      ).rejects.toThrow(/enrolled team era 101 .* belongs to era 22$/v);
     });
 
     it('accepts moving the competition to the era all its enrolled team eras already belong to', async () => {

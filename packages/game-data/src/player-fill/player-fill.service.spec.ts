@@ -831,7 +831,7 @@ describe('PlayerFillService journeyman entries', () => {
 
     await expect(
       service.fill({ ...journeymanFill, sppTotal: 9, unspentSpp: 3 }),
-    ).rejects.toThrow(/already has complete data that differs from the entry/);
+    ).rejects.toThrow(/already has complete data that differs from the entry/v);
   });
 
   it('neither reads nor ensures Loner for an entry without the flag', async () => {
@@ -849,7 +849,7 @@ describe('PlayerFillService journeyman entries', () => {
     );
 
     await expect(service.fill(fill)).rejects.toThrow(
-      /starting skill 80 is stored but not in the entry/,
+      /starting skill 80 is stored but not in the entry/v,
     );
   });
 });

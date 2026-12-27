@@ -197,7 +197,7 @@ describe('PositionRulesSetsService', () => {
 
       await expect(
         service.sync({ entries: [{ ...crpEntry, passing: 4 }] }),
-      ).rejects.toThrow(/Passing/);
+      ).rejects.toThrow(/Passing/v);
     });
 
     it('names the position being written in the rejection', async () => {
@@ -206,7 +206,7 @@ describe('PositionRulesSetsService', () => {
 
       await expect(
         service.sync({ entries: [{ ...crpEntry, passing: 4 }] }),
-      ).rejects.toThrow(/position 3/);
+      ).rejects.toThrow(/position 3/v);
     });
 
     it('rejects a characteristic the rules set requires but the entry omits', async () => {

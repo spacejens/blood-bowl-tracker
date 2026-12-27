@@ -66,7 +66,7 @@ describe('TournamentParserService', () => {
         ruleSet: 25,
         categories: [{ phases: [{ id: 5 }] }],
       }),
-    ).toThrow(/order/);
+    ).toThrow(/order/v);
   });
 
   it('throws naming the field when a phase has no round name', () => {
@@ -77,37 +77,37 @@ describe('TournamentParserService', () => {
         ruleSet: 25,
         categories: [{ id: 2, phases: [{ id: 5, order: 1 }] }],
       }),
-    ).toThrow(/roundName/);
+    ).toThrow(/roundName/v);
   });
 
   it('throws naming the field when id is missing', () => {
-    expect(() => service.parse({ name: 'X', ruleSet: 25 })).toThrow(/id/);
+    expect(() => service.parse({ name: 'X', ruleSet: 25 })).toThrow(/id/v);
   });
 
   it('throws naming the field when id is not a number', () => {
     expect(() => service.parse({ id: 'nope', name: 'X', ruleSet: 25 })).toThrow(
-      /id/,
+      /id/v,
     );
   });
 
   it('throws naming the field when name is missing', () => {
-    expect(() => service.parse({ id: 1, ruleSet: 25 })).toThrow(/name/);
+    expect(() => service.parse({ id: 1, ruleSet: 25 })).toThrow(/name/v);
   });
 
   it('throws naming the field when name is not a string', () => {
     expect(() => service.parse({ id: 1, name: 42, ruleSet: 25 })).toThrow(
-      /name/,
+      /name/v,
     );
   });
 
   it('throws naming the field when ruleSet is missing', () => {
-    expect(() => service.parse({ id: 1, name: 'X' })).toThrow(/ruleSet/);
+    expect(() => service.parse({ id: 1, name: 'X' })).toThrow(/ruleSet/v);
   });
 
   it('throws naming the field when ruleSet is not a number', () => {
     expect(() =>
       service.parse({ id: 1, name: 'X', ruleSet: 'twenty' }),
-    ).toThrow(/ruleSet/);
+    ).toThrow(/ruleSet/v);
   });
 
   it('throws when the body is not an object', () => {
@@ -134,7 +134,7 @@ describe('TournamentParserService', () => {
   it('throws naming the field when a category has no id', () => {
     expect(() =>
       service.parse({ id: 1, name: 'X', ruleSet: 25, categories: [{}] }),
-    ).toThrow(/categories\.0\.id/);
+    ).toThrow(/categories\.0\.id/v);
   });
 
   describe('playoff places', () => {

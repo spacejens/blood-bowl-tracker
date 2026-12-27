@@ -550,7 +550,7 @@ describe('PlayerDeathService', () => {
       await service.countKillsInflicted(1);
 
       const rendered = sqlText(firstCallArg(defined(chains[0]).where));
-      expect(rendered.match(/is null/g)).toHaveLength(1);
+      expect(rendered.match(/is null/gv)).toHaveLength(1);
     });
   });
 

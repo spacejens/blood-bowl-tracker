@@ -102,12 +102,12 @@ describe('WriteFileService', () => {
   it('rejects an absolute path', async () => {
     await expect(
       service.run(join(worktreeRoot, 'notes.md'), 'x'),
-    ).rejects.toThrow(/absolute/i);
+    ).rejects.toThrow(/absolute/iv);
   });
 
   it('rejects a path containing a .. segment', async () => {
     await expect(service.run('docs/../../escape.md', 'x')).rejects.toThrow(
-      /\.\./,
+      /\.\./v,
     );
     expect(existsSync(join(fixture, 'escape.md'))).toBe(false);
   });
@@ -162,13 +162,15 @@ describe('WriteFileService', () => {
   });
 
   it('rejects empty content without writing a file', async () => {
-    await expect(service.run('notes.md', '')).rejects.toThrow(/content|empty/i);
+    await expect(service.run('notes.md', '')).rejects.toThrow(
+      /content|empty/iv,
+    );
     expect(existsSync(join(worktreeRoot, 'notes.md'))).toBe(false);
   });
 
   it('rejects whitespace-only content without writing a file', async () => {
     await expect(service.run('notes.md', '   \n\t ')).rejects.toThrow(
-      /content|empty/i,
+      /content|empty/iv,
     );
     expect(existsSync(join(worktreeRoot, 'notes.md'))).toBe(false);
   });
@@ -179,7 +181,7 @@ describe('WriteFileService', () => {
     symlinkSync(outside, join(worktreeRoot, 'escape'));
 
     await expect(service.run('escape/file.md', 'x')).rejects.toThrow(
-      /outside/i,
+      /outside/iv,
     );
     expect(existsSync(join(outside, 'file.md'))).toBe(false);
   });
@@ -190,7 +192,7 @@ describe('WriteFileService', () => {
     symlinkSync(outside, join(worktreeRoot, 'escape'));
 
     await expect(service.run('escape/newdir/file.md', 'x')).rejects.toThrow(
-      /outside/i,
+      /outside/iv,
     );
     expect(existsSync(join(outside, 'newdir'))).toBe(false);
     expect(existsSync(join(outside, 'newdir', 'file.md'))).toBe(false);
@@ -298,6 +300,6 @@ describe('WriteFileService', () => {
         'x',
         'missing-dir/file.md',
       );
-    }).toThrow(/ENOENT/);
+    }).toThrow(/ENOENT/v);
   });
 });

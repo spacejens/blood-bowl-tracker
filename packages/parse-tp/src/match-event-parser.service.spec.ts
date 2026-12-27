@@ -106,7 +106,7 @@ describe('MatchEventParserService', () => {
       throw new Error('Invalid TP match event (code 4): rosterId: Required');
     });
     expect(() => parser.parse([{ id: 1, matchEventType: 4 }])).toThrow(
-      /rosterId/,
+      /rosterId/v,
     );
   });
 });

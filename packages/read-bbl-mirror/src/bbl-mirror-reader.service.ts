@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 
 /** A filename that could escape the data directory it is resolved against. */
-const UNSAFE_FILENAME = /[/\\]|^\.\.$/;
+const UNSAFE_FILENAME = /[\/\\]|^\.\.$/v;
 
 /**
  * BBL pages declare `charset=iso-8859-1` but are really Windows-1252: bytes

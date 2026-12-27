@@ -10,8 +10,8 @@ import { Injectable } from '@nestjs/common';
 export class LikePatternService {
   escape(value: string): string {
     return value
-      .replace(/\\/g, '\\\\')
-      .replace(/%/g, '\\%')
-      .replace(/_/g, '\\_');
+      .replace(/\\/gv, '\\\\')
+      .replace(/%/gv, '\\%')
+      .replace(/_/gv, '\\_');
   }
 }

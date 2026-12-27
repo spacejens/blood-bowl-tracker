@@ -274,9 +274,7 @@ describe('AutocompleteChoiceLabelService', () => {
 
       expect(choice.name.length).toBeLessThanOrEqual(100);
       expect(choice.name).toBe(`${'😀'.repeat(49)}…`);
-      expect(choice.name).not.toMatch(
-        /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/,
-      );
+      expect(choice.name.isWellFormed()).toBe(true);
     });
   });
 

@@ -36,6 +36,7 @@ export const UpsertCompetitionGroupSchema = z.object({
     .refine(
       (pattern) => {
         try {
+          // eslint-disable-next-line require-unicode-regexp -- v rejects the unescaped hyphen in [\s-] that curated patterns use
           new RegExp(pattern, 'iu');
           return true;
         } catch {

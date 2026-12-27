@@ -131,9 +131,9 @@ describe('TeamAverageStatisticsService', () => {
       const query = defined(chains[0]);
       const primary = firstCallArg(query.orderBy, 0, 0);
       const tieBreak = firstCallArg(query.orderBy, 0, 1);
-      expect(sqlText(primary)).toMatch(/ desc$/);
+      expect(sqlText(primary)).toMatch(/ desc$/v);
       expect(sqlText(primary)).toContain('round(sum(');
-      expect(sqlText(tieBreak)).toMatch(/ asc$/);
+      expect(sqlText(tieBreak)).toMatch(/ asc$/v);
       expect(extractJoinColumns(tieBreak)).toEqual(['teams.name']);
     });
 
@@ -143,7 +143,7 @@ describe('TeamAverageStatisticsService', () => {
       const query = defined(chains[0]);
       const primary = firstCallArg(query.orderBy, 0, 0);
       const tieBreak = firstCallArg(query.orderBy, 0, 1);
-      expect(sqlText(primary)).toMatch(/ asc$/);
+      expect(sqlText(primary)).toMatch(/ asc$/v);
       expect(sqlText(primary)).toContain('round(sum(');
       expect(extractJoinColumns(tieBreak)).toEqual(['teams.name']);
     });
@@ -305,10 +305,10 @@ describe('TeamAverageStatisticsService', () => {
       const derivedTable = firstCallArg(query.leftJoin, 0, 0);
       const derivedText = sqlText(derivedTable);
       expect(derivedText).toMatch(
-        /^\(select .* as match_team_id, count\(\*\) as event_count from /,
+        /^\(select .* as match_team_id, count\(\*\) as event_count from /v,
       );
       expect(derivedText).toContain(' group by ');
-      expect(derivedText).toMatch(/\) as side_event_counts$/);
+      expect(derivedText).toMatch(/\) as side_event_counts$/v);
       expect(extractJoinColumns(derivedTable)).toEqual([
         sideColumn,
         typeColumn,
@@ -317,7 +317,7 @@ describe('TeamAverageStatisticsService', () => {
       expect(extractAllFilterValues(derivedTable)).toEqual([...types]);
 
       const on = firstCallArg(query.leftJoin, 0, 1);
-      expect(sqlText(on)).toMatch(/^side_event_counts\.match_team_id = /);
+      expect(sqlText(on)).toMatch(/^side_event_counts\.match_team_id = /v);
       expect(extractJoinColumns(on)).toEqual(['match_teams.id']);
     },
   );

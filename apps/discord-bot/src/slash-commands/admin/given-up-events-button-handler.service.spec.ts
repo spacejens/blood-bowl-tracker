@@ -353,7 +353,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       });
 
       expect(reply.content).toMatch(
-        new RegExp(`:\\nx{${MAX_REPLAY_ERROR_LENGTH - 1}}…$`),
+        new RegExp(`:\\nx{${MAX_REPLAY_ERROR_LENGTH - 1}}…$`, 'v'),
       );
     });
 
@@ -365,7 +365,7 @@ describe('GivenUpEventsButtonHandlerService', () => {
       });
 
       expect(reply.content).toMatch(
-        new RegExp(`:\\nx{${MAX_REPLAY_ERROR_LENGTH}}$`),
+        new RegExp(`:\\nx{${MAX_REPLAY_ERROR_LENGTH}}$`, 'v'),
       );
     });
 

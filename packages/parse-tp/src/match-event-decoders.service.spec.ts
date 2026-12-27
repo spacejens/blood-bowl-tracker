@@ -667,7 +667,7 @@ describe('MatchEventDecodersService', () => {
         rosterId: 3,
         turnNumber: 'ten',
       }),
-    ).toThrow(/code 31/);
+    ).toThrow(/code 31/v);
   });
 
   it('decodes a sent off (code 32)', () => {
@@ -768,14 +768,14 @@ describe('MatchEventDecodersService', () => {
 
   it('throws a descriptive Error naming the code when a catch (code 47) is missing its actor', () => {
     expect(() => decode(47, { id: 1, instant: 'x' })).toThrow(
-      /code 47.*lineUpId/s,
+      /code 47.*lineUpId/sv,
     );
   });
 
   it('throws a descriptive Error naming the code and the failing field when a payload is invalid', () => {
     expect(() =>
       decode(4, { id: 1, instant: 'x' /* missing lineUpId, rosterId */ }),
-    ).toThrow(/code 4.*lineUpId/s);
+    ).toThrow(/code 4.*lineUpId/sv);
   });
 
   it('throws a descriptive Error when an injury (code 8) has an invalid injuryType', () => {
@@ -787,6 +787,6 @@ describe('MatchEventDecodersService', () => {
         rosterId: 2,
         injuryType: 'NotARealInjury',
       }),
-    ).toThrow(/code 8.*injuryType/s);
+    ).toThrow(/code 8.*injuryType/sv);
   });
 });

@@ -46,7 +46,7 @@ describe('TpSkillCategoryMaskDecoderService', () => {
     'rejects mask %i, which sets a bit with no known category',
     (mask) => {
       expect(() => decoder.decode(mask)).toThrow(
-        /TP skill category mask \d+ sets unknown bit/,
+        /TP skill category mask \d+ sets unknown bit/v,
       );
     },
   );
@@ -76,14 +76,14 @@ describe('TpSkillCategoryMaskDecoderService', () => {
   it.each([2 ** 32, 2 ** 32 + 2, 2 ** 53, Number.MAX_SAFE_INTEGER])(
     'rejects mask %d, which lies beyond 32 bits',
     (mask) => {
-      expect(() => decoder.decode(mask)).toThrow(/unknown bit/);
+      expect(() => decoder.decode(mask)).toThrow(/unknown bit/v);
     },
   );
 
   it.each([1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     'rejects mask %d, which is not an integer',
     (mask) => {
-      expect(() => decoder.decode(mask)).toThrow(/unknown bit/);
+      expect(() => decoder.decode(mask)).toThrow(/unknown bit/v);
     },
   );
 });

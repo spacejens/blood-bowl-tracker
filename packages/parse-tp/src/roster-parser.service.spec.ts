@@ -153,7 +153,7 @@ describe('RosterParserService', () => {
           ],
         }),
       ),
-    ).toThrow(/starPlayerPoints/);
+    ).toThrow(/starPlayerPoints/v);
   });
 
   it('parses each starPlayersMasters entry into a star position', () => {
@@ -210,12 +210,12 @@ describe('RosterParserService', () => {
   it('throws a descriptive error naming rosterMaster.name when it is missing', () => {
     expect(() =>
       service.parse(rosterBody({ rosterMaster: { lineUpMasters: [] } })),
-    ).toThrow(/rosterMaster\.name/);
+    ).toThrow(/rosterMaster\.name/v);
   });
 
   it('throws naming player.applicationUserId when the coach id is missing', () => {
     expect(() => service.parse(rosterBody({ player: {} }))).toThrow(
-      /player\.applicationUserId/,
+      /player\.applicationUserId/v,
     );
   });
 
@@ -236,11 +236,11 @@ describe('RosterParserService', () => {
       service.parse(
         rosterBody({ player: { applicationUserId: 'guid-coach-1' } }),
       ),
-    ).toThrow(/player\.userNameToShow/);
+    ).toThrow(/player\.userNameToShow/v);
   });
 
   it('throws for a non-object body', () => {
-    expect(() => service.parse(null)).toThrow(/Invalid TP roster JSON/);
+    expect(() => service.parse(null)).toThrow(/Invalid TP roster JSON/v);
   });
 
   it('parses isBigGuy true and a fallback position name for a mercenary-style entry', () => {
@@ -314,7 +314,7 @@ describe('RosterParserService', () => {
           ],
         }),
       ),
-    ).toThrow(/totalStarPlayerPoints/);
+    ).toThrow(/totalStarPlayerPoints/v);
   });
 
   it('rejects a fractional totalStarPlayerPoints', () => {
@@ -336,7 +336,7 @@ describe('RosterParserService', () => {
           ],
         }),
       ),
-    ).toThrow(/totalStarPlayerPoints/);
+    ).toThrow(/totalStarPlayerPoints/v);
   });
 
   it('parses the per-action-type career counters into careerCounts', () => {
@@ -424,7 +424,7 @@ describe('RosterParserService', () => {
           ],
         }),
       ),
-    ).toThrow(/totalTouchdowns/);
+    ).toThrow(/totalTouchdowns/v);
   });
 
   it('rejects a negative career counter', () => {
@@ -450,7 +450,7 @@ describe('RosterParserService', () => {
           ],
         }),
       ),
-    ).toThrow(/totalTouchdowns/);
+    ).toThrow(/totalTouchdowns/v);
   });
 
   it('carries a zero Passing straight through for a position that cannot pass', () => {
@@ -497,7 +497,7 @@ describe('RosterParserService', () => {
           },
         }),
       ),
-    ).toThrow(/rosterMaster\.lineUpMasters\.0\.pa/);
+    ).toThrow(/rosterMaster\.lineUpMasters\.0\.pa/v);
   });
 
   it('rejects a starPlayersMasters entry missing a characteristic, naming the field', () => {
@@ -520,7 +520,7 @@ describe('RosterParserService', () => {
           },
         }),
       ),
-    ).toThrow(/rosterMaster\.starPlayersMasters\.0\.av/);
+    ).toThrow(/rosterMaster\.starPlayersMasters\.0\.av/v);
   });
 
   it("parses a lineUp entry's own characteristics", () => {
@@ -920,19 +920,19 @@ describe('RosterParserService', () => {
     it('rejects a negative state, naming the field', () => {
       expect(() =>
         service.parse(rosterBody({ lineUps: [lineUp({ state: -1 })] })),
-      ).toThrow(/lineUps\.0\.state/);
+      ).toThrow(/lineUps\.0\.state/v);
     });
 
     it('rejects a fractional state, naming the field', () => {
       expect(() =>
         service.parse(rosterBody({ lineUps: [lineUp({ state: 1.5 })] })),
-      ).toThrow(/lineUps\.0\.state/);
+      ).toThrow(/lineUps\.0\.state/v);
     });
 
     it('rejects a non-boolean isActive, naming the field', () => {
       expect(() =>
         service.parse(rosterBody({ lineUps: [lineUp({ isActive: 'yes' })] })),
-      ).toThrow(/lineUps\.0\.isActive/);
+      ).toThrow(/lineUps\.0\.isActive/v);
     });
 
     it('reads a real temporarily retired player still listed on the roster', () => {

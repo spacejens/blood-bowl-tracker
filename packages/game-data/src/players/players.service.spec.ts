@@ -561,7 +561,7 @@ describe('PlayersService', () => {
           rulesSetId: 5,
           externalIds,
         }),
-      ).rejects.toThrow(/player 1:12345/);
+      ).rejects.toThrow(/player 1:12345/v);
     });
 
     it('rejects a rulesSetId supplied without a complete characteristic line', async () => {
@@ -574,7 +574,7 @@ describe('PlayersService', () => {
 
       await expect(
         service.upsert({ ...base, rulesSetId: 4, externalIds }),
-      ).rejects.toThrow(/without a complete set of characteristics/);
+      ).rejects.toThrow(/without a complete set of characteristics/v);
       expect(transaction).not.toHaveBeenCalled();
     });
 
@@ -588,7 +588,7 @@ describe('PlayersService', () => {
 
       await expect(
         service.upsert({ ...base, ...characteristics, externalIds }),
-      ).rejects.toThrow(/without a rules set to validate/);
+      ).rejects.toThrow(/without a rules set to validate/v);
       expect(transaction).not.toHaveBeenCalled();
     });
 
@@ -602,7 +602,7 @@ describe('PlayersService', () => {
 
       await expect(
         service.upsert({ ...base, move: 6, externalIds }),
-      ).rejects.toThrow(/all-or-nothing/);
+      ).rejects.toThrow(/all-or-nothing/v);
       expect(transaction).not.toHaveBeenCalled();
     });
 

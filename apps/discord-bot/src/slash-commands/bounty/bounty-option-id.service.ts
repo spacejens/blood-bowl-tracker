@@ -13,7 +13,7 @@ const MAX_ID = 2_147_483_647;
 @Injectable()
 export class BountyOptionIdService {
   parse(value: string): number | undefined {
-    if (!/^[1-9]\d*$/.test(value)) {
+    if (!/^[1-9]\d*$/v.test(value)) {
       return undefined;
     }
     const id = Number(value);

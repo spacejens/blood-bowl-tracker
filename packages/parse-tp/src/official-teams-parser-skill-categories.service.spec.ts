@@ -151,7 +151,7 @@ describe('OfficialTeamsParserService skill categories', () => {
   it('rejects an unknown bit on skillDouble too', () => {
     expect(() =>
       parser.parse(response([{ skillNormal: 2, skillDouble: 64 }])),
-    ).toThrow(/Human Lineman skillDouble: .*unknown bit\(s\) 64/);
+    ).toThrow(/Human Lineman skillDouble: .*unknown bit\(s\) 64/v);
   });
 
   it('flags only a position whose category is both primary and secondary', () => {

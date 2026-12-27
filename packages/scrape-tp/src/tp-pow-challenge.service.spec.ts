@@ -151,7 +151,7 @@ describe('TpPowChallengeService', () => {
         createHash('sha256')
           .update(defined(nonce) + defined(counter))
           .digest('hex'),
-      ).toMatch(/^000/);
+      ).toMatch(/^000/v);
     });
 
     it('solves a challenge needing more than one batch of attempts without blocking the event loop', async () => {
@@ -173,7 +173,7 @@ describe('TpPowChallengeService', () => {
         createHash('sha256')
           .update(`b8ea1425ea52c6dffd4200524821ab20${counter}`)
           .digest('hex'),
-      ).toMatch(/^0000/);
+      ).toMatch(/^0000/v);
       expect(ticks).toBeGreaterThan(0);
     });
 

@@ -46,7 +46,7 @@ export class ProductionEnvFileService {
    */
   async readDatabaseUrl(): Promise<string> {
     const value = await this.readValue('DATABASE_URL');
-    if (!/^postgres(ql)?:\/\//.test(value)) {
+    if (!/^postgres(ql)?:\/\//v.test(value)) {
       throw new Error(
         `DATABASE_URL in ${ENV_PRODUCTION_PATH} is empty or not a ` +
           'postgres:// or postgresql:// connection string; aborting without connecting.',

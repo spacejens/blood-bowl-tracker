@@ -434,7 +434,7 @@ describe('TpMatchCategoryService', () => {
         playoffPlaces: 4,
       }),
     ).toThrow(
-      /its playoff stage could not be told: neither semifinal has a winner/,
+      /its playoff stage could not be told: neither semifinal has a winner/v,
     );
   });
 
@@ -488,7 +488,7 @@ describe('TpMatchCategoryService', () => {
         playoffPlaces: 4,
       }),
     ).toThrow(
-      /exactly one of the two matches of its last stage should have a semifinal winner, but 2 do/,
+      /exactly one of the two matches of its last stage should have a semifinal winner, but 2 do/v,
     );
   });
 
@@ -627,7 +627,7 @@ describe('TpMatchCategoryService', () => {
           playoffPlaces: 4,
         }),
       ).toThrow(
-        /its playoff stage could not be told: the only match of its last stage should have both semifinal winners or neither, but has one/,
+        /its playoff stage could not be told: the only match of its last stage should have both semifinal winners or neither, but has one/v,
       );
     },
   );
@@ -775,7 +775,7 @@ describe('TpMatchCategoryService', () => {
           playoffPlaces: 2,
         }),
       ).toThrow(
-        /phase order 2 round 1 has 2 matches, but that stage has at most 1/,
+        /phase order 2 round 1 has 2 matches, but that stage has at most 1/v,
       );
     });
   });
@@ -789,7 +789,7 @@ describe('TpMatchCategoryService', () => {
         competitionMatches: matches,
       }),
     ).toThrow(
-      /phase order 2 round 1 has 3 matches, but that stage has at most 2/,
+      /phase order 2 round 1 has 3 matches, but that stage has at most 2/v,
     );
   });
 
@@ -817,8 +817,11 @@ describe('TpMatchCategoryService', () => {
   );
 
   it.each([
-    [undefined, /its tournament gives no single number of playoff places/],
-    [8, /its tournament gives 8 playoff places, and only 2, 4 and 6 are known/],
+    [undefined, /its tournament gives no single number of playoff places/v],
+    [
+      8,
+      /its tournament gives 8 playoff places, and only 2, 4 and 6 are known/v,
+    ],
   ])(
     'throws for a playoff match when the playoff places are %s, whatever the match count',
     (playoffPlaces, message) => {
@@ -885,7 +888,7 @@ describe('TpMatchCategoryService', () => {
         competitionType: 'cup',
         competitionMatches: [m],
       }),
-    ).toThrow(/phase order 2 is not the main phase \(order 1\)/);
+    ).toThrow(/phase order 2 is not the main phase \(order 1\)/v);
   });
 
   it('throws for a cup match in a non-main phase even when the competition has a valid season-shaped bracket', () => {
@@ -897,7 +900,7 @@ describe('TpMatchCategoryService', () => {
         competitionType: 'cup',
         competitionMatches: matches,
       }),
-    ).toThrow(/no cup is known to have a later phase/);
+    ).toThrow(/no cup is known to have a later phase/v);
   });
 
   it('ignores main-phase matches when classifying the bracket stages', () => {
@@ -1025,7 +1028,7 @@ describe('TpMatchCategoryService', () => {
         competitionMatches: matches,
         playoffPlaces: 4,
       }),
-    ).toThrow(/it is not in its competition's bracket/);
+    ).toThrow(/it is not in its competition's bracket/v);
   });
 
   it('never returns a season_* category for a cup competition', () => {
@@ -1036,7 +1039,7 @@ describe('TpMatchCategoryService', () => {
       competitionMatches: [m],
     });
     expect(result).toBe('normal');
-    expect(result).not.toMatch(/^season_/);
+    expect(result).not.toMatch(/^season_/v);
   });
 
   it('never returns cup_final for a season competition', () => {
