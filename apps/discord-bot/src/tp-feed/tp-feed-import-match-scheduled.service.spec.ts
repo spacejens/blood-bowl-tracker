@@ -60,8 +60,8 @@ describe('TpFeedImportService match scheduled', () => {
   let log: MockInstance<Logger['log']>;
 
   beforeEach(async () => {
-    log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const config = mock<DiscordBotConfigService>();
     config.getTpFrontendBaseUrl.mockReturnValue(BASE);
     classifier = mock<TpPageClassifierService>();

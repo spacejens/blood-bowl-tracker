@@ -139,14 +139,12 @@ export class ReferenceExtractorService {
 
   /** CommonMark: a backtick fence's info string may not contain a backtick. */
   private opensFence(run: string, info: string): boolean {
-    return run[0] !== '`' || !info.includes('`');
+    return !run.startsWith('`') || !info.includes('`');
   }
 
   /** CommonMark: same character, at least as long, nothing but whitespace after. */
   private closesFence(open: string, run: string, rest: string): boolean {
-    return (
-      run[0] === open[0] && run.length >= open.length && rest.trim() === ''
-    );
+    return run.startsWith(open) && rest.trim() === '';
   }
 
   private candidatesIn(code: string): readonly Candidate[] {

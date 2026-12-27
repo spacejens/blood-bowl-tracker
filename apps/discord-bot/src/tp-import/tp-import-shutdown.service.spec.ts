@@ -44,7 +44,7 @@ describe('TpImportShutdownService', () => {
     notice.announceWaiting.mockResolvedValue(undefined);
     notice.announceInterrupted.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpImportShutdownService,
@@ -173,7 +173,7 @@ describe('TpImportShutdownService', () => {
   });
 
   it('counts an import whose report hangs past its bound as interrupted', async () => {
-    service.register(running('a', () => new Promise<boolean>(() => {})));
+    service.register(running('a', () => new Promise<boolean>(() => undefined)));
 
     const draining = service.drain();
     await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
@@ -247,7 +247,7 @@ describe('TpImportShutdownService', () => {
   });
 
   it('stops waiting for a report that hangs past its bound, and logs it', async () => {
-    service.register(running('a', () => new Promise<boolean>(() => {})));
+    service.register(running('a', () => new Promise<boolean>(() => undefined)));
 
     const draining = track(service.drain());
     await vi.advanceTimersByTimeAsync(TP_IMPORT_SHUTDOWN_WAIT_MS);
@@ -285,7 +285,7 @@ describe('TpImportShutdownService', () => {
 
   it('stops waiting for a waiting notice that hangs, and logs it', async () => {
     const registration = service.register(running('a'));
-    notice.announceWaiting.mockReturnValue(new Promise<void>(() => {}));
+    notice.announceWaiting.mockReturnValue(new Promise<void>(() => undefined));
 
     const draining = track(service.drain());
     await vi.advanceTimersByTimeAsync(0);
@@ -301,9 +301,11 @@ describe('TpImportShutdownService', () => {
   });
 
   it('stops waiting for an interruption notice that hangs, finishing within the overall budget', async () => {
-    service.register(running('a', () => new Promise<boolean>(() => {})));
-    notice.announceWaiting.mockReturnValue(new Promise<void>(() => {}));
-    notice.announceInterrupted.mockReturnValue(new Promise<void>(() => {}));
+    service.register(running('a', () => new Promise<boolean>(() => undefined)));
+    notice.announceWaiting.mockReturnValue(new Promise<void>(() => undefined));
+    notice.announceInterrupted.mockReturnValue(
+      new Promise<void>(() => undefined),
+    );
 
     const draining = track(service.drain());
     const budget =

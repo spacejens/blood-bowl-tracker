@@ -838,7 +838,8 @@ describe('resolveToplist', () => {
     // covered by database-timeout.service.spec.ts.
     stubDatabaseTimeout(databaseTimeout);
     const result = await leaderboardService.resolveToplist({
-      fetchRows: () => new Promise<{ name: string; count: number }[]>(() => {}),
+      fetchRows: () =>
+        new Promise<{ name: string; count: number }[]>(() => undefined),
       timeoutMessage: 'timeout placeholder',
       noDataMessage: 'no-data placeholder',
     });

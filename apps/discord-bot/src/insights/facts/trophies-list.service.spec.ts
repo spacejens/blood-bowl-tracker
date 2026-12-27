@@ -294,7 +294,9 @@ describe('TrophiesListService.resolve', () => {
       () => {
         const trophies = mock<TrophiesQueriesService>();
 
-        trophies.listAllWithLeague.mockReturnValue(new Promise(() => {}));
+        trophies.listAllWithLeague.mockReturnValue(
+          new Promise(() => undefined),
+        );
         return trophies;
       },
       TROPHIES_LIST_TIMEOUT_MESSAGE,

@@ -35,9 +35,7 @@ export class TpBlockedError extends Error {
   backfillInterrupted?: boolean;
 
   /** The HTTP status TP answered with: 403 for a block. */
-  get httpStatus(): number {
-    return 403;
-  }
+  readonly httpStatus: number = 403;
 
   constructor(
     retryAt: Date,

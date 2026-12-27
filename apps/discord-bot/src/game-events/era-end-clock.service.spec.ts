@@ -105,7 +105,9 @@ describe('EraEndClockService', () => {
   });
 
   it('logs how many eras were published, without an error', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
     eraEndEvents.publishEndedEras.mockResolvedValue(2);
 
     await service.tick();
@@ -115,7 +117,9 @@ describe('EraEndClockService', () => {
   });
 
   it('logs nothing when no era was published', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
 
     await service.tick();
 

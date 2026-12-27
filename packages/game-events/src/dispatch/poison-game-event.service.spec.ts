@@ -29,8 +29,12 @@ describe('PoisonGameEventService', () => {
 
   beforeEach(() => {
     reporter = mock<PoisonGameEventReporter>();
-    errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-    warnSpy = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    errorSpy = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     errorLog = mock<ErrorLogService>();
   });
 

@@ -181,7 +181,9 @@ describe('TpPowChallengeService', () => {
       let expected = '';
       for (let i = 0; expected === ''; i++) {
         const hex = i.toString(16);
-        if (createHash('sha256').update(`n${hex}`).digest('hex')[0] === '0') {
+        if (
+          createHash('sha256').update(`n${hex}`).digest('hex').startsWith('0')
+        ) {
           expected = hex;
         }
       }

@@ -532,7 +532,9 @@ describe('ImportTpCommandService', () => {
     });
 
     it('when interrupted, settles the progress, then replaces the reply with the interrupted message', async () => {
-      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+      dispatch.dispatch.mockReturnValue(
+        new Promise<TpImportOutcome>(() => undefined),
+      );
       const invocation = interaction({ url: ROSTER_URL });
       const order: string[] = [];
       progress.settle.mockImplementation(() => {
@@ -564,7 +566,7 @@ describe('ImportTpCommandService', () => {
         classifier.classify.mockReturnValue(page);
         tournamentPaths.scoresFrontendUrl.mockReturnValue(`${BASE}s30/scores`);
         dispatch.dispatch.mockReturnValue(
-          new Promise<TpImportOutcome>(() => {}),
+          new Promise<TpImportOutcome>(() => undefined),
         );
 
         void service.execute(interaction({ url: `${BASE}s30/match/7` }));
@@ -586,7 +588,9 @@ describe('ImportTpCommandService', () => {
         kind: 'competitionScores',
         tournamentSlug: 's30',
       });
-      dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+      dispatch.dispatch.mockReturnValue(
+        new Promise<TpImportOutcome>(() => undefined),
+      );
 
       void service.execute(interaction({ url: `${BASE}s30/scores` }));
       await registered().onInterrupted();

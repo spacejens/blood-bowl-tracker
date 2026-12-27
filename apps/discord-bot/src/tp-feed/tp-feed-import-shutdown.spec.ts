@@ -108,7 +108,7 @@ describe('TpFeedImportService at shutdown', () => {
     registration = mock<TpImportRegistration>();
     shutdown = mock<TpImportShutdownService>();
     shutdown.register.mockReturnValue(registration);
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpFeedImportService,
@@ -175,7 +175,9 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('when interrupted, fails the running job at once as interrupted and already reported', async () => {
-    dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+    dispatch.dispatch.mockReturnValue(
+      new Promise<TpImportOutcome>(() => undefined),
+    );
 
     const job = service.enqueue(HIRED);
     await flush();
@@ -186,7 +188,9 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('posts the interrupted job to the debug channel, finishing only once it is posted', async () => {
-    dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
+    dispatch.dispatch.mockReturnValue(
+      new Promise<TpImportOutcome>(() => undefined),
+    );
     const posted = deferred();
     blockNotice.announceInterrupted.mockReturnValue(posted.promise);
 
@@ -238,7 +242,7 @@ describe('TpFeedImportService at shutdown', () => {
   });
 
   it('interrupts a job still in its import delay', async () => {
-    sleep.sleep.mockReturnValue(new Promise<void>(() => {}));
+    sleep.sleep.mockReturnValue(new Promise<void>(() => undefined));
 
     const job = service.enqueue(HIRED);
     await flush();

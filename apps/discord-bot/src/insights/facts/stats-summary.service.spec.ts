@@ -232,7 +232,7 @@ describe('StatsSummaryFactsService.resolve', () => {
       () =>
         makeAllTimeService({
           matches: {
-            countAll: vi.fn().mockReturnValue(new Promise(() => {})),
+            countAll: vi.fn().mockReturnValue(new Promise(() => undefined)),
             countMatchEvents: vi.fn().mockResolvedValue(0),
           },
         }),
@@ -354,7 +354,7 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
       () =>
         makeEraService({
           matches: {
-            countByEra: vi.fn().mockReturnValue(new Promise(() => {})),
+            countByEra: vi.fn().mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByEra: vi.fn().mockResolvedValue(0),
           },
         }),
@@ -497,7 +497,9 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
       () =>
         makeCompetitionService({
           matches: {
-            countByCompetition: vi.fn().mockReturnValue(new Promise(() => {})),
+            countByCompetition: vi
+              .fn()
+              .mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByCompetition: vi.fn().mockResolvedValue(0),
           },
         }),
@@ -627,7 +629,9 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
       () =>
         makeLeagueService({
           matches: {
-            countByLeague: vi.fn().mockReturnValue(new Promise(() => {})),
+            countByLeague: vi
+              .fn()
+              .mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByLeague: vi.fn().mockResolvedValue(0),
           },
         }),

@@ -276,7 +276,9 @@ describe('TpFeedImportService', () => {
     let warn: MockInstance<Logger['warn']>;
 
     beforeEach(() => {
-      warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
     });
 
     it('fails a match notification whose link is not a match page, importing nothing', async () => {
@@ -479,7 +481,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('still runs a trophy announcement whose link the classifier throws on, reporting a failure', async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       classifier.classify.mockImplementation(() => {
         throw new Error('not a TP link');
       });
@@ -513,7 +515,7 @@ describe('TpFeedImportService', () => {
     it('marks a merged failure as already reported for every announcement after the first, logging it once', async () => {
       const warn = vi
         .spyOn(Logger.prototype, 'warn')
-        .mockImplementation(() => {});
+        .mockImplementation(() => undefined);
       failure.assess.mockReturnValue(assessment('failed'));
       failure.isRealFailure.mockReturnValue(true);
       const delay = deferred();
@@ -613,7 +615,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('keeps going after a failed job', async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       dispatch.dispatch
         .mockRejectedValueOnce(new Error('database down'))
         .mockResolvedValueOnce(OUTCOME);
@@ -707,7 +709,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('announces a block once and its end once, however many jobs it hits', async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       dispatch.dispatch.mockRejectedValue(blocked());
 
       await Promise.all([service.enqueue(HIRED), service.enqueue(FIRED)]);
@@ -761,7 +763,7 @@ describe('TpFeedImportService', () => {
     });
 
     it(`gives up after ${TP_FEED_BLOCK_RETRIES} retries, reporting a failure`, async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       dispatch.dispatch.mockRejectedValue(blocked());
 
       await expect(service.enqueue(HIRED)).resolves.toEqual({
@@ -779,7 +781,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('does not count a retry the gate refused without contacting TP', async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       dispatch.dispatch
         .mockRejectedValueOnce(blocked())
         .mockRejectedValueOnce(refused())
@@ -812,7 +814,7 @@ describe('TpFeedImportService', () => {
       };
 
       beforeEach(() => {
-        vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+        vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
         dispatch.dispatch.mockRejectedValue(blocked());
       });
 
@@ -880,7 +882,7 @@ describe('TpFeedImportService', () => {
     });
 
     it('still treats any other dispatch error as an unexpected failure, without retrying', async () => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       dispatch.dispatch.mockRejectedValue(new Error('database down'));
 
       await expect(service.enqueue(HIRED)).resolves.toMatchObject({

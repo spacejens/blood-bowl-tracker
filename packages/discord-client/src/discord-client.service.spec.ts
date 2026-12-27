@@ -293,7 +293,9 @@ describe('DiscordClientService', () => {
           return discord.client;
         },
       );
-      discord.client.login.mockReturnValue(new Promise<string>(() => {}));
+      discord.client.login.mockReturnValue(
+        new Promise<string>(() => undefined),
+      );
       service.onModuleInit();
       const initPromise = service.connect();
       const assertion = expect(initPromise).rejects.toThrow(

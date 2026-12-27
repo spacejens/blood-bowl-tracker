@@ -70,7 +70,7 @@ function makeCompetition(
 
 async function makeService(
   rowsByCompetitionId: Map<string, CompetitionTrophyRows>,
-  competitionIdsByBblId: Map<string, number> = new Map([['1', 11]]),
+  competitionIdsByBblId = new Map<string, number>([['1', 11]]),
 ): Promise<{ service: BblTrophyAwardsImportService; mocks: Mocks }> {
   const trophyReader = mock<BblCompetitionTrophyReaderService>();
   const trophiesImport = mock<TrophiesImportService>();
