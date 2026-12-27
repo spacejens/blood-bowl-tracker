@@ -168,7 +168,7 @@ export function historyTrackedTable<
   const table = schema.table<TName, typeof trackedColumns>(
     name,
     trackedColumns,
-    extraConfig ?? (() => ({})),
+    (self) => Object.values(extraConfig?.(self) ?? {}),
   );
 
   const historyTableName = `${name}_history`;
@@ -198,9 +198,7 @@ export function historyTrackedTable<
   const historyTable = schema.table(
     historyTableName,
     historyColumns,
-    (t: any) => ({
-      pk: primaryKey({ columns: [t.id, t.historyVersion] }),
-    }),
+    (t: any) => [primaryKey({ columns: [t.id, t.historyVersion] })],
   );
 
   historyRegistry.push({

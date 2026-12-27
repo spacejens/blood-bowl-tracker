@@ -56,7 +56,7 @@ describe('e2e harness', () => {
 
   afterEach(async () => {
     await teardown();
-    delete process.env[TEST_DATABASE_URL_ENV];
+    Reflect.deleteProperty(process.env, TEST_DATABASE_URL_ENV);
     pg.mocks = undefined;
   });
 
@@ -72,7 +72,7 @@ describe('e2e harness', () => {
       ['empty', ''],
     ])('fails loudly when the variable is %s', (_label, value) => {
       if (value === undefined) {
-        delete process.env[TEST_DATABASE_URL_ENV];
+        Reflect.deleteProperty(process.env, TEST_DATABASE_URL_ENV);
       } else {
         process.env[TEST_DATABASE_URL_ENV] = value;
       }

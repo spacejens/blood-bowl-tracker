@@ -283,11 +283,11 @@ export class PlayerFillService {
         refusal = error;
       }
     }
-    throw (
-      refusal ??
-      new IncompletePlayerFillError(
-        `Player ${data.playerId}'s era has no rules set to check the characteristics against`,
-      )
+    if (refusal !== undefined) {
+      throw refusal;
+    }
+    throw new IncompletePlayerFillError(
+      `Player ${data.playerId}'s era has no rules set to check the characteristics against`,
     );
   }
 

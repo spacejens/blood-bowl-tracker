@@ -500,9 +500,7 @@ describe('MatchesService', () => {
         unknown
       >;
       expect(is(set.scheduledAt, SQL)).toBe(true);
-      const rendered = new PgDialect().sqlToQuery(
-        set.scheduledAt as SQL<unknown>,
-      );
+      const rendered = new PgDialect().sqlToQuery(set.scheduledAt as SQL);
       expect(rendered.sql).toMatch(/CASE WHEN .*played_at.* IS NULL THEN/);
       expect(rendered.sql).toContain('ELSE NULL END');
       expect(rendered.params).toHaveLength(1);

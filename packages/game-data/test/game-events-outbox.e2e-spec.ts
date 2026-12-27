@@ -37,8 +37,8 @@ import type { LonerPlayerSeed } from './loner-player.test-helpers';
 import { seedLonerPlayer } from './loner-player.test-helpers';
 
 /** Supplies `DB` globally, as the host app's `DbModule` does. */
+@Module({})
 class TestDbModule {}
-Module({})(TestDbModule);
 
 function globalDb(db: Db): DynamicModule {
   return {

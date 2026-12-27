@@ -44,7 +44,7 @@ import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
  */
 async function makeService(
   rows: unknown[],
-  positionCondition: SQL | undefined = undefined,
+  positionCondition?: SQL,
 ): Promise<{
   service: MaxSppSumTrophyRuleService;
   db: MockDbResult;

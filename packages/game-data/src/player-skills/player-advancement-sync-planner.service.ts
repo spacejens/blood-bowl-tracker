@@ -220,8 +220,8 @@ export class PlayerAdvancementSyncPlannerService {
                   id: row.id,
                   characteristic: row.characteristic,
                   advancementOrder: row.advancementOrder,
-                  orderConfirmed: row.orderConfirmed === true,
-                  removed: row.removed === true,
+                  orderConfirmed: row.orderConfirmed,
+                  removed: row.removed,
                 },
               ]
             : [],
@@ -361,7 +361,7 @@ export class PlayerAdvancementSyncPlannerService {
   ): number {
     const orders = [
       ...existingRows
-        .filter((row) => row.playerId === playerId && row.removed !== true)
+        .filter((row) => row.playerId === playerId && !row.removed)
         .map((row) => row.advancementOrder),
       ...entries
         .filter((entry) => entry.playerId === playerId)
