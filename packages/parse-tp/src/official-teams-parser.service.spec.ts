@@ -870,7 +870,7 @@ describe('OfficialTeamsParserService', () => {
         ],
         starplayerMasters: [],
       }),
-    ).toThrow(/Invalid TP official teams JSON/);
+    ).toThrow(/Invalid TP official teams JSON/v);
   });
 
   it('throws naming the failing field on a shape mismatch', () => {
@@ -879,12 +879,12 @@ describe('OfficialTeamsParserService', () => {
         rosterMasters: [{ id: 1, name: 'Amazon' }],
         starplayerMasters: [],
       }),
-    ).toThrow(/Invalid TP official teams JSON.*teamRace/s);
+    ).toThrow(/Invalid TP official teams JSON.*teamRace/sv);
   });
 
   it('throws when the payload is not an object at all', () => {
     expect(() => service.parse('nope')).toThrow(
-      /Invalid TP official teams JSON/,
+      /Invalid TP official teams JSON/v,
     );
   });
 });

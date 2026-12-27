@@ -108,13 +108,13 @@ describe('InscriptionsParserService', () => {
   it('throws naming the field when player.id is missing', () => {
     expect(() =>
       service.parseCoaches({ '1': [{ player: { userNameToShow: 'A' } }] }),
-    ).toThrow(/id/);
+    ).toThrow(/id/v);
   });
 
   it('throws naming the field when player.userNameToShow is missing', () => {
     expect(() =>
       service.parseCoaches({ '1': [{ player: { id: 'x' } }] }),
-    ).toThrow(/userNameToShow/);
+    ).toThrow(/userNameToShow/v);
   });
 
   it('throws when nafNumber is present but not a number', () => {
@@ -122,7 +122,7 @@ describe('InscriptionsParserService', () => {
       service.parseCoaches({
         '1': [{ player: { id: 'x', userNameToShow: 'A', nafNumber: 'nope' } }],
       }),
-    ).toThrow(/nafNumber/);
+    ).toThrow(/nafNumber/v);
   });
 
   it('throws when a category value is not an array', () => {
@@ -179,7 +179,7 @@ describe('InscriptionsParserService', () => {
       service.parseInscriptionTeams({
         '1': [{ id: 'x', roster: { id: 1 } }],
       }),
-    ).toThrow(/Invalid TP inscriptions JSON: 1\.0\.id/);
+    ).toThrow(/Invalid TP inscriptions JSON: 1\.0\.id/v);
   });
 
   describe('parseRosterIds', () => {
@@ -205,7 +205,7 @@ describe('InscriptionsParserService', () => {
     it('throws naming the field when a registration has no roster id', () => {
       expect(() =>
         service.parseRosterIds({ '22308': [{ id: 181001, roster: {} }] }),
-      ).toThrow(/22308\.0\.roster\.id/);
+      ).toThrow(/22308\.0\.roster\.id/v);
     });
   });
 });

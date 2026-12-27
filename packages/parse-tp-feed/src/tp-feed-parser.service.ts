@@ -14,10 +14,10 @@ import type { TpFeedMessageInput } from './tp-feed-message-input';
  * back only what the trailing `\s+in\s+.+$` needs — so it always lands on the
  * *last* " in ", where the real duration separator actually is.
  */
-const WINNER_DESCRIPTION_PATTERN = /^Winner\s+(?<winner>.+)\s+in\s+.+$/u;
+const WINNER_DESCRIPTION_PATTERN = /^Winner\s+(?<winner>.+)\s+in\s+.+$/v;
 
 /** "Draw in 2 hours and 46 minutes." */
-const DRAW_DESCRIPTION_PATTERN = /^Draw\s+in\s+.+$/u;
+const DRAW_DESCRIPTION_PATTERN = /^Draw\s+in\s+.+$/v;
 
 /**
  * Turns one TP (tourplay.net) webhook notification into a typed event.
@@ -231,8 +231,8 @@ export class TpFeedParserService {
       return undefined;
     }
     const teamName = nameLine.replaceAll('**', '').trim();
-    const race = raceLine.replace(/`[^`]*`/u, '').trim();
-    const coach = coachLine.replace(/^:[^:\s]+:/u, '').trim();
+    const race = raceLine.replace(/`[^`]*`/v, '').trim();
+    const coach = coachLine.replace(/^:[^:\s]+:/v, '').trim();
     if (!teamName || !race || !coach) return undefined;
     return { name: teamName, race, coach };
   }
@@ -240,7 +240,7 @@ export class TpFeedParserService {
   /** `` "`      0      `" `` → 0; anything non-numeric → undefined. */
   private parseScore(value: string | undefined): number | undefined {
     const digits = value?.replaceAll('`', '').trim();
-    if (!digits || !/^\d+$/u.test(digits)) return undefined;
+    if (!digits || !/^\d+$/v.test(digits)) return undefined;
     return Number(digits);
   }
 

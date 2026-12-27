@@ -4,10 +4,10 @@ import { TP_ENTITY_ID, TP_UUID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
 
 /** A roster page path: `roster/<TP roster id>`, nothing else. */
-const ROSTER_FRONTEND_PATH = new RegExp(`^roster\\/(${TP_ENTITY_ID})$`, 'u');
+const ROSTER_FRONTEND_PATH = new RegExp(`^roster\\/(${TP_ENTITY_ID})$`, 'v');
 
 /** A roster id TP's frontend opens a roster page by: a UUID, nothing else. */
-const UUID_ROSTER_ID = new RegExp(`^(?:${TP_UUID})$`, 'u');
+const UUID_ROSTER_ID = new RegExp(`^(?:${TP_UUID})$`, 'v');
 
 /**
  * TP's request for one team roster, exactly as TP's own frontend sends it

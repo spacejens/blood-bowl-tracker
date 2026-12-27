@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
-const NUMERIC = /^[1-9]\d*$/u;
+const NUMERIC = /^[1-9]\d*$/v;
 const HYPHENLESS_UUID =
-  /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/u;
+  /^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/v;
 /** A team image's file name starts with its old numeric roster id. */
-const IMAGE_FILE_LEGACY_ID = /^([1-9]\d*)[-_]/u;
+const IMAGE_FILE_LEGACY_ID = /^([1-9]\d*)[\-_]/v;
 /** A file name that starts with a UUID, whose first group may be all digits. */
 const UUID_PREFIX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iv;
 
 /** A team as one roster copy or match side names it. */
 export interface TpTeamIds {

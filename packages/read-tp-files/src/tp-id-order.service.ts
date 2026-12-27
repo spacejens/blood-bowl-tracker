@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-const NUMERIC = /^\d+$/u;
+const NUMERIC = /^\d+$/v;
 
 /**
  * Orders TP roster or match ids: numeric (older) ids first, by their exact

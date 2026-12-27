@@ -2,11 +2,11 @@ import { z } from 'zod';
 
 /** A positive decimal number without leading zeros, or a hyphenated UUID. */
 const TP_ID_STRING =
-  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/iu;
+  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/iv;
 
 /** As `TP_ID_STRING`, or a UUID as 32 bare hex digits. */
 const TP_EVENT_ROSTER_ID_STRING =
-  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$/iu;
+  /^(?:[1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$/iv;
 
 /**
  * A TP roster or match id as a TP JSON body gives it: a number in older

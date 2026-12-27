@@ -7,7 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { TP_FILE_EXTENSION, TP_TEAMS_DIR } from './tp-file-names';
 
 /** A path segment that could address something outside its parent. */
-const UNSAFE_SEGMENT = /[/\\]|^\.\.?$/u;
+const UNSAFE_SEGMENT = /[\/\\]|^\.\.?$/v;
 
 export interface TpJsonFile {
   /** The path read: the data directory joined with the segments. */

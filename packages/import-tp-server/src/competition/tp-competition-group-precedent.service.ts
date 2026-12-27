@@ -6,7 +6,7 @@ import { Injectable } from '@nestjs/common';
  * `12` of "-OGRETOBERFEST 12 -" (TP has wrapped some competition names in
  * dashes).
  */
-const TRAILING_NUMBER = /(\d+)[\s-]*$/u;
+const TRAILING_NUMBER = /(\d+)[\s\-]*$/v;
 
 /** Options for {@link TpCompetitionGroupPrecedentService.nextName}. */
 export interface NextNameOptions {

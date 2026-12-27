@@ -13,16 +13,16 @@ import type { TpFeedEmbedLike } from './tp-feed-embed';
 
 /** `` `#10` Helmut Cool *(Imperial Thrower)* `` */
 const PLAYER_LINE_PATTERN =
-  /^`#(?<number>[^`]+)`\s+(?<name>.+?)\s+\*\((?<position>[^)]+)\)\*$/u;
+  /^`#(?<number>[^`]+)`\s+(?<name>.+?)\s+\*\((?<position>[^\)]+)\)\*$/v;
 
 /** "Random Primary Wrestle ★3", "Primary Block ★16" (collapsed value text). */
 const VALUE_PATTERN =
-  /^(?:Random\s+)?(?<category>Primary|Secondary|Characteristics)\s+(?<gain>.+?)\s+★(?<spp>\d+)$/u;
+  /^(?:Random\s+)?(?<category>Primary|Secondary|Characteristics)\s+(?<gain>.+?)\s+★(?<spp>\d+)$/v;
 
 /** "+1 AG": a signed delta, then one of the shared characteristic codes. */
 const CHARACTERISTIC_PATTERN = new RegExp(
-  String.raw`^(?<delta>[+-]\d+)\s+(?<characteristic>${PLAYER_CHARACTERISTICS.join('|')})$`,
-  'u',
+  String.raw`^(?<delta>[+\-]\d+)\s+(?<characteristic>${PLAYER_CHARACTERISTICS.join('|')})$`,
+  'v',
 );
 
 const CATEGORIES: Readonly<Record<string, TpFeedAdvancementCategory>> = {
@@ -97,7 +97,7 @@ export class TpFeedAdvancementParserService {
    * separate do not run together, and the result's whitespace is collapsed.
    */
   private collapse(value: string): string {
-    return value.replaceAll('`', ' ').replace(/\s+/gu, ' ').trim();
+    return value.replaceAll('`', ' ').replace(/\s+/gv, ' ').trim();
   }
 
   private parseValue(valueText: string): ValueParts {
