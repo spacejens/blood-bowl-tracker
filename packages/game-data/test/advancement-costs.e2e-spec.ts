@@ -175,7 +175,7 @@ describe('AdvancementCostsService.sync (real Postgres)', () => {
       sppCost: 125,
       historyVersion: 1,
     });
-    expect(second.advancementCostIds).toEqual([leagueRow!.id]);
+    expect(second.advancementCostIds).toEqual([defined(leagueRow).id]);
     expect(rows.filter((row) => row.leagueId === null)).toHaveLength(6);
   });
 

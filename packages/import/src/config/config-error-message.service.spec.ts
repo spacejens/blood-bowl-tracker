@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z, ZodError } from 'zod';
@@ -19,7 +20,7 @@ describe('ConfigErrorMessageService', () => {
       identity: z.object({ name: z.string('must be a non-empty string.') }),
     });
     const result = schema.safeParse({ identity: { name: 7 } });
-    expect(service.format('leagues[0].eras[0]', result.error!)).toBe(
+    expect(service.format('leagues[0].eras[0]', defined(result.error))).toBe(
       'leagues[0].eras[0].identity.name must be a non-empty string.',
     );
   });
@@ -29,7 +30,7 @@ describe('ConfigErrorMessageService', () => {
       positions: z.array(z.object({ raceId: z.string('must be a string.') })),
     });
     const result = schema.safeParse({ positions: [{ raceId: 1 }] });
-    expect(service.format('leagues[0].eras[3]', result.error!)).toBe(
+    expect(service.format('leagues[0].eras[3]', defined(result.error))).toBe(
       'leagues[0].eras[3].positions[0].raceId must be a string.',
     );
   });
@@ -37,7 +38,7 @@ describe('ConfigErrorMessageService', () => {
   it('renders a root-level issue as just the prefix plus the message', () => {
     const schema = z.object({}, { error: 'must be an object.' });
     const result = schema.safeParse('nope');
-    expect(service.format('leagues[0].eras[1]', result.error!)).toBe(
+    expect(service.format('leagues[0].eras[1]', defined(result.error))).toBe(
       'leagues[0].eras[1] must be an object.',
     );
   });
@@ -48,7 +49,9 @@ describe('ConfigErrorMessageService', () => {
       b: z.string('b must be a string.'),
     });
     const result = schema.safeParse({ a: 1, b: 2 });
-    expect(service.format('X', result.error!)).toBe('X.a a must be a string.');
+    expect(service.format('X', defined(result.error))).toBe(
+      'X.a a must be a string.',
+    );
   });
 
   it('throws when the error carries no issue', () => {

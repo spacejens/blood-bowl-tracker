@@ -70,7 +70,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       Promise.resolve(
         makeTeamRecord([
           {
-            id: defined(eraIdByName[data.name!.toLowerCase()]),
+            id: defined(eraIdByName[defined(data.name).toLowerCase()]),
             eraId: data.eras.at(0) ?? 0,
           },
         ]),
@@ -214,7 +214,7 @@ describe('BblMatchEventsImportService merge scenarios', () => {
       Promise.resolve(
         makeTeamRecord([
           {
-            id: defined(eraIdByName[data.name!.toLowerCase()]),
+            id: defined(eraIdByName[defined(data.name).toLowerCase()]),
             eraId: data.eras.at(0) ?? 0,
           },
         ]),

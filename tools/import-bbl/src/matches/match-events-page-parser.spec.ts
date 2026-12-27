@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { load } from 'cheerio';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
 import type { CellAnnotation } from './cell-annotation.service';
 import { CellAnnotationService } from './cell-annotation.service';
+import type { BblMatchEvents } from './match-events-page-parser';
 import { MatchEventsPageParser } from './match-events-page-parser';
 
 function matchPage(id: string, html: string): BblPage {
@@ -37,6 +39,14 @@ async function makeParser(
     ],
   }).compile();
   return moduleRef.get(MatchEventsPageParser);
+}
+
+/** The events of a page the parser is expected to recognize. */
+function extractEvents(
+  parser: MatchEventsPageParser,
+  page: BblPage,
+): BblMatchEvents {
+  return defined(parser.extractMatchEvents(page));
 }
 
 /** The link-less annotation carried by the shared `HTML` fixture. */
@@ -132,7 +142,7 @@ describe('MatchEventsPageParser', () => {
 
   it('extracts home/away team ids', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(matchPage('1000', HTML))!;
+    const result = extractEvents(parser, matchPage('1000', HTML));
     expect(result.homeTeamId).toBe('hom');
     expect(result.awayTeamId).toBe('awy');
     expect(result.bblId).toBe('1000');
@@ -140,7 +150,7 @@ describe('MatchEventsPageParser', () => {
 
   it('emits one action occurrence per player link, repeats included', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(matchPage('1000', HTML))!;
+    const result = extractEvents(parser, matchPage('1000', HTML));
     const tds = result.actions.filter((a) => a.actionType === 'touchdown');
     expect(tds).toHaveLength(2);
     expect(tds.every((a) => a.side === 'home')).toBe(true);
@@ -149,7 +159,7 @@ describe('MatchEventsPageParser', () => {
 
   it('maps Killers to a death action and Sent off to a sent_off consequence', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(matchPage('1000', HTML))!;
+    const result = extractEvents(parser, matchPage('1000', HTML));
     const killer = result.actions.find((a) => a.actionType === 'death');
     expect(killer).toEqual({ actionType: 'death', side: 'home', pid: '1602' });
 
@@ -165,7 +175,7 @@ describe('MatchEventsPageParser', () => {
 
   it('emits a consequence with pid set when the victim has a player link', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(matchPage('1000', HTML))!;
+    const result = extractEvents(parser, matchPage('1000', HTML));
     const missNextGame = result.consequences.find(
       (c) => c.consequenceType === 'miss_next_game',
     );
@@ -178,10 +188,10 @@ describe('MatchEventsPageParser', () => {
 
   it('emits a consequence with an avoidedBy tag when the victim cell says the apothecary healed them', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(matchPage('1000', HTML))!;
+    const result = extractEvents(parser, matchPage('1000', HTML));
     const niggling = result.consequences.find(
       (c) => c.consequenceType === 'niggling_injury',
-    )!;
+    );
     expect(niggling).toEqual({
       consequenceType: 'niggling_injury',
       side: 'home',
@@ -214,7 +224,7 @@ describe('MatchEventsPageParser', () => {
       '<a href="default.asp?p=pl&pid=2200">Passer</a></td>' +
       '</tr>' +
       '</table>';
-    const result = parser.extractMatchEvents(matchPage('1000', html))!;
+    const result = extractEvents(parser, matchPage('1000', html));
     const pa = result.consequences.find(
       (c) => c.consequenceType === 'stat_reduction_pa',
     );
@@ -227,7 +237,8 @@ describe('MatchEventsPageParser', () => {
 
   it('tags a "foul by" causer occurrence with viaFoul', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           "Badly Hurt'ers",
@@ -235,7 +246,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     const badlyHurt = result.actions.filter(
       (a) => a.actionType === 'badly_hurt',
     );
@@ -246,7 +257,8 @@ describe('MatchEventsPageParser', () => {
 
   it('keeps an ordinary causer occurrence free of viaFoul', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           "Badly Hurt'ers",
@@ -254,7 +266,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'badly_hurt', side: 'home', pid: '3875' },
     ]);
@@ -262,7 +274,8 @@ describe('MatchEventsPageParser', () => {
 
   it('tags each occurrence independently in a cell mixing ordinary and foul causers (m=1830 shape)', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           "Badly Hurt'ers",
@@ -273,7 +286,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'badly_hurt', side: 'home', pid: '3875' },
       { actionType: 'badly_hurt', side: 'home', pid: '3938', viaFoul: true },
@@ -284,7 +297,8 @@ describe('MatchEventsPageParser', () => {
 
   it('matches the foul marker case-insensitively and ignores surrounding whitespace/nbsp', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Killers',
@@ -292,7 +306,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'death', side: 'home', pid: '77', viaFoul: true },
     ]);
@@ -300,7 +314,8 @@ describe('MatchEventsPageParser', () => {
 
   it('reports unclassifiable leftover text in a linked segment as unrecognised, while still emitting the linked occurrence unchanged', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Killers',
@@ -308,7 +323,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'death', side: 'home', pid: '88' },
     ]);
@@ -326,7 +341,8 @@ describe('MatchEventsPageParser', () => {
     const parser = await makeParser({
       'Extra shoot-out TD after tied overtime': { kind: 'ignored' },
     });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Killers',
@@ -334,7 +350,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'death', side: 'home', pid: '99' },
     ]);
@@ -345,7 +361,8 @@ describe('MatchEventsPageParser', () => {
     const parser = await makeParser({
       'victim healed by apoth': { kind: 'avoided', avoidedBy: 'apothecary' },
     });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Killers',
@@ -353,7 +370,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'death', side: 'home', pid: '99' },
     ]);
@@ -369,9 +386,10 @@ describe('MatchEventsPageParser', () => {
 
   it('tags a link-less "victim healed by apoth" consequence cell rather than emitting a bare anonymous victim', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Miss Next Game', 'victim healed by apoth', '')),
-    )!;
+    );
     expect(result.consequences).toEqual([
       {
         consequenceType: 'miss_next_game',
@@ -393,7 +411,8 @@ describe('MatchEventsPageParser', () => {
         participant: 'fans_or_random_event',
       },
     });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Killers',
@@ -403,7 +422,7 @@ describe('MatchEventsPageParser', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       {
         actionType: 'death',
@@ -423,9 +442,10 @@ describe('MatchEventsPageParser', () => {
 
   it('emits one occurrence per unlinked entry instead of collapsing them (bug 2)', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Death', '', 'journeyman<br>journeyman')),
-    )!;
+    );
     expect(result.consequences).toEqual([
       {
         consequenceType: 'death',
@@ -444,9 +464,10 @@ describe('MatchEventsPageParser', () => {
 
   it('tags a bare "foul" segment in a casualty action row as viaFoul with no pid', async () => {
     const parser = await makeParser({ foul: { kind: 'foul' } });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row("Badly Hurt'ers", 'foul', '')),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'badly_hurt', side: 'home', pid: undefined, viaFoul: true },
     ]);
@@ -455,9 +476,10 @@ describe('MatchEventsPageParser', () => {
 
   it('reports a foul marker in a consequence row as a misplaced annotation', async () => {
     const parser = await makeParser({ foul: { kind: 'foul' } });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Death', 'foul', '')),
-    )!;
+    );
     expect(result.consequences).toEqual([]);
     expect(result.annotationErrors).toEqual([
       { label: 'Death', side: 'home', text: 'foul', reason: 'misplaced' },
@@ -466,9 +488,10 @@ describe('MatchEventsPageParser', () => {
 
   it('reports an avoided-consequence annotation in an action row as misplaced', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Killers', 'victim healed by apoth', '')),
-    )!;
+    );
     expect(result.actions).toEqual([]);
     expect(result.annotationErrors).toEqual([
       {
@@ -482,9 +505,10 @@ describe('MatchEventsPageParser', () => {
 
   it('reports a bare "foul" segment in a non-casualty action row (TD Scorers) as misplaced rather than silently becoming a foul touchdown', async () => {
     const parser = await makeParser({ foul: { kind: 'foul' } });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('TD Scorers', 'foul', '')),
-    )!;
+    );
     expect(result.actions).toEqual([]);
     expect(result.annotationErrors).toEqual([
       { label: 'TD Scorers', side: 'home', text: 'foul', reason: 'misplaced' },
@@ -493,9 +517,10 @@ describe('MatchEventsPageParser', () => {
 
   it('reports an avoided-consequence annotation in a Sent off row as misplaced rather than producing a nonsensical avoided severity', async () => {
     const parser = await makeParser(APOTH);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Sent off', 'victim healed by apoth', '')),
-    )!;
+    );
     expect(result.consequences).toEqual([]);
     expect(result.annotationErrors).toEqual([
       {
@@ -509,9 +534,10 @@ describe('MatchEventsPageParser', () => {
 
   it('reports unrecognised segment text as an error and emits no occurrence', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Death', 'victim eaten by the crowd', '')),
-    )!;
+    );
     expect(result.consequences).toEqual([]);
     expect(result.annotationErrors).toEqual([
       {
@@ -527,29 +553,29 @@ describe('MatchEventsPageParser', () => {
     const parser = await makeParser({
       'Extra shoot-out TD after tied overtime': { kind: 'ignored' },
     });
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row('TD Scorers', 'Extra shoot-out TD after tied overtime', ''),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([]);
     expect(result.annotationErrors).toEqual([]);
   });
 
   it('emits nothing and no error for a cell holding only a spacer image', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
-      journeymenPage(row('Death', '', '')),
-    )!;
+    const result = extractEvents(parser, journeymenPage(row('Death', '', '')));
     expect(result.consequences).toEqual([]);
     expect(result.annotationErrors).toEqual([]);
   });
 
   it('records the side and label of an annotation error in the away cell', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Miss Next Game', '', 'who knows')),
-    )!;
+    );
     expect(result.annotationErrors).toEqual([
       {
         label: 'Miss Next Game',
@@ -562,9 +588,10 @@ describe('MatchEventsPageParser', () => {
 
   it('carries an unidentified kind onto a Sent off consequence', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Sent off', 'journeyman', '')),
-    )!;
+    );
     expect(result.consequences).toEqual([
       {
         consequenceType: 'sent_off',
@@ -579,52 +606,58 @@ describe('MatchEventsPageParser', () => {
 describe('MatchEventsPageParser journeyman counting', () => {
   it('counts a single journeyman in a removal row as 1 (home)', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Miss Next Game', 'journeyman', '')),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 1, away: 0 });
   });
 
   it('counts two journeymen in one removal cell as 2 (away, m=642 shape)', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Death', '', 'journeyman<br>journeyman')),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 0, away: 2 });
   });
 
   it('sums journeyman mentions across two removal rows for the same team', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row('Death', 'journeyman', '') +
           row('Miss Next Game', 'journeyman', ''),
       ),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 2, away: 0 });
   });
 
   it('counts a journeyman named only in an achievement row as 1 via the floor', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Foulers', 'journeyman', '')),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 1, away: 0 });
   });
 
   it('counts zero when no journeyman is mentioned', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row('Miss Next Game', '', '<a href="default.asp?p=pl&pid=1">Bob</a>'),
       ),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 0, away: 0 });
   });
 
   it('counts a journeyman in a removal cell that also has a linked named victim', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Death',
@@ -632,7 +665,7 @@ describe('MatchEventsPageParser journeyman counting', () => {
           '<a href="default.asp?p=pl&pid=555">Bob</a><br>journeyman',
         ),
       ),
-    )!;
+    );
     // The named victim's consequence is still captured by the existing path...
     const death = result.consequences.find(
       (c) => c.consequenceType === 'death' && c.side === 'away',
@@ -648,11 +681,12 @@ describe('MatchEventsPageParser journeyman counting', () => {
 
   it('does not count a linked anchor with "journeyman" text as an anonymous mention', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row('Death', '', '<a href="default.asp?p=pl&pid=999">journeyman</a>'),
       ),
-    )!;
+    );
     // The linked anchor is skipped by countJourneymenInCell (any segment
     // with a link is skipped), so removalCount stays 0. But the floor is
     // still set to true because cell.text() includes the linked anchor's
@@ -704,7 +738,7 @@ describe('MatchEventsPageParser row label matching', () => {
     'maps the label %s to the %s action',
     async (label, actionType) => {
       const parser = await makeParser();
-      const result = parser.extractMatchEvents(pageWithLabel(label))!;
+      const result = extractEvents(parser, pageWithLabel(label));
       expect(result.actions).toEqual([{ actionType, side: 'home', pid: '7' }]);
     },
   );
@@ -713,7 +747,7 @@ describe('MatchEventsPageParser row label matching', () => {
     'maps the label %s to the %s consequence',
     async (label, consequenceType) => {
       const parser = await makeParser();
-      const result = parser.extractMatchEvents(pageWithLabel(label))!;
+      const result = extractEvents(parser, pageWithLabel(label));
       expect(result.consequences).toEqual([
         { consequenceType, side: 'home', pid: '7' },
       ]);
@@ -724,9 +758,7 @@ describe('MatchEventsPageParser row label matching', () => {
     'ignores the label %s when extra text follows it',
     async (label) => {
       const parser = await makeParser();
-      const result = parser.extractMatchEvents(
-        pageWithLabel(`${label} extra`),
-      )!;
+      const result = extractEvents(parser, pageWithLabel(`${label} extra`));
       expect(result.actions).toEqual([]);
       expect(result.consequences).toEqual([]);
     },
@@ -736,9 +768,7 @@ describe('MatchEventsPageParser row label matching', () => {
     'ignores the label %s when extra text precedes it',
     async (label) => {
       const parser = await makeParser();
-      const result = parser.extractMatchEvents(
-        pageWithLabel(`extra ${label}`),
-      )!;
+      const result = extractEvents(parser, pageWithLabel(`extra ${label}`));
       expect(result.actions).toEqual([]);
       expect(result.consequences).toEqual([]);
     },
@@ -746,15 +776,16 @@ describe('MatchEventsPageParser row label matching', () => {
 
   it('accepts a Foulers label with trailing text', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(pageWithLabel('Foulers x'))!;
+    const result = extractEvents(parser, pageWithLabel('Foulers x'));
     expect(result.actions).toHaveLength(1);
   });
 
   it('accepts a Hurters/Injurers label with leading text', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       pageWithLabel('Serious Hurters/Injurers'),
-    )!;
+    );
     expect(result.actions).toHaveLength(1);
   });
 });
@@ -762,7 +793,7 @@ describe('MatchEventsPageParser row label matching', () => {
 describe('MatchEventsPageParser input handling', () => {
   it('trims the m param into the bblId', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(journeymenPage('', ' 1000 '))!;
+    const result = extractEvents(parser, journeymenPage('', ' 1000 '));
     expect(result.bblId).toBe('1000');
   });
 
@@ -785,17 +816,16 @@ describe('MatchEventsPageParser input handling', () => {
     const parser = await makeParser();
     const fourCells = `<tr><td>${PLAYER_LINK}</td><td>TD Scorers</td><td>${PLAYER_LINK}</td><td>x</td></tr>`;
     const twoCells = `<tr><td>${PLAYER_LINK}</td><td>Killers</td></tr>`;
-    const result = parser.extractMatchEvents(
-      journeymenPage(fourCells + twoCells),
-    )!;
+    const result = extractEvents(parser, journeymenPage(fourCells + twoCells));
     expect(result.actions).toEqual([]);
   });
 
   it('skips rows with an empty label, even when a side cell names a journeyman', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('', 'journeyman', '')),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 0, away: 0 });
   });
 });
@@ -803,7 +833,8 @@ describe('MatchEventsPageParser input handling', () => {
 describe('MatchEventsPageParser segment splitting', () => {
   it('only tags viaFoul when the whole segment text is "foul by"', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           "Badly Hurt'ers",
@@ -811,7 +842,7 @@ describe('MatchEventsPageParser segment splitting', () => {
           '',
         ),
       ),
-    )!;
+    );
     expect(result.actions).toEqual([
       { actionType: 'badly_hurt', side: 'home', pid: '1' },
       { actionType: 'badly_hurt', side: 'home', pid: '2' },
@@ -834,17 +865,19 @@ describe('MatchEventsPageParser segment splitting', () => {
 
   it('records no annotation error for a bare link or a "foul by" prefix', async () => {
     const parser = await makeParser();
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row("Badly Hurt'ers", `${LINK_1}<br>foul by ${LINK_2}`, ''),
       ),
-    )!;
+    );
     expect(result.annotationErrors).toEqual([]);
   });
 
   it('does not count linked "journeyman" anchors as anonymous removals', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(
         row(
           'Death',
@@ -852,15 +885,16 @@ describe('MatchEventsPageParser segment splitting', () => {
           '<a href="default.asp?p=pl&pid=1">journeyman</a><br><a href="default.asp?p=pl&pid=2">journeyman</a>',
         ),
       ),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 0, away: 1 });
   });
 
   it('does not count anonymous journeymen in an achievement row as removals', async () => {
     const parser = await makeParser(JOURNEYMAN);
-    const result = parser.extractMatchEvents(
+    const result = extractEvents(
+      parser,
       journeymenPage(row('Foulers', 'journeyman<br>journeyman', '')),
-    )!;
+    );
     expect(result.journeymenCount).toEqual({ home: 1, away: 0 });
   });
 });

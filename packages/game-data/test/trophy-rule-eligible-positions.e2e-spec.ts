@@ -261,13 +261,15 @@ describe('trophy award rule eligible positions (real Postgres)', () => {
   let db: Db;
   let service: MissingTrophyAwardsService;
 
-  const awardedPlayerIds = async (trophyId: number): Promise<number[]> =>
+  const awardedPlayerIds = async (
+    trophyId: number,
+  ): Promise<(number | null)[]> =>
     (
       await db
         .select({ playerId: trophyAwards.playerId })
         .from(trophyAwards)
         .where(eq(trophyAwards.trophyId, trophyId))
-    ).map((row) => row.playerId!);
+    ).map((row) => row.playerId);
 
   beforeAll(async () => {
     db = await connectTestDb();

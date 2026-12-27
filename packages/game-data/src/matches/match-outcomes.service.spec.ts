@@ -134,7 +134,7 @@ describe('MatchOutcomesService', () => {
       resolvedMatchIds: [1],
       unresolvedMatchIds: [],
     });
-    const winnerUpdate = chains.at(-1)!;
+    const winnerUpdate = defined(chains.at(-1));
     expect(winnerUpdate.set).toHaveBeenCalledWith({ winningMatchTeamId: 12 });
   });
 
