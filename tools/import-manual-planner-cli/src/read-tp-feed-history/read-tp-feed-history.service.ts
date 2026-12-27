@@ -104,7 +104,7 @@ export class ReadTpFeedHistoryService {
   }
 
   private validate(channelId: string, maxPages: number | undefined): void {
-    if (!/^\d+$/u.test(channelId)) {
+    if (!/^\d+$/v.test(channelId)) {
       throw new Error(
         `channel id must be a Discord snowflake (digits only), got '${channelId}'.`,
       );

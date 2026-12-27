@@ -41,7 +41,7 @@ describe('curated keywords', () => {
       );
       expect(tp).toHaveLength(1);
       const { id: code } = defined(tp[0]);
-      expect(code).toMatch(/^\d+$/);
+      expect(code).toMatch(/^\d+$/v);
       codes.push(code);
     }
     expect(new Set(codes).size).toBe(codes.length);

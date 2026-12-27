@@ -37,7 +37,7 @@ export const rosterCopyGroupSchema = z.object({
  * show of him and the files showing it.
  */
 export const tpRosterSnapshotsSchema = z.object({
-  players: z.record(z.string().regex(/^\d+$/u), z.array(variantSchema).min(1)),
+  players: z.record(z.string().regex(/^\d+$/v), z.array(variantSchema).min(1)),
   /** The players shown in more than one state, ascending. */
   conflicts: z.array(z.string()),
   /** Source files that could not be read as snapshots. */

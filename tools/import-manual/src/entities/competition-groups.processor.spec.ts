@@ -129,7 +129,7 @@ describe('CompetitionGroupsProcessor', () => {
     ];
     const ctx = { ...makeContext(data), systemIds: new Map<string, number>() };
 
-    await expect(processor.process(ctx)).rejects.toThrow(/"Name"/);
+    await expect(processor.process(ctx)).rejects.toThrow(/"Name"/v);
   });
 
   it('throws the Name-system error before ever resolving league refs, even when the league would also fail to resolve', async () => {
@@ -149,7 +149,7 @@ describe('CompetitionGroupsProcessor', () => {
     ];
     const ctx = { ...makeContext(data), systemIds: new Map<string, number>() };
 
-    await expect(processor.process(ctx)).rejects.toThrow(/"Name"/);
+    await expect(processor.process(ctx)).rejects.toThrow(/"Name"/v);
     expect(refResolver.resolveRef).not.toHaveBeenCalled();
   });
 

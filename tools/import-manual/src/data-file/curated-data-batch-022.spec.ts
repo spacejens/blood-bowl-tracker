@@ -16,7 +16,7 @@ const COVERED_TEAM_ERAS = 61;
 const TWO_UUID_TEAM = 'Drakenhof Biteclub';
 
 const TP_ERAS = ['Second Dungeon Bowl era', 'Third era', 'Fourth era'];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/v;
 
 const key = (ref: ExternalRef) => `${ref.system}|${ref.id}`;
 
@@ -77,7 +77,7 @@ describe('curated batch 022 TP team-era UUIDs', () => {
       expect(entry.externalIds.length).toBeGreaterThan(0);
       for (const ref of entry.externalIds) {
         expect(ref.system, entry.name).toBe('tourplay.net');
-        expect(ref.id, entry.name).toMatch(/^\d+$/);
+        expect(ref.id, entry.name).toMatch(/^\d+$/v);
       }
     }
   });

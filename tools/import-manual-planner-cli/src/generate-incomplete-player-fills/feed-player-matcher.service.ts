@@ -50,8 +50,8 @@ interface Lookups {
  * link's UUID is taken as written (lower-case, as TP writes it).
  */
 const ROSTER_ID =
-  /\/roster\/([1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/u;
-const MESSAGE_ID = /^\d+$/u;
+  /\/roster\/([1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/v;
+const MESSAGE_ID = /^\d+$/v;
 
 /**
  * Matches the feed's player keys (team, shirt number, name, position) to

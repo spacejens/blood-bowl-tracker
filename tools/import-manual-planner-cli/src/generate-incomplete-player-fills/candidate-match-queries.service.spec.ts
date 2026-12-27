@@ -65,10 +65,10 @@ describe('CandidateMatchQueriesService', () => {
       '"game_data"."match_events"."consequence_player_id"',
     );
     expect(renderSql(fields.hasStatReduction).sql).toMatch(
-      /^bool_or\(.*"consequence_type" in /,
+      /^bool_or\(.*"consequence_type" in /v,
     );
     expect(renderSql(fields.hasDeath).sql).toMatch(
-      /^bool_or\(.*"consequence_type" = \$1\)$/,
+      /^bool_or\(.*"consequence_type" = \$1\)$/v,
     );
   });
 

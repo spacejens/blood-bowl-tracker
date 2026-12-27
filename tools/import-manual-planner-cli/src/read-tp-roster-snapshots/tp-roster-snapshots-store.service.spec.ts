@@ -196,7 +196,7 @@ describe('TpRosterSnapshotsStoreService', () => {
         source: 'e/c/match_1.json',
         path: join(dataDir, 'e/c/match_1.json'),
       }),
-    ).rejects.toThrow(/match_1\.json does not exist/);
+    ).rejects.toThrow(/match_1\.json does not exist/v);
   });
 
   it('writes the snapshots through WriteFileService', async () => {
@@ -283,7 +283,7 @@ describe('TpRosterSnapshotsStoreService', () => {
         );
 
         await expect(service.readSnapshots()).rejects.toThrow(
-          /is not a valid TP roster snapshots file/,
+          /is not a valid TP roster snapshots file/v,
         );
       },
     );
@@ -294,7 +294,7 @@ describe('TpRosterSnapshotsStoreService', () => {
       save(JSON.stringify(older));
 
       await expect(service.readSnapshots()).rejects.toThrow(
-        /rosterCopies[\s\S]*run read-tp-roster-snapshots again/,
+        /rosterCopies[\s\S]*run read-tp-roster-snapshots again/v,
       );
     });
 
@@ -302,21 +302,21 @@ describe('TpRosterSnapshotsStoreService', () => {
       save(JSON.stringify({ players: { x: [] } }));
 
       await expect(service.readSnapshots()).rejects.toThrow(
-        /is not a valid TP roster snapshots file/,
+        /is not a valid TP roster snapshots file/v,
       );
     });
 
     it('passes on an error other than a missing file', async () => {
       mkdirSync(join(root, TP_ROSTER_SNAPSHOTS_FILE), { recursive: true });
 
-      await expect(service.readSnapshots()).rejects.toThrow(/EISDIR/);
+      await expect(service.readSnapshots()).rejects.toThrow(/EISDIR/v);
     });
   });
 
   it('passes on a data directory error other than a missing one', async () => {
     writeFileSync(join(root, 'tools'), 'not a directory');
 
-    await expect(service.listSources()).rejects.toThrow(/ENOTDIR/);
+    await expect(service.listSources()).rejects.toThrow(/ENOTDIR/v);
   });
 
   it('lists a roster file named by a UUID', async () => {

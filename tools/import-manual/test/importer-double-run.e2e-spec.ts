@@ -62,8 +62,8 @@ const DATA = join(__dirname, '../data');
  * would have to create without a race or coach.
  */
 const LATER_BATCH_KNOWN_ERRORS = [
-  /^Cannot (?:import (?:award of trophy ".+"|the advancement order of player (?:tloeg\.bbleague\.se|tourplay\.net) \d+)|(?:fill in|record the lasting reductions of) player tourplay\.net \d+): could not resolve reference (?:tloeg\.bbleague\.se|tourplay\.net)\|\d+\.$/,
-  /^Failed to import team ".+": .*Cannot create new teams: missing required field\(s\): .+$/,
+  /^Cannot (?:import (?:award of trophy ".+"|the advancement order of player (?:tloeg\.bbleague\.se|tourplay\.net) \d+)|(?:fill in|record the lasting reductions of) player tourplay\.net \d+): could not resolve reference (?:tloeg\.bbleague\.se|tourplay\.net)\|\d+\.$/v,
+  /^Failed to import team ".+": .*Cannot create new teams: missing required field\(s\): .+$/v,
 ];
 
 interface RunOutcome {
@@ -171,7 +171,7 @@ describe('the importer sequence, run twice (real Postgres, real api-server)', ()
     expect(messages(second.rest.failed?.errors ?? [])).toEqual(firstMessages);
     for (const message of firstMessages) {
       expect(message).toMatch(
-        /^(?:Cannot (?:sync race-eras for position ".+": could not resolve reference tloeg\.bbleague\.se\|\d+|import award of trophy ".+": could not resolve reference tourplay\.net\|\d+)\.|Failed to sync race eras for position \d+: Race \d+ is not available in era \d+ \(no race_eras row\), so position \d+ cannot be made available there)$/,
+        /^(?:Cannot (?:sync race-eras for position ".+": could not resolve reference tloeg\.bbleague\.se\|\d+|import award of trophy ".+": could not resolve reference tourplay\.net\|\d+)\.|Failed to sync race eras for position \d+: Race \d+ is not available in era \d+ \(no race_eras row\), so position \d+ cannot be made available there)$/v,
       );
     }
   });

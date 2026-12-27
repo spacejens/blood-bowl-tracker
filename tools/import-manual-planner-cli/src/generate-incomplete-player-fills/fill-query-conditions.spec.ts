@@ -12,7 +12,7 @@ import {
 } from './fill-query-conditions';
 
 /** SQL text with parentheses and whitespace dropped, for comparing structure. */
-const bare = (text: string): string => text.replace(/[()\s]/g, '');
+const bare = (text: string): string => text.replace(/[\(\)\s]/gv, '');
 
 describe('fill query conditions', () => {
   it('ORs exactly the INCOMPLETE_PLAYER_CRITERIA, in order', () => {

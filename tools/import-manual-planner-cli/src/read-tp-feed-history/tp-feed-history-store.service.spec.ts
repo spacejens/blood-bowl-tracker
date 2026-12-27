@@ -80,7 +80,7 @@ describe('TpFeedHistoryStoreService', () => {
 
   it('refuses a channel id that is not all digits', async () => {
     await expect(service.directory('../x')).rejects.toThrow(
-      /Invalid Discord channel id/,
+      /Invalid Discord channel id/v,
     );
   });
 
@@ -88,7 +88,7 @@ describe('TpFeedHistoryStoreService', () => {
     'refuses the channel id %s that has digits only partly',
     async (channelId) => {
       await expect(service.directory(channelId)).rejects.toThrow(
-        /Invalid Discord channel id/,
+        /Invalid Discord channel id/v,
       );
     },
   );
@@ -116,7 +116,7 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(join(channelDir, 'state.json'), '{"newestId": 5}');
 
       await expect(service.readState(CHANNEL)).rejects.toThrow(
-        /state\.json is not a valid TP feed history state file/,
+        /state\.json is not a valid TP feed history state file/v,
       );
     });
 
@@ -125,7 +125,7 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(join(channelDir, 'state.json'), '{"guildId": "1", "new');
 
       await expect(service.readState(CHANNEL)).rejects.toThrow(
-        /state\.json is not valid JSON/,
+        /state\.json is not valid JSON/v,
       );
     });
 
@@ -174,7 +174,7 @@ describe('TpFeedHistoryStoreService', () => {
               oldestId: null,
               reachedStart: false,
             }),
-          ).rejects.toThrow(/EACCES/);
+          ).rejects.toThrow(/EACCES/v);
         } finally {
           chmodSync(channelDir, 0o700);
         }
@@ -194,7 +194,7 @@ describe('TpFeedHistoryStoreService', () => {
     it('propagates a read failure other than a missing file', async () => {
       mkdirSync(join(channelDir, 'state.json'), { recursive: true });
 
-      await expect(service.readState(CHANNEL)).rejects.toThrow(/EISDIR/);
+      await expect(service.readState(CHANNEL)).rejects.toThrow(/EISDIR/v);
     });
   });
 
@@ -231,7 +231,7 @@ describe('TpFeedHistoryStoreService', () => {
 
         await expect(
           service.saveMessage(CHANNEL, message('5')),
-        ).rejects.toThrow(/EACCES/);
+        ).rejects.toThrow(/EACCES/v);
       },
     );
 
@@ -270,7 +270,7 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(join(channelDir, 'messages/5.json'), '{"id": "5", ');
 
       await expect(service.readMessages(CHANNEL)).rejects.toThrow(
-        /messages\/5\.json is not valid JSON/,
+        /messages\/5\.json is not valid JSON/v,
       );
     });
 
@@ -279,7 +279,7 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(join(channelDir, 'messages/5.json'), '{"id": 5}');
 
       await expect(service.readMessages(CHANNEL)).rejects.toThrow(
-        /messages\/5\.json is not a valid saved TP feed message/,
+        /messages\/5\.json is not a valid saved TP feed message/v,
       );
     });
 
@@ -312,7 +312,7 @@ describe('TpFeedHistoryStoreService', () => {
       mkdirSync(channelDir, { recursive: true });
       writeFileSync(join(channelDir, 'messages'), 'not a directory');
 
-      await expect(service.readMessages(CHANNEL)).rejects.toThrow(/ENOTDIR/);
+      await expect(service.readMessages(CHANNEL)).rejects.toThrow(/ENOTDIR/v);
     });
   });
 
@@ -486,7 +486,7 @@ describe('TpFeedHistoryStoreService', () => {
     it('propagates a read failure other than a missing file', async () => {
       mkdirSync(join(channelDir, 'reports.json'), { recursive: true });
 
-      await expect(service.readReports(CHANNEL)).rejects.toThrow(/EISDIR/);
+      await expect(service.readReports(CHANNEL)).rejects.toThrow(/EISDIR/v);
     });
 
     it('refuses a channel id that is not all digits', async () => {

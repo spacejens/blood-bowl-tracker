@@ -176,13 +176,13 @@ describe('ImportManualCliService', () => {
         args: ['apply', '002-initial-cleanup', '003-reset-curated-names'],
         cwd: '/',
       }),
-    ).rejects.toThrow(/Usage:.*apply \[<batch>\]/);
+    ).rejects.toThrow(/Usage:.*apply \[<batch>\]/v);
     expect(runner.apply).not.toHaveBeenCalled();
   });
 
   it.each([[[]], [['']]])('throws the usage text for %j', async (args) => {
     await expect(cli.execute({ args, cwd: '/' })).rejects.toThrow(
-      /Usage:.*apply \[<batch>\].*mark-applied/,
+      /Usage:.*apply \[<batch>\].*mark-applied/v,
     );
   });
 });
