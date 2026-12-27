@@ -1,3 +1,4 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { is } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
@@ -76,7 +77,9 @@ describe('history tracking completeness', () => {
         table,
         `tracked table "${entry.tableName}" not found among exports`,
       ).toBeDefined();
-      const columnNames = getTableConfig(table!).columns.map((c) => c.name);
+      const columnNames = getTableConfig(defined(table)).columns.map(
+        (c) => c.name,
+      );
       expect(columnNames).toEqual(
         expect.arrayContaining([
           'created_at',

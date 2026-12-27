@@ -29,8 +29,8 @@ describe.each(tables)('%s', (_tableName, table) => {
       f.reference().columns.some((c) => c.name === 'trophy_id'),
     );
     expect(fk).toBeDefined();
-    expect(fk!.reference().foreignTable).toBe(trophies);
-    expect(fk!.onDelete).toBe('cascade');
+    expect(fk?.reference().foreignTable).toBe(trophies);
+    expect(fk?.onDelete).toBe('cascade');
   });
 
   it('defaults removed to false', () => {

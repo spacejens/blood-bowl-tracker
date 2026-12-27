@@ -42,7 +42,7 @@ describe('position_rules_set_skill_categories', () => {
       f.reference().columns.some((c) => c.name === 'position_rules_set_id'),
     );
     expect(fk).toBeDefined();
-    expect(fk!.reference().foreignTable).toBe(positionRulesSets);
+    expect(fk?.reference().foreignTable).toBe(positionRulesSets);
   });
 
   it('is unique on (position_rules_set_id, skill_category)', () => {
@@ -51,7 +51,7 @@ describe('position_rules_set_skill_categories', () => {
         c.name === 'position_rules_set_skill_categories_anchor_category_unique',
     );
     expect(constraint).toBeDefined();
-    expect(constraint!.columns.map((c) => c.name)).toEqual([
+    expect(constraint?.columns.map((c) => c.name)).toEqual([
       'position_rules_set_id',
       'skill_category',
     ]);

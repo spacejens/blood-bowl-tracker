@@ -16,11 +16,13 @@ export interface UniqueConstraintExpectation {
  * column and collapsing whitespace, so a spec can assert on the bare text.
  */
 export function renderSql(table: PgTable, condition: SQL | undefined): string {
-  expect(condition).toBeDefined();
+  if (condition === undefined) {
+    throw new Error('Expected a SQL condition, but got undefined.');
+  }
   const { schema, name } = getTableConfig(table);
   const qualifier = schema ? `"${schema}"."${name}".` : `"${name}".`;
   return new PgDialect()
-    .sqlToQuery(condition!)
+    .sqlToQuery(condition)
     .sql.replaceAll(qualifier, '')
     .replace(/\s+/g, ' ');
 }
@@ -28,8 +30,10 @@ export function renderSql(table: PgTable, condition: SQL | undefined): string {
 /** Renders the named check constraint of `table` via {@link renderSql}. */
 export function checkSql(table: PgTable, checkName: string): string {
   const check = getTableConfig(table).checks.find((c) => c.name === checkName);
-  expect(check).toBeDefined();
-  return renderSql(table, check!.value);
+  if (check === undefined) {
+    throw new Error(`Expected a check constraint named "${checkName}".`);
+  }
+  return renderSql(table, check.value);
 }
 
 /** Asserts `table` has exactly one unique constraint, with this name and columns. */
