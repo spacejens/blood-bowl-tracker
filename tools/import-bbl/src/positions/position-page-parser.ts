@@ -82,7 +82,7 @@ export class PositionPageParser {
     const seen = new Set<string>();
     $('a').each((_index, element) => {
       const href = $(element).attr('href') ?? '';
-      const bblId = /[?&]p=tl#(\d+)/.exec(href)?.[1];
+      const bblId = /[&?]p=tl#(\d+)/v.exec(href)?.[1];
       if (bblId === undefined) {
         return;
       }
@@ -212,7 +212,7 @@ export class PositionPageParser {
    * A missing cell counts as unparseable.
    */
   private parseCharacteristic(text: string | undefined): number | undefined {
-    if (text === undefined || !/^\d+\+?$/.test(text)) {
+    if (text === undefined || !/^\d+\+?$/v.test(text)) {
       return undefined;
     }
     return Number.parseInt(text, 10);

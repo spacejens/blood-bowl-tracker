@@ -114,7 +114,7 @@ describe('BblBountiesImportService', () => {
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '4482' },
-          message: expect.stringMatching(/player 4482.*era/) as unknown,
+          message: expect.stringMatching(/player 4482.*era/v) as unknown,
         }),
       ]);
     });
@@ -235,7 +235,7 @@ describe('BblBountiesImportService', () => {
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27' },
-          message: expect.stringMatching(/player 27.*match 1034/) as unknown,
+          message: expect.stringMatching(/player 27.*match 1034/v) as unknown,
         }),
       ]);
     });
@@ -264,7 +264,7 @@ describe('BblBountiesImportService', () => {
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27' },
-          message: expect.stringMatching(/player 27.*"fro"/) as unknown,
+          message: expect.stringMatching(/player 27.*"fro"/v) as unknown,
         }),
       ]);
     });
@@ -318,7 +318,7 @@ describe('BblBountiesImportService', () => {
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '27', team: 'zhu' },
-          message: expect.stringMatching(/"zhu".*player 27/) as unknown,
+          message: expect.stringMatching(/"zhu".*player 27/v) as unknown,
         }),
       ]);
     });
@@ -402,7 +402,7 @@ describe('BblBountiesImportService', () => {
       expect(resultArgs(mocks.resultSpy).errors).toEqual([
         expect.objectContaining({
           item: { pid: '4482' },
-          message: expect.stringMatching(/70000.*90000/) as unknown,
+          message: expect.stringMatching(/70000.*90000/v) as unknown,
         }),
       ]);
     });
@@ -419,7 +419,7 @@ describe('BblBountiesImportService', () => {
         expect.objectContaining({
           item: { pid: '5555' },
           message: expect.stringMatching(
-            /player 5555.*not imported/,
+            /player 5555.*not imported/v,
           ) as unknown,
         }),
       ]);

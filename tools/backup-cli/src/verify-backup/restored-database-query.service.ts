@@ -18,7 +18,7 @@ export const PSQL_FLAGS = [
   '--set=ON_ERROR_STOP=1',
 ] as const;
 
-const ROW_COUNT_LINE = /^([a-z_]+)\|(\d+)$/;
+const ROW_COUNT_LINE = /^([a-z_]+)\|(\d+)$/v;
 
 /** The sanity-check queries run against a freshly restored backup. */
 @Injectable()

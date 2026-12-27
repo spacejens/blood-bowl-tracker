@@ -205,7 +205,7 @@ describe('TpSourceReader', () => {
     tpFiles.hasEraDirectory.mockResolvedValue(false);
 
     await expect(collect(reader.files())).rejects.toThrow(
-      /Era data directory not found.*Fourth era/,
+      /Era data directory not found.*Fourth era/v,
     );
   });
 

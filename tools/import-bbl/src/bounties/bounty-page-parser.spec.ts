@@ -92,7 +92,7 @@ describe('BountyPageParser', () => {
 
   it('reads a total with two spacer-image thousands separators', () => {
     const card = ACTIVE_CARD.replace(
-      /<b>70<img[^>]*>000<\/b>/,
+      /<b>70<img[^>]*>000<\/b>/v,
       '<b>1<img src="x.gif">200<img src="x.gif">000</b>',
     );
 
@@ -131,7 +131,7 @@ describe('BountyPageParser', () => {
   it('throws when a card anchor is not followed by its table', () => {
     expect(() =>
       parser.parseBountyPage(bountyPage(['<a name="9"></a><p>gone</p>'])),
-    ).toThrow(/not followed by its card table/);
+    ).toThrow(/not followed by its card table/v);
   });
 
   it('throws when a card has no player link', () => {
@@ -141,18 +141,18 @@ describe('BountyPageParser', () => {
     );
 
     expect(() => parser.parseBountyPage(bountyPage([card]))).toThrow(
-      /has no player link/,
+      /has no player link/v,
     );
   });
 
   it('throws when a card has no readable total', () => {
     const card = ACTIVE_CARD.replace(
-      /<b>70<img[^>]*>000<\/b>/,
+      /<b>70<img[^>]*>000<\/b>/v,
       '<b>seventy</b>',
     );
 
     expect(() => parser.parseBountyPage(bountyPage([card]))).toThrow(
-      /player 4482 has no readable total/,
+      /player 4482 has no readable total/v,
     );
   });
 
@@ -160,7 +160,7 @@ describe('BountyPageParser', () => {
     const card = ACTIVE_CARD.replace('Recorded donations:', 'Something else:');
 
     expect(() => parser.parseBountyPage(bountyPage([card]))).toThrow(
-      /player 4482 has no donations table/,
+      /player 4482 has no donations table/v,
     );
   });
 
@@ -171,22 +171,22 @@ describe('BountyPageParser', () => {
     );
 
     expect(() => parser.parseBountyPage(bountyPage([card]))).toThrow(
-      /donation row on the bounty card for player 4482/,
+      /donation row on the bounty card for player 4482/v,
     );
   });
 
   it('throws when a donation row has no amount', () => {
-    const card = ACTIVE_CARD.replace(/70<img[^>]*>000 from /, 'from ');
+    const card = ACTIVE_CARD.replace(/70<img[^>]*>000 from /v, 'from ');
 
     expect(() => parser.parseBountyPage(bountyPage([card]))).toThrow(
-      /donation row on the bounty card for player 4482/,
+      /donation row on the bounty card for player 4482/v,
     );
   });
 
   it('throws when a card on the paid page does not say where it was claimed', () => {
     expect(() =>
       parser.parseBountyPage(bountyPage([ACTIVE_CARD], true)),
-    ).toThrow(/paid bounty card for player 4482 does not say/);
+    ).toThrow(/paid bounty card for player 4482 does not say/v);
   });
 
   it('throws when a paid card names no match', () => {
@@ -196,7 +196,7 @@ describe('BountyPageParser', () => {
     );
 
     expect(() => parser.parseBountyPage(bountyPage([card], true))).toThrow(
-      /player 27 names no match or no collecting team/,
+      /player 27 names no match or no collecting team/v,
     );
   });
 
@@ -207,7 +207,7 @@ describe('BountyPageParser', () => {
     );
 
     expect(() => parser.parseBountyPage(bountyPage([card], true))).toThrow(
-      /player 27 names no match or no collecting team/,
+      /player 27 names no match or no collecting team/v,
     );
   });
 });

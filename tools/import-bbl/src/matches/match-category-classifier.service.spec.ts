@@ -79,24 +79,24 @@ describe('MatchCategoryClassifierService', () => {
     ['Kvartsfinal'],
     ['Bronze Final Playoff'],
   ])('throws for the stage-like but unrecognized name %s', (name) => {
-    expect(() => classify(name, 'season')).toThrow(/BBL match 1830/);
+    expect(() => classify(name, 'season')).toThrow(/BBL match 1830/v);
   });
 
   it('names the offending text and the id in the thrown message', () => {
     expect(() => classify('SL Final - Deathmatch', 'cup')).toThrow(
-      /SL Final - Deathmatch/,
+      /SL Final - Deathmatch/v,
     );
   });
 
   it.each([['Semifinal'], ['Bronsmatch'], ['Kval']])(
     'throws for %s on a cup competition, since only season stages have those keywords',
     (name) => {
-      expect(() => classify(name, 'cup')).toThrow(/BBL match 1830/);
+      expect(() => classify(name, 'cup')).toThrow(/BBL match 1830/v);
     },
   );
 
   it('names the match id in the thrown message for a season keyword on a cup', () => {
-    expect(() => classify('Semifinal', 'cup')).toThrow(/1830/);
+    expect(() => classify('Semifinal', 'cup')).toThrow(/1830/v);
   });
 
   it('explains how to fix a season keyword on a cup', () => {
@@ -133,6 +133,6 @@ describe('MatchCategoryClassifierService', () => {
   });
 
   it('strips only a trailing sequence number, not one in the middle', () => {
-    expect(() => classify('Semi 1 Final', 'season')).toThrow(/BBL match 1830/);
+    expect(() => classify('Semi 1 Final', 'season')).toThrow(/BBL match 1830/v);
   });
 });

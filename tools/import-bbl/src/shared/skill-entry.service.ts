@@ -37,7 +37,7 @@ const KNOWN_GARBLED_SKILL_ENTRIES: Record<string, BblSkillRef[] | undefined> = {
  * (`"Loner(4+)"`, `"Mighty Blow(+1)"`), a separate scraping inconsistency
  * from the space-before-paren case.
  */
-const PARENTHETICAL_VALUE = /^(.+?) ?\(([^()]+)\)$/;
+const PARENTHETICAL_VALUE = /^(.+?) ?\(([^\(\)]+)\)$/v;
 
 /**
  * The one place BBL's Skills-cell convention lives: how a single comma-split

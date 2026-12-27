@@ -63,7 +63,7 @@ describe('LocalDatabaseWipeService', () => {
   });
 
   it('drops every schema but the system ones, then recreates an empty public', () => {
-    expect(WIPE_SQL).toMatch(/^DO \$\$/);
+    expect(WIPE_SQL).toMatch(/^DO \$\$/v);
     expect(WIPE_SQL).toContain("nspname NOT LIKE 'pg\\_%'");
     expect(WIPE_SQL).toContain("nspname <> 'information_schema'");
     expect(WIPE_SQL).toContain(

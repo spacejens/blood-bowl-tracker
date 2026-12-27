@@ -219,7 +219,7 @@ describe('RestoreBackupService', () => {
 
     await expect(failure()).resolves.toHaveProperty(
       'message',
-      expect.stringMatching(/now empty; re-run restore to try again\. boom$/),
+      expect.stringMatching(/now empty; re-run restore to try again\. boom$/v),
     );
   });
 

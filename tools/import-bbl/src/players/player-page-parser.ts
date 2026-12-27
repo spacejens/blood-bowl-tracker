@@ -202,7 +202,7 @@ export class PlayerPageParser {
     $('a').each((_index, element) => {
       const href = $(element).attr('href') ?? '';
       if (!typId) {
-        const typMatch = /[?&]p=pt&typID=(\d+)/.exec(href);
+        const typMatch = /[&?]p=pt&typID=(\d+)/v.exec(href);
         if (typMatch) {
           typId = typMatch[1];
         }
@@ -211,7 +211,7 @@ export class PlayerPageParser {
         // Team codes can contain non-ASCII letters (e.g. "gås", "häl"), so
         // match everything up to the next query param or fragment rather than
         // an ASCII-only character class.
-        const teamMatch = /[?&]p=tm&t=([^&#]+)/.exec(href);
+        const teamMatch = /[&?]p=tm&t=([^&#]+)/v.exec(href);
         if (teamMatch) {
           teamCode = teamMatch[1];
         }
@@ -289,13 +289,13 @@ export class PlayerPageParser {
         continue;
       }
       const rowText = this.normalizeText.normalize($(element).parent().text());
-      const total = /\((\d+)\)/.exec(rowText);
+      const total = /\((\d+)\)/v.exec(rowText);
       const unspent = this.normalizeText.normalize(
         $(element).next('td').text(),
       );
       return {
         sppTotal: total ? Number(total[1]) : undefined,
-        reportedUnspentSpp: /^-?\d+$/.test(unspent)
+        reportedUnspentSpp: /^-?\d+$/v.test(unspent)
           ? Number(unspent)
           : undefined,
       };
@@ -333,7 +333,7 @@ export class PlayerPageParser {
         // injured player's data if the page ever fails to load completely.
         throw new Error('Invalid sustained-injuries row: missing value cell');
       }
-      const html = (valueCell.html() ?? '').replace(/<br\s*\/?>/gi, ' ');
+      const html = (valueCell.html() ?? '').replace(/<br\s*\/?>/giv, ' ');
       return this.sustainedInjuries.parse(
         this.normalizeText.normalize($(`<td>${html}</td>`).text()),
       );
@@ -402,7 +402,7 @@ export class PlayerPageParser {
    * A missing cell counts as unparseable.
    */
   private parseCharacteristic(text: string | undefined): number | undefined {
-    if (text === undefined || !/^\d+\+?$/.test(text)) {
+    if (text === undefined || !/^\d+\+?$/v.test(text)) {
       return undefined;
     }
     return Number.parseInt(text, 10);

@@ -9,7 +9,7 @@ import { Injectable } from '@nestjs/common';
  * clients points at the same message.
  */
 const MESSAGE_LINK_PATTERN =
-  /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/channels\/(\d+)\/(\d+)\/(\d+)$/;
+  /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/channels\/(\d+)\/(\d+)\/(\d+)$/v;
 
 const MESSAGE_LINK_USAGE =
   'Message link must look like ' +

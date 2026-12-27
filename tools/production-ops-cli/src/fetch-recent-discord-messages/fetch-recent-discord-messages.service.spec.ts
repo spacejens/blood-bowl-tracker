@@ -54,34 +54,34 @@ describe('FetchRecentDiscordMessagesService', () => {
     );
 
     await expect(service.run('123456789', 5)).rejects.toThrow(
-      /channel 123456789 failed/,
+      /channel 123456789 failed/v,
     );
   });
 
   it('rejects a count above Discord’s limit before reading the token or calling Discord', async () => {
     await expect(service.run('123456789', 101)).rejects.toThrow(
-      /between 1 and 100/,
+      /between 1 and 100/v,
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
 
   it('rejects a count below 1 before reading the token or calling Discord', async () => {
     await expect(service.run('123456789', 0)).rejects.toThrow(
-      /between 1 and 100/,
+      /between 1 and 100/v,
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
 
   it('rejects a non-integer count before reading the token or calling Discord', async () => {
     await expect(service.run('123456789', 2.5)).rejects.toThrow(
-      /between 1 and 100/,
+      /between 1 and 100/v,
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
 
   it('rejects a non-numeric channel id before reading the token or calling Discord', async () => {
     await expect(service.run('not-a-snowflake', 5)).rejects.toThrow(
-      /snowflake/,
+      /snowflake/v,
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('FetchRecentDiscordMessagesService', () => {
 
   it('rejects a non-numeric before id before reading the token or calling Discord', async () => {
     await expect(service.run('123456789', 5, 'abc')).rejects.toThrow(
-      /before must be a Discord message id/,
+      /before must be a Discord message id/v,
     );
     expect(discordRest.getRecentMessages).not.toHaveBeenCalled();
   });

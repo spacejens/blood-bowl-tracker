@@ -78,7 +78,7 @@ describe('DownloadBackupService', () => {
     storage.list.mockResolvedValue([]);
 
     await expect(service.run({ destinationPath })).rejects.toThrow(
-      /No backups stored yet/,
+      /No backups stored yet/v,
     );
     expect(storage.download).not.toHaveBeenCalled();
   });

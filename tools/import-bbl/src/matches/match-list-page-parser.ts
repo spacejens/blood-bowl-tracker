@@ -18,10 +18,10 @@ const MONTHS: Partial<Record<string, number>> = {
 };
 
 // e.g. `result added September 25th, 2021` off a match row's title attribute.
-const RESULT_ADDED = /result added (\w+) (\d{1,2})(?:st|nd|rd|th), (\d{4})/;
+const RESULT_ADDED = /result added (\w+) (\d{1,2})(?:st|nd|rd|th), (\d{4})/v;
 
 // e.g. `self.location.href='default.asp?p=m&m=18';` off a match row's onclick.
-const MATCH_LINK = /p=m&m=(\d+)/;
+const MATCH_LINK = /p=m&m=(\d+)/v;
 
 /** A single completed match read off a match-list row. */
 export interface BblMatch {

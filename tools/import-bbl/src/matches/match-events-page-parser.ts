@@ -74,7 +74,7 @@ export interface BblMatchEvents {
   annotationErrors?: BblCellAnnotationError[];
 }
 
-const PID_LINK = /[?&]p=pl&pid=([^&#"']+)/;
+const PID_LINK = /[&?]p=pl&pid=([^&#"']+)/v;
 
 /**
  * The literal text BBL puts before a causer's player link when the casualty
@@ -86,7 +86,7 @@ const PID_LINK = /[?&]p=pl&pid=([^&#"']+)/;
  * segment shape, kept as two separately-named constants so an edit to one is
  * never mistaken for an edit to the other.
  */
-const FOUL_BY_PREFIX = /^foul by$/i;
+const FOUL_BY_PREFIX = /^foul by$/iv;
 
 /**
  * A casualty action row's severity: the only rows a bare `foul` marker may
@@ -173,30 +173,30 @@ interface SegmentOptions {
 }
 
 const ACTION_LABELS: { test: RegExp; actionType: ActionType }[] = [
-  { test: /^TD Scorers$/i, actionType: 'touchdown' },
-  { test: /^(TTM )?Completions by$/i, actionType: 'completion' },
-  { test: /^Interceptions by$/i, actionType: 'interception' },
-  { test: /^Deflections by$/i, actionType: 'deflection' },
-  { test: /^Foulers/i, actionType: 'foul' },
-  { test: /^Badly Hurt'?ers$/i, actionType: 'badly_hurt' },
-  { test: /Hurters\/Injurers$/i, actionType: 'serious_injury' },
-  { test: /^Killers$/i, actionType: 'death' },
-  { test: /^MVP awards to$/i, actionType: 'mvp_award' },
+  { test: /^TD Scorers$/iv, actionType: 'touchdown' },
+  { test: /^(TTM )?Completions by$/iv, actionType: 'completion' },
+  { test: /^Interceptions by$/iv, actionType: 'interception' },
+  { test: /^Deflections by$/iv, actionType: 'deflection' },
+  { test: /^Foulers/iv, actionType: 'foul' },
+  { test: /^Badly Hurt'?ers$/iv, actionType: 'badly_hurt' },
+  { test: /Hurters\/Injurers$/iv, actionType: 'serious_injury' },
+  { test: /^Killers$/iv, actionType: 'death' },
+  { test: /^MVP awards to$/iv, actionType: 'mvp_award' },
 ];
 
 // 'Sent off' is a consequence, not an action.
-const SENT_OFF = /^Sent off$/i;
+const SENT_OFF = /^Sent off$/iv;
 
 const CONSEQUENCE_LABELS: { test: RegExp; consequenceType: ConsequenceType }[] =
   [
-    { test: /^Miss Next Game$/i, consequenceType: 'miss_next_game' },
-    { test: /^Niggling Injury$/i, consequenceType: 'niggling_injury' },
-    { test: /^-1 MA$/i, consequenceType: 'stat_reduction_ma' },
-    { test: /^-1 ST$/i, consequenceType: 'stat_reduction_st' },
-    { test: /^-1 AG$/i, consequenceType: 'stat_reduction_ag' },
-    { test: /^-1 AV$/i, consequenceType: 'stat_reduction_av' },
-    { test: /^-1 PA$/i, consequenceType: 'stat_reduction_pa' },
-    { test: /^Death$/i, consequenceType: 'death' },
+    { test: /^Miss Next Game$/iv, consequenceType: 'miss_next_game' },
+    { test: /^Niggling Injury$/iv, consequenceType: 'niggling_injury' },
+    { test: /^-1 MA$/iv, consequenceType: 'stat_reduction_ma' },
+    { test: /^-1 ST$/iv, consequenceType: 'stat_reduction_st' },
+    { test: /^-1 AG$/iv, consequenceType: 'stat_reduction_ag' },
+    { test: /^-1 AV$/iv, consequenceType: 'stat_reduction_av' },
+    { test: /^-1 PA$/iv, consequenceType: 'stat_reduction_pa' },
+    { test: /^Death$/iv, consequenceType: 'death' },
   ];
 
 /**
@@ -410,7 +410,7 @@ export class MatchEventsPageParser {
       consequenceType,
     } = options;
     const result: CellOccurrence[] = [];
-    for (const segment of (cell.html() ?? '').split(/<br\s*\/?>/i)) {
+    for (const segment of (cell.html() ?? '').split(/<br\s*\/?>/iv)) {
       const fragment = $(`<div>${segment}</div>`);
       const links = fragment.find('a');
       const text = this.normalizeText.normalize(
@@ -519,7 +519,7 @@ export class MatchEventsPageParser {
    * journeyman: a delinked, un-indexed player BBL renders as the bare word.
    */
   private countJourneymenInCell($: PageApi, cell: CellSelection): number {
-    const segments = (cell.html() ?? '').split(/<br\s*\/?>/i);
+    const segments = (cell.html() ?? '').split(/<br\s*\/?>/iv);
     let count = 0;
     for (const segment of segments) {
       const fragment = $(`<div>${segment}</div>`);

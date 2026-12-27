@@ -25,7 +25,7 @@ export class RaceListPageParser {
     $('a[name], b').each((_index, element) => {
       if ($(element).is('a')) {
         const name = $(element).attr('name') ?? '';
-        if (/^\d+$/.test(name)) {
+        if (/^\d+$/v.test(name)) {
           pendingId = name;
         }
         return;

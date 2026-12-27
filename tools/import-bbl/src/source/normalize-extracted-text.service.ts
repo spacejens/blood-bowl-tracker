@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
 /** Curly single quotes, including the low-9 and reversed forms. */
-const CURLY_SINGLE_QUOTES = /[‘’‚‛]/g;
+const CURLY_SINGLE_QUOTES = /[‘’‚‛]/gv;
 
 /** Curly double quotes, including the low-9 and reversed forms. */
-const CURLY_DOUBLE_QUOTES = /[“”„‟]/g;
+const CURLY_DOUBLE_QUOTES = /[“”„‟]/gv;
 
 /**
  * Normalize a text value extracted from BBL's scraped HTML.
@@ -33,7 +33,7 @@ const CURLY_DOUBLE_QUOTES = /[“”„‟]/g;
 export class NormalizeExtractedTextService {
   normalize(text: string): string {
     return text
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/gv, ' ')
       .trim()
       .replace(CURLY_SINGLE_QUOTES, "'")
       .replace(CURLY_DOUBLE_QUOTES, '"');

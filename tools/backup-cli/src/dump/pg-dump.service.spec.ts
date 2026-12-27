@@ -73,7 +73,7 @@ describe('PgDumpService', () => {
 
     await expect(
       service.dump({ databaseUrl: DATABASE_URL, outputPath }),
-    ).rejects.toThrow(/empty dump/);
+    ).rejects.toThrow(/empty dump/v);
   });
 
   it('fails when pg_dump succeeded but wrote no file at all', async () => {
@@ -81,6 +81,6 @@ describe('PgDumpService', () => {
 
     await expect(
       service.dump({ databaseUrl: DATABASE_URL, outputPath }),
-    ).rejects.toThrow(/empty dump/);
+    ).rejects.toThrow(/empty dump/v);
   });
 });

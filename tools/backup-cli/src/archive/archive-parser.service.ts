@@ -11,8 +11,8 @@ export interface BackupContents {
 }
 
 /** A `pg_restore --list` schema entry: `<id>; <tableoid> <oid> SCHEMA - <name> <owner>`. */
-const SCHEMA_ENTRY = /^\d+;\s+\d+\s+\d+\s+SCHEMA\s+-\s+(\S+)/;
-const COPY_HEADER = /^COPY\s+(\S+)\s+\(([^)]*)\)\s+FROM\s+stdin;$/;
+const SCHEMA_ENTRY = /^\d+;\s+\d+\s+\d+\s+SCHEMA\s+-\s+(\S+)/v;
+const COPY_HEADER = /^COPY\s+(\S+)\s+\(([^\)]*)\)\s+FROM\s+stdin;$/v;
 const END_OF_COPY = '\\.';
 const NULL_VALUE = '\\N';
 const MIGRATIONS_TABLE = 'drizzle.__drizzle_migrations';

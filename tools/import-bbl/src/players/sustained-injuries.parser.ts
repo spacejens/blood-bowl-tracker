@@ -24,14 +24,14 @@ const MISS_NEXT_GAME = 'Must miss the next match due to injury';
  * suffix is optional and captured, so one pass finds every tag and knows
  * which of them actually moved a characteristic.
  */
-const STAT_TAG = /-(MA|ST|AG|PA|AV)(\s*\(no effect\))?/g;
+const STAT_TAG = /-(MA|ST|AG|PA|AV)(\s*\(no effect\))?/gv;
 
 /**
  * The niggling-injury count. The player page spells it "niggling inj.", the
  * `p=mp&act=inj` sub-page abbreviates it "niggl."; both are accepted so this
  * parser is not tied to one of BBL's two renderings of the same field.
  */
-const NIGGLING = /(\d+)\s*niggl/;
+const NIGGLING = /(\d+)\s*niggl/v;
 
 /**
  * Reads BBL's free-text "Sustained Injuries" field into the seven lasting-injury
