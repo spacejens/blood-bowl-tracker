@@ -188,7 +188,7 @@ export class TpRawStarPlayerIndexService {
   /** Every star name TP carries, in the order they were indexed. */
   async allNames(): Promise<string[]> {
     this.index ??= this.buildIndex();
-    return [...(await this.index).keys()];
+    return (await this.index).keys().toArray();
   }
 
   private async buildIndex(): Promise<Map<string, TpRawStarPlayer>> {

@@ -265,7 +265,7 @@ describe('TpErasImportService', () => {
 
     const { erasByName } = await service.importEras();
 
-    expect([...erasByName.entries()]).toEqual([
+    expect(erasByName.entries().toArray()).toEqual([
       ['Third era', thirdEra],
       ['Fourth era', fourthEra],
     ]);
@@ -300,7 +300,7 @@ describe('TpErasImportService', () => {
       imported: 1,
       errors: [missingField],
     });
-    expect([...erasByName.keys()]).toEqual(['Fourth era']);
+    expect(erasByName.keys().toArray()).toEqual(['Fourth era']);
   });
 
   it('passes silently when one era directory reports a single rule-set code', async () => {

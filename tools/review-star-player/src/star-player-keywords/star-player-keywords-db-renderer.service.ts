@@ -60,7 +60,7 @@ export class StarPlayerKeywordsDbRendererService {
       );
     }
     const rowIds = await this.rowIds(star.positionId);
-    const stored = await this.storedKeywords([...rowIds.values()]);
+    const stored = await this.storedKeywords(rowIds.values().toArray());
     const rows: TableRow[] = rulesSets.map((rulesSet) => {
       const rowId = rowIds.get(rulesSet.rulesSetId);
       if (rowId === undefined) {

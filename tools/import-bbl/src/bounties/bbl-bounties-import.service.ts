@@ -123,7 +123,7 @@ export class BblBountiesImportService {
     const [bblSystemId] = bootstrap.ids;
 
     const eraById = new Map(
-      [...options.erasByName.values()].map((era) => [era.id, era]),
+      options.erasByName.values().map((era) => [era.id, era]),
     );
     const run: RunContext = {
       options,

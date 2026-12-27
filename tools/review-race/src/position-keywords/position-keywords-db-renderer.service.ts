@@ -78,9 +78,9 @@ export class PositionKeywordsDbRendererService {
     // every position against every rules set the race's eras produce.
     const positionEraIds = this.query.positionEraIds(positions);
     const rulesSetEraIds = await this.query.rulesSetEraIds(race.raceId);
-    const positionIds = [...positionNames.keys()];
+    const positionIds = positionNames.keys().toArray();
     const rowIds = await this.rowIds(positionIds);
-    const stored = await this.storedKeywords([...rowIds.values()]);
+    const stored = await this.storedKeywords(rowIds.values().toArray());
     return rulesSets
       .map((rulesSet) =>
         this.rulesSetTable({

@@ -195,6 +195,7 @@ export default tseslint.config(
       'unicorn/no-unused-iterator-helper': 'error',
       'unicorn/prefer-group-by': 'error',
       'unicorn/prefer-iterator-helpers': 'error',
+      'unicorn/prefer-iterator-to-array': 'error',
       'unicorn/prefer-promise-try': 'error',
       'unicorn/prefer-promise-with-resolvers': 'error',
       'unicorn/prefer-regexp-escape': 'error',

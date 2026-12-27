@@ -96,7 +96,7 @@ describe('BblCompetitionStandingsReaderService', () => {
 
     const result = await service.getRegisteredTeamIdsByCompetitionId([]);
 
-    expect([...result.keys()]).toEqual(['69']);
+    expect(result.keys().toArray()).toEqual(['69']);
   });
 
   it('skips a page with no s param', async () => {
@@ -108,7 +108,7 @@ describe('BblCompetitionStandingsReaderService', () => {
 
     const result = await service.getRegisteredTeamIdsByCompetitionId([]);
 
-    expect([...result.keys()]).toEqual(['69']);
+    expect(result.keys().toArray()).toEqual(['69']);
   });
 
   it('memoizes: a second call does not re-read the source', async () => {

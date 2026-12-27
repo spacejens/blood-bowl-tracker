@@ -41,12 +41,17 @@ export class TpRosterSnapshotIndexService {
       states.set(key, seen);
       byPlayer.set(row.playerId, states);
     }
-    const ids = [...byPlayer.keys()].sort((a, b) => Number(a) - Number(b));
+    const ids = byPlayer
+      .keys()
+      .toArray()
+      .sort((a, b) => Number(a) - Number(b));
     const players: Record<string, TpRosterSnapshotVariant[]> = {};
     const conflicts: string[] = [];
     for (const id of ids) {
       const states = byPlayer.get(id) ?? new Map<string, Seen>();
-      const variants: TpRosterSnapshotVariant[] = [...states.entries()]
+      const variants: TpRosterSnapshotVariant[] = states
+        .entries()
+        .toArray()
         .sort(([a], [b]) => this.compare(a, b))
         .map(([, seen]) => ({
           ...seen.state,

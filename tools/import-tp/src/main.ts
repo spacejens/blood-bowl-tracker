@@ -137,7 +137,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   const legacyIdsByUuid = app.get(TpTeamKeysService).legacyIdsByUuid({
     rosters,
     matches: [
-      ...[...competitionSources.matchesByCompetitionTpId.values()].flat(),
+      ...competitionSources.matchesByCompetitionTpId.values().toArray().flat(),
       ...competitionSources.skippedMatches,
     ],
     errors: teamKeyErrors,
@@ -295,7 +295,7 @@ async function run(app: INestApplicationContext): Promise<ImportRunSummary> {
   // match events and outcomes the steps above imported.
   const missingTrophyAwardsOutcome = await app
     .get(TpMissingTrophyAwardsImportService)
-    .importMissingTrophyAwards([...competitionIdsByTpId.values()]);
+    .importMissingTrophyAwards(competitionIdsByTpId.values().toArray());
 
   // One-off developer review aid: whatever SPP the ongoing-competition
   // estimate could NOT explain, so a real discrepancy can be told apart from

@@ -135,9 +135,9 @@ export class PlayerInfoDbRendererService {
     if (uniqueHires.size === 0) {
       return [['Other hires', 'none']];
     }
-    return [...uniqueHires.values()].map((row) => [
-      'Other hire',
-      `${row.teamName} (${row.eraName})`,
-    ]);
+    return uniqueHires
+      .values()
+      .map((row) => ['Other hire', `${row.teamName} (${row.eraName})`])
+      .toArray();
   }
 }

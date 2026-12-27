@@ -175,7 +175,7 @@ export class FeedPlayerMatcherService {
         }
       }
     }
-    return [...owners.values()];
+    return owners.values().toArray();
   }
 
   /** The claims grouped so that claims sharing a possible owner are together. */
@@ -269,7 +269,7 @@ export class FeedPlayerMatcherService {
         }
       }
     }
-    return [...rows.values()];
+    return rows.values().toArray();
   }
 
   private key(teamId: number, playerName: string, position: string): string {

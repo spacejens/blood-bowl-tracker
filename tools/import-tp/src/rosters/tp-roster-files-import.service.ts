@@ -268,22 +268,25 @@ export class TpRosterFilesImportService {
         bucket.push(entry);
       }
     }
-    return [...byKey.values()].map((copies) => {
-      const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
-      const tied = this.precedence.newest({
-        copies,
-        finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
-        ties: 'all',
-      });
-      const entry =
-        tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
-      if (entry === undefined) {
-        throw new Error(
-          `No roster copy was chosen among those read as ${bucketTpIds.join(', ')}.`,
-        );
-      }
-      return { entry, bucketTpIds };
-    });
+    return byKey
+      .values()
+      .map((copies) => {
+        const bucketTpIds = [...new Set(copies.map(({ roster }) => roster.id))];
+        const tied = this.precedence.newest({
+          copies,
+          finishedAt: (entry) => entry.roster.lastMatchFinishedAt,
+          ties: 'all',
+        });
+        const entry =
+          tied.find(({ roster }) => this.statesModifiers(roster)) ?? tied[0];
+        if (entry === undefined) {
+          throw new Error(
+            `No roster copy was chosen among those read as ${bucketTpIds.join(', ')}.`,
+          );
+        }
+        return { entry, bucketTpIds };
+      })
+      .toArray();
   }
 
   private statesModifiers(roster: RosterEntry['roster']): boolean {

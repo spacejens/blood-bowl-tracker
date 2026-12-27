@@ -90,7 +90,10 @@ export class RaceSamplerService implements ReviewSampler<SampledRace> {
     }
 
     return {
-      items: [...selected.values()].sort((a, b) => this.compare(a, b)),
+      items: selected
+        .values()
+        .toArray()
+        .sort((a, b) => this.compare(a, b)),
       gaps,
     };
   }

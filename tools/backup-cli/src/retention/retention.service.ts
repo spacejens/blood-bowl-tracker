@@ -121,7 +121,7 @@ export class RetentionService {
         latest.set(period, candidate);
       }
     }
-    return [...latest.values()];
+    return latest.values().toArray();
   }
 
   /** Later upload time wins; a tie goes to the lexically later key. */

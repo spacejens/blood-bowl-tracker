@@ -274,7 +274,10 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()].sort()).toEqual(['CompEraSys', 'CompSys']);
+    expect(systemIds.keys().toArray().sort()).toEqual([
+      'CompEraSys',
+      'CompSys',
+    ]);
   });
 
   // A rename-only overlay (see "Upserts overlay, they do not replace" in
@@ -310,7 +313,7 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()]).toEqual(['Name']);
+    expect(systemIds.keys().toArray()).toEqual(['Name']);
   });
 
   it('bootstraps the systems an sppAwardValues entry references', async () => {
@@ -331,7 +334,7 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()].sort()).toEqual(['RaceSys', 'RulesSys']);
+    expect(systemIds.keys().toArray().sort()).toEqual(['RaceSys', 'RulesSys']);
   });
 
   it('throws when a positionRulesSetSkillCategories entry references an undeclared system', async () => {
@@ -387,7 +390,7 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()].sort()).toEqual([
+    expect(systemIds.keys().toArray().sort()).toEqual([
       'LeagueSys',
       'RulesSys',
       'SkillSys',
@@ -410,7 +413,7 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()]).toEqual(['tourplay.net']);
+    expect(systemIds.keys().toArray()).toEqual(['tourplay.net']);
     expect(externalSystemsImport.upsertExternalSystem).toHaveBeenCalledWith(
       'tourplay.net',
       'imported_data_source',
@@ -476,7 +479,7 @@ describe('ExternalSystemsProcessor', () => {
 
       const systemIds = await processor.bootstrap(data);
 
-      expect([...systemIds.keys()].sort()).toEqual([
+      expect(systemIds.keys().toArray().sort()).toEqual([
         'AdvSkillSys',
         'BareSkillSys',
         'WrappedSkillSys',
@@ -513,7 +516,7 @@ describe('ExternalSystemsProcessor', () => {
         dataWithRepair(['tourplay.net']),
       );
 
-      expect([...systemIds.keys()]).toEqual(['tourplay.net']);
+      expect(systemIds.keys().toArray()).toEqual(['tourplay.net']);
     });
   });
 
@@ -774,7 +777,7 @@ describe('ExternalSystemsProcessor', () => {
 
     const systemIds = await processor.bootstrap(data);
 
-    expect([...systemIds.keys()]).toEqual(['Name']);
+    expect(systemIds.keys().toArray()).toEqual(['Name']);
     expect(externalSystemsImport.upsertExternalSystem).toHaveBeenCalledTimes(1);
   });
 });

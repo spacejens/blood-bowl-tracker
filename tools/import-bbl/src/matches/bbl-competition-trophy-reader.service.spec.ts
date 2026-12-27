@@ -126,7 +126,7 @@ describe('BblCompetitionTrophyReaderService', () => {
 
     const result = await service.getRowsByCompetitionId([]);
 
-    expect([...result.keys()]).toEqual(['1']);
+    expect(result.keys().toArray()).toEqual(['1']);
   });
 
   it('reads only the sr pages', async () => {
@@ -140,7 +140,7 @@ describe('BblCompetitionTrophyReaderService', () => {
 
     const result = await service.getRowsByCompetitionId([]);
 
-    expect([...result.keys()]).toEqual(['1']);
+    expect(result.keys().toArray()).toEqual(['1']);
   });
 
   it('memoizes: a second call does not re-read the source', async () => {

@@ -154,7 +154,7 @@ describe('BblErasImportService', () => {
 
     const { erasByName } = await service.importEras();
 
-    expect([...erasByName.keys()]).toEqual(['First era', 'Second era']);
+    expect(erasByName.keys().toArray()).toEqual(['First era', 'Second era']);
     expect(erasByName.get('First era')).toMatchObject({
       id: 500,
       rulesSetNames: ['CRP', 'CRP+', 'BB2016'],
@@ -182,7 +182,7 @@ describe('BblErasImportService', () => {
 
     const { erasByName } = await service.importEras();
 
-    expect([...erasByName.keys()]).toEqual(['Second era']);
+    expect(erasByName.keys().toArray()).toEqual(['Second era']);
     expect(resultArgs(mocks.resultSpy)).toEqual({
       imported: 1,
       errors: [missingField],

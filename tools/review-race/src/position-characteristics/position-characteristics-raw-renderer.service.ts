@@ -155,19 +155,22 @@ export class PositionCharacteristicsRawRendererService {
         }
       }
     }
-    const rows: TableCell[][] = [...byKey.values()].map((position) => {
-      const { move, strength, agility, passing, armour } =
-        position.characteristics;
-      return [
-        position.name,
-        position.rulesSet,
-        String(move),
-        String(strength),
-        String(agility),
-        String(passing),
-        String(armour),
-      ];
-    });
+    const rows: TableCell[][] = byKey
+      .values()
+      .map((position) => {
+        const { move, strength, agility, passing, armour } =
+          position.characteristics;
+        return [
+          position.name,
+          position.rulesSet,
+          String(move),
+          String(strength),
+          String(agility),
+          String(passing),
+          String(armour),
+        ];
+      })
+      .toArray();
     if (rows.length === 0) {
       return undefined;
     }

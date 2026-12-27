@@ -81,10 +81,7 @@ export class BblPositionSkillsImportService {
       ).filter((id): id is number => id !== undefined),
     );
     const rulesSetNamesById = new Map(
-      [...rulesSetsByName.values()].map((rulesSet) => [
-        rulesSet.id,
-        rulesSet.name,
-      ]),
+      rulesSetsByName.values().map((rulesSet) => [rulesSet.id, rulesSet.name]),
     );
 
     for (const [positionId, rulesSetIds] of rulesSetIdsByPositionId) {

@@ -150,7 +150,11 @@ export class PlayerAdvancementHistoryService {
       ]),
       skills: await this.loadSkillRulesSetFlags([
         ...new Set(
-          [...skillsByPlayer.values()].flat().map((skill) => skill.skillId),
+          skillsByPlayer
+            .values()
+            .toArray()
+            .flat()
+            .map((skill) => skill.skillId),
         ),
       ]),
     };

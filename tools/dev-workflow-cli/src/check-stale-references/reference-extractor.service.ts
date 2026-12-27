@@ -214,8 +214,10 @@ export class ReferenceExtractorService {
 
   /** The first group of every match of `pattern` in `text`. */
   private firstGroups(text: string, pattern: RegExp): string[] {
-    return [...text.matchAll(pattern)]
+    return text
+      .matchAll(pattern)
       .map((match) => match[1])
-      .filter((group) => group !== undefined);
+      .filter((group) => group !== undefined)
+      .toArray();
   }
 }

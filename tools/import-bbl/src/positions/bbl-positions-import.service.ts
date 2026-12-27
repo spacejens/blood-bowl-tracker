@@ -176,7 +176,7 @@ export class BblPositionsImportService {
         }
         byDbId.set(dbId, { dbId, bblId: info.bblId, name: info.name });
       }
-      return [...byDbId.values()];
+      return byDbId.values().toArray();
     };
 
     for await (const page of this.sourceReader.pages(POSITION_PAGE_TYPE)) {
