@@ -36,6 +36,7 @@ interface Mocks {
 function configuredEra(name: string): EraConfig {
   return {
     leagueName: 'tLoEG',
+    location: 'leagues[0].eras[0]',
     identity: { name },
     dates: { autoAssignByDate: true },
     players: { firstPlayerId: 1, autoAssignByPlayerId: true },

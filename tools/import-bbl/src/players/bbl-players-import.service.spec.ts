@@ -135,6 +135,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Second' },
           dates: { autoAssignByDate: true },
           players: {
@@ -144,6 +146,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'LRB' },
           dates: { autoAssignByDate: true },
           players: {
@@ -175,6 +179,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'LRB' },
           dates: { autoAssignByDate: true },
           players: {
@@ -184,6 +190,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'Second' },
           dates: { autoAssignByDate: true },
           players: {
@@ -221,6 +229,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Regular' },
           dates: { autoAssignByDate: true },
           players: {
@@ -230,6 +240,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'Stunty' },
           dates: { autoAssignByDate: true },
           players: {
@@ -269,6 +281,7 @@ describe('BblPlayersImportService', () => {
       [
         {
           leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'LRB' },
           dates: { autoAssignByDate: true },
           players: {
@@ -279,6 +292,7 @@ describe('BblPlayersImportService', () => {
         },
         {
           leagueName: 'GBBL',
+          location: 'leagues[1].eras[0]',
           identity: { name: 'GBBL 1' },
           dates: { autoAssignByDate: false },
           players: { autoAssignByPlayerId: false },
@@ -314,6 +328,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Pid Era' },
           dates: { autoAssignByDate: true },
           players: {
@@ -324,6 +340,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'Team Era' },
           dates: { autoAssignByDate: true },
           players: {
@@ -361,6 +379,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Main' },
           dates: { autoAssignByDate: true },
           players: {
@@ -370,6 +390,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'Side' },
           dates: { autoAssignByDate: false },
           players: { autoAssignByPlayerId: false },
@@ -407,6 +429,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Disabled' },
           dates: { autoAssignByDate: true },
           players: {
@@ -416,6 +440,8 @@ describe('BblPlayersImportService', () => {
           },
         },
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[1]',
           identity: { name: 'Enabled' },
           dates: { autoAssignByDate: true },
           players: {
@@ -451,6 +477,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Pinned' },
           dates: { autoAssignByDate: true },
           players: {
@@ -479,6 +507,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'LRB' },
           dates: { autoAssignByDate: true },
           players: { firstPlayerId: 1, autoAssignByPlayerId: true },
@@ -497,6 +527,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'LRB' },
           dates: { autoAssignByDate: true },
           players: {
@@ -656,6 +688,8 @@ describe('BblPlayersImportService', () => {
       mockBblSourceReaderByType({ pl: [plPage(goodPlayer)] }),
       [
         {
+          leagueName: 'tLoEG',
+          location: 'leagues[0].eras[0]',
           identity: { name: 'Unimported Era' },
           dates: { autoAssignByDate: true },
           players: {

@@ -52,11 +52,15 @@ export const CANNED_PAGE_PARSE_ERROR: ImportError = {
 
 export const erasConfig: EraConfig[] = [
   {
+    leagueName: 'tLoEG',
+    location: 'leagues[0].eras[0]',
     identity: { name: 'Living rulebook' },
     dates: { autoAssignByDate: true },
     players: { firstPlayerId: 1, autoAssignByPlayerId: true },
   },
   {
+    leagueName: 'tLoEG',
+    location: 'leagues[0].eras[1]',
     identity: { name: 'BB2020' },
     dates: { autoAssignByDate: true },
     players: { firstPlayerId: 5001, autoAssignByPlayerId: true },

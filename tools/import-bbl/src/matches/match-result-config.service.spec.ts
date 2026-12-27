@@ -13,6 +13,7 @@ function era(
 ): EraConfig {
   return {
     location,
+    leagueName: 'tLoEG',
     identity: { name: 'First era' },
     dates: { autoAssignByDate: true },
     players: { autoAssignByPlayerId: true },

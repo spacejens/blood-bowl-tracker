@@ -39,10 +39,12 @@ const PLAYED_LIST_PAGE_TYPE = 'se';
 const STANDINGS_LIST_PAGE_TYPE = 'sr';
 
 /**
- * A competition payload as this importer builds it: its only external id is
- * its BBL id, so later steps can read the BBL system's id from it.
+ * A competition payload as this importer builds it: it always has a name, and
+ * its only external id is its BBL id, so later steps can read the BBL
+ * system's id from it.
  */
 export interface BblUpsertCompetition extends UpsertCompetition {
+  name: string;
   externalIds: [ExternalId];
 }
 

@@ -250,7 +250,7 @@ export class BblPlayersImportService {
           errors.push(
             this.importResults.error({
               item: { pid: page.params.pid },
-              message: `Failed to parse player page for pid "${page.params.pid}": missing pid, <h1>, player header, position link, team link, or characteristics line.`,
+              message: `Failed to parse player page for pid "${String(page.params.pid)}": missing pid, <h1>, player header, position link, team link, or characteristics line.`,
             }),
           );
           continue;

@@ -41,6 +41,8 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Living rulebook' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
@@ -81,6 +83,8 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -131,6 +135,8 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -158,6 +164,8 @@ describe('BblCompetitionsImportService overrides', () => {
     ]);
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -187,6 +195,8 @@ describe('BblCompetitionsImportService overrides', () => {
     ]);
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -228,6 +238,8 @@ describe('BblCompetitionsImportService overrides', () => {
     ]);
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -258,11 +270,15 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Living rulebook' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
       },
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[1]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -327,11 +343,15 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Living rulebook' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
       },
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[1]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -377,12 +397,16 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Living rulebook' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
         competitions: { overrides: [{ bblId: '33', type: 'cup' }] },
       },
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[1]',
         identity: { name: 'BB2020' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 5001, autoAssignByPlayerId: true },
@@ -432,11 +456,15 @@ describe('BblCompetitionsImportService overrides', () => {
     );
     mocks.eraConfig.getEras.mockReturnValue([
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Living rulebook' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
       },
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[1]',
         identity: { name: 'Stunty' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
@@ -466,12 +494,16 @@ describe('BblCompetitionsImportService overrides', () => {
     // Side is listed first so that, were it scanned, it would win the tie.
     const overrideOnlyEras: EraConfig[] = [
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[0]',
         identity: { name: 'Side' },
         dates: { autoAssignByDate: false },
         players: { autoAssignByPlayerId: false },
         competitions: { overrides: [{ bblId: '30', type: 'cup' }] },
       },
       {
+        leagueName: 'tLoEG',
+        location: 'leagues[0].eras[1]',
         identity: { name: 'Main' },
         dates: { autoAssignByDate: true },
         players: { firstPlayerId: 1, autoAssignByPlayerId: true },
@@ -527,6 +559,7 @@ describe('BblCompetitionsImportService overrides', () => {
       ...erasConfig,
       {
         leagueName: 'GBBL',
+        location: 'leagues[1].eras[0]',
         identity: { name: 'GBBL 1' },
         dates: { autoAssignByDate: false },
         players: { autoAssignByPlayerId: false },
