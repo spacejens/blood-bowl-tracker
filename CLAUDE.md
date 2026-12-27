@@ -420,6 +420,12 @@ These rules cover the rest, in test code too:
   `object`, `Record<string, unknown>` or a repeated inline shape.
 - **Readable types.** Name complex or repeated types. Avoid deeply nested
   utility types where a plain declaration says the same.
+- **Built-in constructs over hand-rolled helpers.** The target is ES2025, so
+  use what the language offers: Set methods (`difference`, `isDisjointFrom`),
+  iterator helpers, `Map.groupBy`, `Promise.withResolvers`, `RegExp.escape`.
+  ESLint enforces the clear cases. For the rest, use one where it makes the
+  code clearer or safer, not only because it is newer. SWC has no `es2025`
+  target, so its configs say `esnext`.
 
 Existing code may not follow these yet. Apply them to code you write or change.
 
