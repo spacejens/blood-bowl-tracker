@@ -43,10 +43,13 @@ export interface TpStarPlayerHiresOutcome {
   hiredStarPlayers: TpHiredStarPlayer[];
 }
 
+/** The roster ids a hire is keyed by; there is always a primary one. */
+type HireRosterIds = [primary: string, ...others: string[]];
+
 /** One star player hired by one roster in the match. */
 interface StarPlayerHire {
   /** The roster ids the hire is keyed by, primary first (see `hireRosterIds`). */
-  rosterIds: string[];
+  rosterIds: HireRosterIds;
   /** The hiring roster's id as the match event names it. */
   eventRosterId: string;
   /** The hiring side's team era; undefined for a roster on neither side. */
@@ -187,13 +190,17 @@ export class TpStarPlayerHiresService {
     rosterId: string,
     match: TpMatch,
     context: TpMatchContext,
-  ): string[] {
+  ): HireRosterIds {
     if (this.ids.isLegacyNumeric(rosterId)) {
       return [rosterId];
     }
-    return [
-      ...new Set([...this.legacyIdsFor(rosterId, match, context), rosterId]),
-    ];
+    const [primary, ...others] = this.legacyIdsFor(rosterId, match, context);
+    if (primary === undefined) {
+      return [rosterId];
+    }
+    const secondary = new Set([...others, rosterId]);
+    secondary.delete(primary);
+    return [primary, ...secondary];
   }
 
   /** The hiring side's old numeric ids: the match's own, then the stored. */

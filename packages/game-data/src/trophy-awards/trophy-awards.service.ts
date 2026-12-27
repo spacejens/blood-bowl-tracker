@@ -450,7 +450,7 @@ export class TrophyAwardsService {
     if (competitionLeague.leagueId !== trophyScope.leagueId) {
       throw new TrophyAwardCompetitionGroupMismatchError(
         `Trophy ${data.trophyId} is curated for league ` +
-          `${trophyScope.leagueId}, but competition ${data.competitionId} ` +
+          `${String(trophyScope.leagueId)}, but competition ${data.competitionId} ` +
           `belongs to league ${competitionLeague.leagueId}.`,
       );
     }

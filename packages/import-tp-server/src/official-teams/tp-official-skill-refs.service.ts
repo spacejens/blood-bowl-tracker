@@ -193,7 +193,7 @@ export class TpOfficialSkillRefsService {
       if (target !== undefined) {
         return { ...base, attributeValue: target };
       }
-      const key = `${ref.skillMasterId}:${ref.attributeValue}`;
+      const key = `${ref.skillMasterId}:${String(ref.attributeValue)}`;
       if (!reported.typeThreeRefs.has(key)) {
         reported.typeThreeRefs.add(key);
         errors.push(
@@ -205,7 +205,7 @@ export class TpOfficialSkillRefsService {
             },
             message:
               `TP skill ${ref.skillMasterId} (${base.name}) on position ` +
-              `"${slot.name}" names keyword code "${ref.attributeValue}" as ` +
+              `"${slot.name}" names keyword code "${String(ref.attributeValue)}" as ` +
               'its target, and no curated keyword carries that code, so it ' +
               "is left out of that position's starting skills. Curate it in " +
               'tools/import-manual (keywords.json5 in a new batch under data/batches/).',

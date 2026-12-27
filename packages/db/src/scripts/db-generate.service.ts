@@ -38,7 +38,7 @@ export class DbGenerateService {
     const tables = new Set<string>();
     for (const entry of this.readSnapshot(folder).ddl ?? []) {
       if (entry.entityType === 'tables') {
-        tables.add(`${entry.schema}.${entry.name}`);
+        tables.add(`${String(entry.schema)}.${entry.name}`);
       }
     }
     return tables;
@@ -58,7 +58,7 @@ export class DbGenerateService {
             row.entityType === 'tables' &&
             row.name.endsWith('_history'),
         )
-        .map(({ row }) => `${row.schema}.${row.name}`);
+        .map(({ row }) => `${String(row.schema)}.${row.name}`);
     }
     const previousTables = previousFolder
       ? this.readSnapshotTables(previousFolder)
@@ -168,7 +168,7 @@ export class DbGenerateService {
       /ALTER TABLE ("[^"]+"\."[^"]+_history") DROP COLUMN ("[^"]+");/g;
     return migrationSql.replace(
       pattern,
-      (_match, table, column) =>
+      (_match, table: string, column: string) =>
         `ALTER TABLE ${table} ALTER COLUMN ${column} DROP NOT NULL;`,
     );
   }
@@ -227,9 +227,9 @@ export class DbGenerateService {
     return migrationSql
       .split(separator)
       .map((statement) => {
-        const match = statementPattern.exec(statement.trim());
-        if (match === null) return statement;
-        return statement.replace(`${match[1]} NOT NULL;`, `${match[1]};`);
+        const addColumn = statementPattern.exec(statement.trim())?.[1];
+        if (addColumn === undefined) return statement;
+        return statement.replace(`${addColumn} NOT NULL;`, `${addColumn};`);
       })
       .join(separator);
   }
