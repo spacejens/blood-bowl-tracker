@@ -48,9 +48,7 @@ export default tseslint.config(
             'packages/discord-client/test/*.ts',
             'packages/discord-client/vitest.config.ts',
             'packages/domain-enums/vitest.config.ts',
-            'packages/game-data/test/*.ts',
             'packages/game-data/vitest.config.ts',
-            'packages/game-data-queries/test/*.ts',
             'packages/game-data-queries/vitest.config.ts',
             'packages/game-events/test/*.ts',
             'packages/game-events/vitest.config.ts',
@@ -115,11 +113,12 @@ export default tseslint.config(
           defaultProject: 'tsconfig.eslint.json',
           // typescript-eslint caps the synthetic default project at 8 files
           // and then refuses to lint, because a large default project is slow.
-          // packages/game-data/test alone is past that: it holds one e2e spec
-          // per feature area plus the shared setup/database helpers. Raised
-          // rather than worked around, since the alternative — a tsconfig
-          // project covering every `test/` directory — would be considerably
-          // more configuration for the same result.
+          // The cap is one number for the whole repository, and editors and
+          // runs from the root can reach files from many workspaces at once,
+          // so it is set higher here. A `test/` directory that grows large
+          // gets its own tsconfig.json, extending its package's
+          // tsconfig.test.json, instead of this number being raised: its files
+          // then belong to a real project and do not count toward the cap.
           maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 50,
         },
         tsconfigRootDir: import.meta.dirname,
