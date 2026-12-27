@@ -212,7 +212,9 @@ repository, because the runner image's client is older than Neon's server.
 `pg_dump` must be at least the server's major version. The workflow pins it
 with `POSTGRES_CLIENT_MAJOR_VERSION`, which may be ahead of Neon's major
 version but never behind it. Renovate raises it together with the Postgres
-images. The database URL appears in the `pg_dump` command line, so it is visible
+images. Neon's own major version is fixed when its project is created, so
+merging that bump does not upgrade production, and until production follows,
+the pull request checks run on a newer major than it does. The database URL appears in the `pg_dump` command line, so it is visible
 in the process list of that ephemeral runner only.
 
 ## One-time setup
