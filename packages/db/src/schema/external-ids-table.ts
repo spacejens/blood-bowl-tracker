@@ -30,12 +30,13 @@ function externalIdsColumns<TKey extends string>(
     .notNull();
   const externalIdColumn = varchar('external_id', { length: 255 }).notNull();
 
-  return {
+  const columns = {
     id: idColumn,
     [owner.key]: ownerColumn,
     externalSystemId: externalSystemIdColumn,
     externalId: externalIdColumn,
-  } as Record<TKey, typeof ownerColumn> & {
+  };
+  return columns as Record<TKey, typeof ownerColumn> & {
     id: typeof idColumn;
     externalSystemId: typeof externalSystemIdColumn;
     externalId: typeof externalIdColumn;

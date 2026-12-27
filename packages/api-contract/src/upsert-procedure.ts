@@ -6,6 +6,8 @@ import {
 } from '@orpc/contract';
 import { z } from 'zod';
 
+import type { NothingDeclared } from './nothing-declared';
+
 // The declared return types below are derived from these values with `typeof`,
 // so they follow what the builders pass to zod and oRPC.
 const createdShape = { created: z.boolean() };
@@ -18,9 +20,6 @@ const upsertErrors = {
 const badRequestOnlyErrors = {
   BAD_REQUEST: { message: 'Invalid payload for this entity' },
 };
-
-/** What oRPC's types use for "no errors declared" and "no metadata". */
-type Empty = Record<never, never>;
 
 /** The entity schema extended with the `created` flag. */
 type UpsertOutput<TShape extends z.ZodRawShape> = z.ZodObject<
@@ -36,7 +35,7 @@ type UpsertProcedure<
   TInput,
   UpsertOutput<TShape>,
   TErrors,
-  Empty
+  NothingDeclared
 >;
 
 /**
@@ -52,7 +51,11 @@ export function upsertProcedure<
 >(
   inputSchema: TInput,
   entitySchema: z.ZodObject<TShape>,
-): UpsertProcedure<TInput, TShape, MergedErrorMap<Empty, typeof upsertErrors>> {
+): UpsertProcedure<
+  TInput,
+  TShape,
+  MergedErrorMap<NothingDeclared, typeof upsertErrors>
+> {
   return oc
     .input(inputSchema)
     .errors(upsertErrors)
@@ -71,7 +74,7 @@ export function upsertProcedureWithoutConflict<
 >(
   inputSchema: TInput,
   entitySchema: z.ZodObject<TShape>,
-): UpsertProcedure<TInput, TShape, Empty> {
+): UpsertProcedure<TInput, TShape, NothingDeclared> {
   return oc.input(inputSchema).output(entitySchema.extend(createdShape));
 }
 
@@ -95,7 +98,7 @@ export function upsertProcedureBadRequestOnly<
 ): UpsertProcedure<
   TInput,
   TShape,
-  MergedErrorMap<Empty, typeof badRequestOnlyErrors>
+  MergedErrorMap<NothingDeclared, typeof badRequestOnlyErrors>
 > {
   return oc
     .input(inputSchema)

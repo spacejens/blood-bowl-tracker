@@ -8,7 +8,7 @@ import type { ZodType } from 'zod';
 /** What every generated config-loader base class offers its subclasses. */
 export interface ConfigLoader {
   /** Raw parsed value for a top-level key, or undefined when absent. */
-  get<T>(key: string): T | undefined;
+  get(key: string): unknown;
 }
 
 /** The two genuinely per-tool decisions a config loader makes. */
@@ -16,7 +16,7 @@ export interface ConfigLoaderConfig {
   /** DI token carrying the absolute path to the tool's JSON5 config file. */
   pathToken: InjectionToken;
   /** Schema the parsed top-level value is validated against. */
-  schema: ZodType<Record<string, unknown>, unknown>;
+  schema: ZodType<Record<string, unknown>>;
 }
 
 /**
@@ -52,10 +52,8 @@ export function createConfigLoaderServiceBase(
       this.values = this.load();
     }
 
-    get<T>(key: string): T | undefined {
-      return Object.hasOwn(this.values, key)
-        ? (this.values[key] as T)
-        : undefined;
+    get(key: string): unknown {
+      return Object.hasOwn(this.values, key) ? this.values[key] : undefined;
     }
 
     private load(): Record<string, unknown> {

@@ -11,7 +11,6 @@ import type {
   ChatInputCommandInteraction,
   InteractionReplyOptions,
   StringSelectMenuInteraction,
-  User,
 } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
@@ -133,7 +132,7 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
         getString: (name: string) => optionsByName.get(name) ?? null,
         getUser: (name: string) => {
           const id = optionsByName.get(name);
-          return id == null ? null : ({ id } as User);
+          return id == null ? null : { id };
         },
         // An attachment's file is not recorded, so a retrigger never has one.
         getAttachment: () => null,

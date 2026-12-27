@@ -257,7 +257,12 @@ describe('RulesSetRoutesService', () => {
     },
   );
 
-  it.each([
+  it.each<{
+    name: string;
+    procedure: () => unknown;
+    serviceSync: () => unknown;
+    error: Error;
+  }>([
     {
       name: 'positionRulesSets (format mismatch)',
       procedure: () => service.positionRulesSets().sync,
@@ -310,7 +315,7 @@ describe('RulesSetRoutesService', () => {
     'reports a rejected $name batch as BAD_REQUEST with the service message',
     async ({ procedure, serviceSync, error }) => {
       (
-        serviceSync() as unknown as { mockRejectedValue: (e: Error) => void }
+        serviceSync() as { mockRejectedValue: (e: Error) => void }
       ).mockRejectedValue(error);
       await expect(
         call(procedure() as never, { entries: [] }),

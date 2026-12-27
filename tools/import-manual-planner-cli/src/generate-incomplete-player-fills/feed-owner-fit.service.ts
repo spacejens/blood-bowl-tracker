@@ -124,8 +124,8 @@ export class FeedOwnerFitService {
   ): boolean {
     const { reported, stored } = this.keys(steps, paid);
     return (
-      JSON.stringify(reported.sort(this.byText)) ===
-      JSON.stringify(stored.sort(this.byText))
+      JSON.stringify(reported.sort((a, b) => this.byText(a, b))) ===
+      JSON.stringify(stored.sort((a, b) => this.byText(a, b)))
     );
   }
 
@@ -174,7 +174,7 @@ export class FeedOwnerFitService {
   }
 
   /** Code-unit order, independent of the runtime's locale. */
-  private byText(this: void, a: string, b: string): number {
+  private byText(a: string, b: string): number {
     if (a < b) {
       return -1;
     }

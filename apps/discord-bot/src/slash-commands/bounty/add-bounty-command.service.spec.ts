@@ -52,7 +52,6 @@ const TEAM = {
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty added' }],
 };
-const ATTACHMENT = { name: 'grim.png', contentType: 'image/png' } as Attachment;
 const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 
@@ -93,7 +92,13 @@ describe('AddBountyCommandService', () => {
   let config: MockProxy<DiscordBotConfigService>;
   let clock: MockProxy<ClockService>;
 
+  let attachment: MockProxy<Attachment>;
+
   beforeEach(async () => {
+    attachment = mock<Attachment>({
+      name: 'grim.png',
+      contentType: 'image/png',
+    });
     registry = mock<SlashCommandRegistryService>();
     players = mock<PlayersQueriesService>();
     teams = mock<TeamsQueriesService>();
@@ -279,10 +284,10 @@ describe('AddBountyCommandService', () => {
       bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
 
       await expect(
-        service.execute(interaction({ photo: ATTACHMENT })),
+        service.execute(interaction({ photo: attachment })),
       ).resolves.toBe(CONFIRMATION);
 
-      expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
+      expect(photos.download).toHaveBeenCalledWith(attachment);
       expect(bounties.create).toHaveBeenCalled();
       expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
@@ -300,7 +305,7 @@ describe('AddBountyCommandService', () => {
     });
 
     it('replaces an announced player’s photo with a new one', async () => {
-      await service.execute(interaction({ photo: ATTACHMENT }));
+      await service.execute(interaction({ photo: attachment }));
 
       expect(announcements.refresh).toHaveBeenCalledWith(2, PHOTO);
     });
@@ -311,7 +316,7 @@ describe('AddBountyCommandService', () => {
         photos.download.mockResolvedValue({ error: kind });
 
         await expect(
-          service.execute(interaction({ photo: ATTACHMENT })),
+          service.execute(interaction({ photo: attachment })),
         ).resolves.toBe(ERROR);
 
         expect(reply.error).toHaveBeenCalledWith(kind);
@@ -323,7 +328,7 @@ describe('AddBountyCommandService', () => {
     it('checks the player before the photo', async () => {
       players.findById.mockResolvedValue(undefined);
 
-      await service.execute(interaction({ photo: ATTACHMENT }));
+      await service.execute(interaction({ photo: attachment }));
 
       expect(reply.error).toHaveBeenCalledWith('playerNotFound');
       expect(photos.download).not.toHaveBeenCalled();

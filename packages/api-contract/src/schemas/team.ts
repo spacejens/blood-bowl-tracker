@@ -33,7 +33,7 @@ export const UpsertTeamSchema = z
     (data) =>
       (data.eraExternalIds ?? []).length === 0 || data.eras.length === 1,
     {
-      message: 'eraExternalIds needs exactly one era',
+      error: 'eraExternalIds needs exactly one era',
       path: ['eraExternalIds'],
     },
   );

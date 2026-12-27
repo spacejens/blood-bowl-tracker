@@ -11,11 +11,11 @@ import type { TpTournament } from '@blood-bowl-tracker/parse-tp';
 import { TournamentParserService } from '@blood-bowl-tracker/parse-tp';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import type { MockInstance } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 import { describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
-import { asProviderMethod, curatedEra } from '../import-package.test-helpers';
+import { curatedEra } from '../import-package.test-helpers';
 import type { TpSourceFile } from '../source/tp-source-reader';
 import { TpSourceReader } from '../source/tp-source-reader';
 import type { EraDataConfig } from './era-data-config.service';
@@ -25,8 +25,8 @@ import { TpErasImportService } from './tp-eras-import.service';
 interface MakeServiceOptions {
   getEras: () => EraDataConfig[];
   files: TpSourceReader['filesOfType'];
-  bootstrap: ReturnType<typeof vi.fn>;
-  upsertEra: ReturnType<typeof vi.fn>;
+  bootstrap: Mock<ExternalSystemBootstrapService['bootstrap']>;
+  upsertEra: Mock<ErasImportService['upsert']>;
 }
 
 /**
@@ -43,6 +43,23 @@ const CANNED_TOURNAMENT: TpTournament = {
   phases: [],
   categoryIds: [],
 };
+
+type EraRecord = Awaited<ReturnType<ErasImportService['upsert']>>;
+
+/** A full upsert result for the tests that only care about an era's identity. */
+function eraRecord(id: number, name: string): NonNullable<EraRecord> {
+  return {
+    id,
+    name,
+    leagueId: 1,
+    rulesSetIds: [1],
+    rulesSetNames: ['BB2020'],
+    startDate: '2024-01-01',
+    endDate: null,
+    createdAt: new Date('2024-01-01T00:00:00Z'),
+    created: true,
+  };
+}
 
 type ResultSpy = MockInstance<ImportResultService['result']>;
 
@@ -68,7 +85,7 @@ async function makeService({
   const eraDataConfig = mock<EraDataConfigService>();
   eraDataConfig.getEras.mockImplementation(getEras);
   const erasImport = mock<ErasImportService>();
-  erasImport.upsert.mockImplementation(asProviderMethod(upsertEra));
+  erasImport.upsert.mockImplementation(upsertEra);
   const sourceReader = mock<TpSourceReader>();
   sourceReader.filesOfType.mockImplementation(files);
   const baseFiles = new Set([
@@ -82,9 +99,7 @@ async function makeService({
     baseFiles.has(filename),
   );
   const externalSystemBootstrap = mock<ExternalSystemBootstrapService>();
-  externalSystemBootstrap.bootstrap.mockImplementation(
-    asProviderMethod(bootstrap),
-  );
+  externalSystemBootstrap.bootstrap.mockImplementation(bootstrap);
   const tournamentParser = mock<TournamentParserService>();
   tournamentParser.parse.mockReturnValue(CANNED_TOURNAMENT);
 
@@ -158,28 +173,36 @@ const eras: EraDataConfig[] = [
   { name: 'Fourth era', dataSubdir: 'fourth-era' },
 ];
 
-const thirdEra = curatedEra({
-  id: 500,
-  name: 'Third era',
-  rulesSetIds: [200],
-  rulesSetNames: ['BB2020'],
-  startDate: '2023-06-15',
-  endDate: '2026-01-01',
-});
-const fourthEra = curatedEra({
-  id: 600,
-  name: 'Fourth era',
-  rulesSetIds: [300],
-  rulesSetNames: ['BB2025'],
-  startDate: '2026-01-01',
-  endDate: null,
-});
+const thirdEra = {
+  ...curatedEra({
+    id: 500,
+    name: 'Third era',
+    rulesSetIds: [200],
+    rulesSetNames: ['BB2020'],
+    startDate: '2023-06-15',
+    endDate: '2026-01-01',
+  }),
+  created: true,
+};
+const fourthEra = {
+  ...curatedEra({
+    id: 600,
+    name: 'Fourth era',
+    rulesSetIds: [300],
+    rulesSetNames: ['BB2025'],
+    startDate: '2026-01-01',
+    endDate: null,
+  }),
+  created: true,
+};
 
 describe('TpErasImportService', () => {
   it('attaches the TP id to each curated era, found by its Name id, sending nothing else', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi
-      .fn()
+      .fn<ErasImportService['upsert']>()
       .mockResolvedValueOnce(thirdEra)
       .mockResolvedValueOnce(fourthEra);
     const { service, resultSpy } = await makeService({
@@ -226,9 +249,11 @@ describe('TpErasImportService', () => {
   });
 
   it('returns every upserted curated era keyed by its configured name', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi
-      .fn()
+      .fn<ErasImportService['upsert']>()
       .mockResolvedValueOnce(thirdEra)
       .mockResolvedValueOnce(fourthEra);
     const { service } = await makeService({
@@ -247,13 +272,15 @@ describe('TpErasImportService', () => {
   });
 
   it('leaves an era missing from the catalog out of the map, keeping only its upsert error', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const missingField = {
       item: { externalIds: [] },
       message: 'Failed to import era "Third era": name is required',
     };
     const upsertEra = vi
-      .fn()
+      .fn<ErasImportService['upsert']>()
       .mockImplementationOnce((_data: unknown, errors: unknown[]) => {
         errors.push(missingField);
         return Promise.resolve(undefined);
@@ -277,8 +304,12 @@ describe('TpErasImportService', () => {
   });
 
   it('passes silently when one era directory reports a single rule-set code', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, resultSpy } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -299,8 +330,12 @@ describe('TpErasImportService', () => {
   });
 
   it('only parses base tournament files for the rule-set check', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, tournamentParser, sourceReader } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -326,8 +361,12 @@ describe('TpErasImportService', () => {
   });
 
   it('records an error but still upserts when an era directory reports mismatched codes', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -369,8 +408,12 @@ describe('TpErasImportService', () => {
   });
 
   it('lists differing rule-set codes in numeric order', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -392,8 +435,12 @@ describe('TpErasImportService', () => {
   });
 
   it('records a diagnostic error but still upserts when a tournament file fails to parse', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -427,11 +474,13 @@ describe('TpErasImportService', () => {
   });
 
   it('records one error but still upserts every era when the rule-set scan throws partway through', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi
-      .fn()
-      .mockResolvedValueOnce({ id: 500, name: 'Third era' })
-      .mockResolvedValueOnce({ id: 600, name: 'Fourth era' });
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValueOnce(eraRecord(500, 'Third era'))
+      .mockResolvedValueOnce(eraRecord(600, 'Fourth era'));
     const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFilesThatThrow(
@@ -461,8 +510,12 @@ describe('TpErasImportService', () => {
   });
 
   it('accumulates every parse failure for an era, not just the last one', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const { service, resultSpy, tournamentParser } = await makeService({
       getEras: () => [defined(eras[0])],
       files: makeFiles([
@@ -508,8 +561,12 @@ describe('TpErasImportService', () => {
   });
 
   it('records a base tournament file that is not valid JSON and still checks the rest, ignoring a subpage', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
-    const upsertEra = vi.fn().mockResolvedValue({ id: 500, name: 'Third era' });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
+    const upsertEra = vi
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValue(eraRecord(500, 'Third era'));
     const unreadable = {
       era: 'Third era',
       competition: 'comp',
@@ -544,8 +601,8 @@ describe('TpErasImportService', () => {
   });
 
   it('records one error and imports nothing when the era config cannot be read', async () => {
-    const bootstrap = vi.fn();
-    const upsertEra = vi.fn();
+    const bootstrap = vi.fn<ExternalSystemBootstrapService['bootstrap']>();
+    const upsertEra = vi.fn<ErasImportService['upsert']>();
     const { service, resultSpy } = await makeService({
       getEras: () => {
         throw new Error('league.eras is not set.');
@@ -569,14 +626,16 @@ describe('TpErasImportService', () => {
   });
 
   it('records one error and imports nothing when an external system upsert fails', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({
-      ok: false,
-      error: {
-        item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'] },
-        message: 'network timeout',
-      },
-    });
-    const upsertEra = vi.fn();
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({
+        ok: false,
+        error: {
+          item: { externalSystems: [TP_EXTERNAL_SYSTEM_NAME, 'Name'] },
+          message: 'network timeout',
+        },
+      });
+    const upsertEra = vi.fn<ErasImportService['upsert']>();
     const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([]),
@@ -595,11 +654,13 @@ describe('TpErasImportService', () => {
   });
 
   it('returns the ImportResult built by ImportResultService unchanged', async () => {
-    const bootstrap = vi.fn().mockResolvedValue({ ok: true, ids: [1, 2] });
+    const bootstrap = vi
+      .fn<ExternalSystemBootstrapService['bootstrap']>()
+      .mockResolvedValue({ ok: true, ids: [1, 2] });
     const upsertEra = vi
-      .fn()
-      .mockResolvedValueOnce({ id: 500, name: 'Third era' })
-      .mockResolvedValueOnce({ id: 600, name: 'Fourth era' });
+      .fn<ErasImportService['upsert']>()
+      .mockResolvedValueOnce(eraRecord(500, 'Third era'))
+      .mockResolvedValueOnce(eraRecord(600, 'Fourth era'));
     const { service, resultSpy } = await makeService({
       getEras: () => eras,
       files: makeFiles([]),

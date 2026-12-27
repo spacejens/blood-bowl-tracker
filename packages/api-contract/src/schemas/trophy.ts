@@ -34,7 +34,7 @@ export const TrophyAwardRuleEventTypeSchema = z
     consequenceType: z.enum(CONSEQUENCE_TYPES).nullish(),
   })
   .refine((v) => !absent(v.actionType) !== !absent(v.consequenceType), {
-    message: 'Exactly one of actionType/consequenceType must be set',
+    error: 'Exactly one of actionType/consequenceType must be set',
   });
 
 export const TrophySchema = z.object({

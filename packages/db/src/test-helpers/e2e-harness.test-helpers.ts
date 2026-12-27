@@ -70,7 +70,7 @@ export async function setup(): Promise<void> {
 
 /** Vitest globalTeardown: unpublish the URL and stop the container. */
 export async function teardown(): Promise<void> {
-  delete process.env[TEST_DATABASE_URL_ENV];
+  Reflect.deleteProperty(process.env, TEST_DATABASE_URL_ENV);
   await container?.stop();
   container = undefined;
 }

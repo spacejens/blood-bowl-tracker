@@ -11,7 +11,7 @@ import { createSourceConfigServiceBase } from './source-config-service-base';
 /** Stand-in for a tool's own config service; used only as a DI token. */
 @Injectable()
 class TestToolConfigService implements ConfigLoader {
-  get<T>(_key: string): T | undefined {
+  get(_key: string): unknown {
     return undefined;
   }
 }

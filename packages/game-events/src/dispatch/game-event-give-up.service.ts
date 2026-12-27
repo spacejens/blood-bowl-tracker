@@ -172,6 +172,8 @@ export class GameEventGiveUpService {
   private lastError(error: unknown): string {
     const message = error instanceof Error ? error.message : String(error);
     const storable = message.replaceAll('\u0000', '');
-    return [...storable].slice(0, GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH).join('');
+    return Array.from(storable)
+      .slice(0, GAME_EVENT_GIVE_UP_ERROR_MAX_LENGTH)
+      .join('');
   }
 }

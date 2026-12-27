@@ -17,7 +17,7 @@ const SCRAMBLED =
 
 /** Encodes `text` the way TP's server does, i.e. the inverse of the decoder. */
 function encodeHeader(text: string): string {
-  const xored = [...text].map(
+  const xored = Array.from(text).map(
     (c, i) =>
       c.charCodeAt(0) ^ defined(XOR_KEY[i % XOR_KEY.length]) ^ ((93 * i) & 255),
   );
@@ -30,7 +30,7 @@ function encodeHeader(text: string): string {
     }
   }
   const base64 = Buffer.from(interleaved).toString('base64');
-  return [...base64]
+  return Array.from(base64)
     .map((c) => (c === '=' ? c : SCRAMBLED[STANDARD.indexOf(c)]))
     .reverse()
     .join('');

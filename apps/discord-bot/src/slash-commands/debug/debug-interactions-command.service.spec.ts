@@ -7,7 +7,7 @@ import type { ChatInputCommandInteraction, User } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DeepMockProxy } from 'vitest-mock-extended';
-import { mockDeep } from 'vitest-mock-extended';
+import { mock, mockDeep } from 'vitest-mock-extended';
 
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { DEBUG_INTERACTIONS_NO_RESULTS_MESSAGE } from '../../error-messages';
@@ -48,7 +48,7 @@ function interaction(options: {
   const mocked = mockDeep<ChatInputCommandInteraction>();
   mocked.options.getUser.mockImplementation((name: string) =>
     name === 'user' && options.user !== undefined
-      ? ({ id: options.user } as User)
+      ? Object.assign(mock<User>(), { id: options.user })
       : null,
   );
   mocked.options.getString.mockImplementation((name: string) =>

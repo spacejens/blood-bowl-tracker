@@ -179,7 +179,7 @@ export class GivenUpEventsButtonHandlerService implements OnModuleInit {
 
   /** The error cut to the limit without splitting a character. */
   private shorten(message: string): string {
-    const characters = [...message];
+    const characters = Array.from(message);
     if (characters.length <= MAX_REPLAY_ERROR_LENGTH) {
       return message;
     }

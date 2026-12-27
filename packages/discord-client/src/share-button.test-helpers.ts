@@ -1,20 +1,23 @@
+import type { APIActionRowComponent, APIButtonComponent } from 'discord.js';
+import { ButtonStyle, ComponentType } from 'discord.js';
+
 /**
  * Test-only helper. Do not import from production code.
  *
  * The action row `ShareButtonService.row()` is expected to build, spelled out
- * as the raw Discord JSON (action row 1, button 2, secondary style 2), so a
- * spec asserting on a reply that carries the share button compares against
- * the literal value Discord receives. These numbers are the real
- * discord-api-types values and the values `discordJsModuleMock()` uses.
+ * as the Discord JSON, so a spec asserting on a reply that carries the share
+ * button compares against the literal shape Discord receives. In a spec that
+ * mocks `discord.js`, the enum members resolve to the values of
+ * `discordJsModuleMock()`, which match the real discord-api-types values.
  */
 export const EXPECTED_SHARE_ROW = {
-  type: 1,
+  type: ComponentType.ActionRow,
   components: [
     {
-      type: 2,
-      style: 2,
+      type: ComponentType.Button,
+      style: ButtonStyle.Secondary,
       label: 'Share publicly 📣',
       custom_id: 'discord-client:share-publicly',
     },
   ],
-};
+} as const satisfies APIActionRowComponent<APIButtonComponent>;

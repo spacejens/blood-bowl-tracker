@@ -37,7 +37,6 @@ const BOUNTY: LabelledBounty = {
 const CONFIRMATION: CommandReplyOptions = {
   embeds: [{ title: 'Bounty edited' }],
 };
-const ATTACHMENT = { name: 'grim.png', contentType: 'image/png' } as Attachment;
 const PHOTO: MessagePhoto = { name: 'wanted.png', data: Buffer.from('png') };
 const ERROR: InteractionReplyOptions = { content: 'error' };
 
@@ -68,7 +67,13 @@ describe('EditBountyCommandService', () => {
   let reply: MockProxy<BountyReplyService>;
   let photos: MockProxy<BountyPhotoService>;
 
+  let attachment: MockProxy<Attachment>;
+
   beforeEach(async () => {
+    attachment = mock<Attachment>({
+      name: 'grim.png',
+      contentType: 'image/png',
+    });
     registry = mock<SlashCommandRegistryService>();
     lookup = mock<ActiveBountyLookupService>();
     bounties = mock<BountiesService>();
@@ -226,9 +231,9 @@ describe('EditBountyCommandService', () => {
         reason: 'Killed our thrower',
       } as never);
 
-      await service.execute(interaction({ amount: 75000, photo: ATTACHMENT }));
+      await service.execute(interaction({ amount: 75000, photo: attachment }));
 
-      expect(photos.download).toHaveBeenCalledWith(ATTACHMENT);
+      expect(photos.download).toHaveBeenCalledWith(attachment);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
         defined(bounties.updateDetails.mock.invocationCallOrder[0]),
       );
@@ -237,7 +242,7 @@ describe('EditBountyCommandService', () => {
 
     it('replaces only the photo, changing no detail', async () => {
       await expect(
-        service.execute(interaction({ photo: ATTACHMENT })),
+        service.execute(interaction({ photo: attachment })),
       ).resolves.toBe(CONFIRMATION);
 
       expect(lookup.find).toHaveBeenCalledWith('7');
@@ -251,7 +256,7 @@ describe('EditBountyCommandService', () => {
     });
 
     it('rechecks a photo-only edit after the download and refreshes while the bounty is active', async () => {
-      await service.execute(interaction({ photo: ATTACHMENT }));
+      await service.execute(interaction({ photo: attachment }));
 
       expect(lookup.find).toHaveBeenCalledTimes(2);
       expect(photos.download.mock.invocationCallOrder[0]).toBeLessThan(
@@ -266,7 +271,7 @@ describe('EditBountyCommandService', () => {
         .mockResolvedValueOnce({ error: 'bountyNotActive' });
 
       await expect(
-        service.execute(interaction({ photo: ATTACHMENT })),
+        service.execute(interaction({ photo: attachment })),
       ).resolves.toBe(ERROR);
 
       expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
@@ -280,7 +285,7 @@ describe('EditBountyCommandService', () => {
         photos.download.mockResolvedValue({ error: kind });
 
         await expect(
-          service.execute(interaction({ amount: 1, photo: ATTACHMENT })),
+          service.execute(interaction({ amount: 1, photo: attachment })),
         ).resolves.toBe(ERROR);
 
         expect(reply.error).toHaveBeenCalledWith(kind);
@@ -292,7 +297,7 @@ describe('EditBountyCommandService', () => {
     it('downloads no photo for a bounty the lookup rejects', async () => {
       lookup.find.mockResolvedValue({ error: 'bountyNotActive' });
 
-      await service.execute(interaction({ photo: ATTACHMENT }));
+      await service.execute(interaction({ photo: attachment }));
 
       expect(reply.error).toHaveBeenCalledWith('bountyNotActive');
       expect(photos.download).not.toHaveBeenCalled();

@@ -116,7 +116,7 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
     if (fromEnv !== undefined) {
       return fromEnv;
     }
-    const raw = groupSchema.parse(this.get<unknown>('localDatabase')).url;
+    const raw = groupSchema.parse(this.get('localDatabase')).url;
     if (raw === undefined) {
       return DEFAULT_LOCAL_DATABASE_URL;
     }
@@ -205,7 +205,7 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
     const fromEnv = this.envValue(setting.envVar);
     const raw =
       fromEnv === undefined
-        ? this.get<unknown>(setting.key)
+        ? this.get(setting.key)
         : this.numberFromEnv(fromEnv);
     if (raw === undefined) {
       return setting.defaultValue;
@@ -235,7 +235,7 @@ export class BackupConfigService extends createConfigLoaderServiceBase({
     if (fromEnv !== undefined) {
       return fromEnv;
     }
-    const group = groupSchema.parse(this.get<unknown>(setting.group));
+    const group = groupSchema.parse(this.get(setting.group));
     const fromFile = nonEmptyStringSchema.safeParse(group[setting.key]);
     if (fromFile.success) {
       return fromFile.data;

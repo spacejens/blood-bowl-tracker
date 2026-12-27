@@ -26,7 +26,7 @@ export class UnreadableFileErrorService {
       message:
         `Could not parse ${label} file "${file.filename}" in ` +
         `"${file.folder}": ` +
-        `${error instanceof Error ? error.message : String(error)}`,
+        (error instanceof Error ? error.message : String(error)),
     });
   }
 }

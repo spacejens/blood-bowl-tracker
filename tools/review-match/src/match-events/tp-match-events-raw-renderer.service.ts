@@ -76,7 +76,7 @@ export class TpMatchEventsRawRendererService {
       } catch (error) {
         return this.html.note(
           `Raw TP match file for match ${externalId} could not be read: ` +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         );
       }
       if (file !== undefined) {

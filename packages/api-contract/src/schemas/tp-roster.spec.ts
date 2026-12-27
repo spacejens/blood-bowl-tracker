@@ -236,8 +236,9 @@ describe('TpRosterImportResultSchema', () => {
     };
     expect(TpRosterImportResultSchema.parse(full)).toEqual(full);
     for (const key of Object.keys(full)) {
-      const partial: Record<string, unknown> = { ...full };
-      delete partial[key];
+      const partial = Object.fromEntries(
+        Object.entries(full).filter(([name]) => name !== key),
+      );
       expect(TpRosterImportResultSchema.safeParse(partial).success).toBe(false);
     }
   });

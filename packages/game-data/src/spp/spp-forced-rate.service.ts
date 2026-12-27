@@ -159,7 +159,7 @@ export class SppForcedRateService {
       const group = groups.get(playerId) ?? [];
       group.push({
         actionType: String(row.actionType),
-        eventCount: Number(row.eventCount),
+        eventCount: row.eventCount,
         storedSum: row.storedSum === null ? 0 : Number(row.storedSum),
       });
       groups.set(playerId, group);

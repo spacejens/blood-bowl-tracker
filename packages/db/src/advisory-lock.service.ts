@@ -88,7 +88,7 @@ export class AdvisoryLockService implements OnModuleDestroy {
           AND objid = ${LOCK_OBJECT_ID}
           AND pid = pg_backend_pid()
       `;
-      return Number(rows.at(0)?.held ?? 0) > 0;
+      return (rows.at(0)?.held ?? 0) > 0;
     } catch (error) {
       this.errorLog.logWarn(
         this.logger,

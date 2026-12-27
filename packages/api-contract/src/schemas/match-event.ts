@@ -162,7 +162,7 @@ export const UpsertMatchEventSchema = z
       (absent(v.eventType) &&
         (!absent(v.actionType) || !absent(v.consequenceType))),
     {
-      message:
+      error:
         'Event must have eventType alone, or at least one of actionType/consequenceType (mutually exclusive with eventType)',
     },
   );

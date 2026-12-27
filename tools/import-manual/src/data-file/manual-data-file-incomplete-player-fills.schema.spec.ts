@@ -46,8 +46,9 @@ describe('ManualDataFileSchema incompletePlayerFills', () => {
 
   it('rejects an entry missing any field', () => {
     for (const key of Object.keys(entry)) {
-      const partial: Record<string, unknown> = { ...entry };
-      delete partial[key];
+      const partial = Object.fromEntries(
+        Object.entries(entry).filter(([name]) => name !== key),
+      );
       expect(parse(partial).success).toBe(false);
     }
   });

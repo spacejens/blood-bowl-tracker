@@ -1,3 +1,4 @@
+import type { NothingDeclared } from '@blood-bowl-tracker/api-contract';
 import type { AnyContractRouter, ContractProcedure } from '@orpc/contract';
 import type { ImplementedProcedure } from '@orpc/server';
 
@@ -14,8 +15,8 @@ export type ImplementedContractRouter<TContract extends AnyContractRouter> =
     infer TMeta
   >
     ? ImplementedProcedure<
-        Record<never, never>,
-        Record<never, never>,
+        NothingDeclared,
+        NothingDeclared,
         TInput,
         TOutput,
         TErrorMap,

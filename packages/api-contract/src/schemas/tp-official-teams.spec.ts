@@ -290,8 +290,9 @@ describe('TpOfficialPositionCharacteristicsSchema', () => {
     const row = { positionId: 9, rulesSetId: 20, ...characteristics };
     expect(TpOfficialPositionCharacteristicsSchema.parse(row)).toEqual(row);
     for (const key of ['positionId', 'rulesSetId', 'passing']) {
-      const partial: Record<string, unknown> = { ...row };
-      delete partial[key];
+      const partial = Object.fromEntries(
+        Object.entries(row).filter(([name]) => name !== key),
+      );
       expect(
         TpOfficialPositionCharacteristicsSchema.safeParse(partial).success,
       ).toBe(false);

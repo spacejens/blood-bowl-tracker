@@ -11,6 +11,7 @@ vi.mock('discord.js', async () =>
 
 import type { REST } from 'discord.js';
 import {
+  ApplicationCommandOptionType,
   ApplicationIntegrationType,
   InteractionContextType,
   Routes,
@@ -486,7 +487,7 @@ describe('DiscordClientService', () => {
           {
             name: 'category',
             description: 'Pick a category',
-            type: 3,
+            type: ApplicationCommandOptionType.String,
             autocomplete: true,
           },
         ],
@@ -501,7 +502,7 @@ describe('DiscordClientService', () => {
           {
             name: 'category',
             description: 'Pick a category',
-            type: 3,
+            type: ApplicationCommandOptionType.String,
             autocomplete: true,
           },
         ],

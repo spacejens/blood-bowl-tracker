@@ -46,7 +46,7 @@ import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.s
  */
 async function makeService(
   crossings: unknown[] = [],
-  positionCondition: SQL | undefined = undefined,
+  positionCondition?: SQL,
 ): Promise<{
   service: CareerThresholdTrophyRuleService;
   db: MockDbResult;

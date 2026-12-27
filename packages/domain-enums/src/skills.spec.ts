@@ -64,7 +64,7 @@ describe('LEARNABLE_SKILL_CATEGORIES', () => {
   });
 
   it('types LearnableSkillCategory as a subset of SkillCategory', () => {
-    expectTypeOf<LearnableSkillCategory>().toMatchTypeOf<SkillCategory>();
+    expectTypeOf<LearnableSkillCategory>().toExtend<SkillCategory>();
   });
 });
 

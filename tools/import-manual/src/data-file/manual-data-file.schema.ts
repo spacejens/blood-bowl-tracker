@@ -171,7 +171,7 @@ const PositionRulesSetSkillCategoriesEntrySchema = z
     (entry) =>
       new Set([...entry.primary, ...entry.secondary]).size ===
       entry.primary.length + entry.secondary.length,
-    { message: 'lists a skill category more than once' },
+    { error: 'lists a skill category more than once' },
   );
 
 /**
@@ -216,7 +216,7 @@ const TeamEntrySchema = z
       entry.eras.length === 1 ||
       entry.eras.every((era) => era.externalIds === undefined),
     {
-      message: 'an era with externalIds needs to be the only era',
+      error: 'an era with externalIds needs to be the only era',
       path: ['eras'],
     },
   );
@@ -380,7 +380,7 @@ const CompetitionGroupEntrySchema = z.object({
           return false;
         }
       },
-      { message: 'namePattern must be a valid regular expression' },
+      { error: 'namePattern must be a valid regular expression' },
     ),
 });
 

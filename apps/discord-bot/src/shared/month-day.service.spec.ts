@@ -114,5 +114,11 @@ describe('MonthDayService', () => {
 
       expect(result).toBe('December 3');
     });
+
+    it.each([0, 13])('throws for month %i, which does not exist', (month) => {
+      expect(() => service.format({ month, day: 1 })).toThrow(
+        `No month has the number ${month}`,
+      );
+    });
   });
 });

@@ -56,7 +56,10 @@ const INTERRUPTED = {
 };
 
 /** A promise the test settles by hand. */
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+function deferred<T = void>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+} {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
@@ -184,7 +187,7 @@ describe('TpFeedImportService at shutdown', () => {
 
   it('posts the interrupted job to the debug channel, finishing only once it is posted', async () => {
     dispatch.dispatch.mockReturnValue(new Promise<TpImportOutcome>(() => {}));
-    const posted = deferred<void>();
+    const posted = deferred();
     blockNotice.announceInterrupted.mockReturnValue(posted.promise);
 
     void service.enqueue(HIRED);

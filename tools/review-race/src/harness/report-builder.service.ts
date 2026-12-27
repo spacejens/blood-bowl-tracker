@@ -2,10 +2,7 @@ import type {
   ReportEntityNoun,
   ReviewPanel,
 } from '@blood-bowl-tracker/review-harness';
-import {
-  HtmlService,
-  ReportBuilderBase,
-} from '@blood-bowl-tracker/review-harness';
+import { ReportBuilderBase } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
 import type { SampledRace } from '../shared/review.types';
@@ -24,10 +21,6 @@ export class ReportBuilderService extends ReportBuilderBase<SampledRace> {
     singular: 'race',
     plural: 'races',
   };
-
-  constructor(html: HtmlService) {
-    super(html);
-  }
 
   protected renderSection(race: SampledRace, panels: ReviewPanel[]): string {
     const heading = this.html.escape(`${race.raceName} (db id ${race.raceId})`);

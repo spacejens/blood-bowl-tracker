@@ -79,7 +79,7 @@ describe('ImportTpConfigService', () => {
       connection: {},
     }`);
     const service = await makeService(path);
-    expect(service.get<string>('dataDir')).toBe('data');
+    expect(service.get('dataDir')).toBe('data');
   });
 });
 

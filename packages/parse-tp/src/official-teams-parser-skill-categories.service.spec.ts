@@ -89,8 +89,11 @@ describe('OfficialTeamsParserService skill categories', () => {
   it.each(['skillNormal', 'skillDouble'])(
     'rejects a regular position missing %s, naming the roster, position and field',
     (field) => {
-      const masks = { skillNormal: 2, skillDouble: 17 };
-      delete (masks as Record<string, number>)[field];
+      const masks = Object.fromEntries(
+        Object.entries({ skillNormal: 2, skillDouble: 17 }).filter(
+          ([name]) => name !== field,
+        ),
+      );
 
       expect(() => parser.parse(response([masks]))).toThrow(
         `Invalid TP official teams JSON: Human / Human Lineman ${field}: missing`,

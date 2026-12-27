@@ -76,7 +76,7 @@ export class GameEventDispatcherService {
     const names = new Set<string>();
     for (const subscriber of subscribers) {
       // Postgres counts a varchar's length in characters (code points).
-      const length = [...subscriber.name].length;
+      const length = Array.from(subscriber.name).length;
       if (length === 0 || length > GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH) {
         throw new Error(
           `Game event subscriber name '${subscriber.name}' must be 1 to ${GAME_EVENT_SUBSCRIBER_NAME_MAX_LENGTH} characters long`,

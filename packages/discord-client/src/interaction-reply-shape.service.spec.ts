@@ -245,7 +245,12 @@ describe('InteractionReplyShapeService', () => {
 
       expect(
         service.toEditReply(
-          { content: 'text', embeds, components, flags: 64 },
+          {
+            content: 'text',
+            embeds,
+            components,
+            flags: MessageFlags.Ephemeral,
+          },
           DM,
         ),
       ).toEqual({ content: 'text', embeds, components });
@@ -260,7 +265,10 @@ describe('InteractionReplyShapeService', () => {
     it('clears earlier text when the reply has none', () => {
       const embeds = [{ title: 'Done' }];
 
-      const body = service.toEditReply({ embeds, flags: 64 }, DM);
+      const body = service.toEditReply(
+        { embeds, flags: MessageFlags.Ephemeral },
+        DM,
+      );
 
       expect(body).toEqual({ content: null, embeds });
       expect(body).not.toHaveProperty('components');
@@ -331,7 +339,7 @@ describe('InteractionReplyShapeService', () => {
       const components = [{ type: 1, components: [] }];
 
       const message = service.toChannelMessage(
-        { content: 'text', embeds, components, flags: 64 },
+        { content: 'text', embeds, components, flags: MessageFlags.Ephemeral },
         'u1',
       );
 
@@ -351,7 +359,7 @@ describe('InteractionReplyShapeService', () => {
         service.toChannelMessage(
           {
             embeds: [{ title: 'Failed: secret detail' }],
-            flags: 64,
+            flags: MessageFlags.Ephemeral,
             channelReply: { embeds },
           },
           'u1',
@@ -375,7 +383,12 @@ describe('InteractionReplyShapeService', () => {
     it('uses the mention alone as the text of a reply without any', () => {
       const embeds = [{ title: 'Done' }];
 
-      expect(service.toChannelMessage({ embeds, flags: 64 }, 'u1')).toEqual({
+      expect(
+        service.toChannelMessage(
+          { embeds, flags: MessageFlags.Ephemeral },
+          'u1',
+        ),
+      ).toEqual({
         content: '<@u1>',
         embeds,
         allowedMentions: { users: ['u1'] },

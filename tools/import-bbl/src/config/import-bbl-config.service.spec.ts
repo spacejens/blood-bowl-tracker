@@ -81,7 +81,7 @@ describe('ImportBblConfigService', () => {
       connection: {},
     }`);
     const service = await makeService(path);
-    expect(service.get<{ name: string }>('league')?.name).toBe('tLoEG');
+    expect(service.get('league')).toMatchObject({ name: 'tLoEG' });
   });
 });
 

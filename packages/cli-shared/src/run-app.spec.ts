@@ -1,5 +1,5 @@
 import { defined } from '@blood-bowl-tracker/test-support';
-import type { INestApplicationContext } from '@nestjs/common';
+import { type INestApplicationContext, Module } from '@nestjs/common';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +38,7 @@ vi.mock('@nestjs/core', () => ({
   },
 }));
 
+@Module({})
 class TestModule {}
 
 class TestAbortHandler implements RunAbortHandler {

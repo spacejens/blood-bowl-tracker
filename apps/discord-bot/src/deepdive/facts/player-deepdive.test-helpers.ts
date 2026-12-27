@@ -197,7 +197,7 @@ export function makeClock(now: Date = TODAY): MockProxy<ClockService> {
  * `Unspent SPP:` line.
  */
 export function makeUnspentSpp(
-  result: PlayerUnspentSppResult | undefined = undefined,
+  result?: PlayerUnspentSppResult,
 ): MockProxy<PlayerUnspentSppService> {
   const unspentSpp = mock<PlayerUnspentSppService>();
   unspentSpp.forPlayer.mockResolvedValue(result);
@@ -222,7 +222,7 @@ export function makeSkillPricing(
  * other parts of the embed never see a bounty line.
  */
 export function makeBountySection(
-  line: string | undefined = undefined,
+  line?: string,
 ): MockProxy<PlayerBountySectionService> {
   const bountySection = mock<PlayerBountySectionService>();
   bountySection.build.mockResolvedValue(line);
@@ -278,7 +278,7 @@ function makeStars(): MockProxy<StarPlayersService> {
  * never see a Characteristics line.
  */
 export function makePositionRulesSets(
-  context: PositionCharacteristicsContext | undefined = undefined,
+  context?: PositionCharacteristicsContext,
 ): MockProxy<PositionRulesSetsService> {
   const positionRulesSets = mock<PositionRulesSetsService>();
   positionRulesSets.findCharacteristicsContext.mockResolvedValue(context);

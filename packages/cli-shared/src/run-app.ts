@@ -60,6 +60,7 @@ async function runInContext<TOutcome>(
   options: RunAppOptions<TOutcome>,
   resolved: ResolvedProviders,
 ): Promise<TOutcome> {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest types its options as a class but documents a plain object
   const app = await NestFactory.createApplicationContext(options.module, {
     logger: options.logger ?? false,
     // Without this Nest exits the process itself when a provider throws during

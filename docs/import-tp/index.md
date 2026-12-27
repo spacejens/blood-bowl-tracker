@@ -145,7 +145,7 @@ The import steps are described in three topic pages:
 ### Configuration and source traversal
 
 - **ImportTpConfigService** — loads `import-tp-config.json5` (JSON5), exposing
-  raw top-level values via `get<T>(key)` and the api-server base URL via
+  raw top-level values via `get(key)` and the api-server base URL via
   `getApiBaseUrl()`. A missing file is treated as empty so each getter throws
   its own friendly error.
 - **LeagueConfigService** — reads the `league.name` config key.

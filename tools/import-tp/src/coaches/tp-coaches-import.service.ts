@@ -118,7 +118,7 @@ export class TpCoachesImportService {
           item: { scan: 'inscriptions files' },
           message:
             'Could not complete the inscriptions file scan: ' +
-            `${error instanceof Error ? error.message : String(error)}`,
+            (error instanceof Error ? error.message : String(error)),
         }),
       );
     }

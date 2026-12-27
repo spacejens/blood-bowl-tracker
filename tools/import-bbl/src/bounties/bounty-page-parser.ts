@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Cheerio, CheerioAPI } from 'cheerio';
-import type { AnyNode } from 'domhandler';
 
+import type { AnyNode } from '../source/any-node.types';
 import type { BblPage } from '../source/bbl-page.types';
 import { NormalizeExtractedTextService } from '../source/normalize-extracted-text.service';
 
