@@ -175,7 +175,8 @@ export default tseslint.config(
           allowProtectedClassPropertyAccess: true,
         },
       ],
-      // Rewrites `x as T` to `x!`, which no-non-null-assertion forbids.
+      // Rewrites a cast that only removes null or undefined to `x!`, which
+      // no-non-null-assertion forbids.
       '@typescript-eslint/non-nullable-type-assertion-style': 'off',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
