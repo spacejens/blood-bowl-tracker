@@ -1,7 +1,7 @@
 import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -33,7 +33,10 @@ describe('BountyGuildWarmupService', () => {
     config.getBountiesDiscordChannelId.mockReturnValue('channel-1');
     channelMessages.findGuildId.mockReturnValue(new Promise(() => undefined));
 
+    const bootstrap = vi.spyOn(service, 'onApplicationBootstrap');
+
     service.onApplicationBootstrap();
+    expect(bootstrap).toHaveReturnedWith(undefined);
 
     expect(channelMessages.findGuildId).toHaveBeenCalledExactlyOnceWith(
       'channel-1',
