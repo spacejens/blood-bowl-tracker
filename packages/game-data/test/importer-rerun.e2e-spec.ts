@@ -158,6 +158,7 @@ const RERUN_CASES: readonly RerunCase[] = [
         eraId: f.eraId,
         startDate: '2020-02-01',
         endDate: '2020-02-02',
+        playoffPlaces: 4,
         competitionGroupId: f.groupId,
         teamEraIds: [],
         externalIds: externalIds(f, 'k'),

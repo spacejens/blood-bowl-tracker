@@ -127,6 +127,16 @@ describe('CompetitionsService', () => {
       });
     });
 
+    it('stores the playoff places when the payload has them', async () => {
+      const { chains } = await build([], [fakeCompetition]);
+
+      await service.upsert({ ...createData, playoffPlaces: 6 });
+
+      expect(firstCallArg(defined(chains[1]).values)).toMatchObject({
+        playoffPlaces: 6,
+      });
+    });
+
     it('omits endDate from the insert when the payload omits it', async () => {
       const { chains } = await build([], [fakeCompetition]);
 
@@ -165,7 +175,7 @@ describe('CompetitionsService', () => {
       expect(db.insert).not.toHaveBeenCalled();
     });
 
-    it('leaves stored dates alone on update when the payload omits them', async () => {
+    it('leaves stored dates and playoff places alone on update when the payload omits them', async () => {
       // query 0: the external-id lookup matches competition 1; query 1: the
       // update.
       const { chains } = await build(
@@ -178,6 +188,7 @@ describe('CompetitionsService', () => {
         renameExisting: true,
         startDate: undefined,
         endDate: undefined,
+        playoffPlaces: undefined,
       });
 
       expect(firstCallArg(defined(chains[1]).set)).toStrictEqual({

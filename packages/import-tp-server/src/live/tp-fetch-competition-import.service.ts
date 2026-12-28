@@ -258,6 +258,7 @@ export class TpFetchCompetitionImportService {
           id: bracket.tournament.id,
           name: bracket.tournament.name,
           slug: tournamentSlug,
+          playoffPlaces: bracket.tournament.playoffPlaces,
         },
         playedDates: bracket.playedDates,
         era: competitionEra,

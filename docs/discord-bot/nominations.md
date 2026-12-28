@@ -74,14 +74,18 @@ once.
 An `open` competition moves to `grace` once all of its deciding matches are
 played:
 
-| Competition                 | Deciding matches               |
-| --------------------------- | ------------------------------ |
-| Season                      | The final and the bronze match |
-| Season without bronze match | The final alone                |
-| Cup                         | The final                      |
+| Competition                    | Deciding matches               |
+| ------------------------------ | ------------------------------ |
+| Season                         | The final and the bronze match |
+| Season with two playoff places | The final alone                |
+| Cup                            | The final                      |
 
-A season counts as having no bronze match when it has neither a semifinal nor
-a bronze match, played or planned: a playoff with two places.
+How many playoff places a season has is stored with the competition
+(`competitions.playoff_places`) by every TP import, live or bulk, from
+[TP's tournament data](../import-tp/file-format-tournament.md#playoff-places).
+A live import stores it before the bot opens the competition or checks its
+stage. A season whose number is unknown waits for the bronze match, so one with
+a match missing from the database never moves on without it.
 
 The deadline is the time the check notices this plus
 `NOMINATION_GRACE_PERIOD_HOURS` (a positive whole number of at most 8760, 2 by
@@ -97,5 +101,7 @@ competition to `voting`.
   nothing until a later import of the competition finishes.
 - An old season with no imported final and no recorded award could be opened by
   a live re-import.
-- A four-place season whose semifinals were never imported looks like a
-  two-place one, and starts its grace period on the final.
+- A two-place season stays `open` after its final while its number of playoff
+  places is unknown: TP gives no single number, or no TP import has run since
+  the number was first recorded. BBL has no such number, so it is unknown for
+  every season only BBL describes.

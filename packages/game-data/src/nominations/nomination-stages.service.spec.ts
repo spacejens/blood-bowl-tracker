@@ -4,7 +4,6 @@ import {
   DB,
   eq,
   isPlayed,
-  isUpcoming,
   matches,
 } from '@blood-bowl-tracker/db';
 import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
@@ -19,16 +18,18 @@ import { NominationStagesService } from './nomination-stages.service';
 const competition = {
   name: 'Major Season 1',
   type: 'season',
+  playoffPlaces: 4,
   competitionGroupId: 2,
   leagueId: 3,
   stage: null,
 };
 const trophy = [{ id: 4 }];
-const onePlayed = [{ category: 'normal', played: true }];
+const onePlayed = [{ category: 'normal' }];
 const bothDecidingPlayed = [
-  { category: 'season_final', played: true },
-  { category: 'season_bronze', played: true },
+  { category: 'season_final' },
+  { category: 'season_bronze' },
 ];
+const onlyFinalPlayed = [{ category: 'season_final' }];
 
 /** The rows an opening check reads, where they differ from a due one. */
 interface OpeningRows {
@@ -77,11 +78,7 @@ const refusals = [
     'already_opened',
     { competition: [{ ...competition, stage: 'open' }] },
   ],
-  [
-    'no matches played',
-    'no_played_match',
-    { matches: [{ category: 'normal', played: false }] },
-  ],
+  ['no matches played', 'no_played_match', { matches: [] }],
   ['award present', 'already_awarded', { awards: [{ id: 9 }] }],
 ] as const;
 
@@ -112,6 +109,14 @@ describe('NominationStagesService', () => {
         'decided',
         { matches: bothDecidingPlayed },
       ] as const,
+      [
+        'final of a two-place season played',
+        'decided',
+        {
+          competition: [{ ...competition, playoffPlaces: 2 }],
+          matches: onlyFinalPlayed,
+        },
+      ] as const,
     ])('stays closed: %s', async (_name, refusal, overrides) => {
       const queries = refusedQueries(refusal, overrides);
       const { service, chains } = await makeService(...queries);
@@ -133,14 +138,13 @@ describe('NominationStagesService', () => {
       await expect(service.openAfterImport(1)).rejects.toBe(failure);
     });
 
-    it('reads only played and upcoming matches', async () => {
+    it('reads only played matches', async () => {
       const { service, chains } = await makeService(...openingQueries());
 
       await service.openAfterImport(1);
 
       const where: unknown = defined(chains[3]).where.mock.calls[0]?.[0];
       expect(containsCondition(where, isPlayed(matches))).toBe(true);
-      expect(containsCondition(where, isUpcoming(matches))).toBe(true);
     });
   });
 
@@ -210,7 +214,7 @@ describe('NominationStagesService', () => {
 
     it('starts the grace period of a decided competition', async () => {
       const { service, chains } = await makeService(
-        [{ id: 1, type: 'season' }],
+        [{ id: 1, type: 'season', playoffPlaces: 4 }],
         bothDecidingPlayed,
         [{ competitionId: 1 }],
       );
@@ -232,7 +236,7 @@ describe('NominationStagesService', () => {
 
     it('leaves an undecided competition open', async () => {
       const { service, chains } = await makeService(
-        [{ id: 1, type: 'season' }],
+        [{ id: 1, type: 'season', playoffPlaces: 4 }],
         onePlayed,
       );
 
@@ -245,9 +249,29 @@ describe('NominationStagesService', () => {
       expect(chains[2]?.set).toHaveBeenCalledWith({ stage: 'voting' });
     });
 
+    it.each([
+      { playoffPlaces: 2, graceStarted: [1] },
+      { playoffPlaces: 4, graceStarted: [] },
+      { playoffPlaces: null, graceStarted: [] },
+    ])(
+      'with $playoffPlaces playoff places and only the final played, starts the grace period of $graceStarted',
+      async ({ playoffPlaces, graceStarted }) => {
+        const { service } = await makeService(
+          [{ id: 1, type: 'season', playoffPlaces }],
+          onlyFinalPlayed,
+          ...(graceStarted.length > 0 ? [[{ competitionId: 1 }]] : []),
+        );
+
+        await expect(service.advance(options)).resolves.toEqual({
+          graceStarted,
+          votingStarted: [],
+        });
+      },
+    );
+
     it('does not report a competition that had already left open', async () => {
       const { service } = await makeService(
-        [{ id: 1, type: 'season' }],
+        [{ id: 1, type: 'season', playoffPlaces: 4 }],
         bothDecidingPlayed,
         [],
       );

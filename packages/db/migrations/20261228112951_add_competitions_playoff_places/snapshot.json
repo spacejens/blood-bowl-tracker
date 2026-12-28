@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c60d20eb-a8ae-4c7b-aec9-c72a443031d8",
+  "prevIds": [
+    "55962745-0a13-463b-b586-dc4aed1c5746"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competitions",
+        "playoff_places"
+      ],
+      "writes": [
+        "s|col|game_data.competitions.playoff_places",
+        "n|col|game_data.competitions.playoff_places",
+        "e|col|game_data.competitions.playoff_places"
+      ],
+      "reads": [
+        "n|tbl|game_data.competitions",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competitions_history",
+        "playoff_places"
+      ],
+      "writes": [
+        "s|col|game_data.competitions_history.playoff_places",
+        "n|col|game_data.competitions_history.playoff_places",
+        "e|col|game_data.competitions_history.playoff_places"
+      ],
+      "reads": [
+        "n|tbl|game_data.competitions_history",
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competitions",
+        "name": "playoff_places",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competitions_history",
+        "name": "playoff_places",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

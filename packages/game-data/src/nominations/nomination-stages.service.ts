@@ -11,17 +11,15 @@ import {
   inArray,
   isPlayed,
   isUniqueViolationOn,
-  isUpcoming,
   lte,
   matches,
   or,
-  sql,
   trophies,
   trophyAwards,
 } from '@blood-bowl-tracker/db';
+import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { CompetitionMatchState } from './deciding-matches.service';
 import { DecidingMatchesService } from './deciding-matches.service';
 
 /** Why a competition cannot be opened for nominations by hand. */
@@ -109,7 +107,11 @@ export class NominationStagesService {
     gracePeriodHours,
   }: AdvanceNominationsOptions): Promise<AdvancedNominations> {
     const open = await this.db
-      .select({ id: competitions.id, type: competitions.type })
+      .select({
+        id: competitions.id,
+        type: competitions.type,
+        playoffPlaces: competitions.playoffPlaces,
+      })
       .from(competitionNominations)
       .innerJoin(
         competitions,
@@ -120,8 +122,9 @@ export class NominationStagesService {
       now.getTime() + gracePeriodHours * MS_PER_HOUR,
     );
     const graceStarted: number[] = [];
-    for (const { id, type } of open) {
-      if (!this.decidingMatches.allPlayed(type, await this.listMatches(id))) {
+    for (const { id, ...competition } of open) {
+      const played = await this.playedCategories(id);
+      if (!this.decidingMatches.allPlayed(competition, played)) {
         continue;
       }
       const moved = await this.db
@@ -171,6 +174,7 @@ export class NominationStagesService {
         .select({
           name: competitions.name,
           type: competitions.type,
+          playoffPlaces: competitions.playoffPlaces,
           competitionGroupId: competitions.competitionGroupId,
           leagueId: competitionGroups.leagueId,
           stage: competitionNominations.stage,
@@ -207,19 +211,16 @@ export class NominationStagesService {
         competitionId,
         accepting.map((trophy) => trophy.id),
       ));
-    const competitionMatches = await this.listMatches(competitionId);
+    const played = await this.playedCategories(competitionId);
     return {
       name: competition.name,
       refusal: this.refusalFor({
         accepting: accepting.length > 0,
         opened: competition.stage !== null,
-        played: competitionMatches.some((match) => match.played),
+        played: played.size > 0,
         awarded,
       }),
-      decided: this.decidingMatches.allPlayed(
-        competition.type,
-        competitionMatches,
-      ),
+      decided: this.decidingMatches.allPlayed(competition, played),
     };
   }
 
@@ -253,20 +254,15 @@ export class NominationStagesService {
     return awards.length > 0;
   }
 
-  /** The competition's played and planned matches, without removed ones. */
-  private listMatches(competitionId: number): Promise<CompetitionMatchState[]> {
-    return this.db
-      .select({
-        category: matches.category,
-        played: sql<boolean>`${isPlayed(matches)}`,
-      })
+  /** The category of every played match of the competition. */
+  private async playedCategories(
+    competitionId: number,
+  ): Promise<Set<MatchCategory>> {
+    const played = await this.db
+      .selectDistinct({ category: matches.category })
       .from(matches)
-      .where(
-        and(
-          eq(matches.competitionId, competitionId),
-          or(isPlayed(matches), isUpcoming(matches)),
-        ),
-      );
+      .where(and(eq(matches.competitionId, competitionId), isPlayed(matches)));
+    return new Set(played.map((match) => match.category));
   }
 
   /** Stores the `open` stage; false when a concurrent call stored one first. */

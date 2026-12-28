@@ -142,6 +142,24 @@ describe('competition schemas', () => {
     ).toBeUndefined();
   });
 
+  it('accepts playoffPlaces on upsert, but never a null that would clear it', () => {
+    const payload = {
+      externalIds: [{ externalSystemId: 1, externalId: '7' }],
+    };
+
+    expect(
+      UpsertCompetitionSchema.parse({ ...payload, playoffPlaces: 2 })
+        .playoffPlaces,
+    ).toBe(2);
+    expect(
+      UpsertCompetitionSchema.parse(payload).playoffPlaces,
+    ).toBeUndefined();
+    expect(
+      UpsertCompetitionSchema.safeParse({ ...payload, playoffPlaces: null })
+        .success,
+    ).toBe(false);
+  });
+
   it('keeps an explicit rename intent rather than stripping it', () => {
     expect(
       UpsertCompetitionSchema.parse({

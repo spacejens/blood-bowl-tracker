@@ -37,7 +37,8 @@ Otherwise nothing changes, and the reply says why:
 ## Decided seasons
 
 Unlike [opening automatically](../nominations.md#opening-automatically), the
-command accepts a competition whose deciding matches are already played. It
+command accepts a competition whose
+[deciding matches](../nominations.md#grace-period) are already played. It
 opens as `open`, and the stage check the command then runs starts a normal
 [grace period](../nominations.md#grace-period) at once, so nominations stay
 possible for the configured number of hours.

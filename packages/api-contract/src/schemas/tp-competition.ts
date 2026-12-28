@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { ImportResultSchema } from './import-result';
 import { TpIdSchema } from './tp-id';
 
-/** A TP tournament's identity: all a competition import reads of it. */
+/**
+ * All a competition import reads of a TP tournament: its identity and its
+ * number of playoff places.
+ */
 export const TpCompetitionTournamentSchema = z.object({
   id: z.number().int(),
   name: z.string().min(1),
@@ -14,6 +17,11 @@ export const TpCompetitionTournamentSchema = z.object({
    * imported without asking TP.
    */
   slug: z.string().min(1),
+  /**
+   * How many teams go on to the playoffs. Left out when TP gives no single
+   * number, which keeps the one already stored.
+   */
+  playoffPlaces: z.number().int().optional(),
 });
 
 /**

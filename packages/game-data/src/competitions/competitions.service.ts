@@ -57,6 +57,7 @@ export class CompetitionsService {
         startDate: data.startDate,
         endDate: data.endDate,
         competitionGroupId: data.competitionGroupId,
+        playoffPlaces: data.playoffPlaces,
       },
       createOnlyValues: { name: data.name },
       externalIdTable: competitionExternalIds,

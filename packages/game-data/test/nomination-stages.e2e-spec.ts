@@ -79,7 +79,7 @@ describe('nomination stages (real Postgres)', () => {
 
   const addMatch = async (
     category: MatchCategory,
-    overrides: { playedAt?: Date | null; removed?: boolean } = {},
+    overrides: { playedAt?: Date | null } = {},
   ): Promise<void> => {
     await db.insert(matches).values({
       competitionId: fixtures.competitionId,
@@ -88,6 +88,13 @@ describe('nomination stages (real Postgres)', () => {
       playedAt: new Date('2026-12-01T18:00:00Z'),
       ...overrides,
     });
+  };
+
+  const setPlayoffPlaces = async (playoffPlaces: number): Promise<void> => {
+    await db
+      .update(competitions)
+      .set({ playoffPlaces })
+      .where(eq(competitions.id, fixtures.competitionId));
   };
 
   const advanceAt = (now: Date, gracePeriodHours = 2) =>
@@ -291,6 +298,7 @@ describe('nomination stages (real Postgres)', () => {
   });
 
   it('continues a grace period from stored state in a new service', async () => {
+    await setPlayoffPlaces(2);
     await addTrophy({ competitionGroupId: groupId });
     await addMatch('normal');
     await service.openAfterImport(fixtures.competitionId);
@@ -308,15 +316,32 @@ describe('nomination stages (real Postgres)', () => {
     });
   });
 
-  it('counts a removed bronze match as absent', async () => {
+  it('waits for the bronze match unless the season has two playoff places', async () => {
     await addTrophy({ competitionGroupId: groupId });
     await addMatch('normal');
     await service.openAfterImport(fixtures.competitionId);
-    await addMatch('season_bronze', { playedAt: null, removed: true });
+    await addMatch('season_final');
+    const unmoved = { graceStarted: [], votingStarted: [] };
+
+    expect(await advanceAt(NOW)).toEqual(unmoved);
+    await setPlayoffPlaces(4);
+    expect(await advanceAt(NOW)).toEqual(unmoved);
+    await setPlayoffPlaces(2);
+    expect(await advanceAt(NOW)).toEqual({
+      graceStarted: [fixtures.competitionId],
+      votingStarted: [],
+    });
+  });
+
+  it('does not count a planned bronze match', async () => {
+    await addTrophy({ competitionGroupId: groupId });
+    await addMatch('normal');
+    await service.openAfterImport(fixtures.competitionId);
+    await addMatch('season_bronze', { playedAt: null });
     await addMatch('season_final');
 
     expect(await advanceAt(NOW)).toEqual({
-      graceStarted: [fixtures.competitionId],
+      graceStarted: [],
       votingStarted: [],
     });
   });
