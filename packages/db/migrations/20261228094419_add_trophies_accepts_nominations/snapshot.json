@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c700a6e6-6c3c-45ba-a1b9-8ac277698751",
+  "prevIds": [
+    "a647f310-577b-4e2c-9e4e-6da6f4e75e99"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies",
+        "accepts_nominations"
+      ],
+      "writes": [
+        "s|col|game_data.trophies.accepts_nominations",
+        "n|col|game_data.trophies.accepts_nominations",
+        "e|col|game_data.trophies.accepts_nominations"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies_history",
+        "accepts_nominations"
+      ],
+      "writes": [
+        "s|col|game_data.trophies_history.accepts_nominations",
+        "n|col|game_data.trophies_history.accepts_nominations",
+        "e|col|game_data.trophies_history.accepts_nominations"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies_history",
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies",
+        "name": "accepts_nominations",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies_history",
+        "name": "accepts_nominations",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

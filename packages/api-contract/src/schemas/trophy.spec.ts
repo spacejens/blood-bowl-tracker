@@ -44,6 +44,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      acceptsNominations: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
@@ -66,6 +67,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      acceptsNominations: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
@@ -87,6 +89,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: true,
+      acceptsNominations: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
@@ -117,6 +120,51 @@ describe('trophy schemas', () => {
     ).toBe(false);
   });
 
+  it('requires acceptsNominations on a trophy row', () => {
+    const row = {
+      id: 7,
+      name: 'Season MVP',
+      recipientKind: 'player',
+      description: null,
+      competitionGroupId: 1,
+      leagueId: null,
+      awardRuleKind: 'manual',
+      awardProcedure: 'Voted by the coaches.',
+      awardRuleRole: null,
+      awardRuleTieCutoff: null,
+      awardRuleThreshold: null,
+      awardRuleMeasure: null,
+      grantsSkill: false,
+      acceptsNominations: true,
+      sortOrder: 10,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    expect(TrophySchema.parse(row).acceptsNominations).toBe(true);
+    expect(
+      TrophySchema.safeParse({ ...row, acceptsNominations: undefined }).success,
+    ).toBe(false);
+  });
+
+  it('accepts acceptsNominations on upsert and leaves it undefined when omitted', () => {
+    const externalIds = [{ externalSystemId: 1, externalId: 'Season MVP' }];
+    expect(
+      UpsertTrophySchema.parse({ acceptsNominations: true, externalIds })
+        .acceptsNominations,
+    ).toBe(true);
+    expect(
+      UpsertTrophySchema.parse({ externalIds }).acceptsNominations,
+    ).toBeUndefined();
+  });
+
+  it('rejects a null acceptsNominations on upsert', () => {
+    expect(
+      UpsertTrophySchema.safeParse({
+        acceptsNominations: null,
+        externalIds: [{ externalSystemId: 1, externalId: 'Season MVP' }],
+      }).success,
+    ).toBe(false);
+  });
+
   it('requires an integer sortOrder on a trophy row', () => {
     const row = {
       id: 7,
@@ -132,6 +180,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      acceptsNominations: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
@@ -232,6 +281,7 @@ describe('trophy schemas', () => {
       awardRuleThreshold: null,
       awardRuleMeasure: null,
       grantsSkill: false,
+      acceptsNominations: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });

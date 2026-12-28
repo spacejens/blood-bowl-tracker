@@ -2,7 +2,9 @@
 
 `trophies` entries seed the curated trophy catalog. Each entry
 is `{ name, recipientKind, description?, competitionGroup?, league?,
-grantsSkill?, sortOrder?, externalIds }` plus its award rule: `recipientKind` is either
+grantsSkill?,
+acceptsNominations?, sortOrder?, externalIds }` plus its award rule:
+`recipientKind` is either
 `team` or `player`, and `competitionGroup` names the competition group (see
 [Competition groups](data-file-format.md#competition-groups)) the trophy is
 applicable for; `league` names the league it is awarded across instead, when
@@ -24,6 +26,11 @@ treats only an award of such a trophy as a possible free skill (see
 [Generated fills](generated-fills.md)). A
 restated entry repeats the whole award rule, because the processor writes an
 omitted rule column as null.
+
+`acceptsNominations` is `true` for a trophy that coaches nominate players
+for. A competition takes nominations when such a trophy is scoped to its
+competition group or to that group's league. Omitting it leaves the stored
+value alone, and a new trophy gets `false`.
 
 `sortOrder` is an integer giving the trophy's place in trophy lists,
 ascending, with the name breaking ties (see

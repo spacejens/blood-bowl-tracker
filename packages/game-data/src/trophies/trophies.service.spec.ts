@@ -155,6 +155,42 @@ describe('TrophiesService', () => {
     );
   });
 
+  it('writes a stated acceptsNominations on the update path', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert({ ...baseData, acceptsNominations: true });
+
+    expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+      acceptsNominations: true,
+    });
+  });
+
+  it('leaves acceptsNominations out of the update when the payload omits it', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert(baseData);
+
+    expect(firstCallArg(defined(chains[1]).set)).not.toHaveProperty(
+      'acceptsNominations',
+    );
+  });
+
+  it('inserts no acceptsNominations for a new trophy whose payload omits it, so the column default applies', async () => {
+    const { chains } = await build([], [fakeTrophy]);
+
+    await service.upsert(baseData);
+
+    expect(firstCallArg(defined(chains[1]).values)).not.toHaveProperty(
+      'acceptsNominations',
+    );
+  });
+
   it('writes a stated sortOrder on the update path', async () => {
     const { chains } = await build(
       [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],

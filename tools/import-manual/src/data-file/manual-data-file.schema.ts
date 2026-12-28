@@ -323,6 +323,10 @@ const TrophyEntrySchema = z.object({
   // default: an entry that says nothing leaves the stored flag alone, and a
   // new trophy gets the database's default of false.
   grantsSkill: z.boolean().optional(),
+  // Whether coaches nominate players for this trophy. Optional with no
+  // default: an entry that says nothing leaves the stored flag alone, and a
+  // new trophy gets the database's default of false.
+  acceptsNominations: z.boolean().optional(),
   // Where the trophy sits in trophy lists, ascending (name breaks ties).
   // Optional with no default: an entry that says nothing leaves the stored
   // value alone, and a new trophy starts at its recipient kind's value.
