@@ -22,10 +22,10 @@ newest first, at most 25, each with the player, the competition and the reason.
 
 A league administrator also sees who made each nomination, after the player:
 their display name in the server, or their Discord display name when they are no
-longer a member or the command is run in a direct message. Finding the
-nominations and the names together has about 2 seconds, since Discord waits only
-3 for suggestions. A name not given in time, or at all, is left out of its
-suggestion, and the failure is logged.
+longer a member or the command is run in a direct message. Discord waits only 3
+seconds for suggestions, so names are looked up only within the first 2: a slow
+search for the nominations leaves less time for them, or none. A name not given
+in time, or at all, is left out of its suggestion, and the failure is logged.
 
 ## The reply
 
