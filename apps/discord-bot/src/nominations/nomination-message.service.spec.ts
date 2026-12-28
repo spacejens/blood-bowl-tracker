@@ -1,7 +1,10 @@
 import { Test } from '@nestjs/testing';
-import { ComponentType, MessageFlags } from 'discord.js';
+import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
+import { EntityComponentsService } from '../entity-components.service';
+import { NumberFormatterService } from '../shared/number-formatter.service';
 import { GRIFF_CONTEXT, nominationDetail } from './nomination.test-helpers';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationTextService } from './nomination-text.service';
@@ -11,20 +14,24 @@ describe('NominationMessageService', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [NominationMessageService, NominationTextService],
+      providers: [
+        NominationMessageService,
+        NominationTextService,
+        EntityComponentsService,
+        NumberFormatterService,
+      ],
     }).compile();
     service = moduleRef.get(NominationMessageService);
   });
 
   it('shows the nomination and lets it notify nobody', () => {
-    const body = service.build(
-      nominationDetail({
-        matchName: 'Final',
-        matchPlayedAt: new Date('2026-12-01T18:00:00Z'),
-        reason: 'Three\ntouchdowns, @everyone',
-      }),
-      GRIFF_CONTEXT,
-    );
+    const nomination = nominationDetail({
+      matchName: 'Final',
+      matchPlayedAt: new Date('2026-12-01T18:00:00Z'),
+      reason: 'Three\ntouchdowns, @everyone',
+    });
+
+    const body = service.build(nomination, GRIFF_CONTEXT);
 
     expect(body).toEqual({
       flags: MessageFlags.IsComponentsV2,
@@ -43,6 +50,18 @@ describe('NominationMessageService', () => {
               type: ComponentType.TextDisplay,
               content:
                 'Competition: Major Season 32\nMatch: Final (2026-12-01)\nReason: Three touchdowns, @everyone\nNominated by: <@111>',
+            },
+          ],
+        },
+        {
+          type: ComponentType.ActionRow,
+          components: [
+            {
+              type: ComponentType.Button,
+              style: ButtonStyle.Primary,
+              label: 'Griff',
+              custom_id: `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}${nomination.playerId}`,
+              emoji: { name: '🎽' },
             },
           ],
         },

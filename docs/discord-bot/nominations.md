@@ -117,8 +117,10 @@ A star player never can. Any other player can when either holds:
 
 With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that
 channel: the player with position, team, race, era and coach, the competition,
-the match if any, the reason and a mention of the nominator. Posts are sent with
-mentions disabled, so nobody is notified. Removing a nomination deletes its post.
+the match if any, the reason and a mention of the nominator. Below it, a button
+opens the nominated player's [deepdive](slash-commands/deepdive.md), answered
+privately to whoever clicks. Posts are sent with mentions disabled, so nobody is
+notified. Removing a nomination deletes its post.
 Without the setting, nominations are recorded but not posted, and setting it
 later does not post the earlier ones.
 
