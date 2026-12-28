@@ -112,6 +112,15 @@ export class DiscordBotConfigService {
   }
 
   /**
+   * Discord channel id nominations are posted in. Optional: unset or empty
+   * turns posting off, while nominations are still recorded. Never throws,
+   * like the other optional channel getters.
+   */
+  getNominationsDiscordChannelId(): string | undefined {
+    return this.getOptional('NOMINATIONS_DISCORD_CHANNEL_ID');
+  }
+
+  /**
    * Name of the league that otherwise-unscoped insights are narrowed to.
    * Optional: unset, empty or blank turns the default off and every unscoped
    * insight covers all leagues. Never throws, like the other optional

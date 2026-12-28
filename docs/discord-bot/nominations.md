@@ -93,6 +93,36 @@ default). It is stored, so changing the setting does not move a grace period
 that has already started. When the deadline is reached, the bot moves the
 competition to `voting`.
 
+## Nominations channel
+
+With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that
+channel: the player with position, team, race, era and coach, the competition,
+the match if any, the reason and a mention of the nominator. Posts are sent with
+mentions disabled, so nobody is notified. Removing a nomination deletes its post.
+Without the setting, nominations are recorded but not posted, and setting it
+later does not post the earlier ones.
+
+The nomination or removal is stored first. If the post or its deletion then
+fails, the change stands: the failure is logged, the person who made the change
+is told, and nothing is retried. That includes removing a posted nomination
+while no channel is configured.
+
+The channel may be a text, announcement, forum or media channel. The bot needs:
+
+| Kind of channel      | Permissions                                |
+| -------------------- | ------------------------------------------ |
+| Text or announcement | View Channel, Send Messages                |
+| Forum or media       | View Channel, Create Posts, Manage Threads |
+
+Deleting a forum post deletes its thread, which is what Manage Threads is for.
+When a machine becomes active the bot checks the channel once and reports a
+problem as it does for the
+[bounties channel](bounty-announcements.md#startup-check), naming
+`NOMINATIONS_DISCORD_CHANNEL_ID`.
+
+Pointing the setting at another channel leaves posts already in the old channel
+in place, also when their nominations are later removed.
+
 ## Known limits
 
 - A competition stays `open` with no final imported, or with no bronze match

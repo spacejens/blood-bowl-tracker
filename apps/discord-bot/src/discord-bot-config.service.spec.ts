@@ -306,6 +306,23 @@ describe('DiscordBotConfigService', () => {
     expect(service.getBountiesDiscordChannelId()).toBeUndefined();
   });
 
+  it('returns the configured nominations channel id', () => {
+    vi.mocked(configService.get).mockImplementation((key: string) =>
+      key === 'NOMINATIONS_DISCORD_CHANNEL_ID'
+        ? '950000000000000000'
+        : undefined,
+    );
+    expect(service.getNominationsDiscordChannelId()).toBe('950000000000000000');
+  });
+
+  it.each([undefined, ''])(
+    'treats a nominations channel id of %j as not configured',
+    (value) => {
+      vi.mocked(configService.get).mockReturnValue(value);
+      expect(service.getNominationsDiscordChannelId()).toBeUndefined();
+    },
+  );
+
   it('returns the configured default league name, trimmed', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'DEFAULT_LEAGUE_NAME' ? '  tLoEG ' : undefined,

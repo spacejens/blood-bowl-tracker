@@ -89,7 +89,9 @@ drizzle's pool, because advisory locks are session-scoped) and calls
 5. starts the [nomination stage](nominations.md#stages) clock,
 6. posts its startup message,
 7. checks the bounties channel (see
-   [Bounty announcements](bounty-announcements.md#startup-check)),
+   [Bounty announcements](bounty-announcements.md#startup-check)) and the
+   nominations channel (see
+   [Season MVP nominations](nominations.md#nominations-channel)),
 8. checks that the configured default league exists (see
    [`/insights`](slash-commands/insights.md#default-league)).
 

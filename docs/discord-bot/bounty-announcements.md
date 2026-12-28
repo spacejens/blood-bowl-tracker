@@ -276,7 +276,7 @@ new announcement in the new channel.
 When a machine becomes active, right after its startup message, the bot
 checks the configured channel once. With `BOUNTIES_DISCORD_CHANNEL_ID`
 unset, nothing is checked. A correctly set up channel logs
-`Bounties channel <id> is set up correctly (<type>)`. A channel that cannot
+`The bounties channel <id> is set up correctly (<type>)`. A channel that cannot
 be found or that the bot cannot see, a channel that is not a text,
 announcement, forum or media channel (a voice channel or a category, for
 example), or one where the bot lacks any of the permissions above, is

@@ -169,6 +169,12 @@ Configuration is supplied through an environment file in the app directory.
      earlier messages needs nothing more in a text channel. In a forum it also
      needs **Create Posts** and **Manage Threads**. See
      [Bounty announcements](bounty-announcements.md).
+   - `NOMINATIONS_DISCORD_CHANNEL_ID` — optional, and unset by default. The
+     channel the bot posts each nomination in, and deletes it from when the
+     nomination is removed. Left unset, nominations are recorded but not
+     posted. The bot needs **View Channel** and **Send Messages** there, or in a
+     forum **View Channel**, **Create Posts** and **Manage Threads**. See
+     [Season MVP nominations](nominations.md#nominations-channel).
    - `DEFAULT_LEAGUE_NAME` — optional, and unset by default. The name of the
      league (matched case-insensitively) that insights with no league, era,
      competition or match category are narrowed to, in `/insights`,

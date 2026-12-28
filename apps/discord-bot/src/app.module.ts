@@ -16,6 +16,7 @@ import { AppService } from './app.service';
 import { BountiesChannelCheckService } from './bounty-announcements/bounties-channel-check.service';
 import { BountySettlementModule } from './bounty-settlement/bounty-settlement.module';
 import { BountySettlementSubscriberService } from './bounty-settlement/bounty-settlement-subscriber.service';
+import { ConfiguredChannelCheckService } from './configured-channel-check.service';
 import { DefaultLeagueCheckService } from './default-league-check.service';
 import { DeploymentInfoService } from './deployment-info.service';
 import { DiscordBotConfigModule } from './discord-bot-config.module';
@@ -31,6 +32,7 @@ import { ProcessExitService } from './leader-election/process-exit.service';
 import { SleepService } from './leader-election/sleep.service';
 import { NominationStageClockService } from './nominations/nomination-stage-clock.service';
 import { NominationsModule } from './nominations/nominations.module';
+import { NominationsChannelCheckService } from './nominations/nominations-channel-check.service';
 import { ClockService } from './shared/clock.service';
 import { ShutdownDrainService } from './shutdown-drain.service';
 import { SlashCommandsModule } from './slash-commands/slash-commands.module';
@@ -83,7 +85,9 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     AppService,
     DeploymentInfoService,
     StartupNotifierService,
+    ConfiguredChannelCheckService,
     BountiesChannelCheckService,
+    NominationsChannelCheckService,
     DefaultLeagueCheckService,
     RandomInsightsSchedulerService,
     GameEventPollingService,

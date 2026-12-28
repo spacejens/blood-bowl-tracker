@@ -10,6 +10,7 @@ import { GameEventPollingService } from '../game-events/game-event-polling.servi
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
 import { NominationStageClockService } from '../nominations/nomination-stage-clock.service';
+import { NominationsChannelCheckService } from '../nominations/nominations-channel-check.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
 import { ProcessExitService } from './process-exit.service';
@@ -58,6 +59,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     private readonly nominationStageClock: NominationStageClockService,
     private readonly startupNotifier: StartupNotifierService,
     private readonly bountiesChannelCheck: BountiesChannelCheckService,
+    private readonly nominationsChannelCheck: NominationsChannelCheckService,
     private readonly defaultLeagueCheck: DefaultLeagueCheckService,
     private readonly sleep: SleepService,
     private readonly processExit: ProcessExitService,
@@ -158,10 +160,10 @@ export class LeaderElectionService implements OnApplicationBootstrap {
       this.gameEventPruningClock.start();
       this.nominationStageClock.start();
       await this.startupNotifier.postActiveStartupMessage();
-      // Not awaited: it makes several REST calls and never rejects, so a
-      // misconfigured bounties channel is reported without delaying or
-      // failing startup.
+      // Not awaited: each makes several REST calls and never rejects, so a
+      // misconfigured channel is reported without delaying or failing startup.
       void this.bountiesChannelCheck.check();
+      void this.nominationsChannelCheck.check();
       // Not awaited either, and never rejects: a missing default league is
       // reported without delaying or failing startup.
       void this.defaultLeagueCheck.check();

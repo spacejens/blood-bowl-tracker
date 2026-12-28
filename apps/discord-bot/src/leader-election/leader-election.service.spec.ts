@@ -12,6 +12,7 @@ import { GameEventPollingService } from '../game-events/game-event-polling.servi
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
 import { NominationStageClockService } from '../nominations/nomination-stage-clock.service';
+import { NominationsChannelCheckService } from '../nominations/nominations-channel-check.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
 import {
@@ -33,6 +34,7 @@ describe('LeaderElectionService', () => {
   let nominationStageClock: MockProxy<NominationStageClockService>;
   let startupNotifier: MockProxy<StartupNotifierService>;
   let bountiesChannelCheck: MockProxy<BountiesChannelCheckService>;
+  let nominationsChannelCheck: MockProxy<NominationsChannelCheckService>;
   let defaultLeagueCheck: MockProxy<DefaultLeagueCheckService>;
   let sleep: MockProxy<SleepService>;
   let processExit: MockProxy<ProcessExitService>;
@@ -58,6 +60,8 @@ describe('LeaderElectionService', () => {
     startupNotifier.postStandbyStartupMessage.mockResolvedValue(undefined);
     bountiesChannelCheck = mock<BountiesChannelCheckService>();
     bountiesChannelCheck.check.mockResolvedValue(undefined);
+    nominationsChannelCheck = mock<NominationsChannelCheckService>();
+    nominationsChannelCheck.check.mockResolvedValue(undefined);
     defaultLeagueCheck = mock<DefaultLeagueCheckService>();
     defaultLeagueCheck.check.mockResolvedValue(undefined);
     sleep = mock<SleepService>();
@@ -94,6 +98,10 @@ describe('LeaderElectionService', () => {
           provide: BountiesChannelCheckService,
           useValue: bountiesChannelCheck,
         },
+        {
+          provide: NominationsChannelCheckService,
+          useValue: nominationsChannelCheck,
+        },
         { provide: DefaultLeagueCheckService, useValue: defaultLeagueCheck },
         { provide: SleepService, useValue: sleep },
         { provide: ProcessExitService, useValue: processExit },
@@ -124,6 +132,10 @@ describe('LeaderElectionService', () => {
       order.push('check bounties channel');
       return Promise.resolve();
     });
+    nominationsChannelCheck.check.mockImplementation(() => {
+      order.push('check nominations channel');
+      return Promise.resolve();
+    });
     defaultLeagueCheck.check.mockImplementation(() => {
       order.push('check default league');
       return Promise.resolve();
@@ -137,6 +149,7 @@ describe('LeaderElectionService', () => {
       'cron',
       'announce',
       'check bounties channel',
+      'check nominations channel',
       'check default league',
     ]);
     expect(errorLog.logError).not.toHaveBeenCalled();
@@ -149,6 +162,15 @@ describe('LeaderElectionService', () => {
     await service.run();
 
     expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for the nominations channel check before finishing startup', async () => {
+    nominationsChannelCheck.check.mockReturnValue(new Promise(() => undefined));
+
+    await service.run();
+
+    expect(nominationsChannelCheck.check).toHaveBeenCalledTimes(1);
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 

@@ -80,6 +80,9 @@ but with the dev application's and dev server's values:
   which is how forum posting is tested locally (including whether Discord
   accepts the Components V2 starter message); the bot then needs **Manage
   Threads** there.
+- `NOMINATIONS_DISCORD_CHANNEL_ID`, if set at all — a channel id from the dev
+  server, so nominations made while testing locally are never posted in the
+  production server.
 - `DEFAULT_LEAGUE_NAME`, if set at all — the name of a league that exists in
   your local database (after a local import), or the bot reports it as
   missing in the debug channel.

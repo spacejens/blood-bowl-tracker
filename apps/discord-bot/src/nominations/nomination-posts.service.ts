@@ -1,0 +1,180 @@
+import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
+import type {
+  CreateNominationResult,
+  NewNominationInput,
+  NominationRemover,
+  RemoveNominationRefusal,
+} from '@blood-bowl-tracker/game-data';
+import { NominationRecordsService } from '@blood-bowl-tracker/game-data';
+import {
+  NominationsQueriesService,
+  PlayerContextNamesService,
+} from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Injectable, Logger } from '@nestjs/common';
+
+import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { NominationMessageService } from './nomination-message.service';
+import { NominationTextService } from './nomination-text.service';
+
+/**
+ * How the nominations channel followed a stored change: `updated` (it is in
+ * line with what is stored, which may have needed nothing), `not-configured`
+ * (no nominations channel, so nothing is posted) or `failed` (logged, and
+ * not retried).
+ */
+export type NominationChannelOutcome = 'updated' | 'not-configured' | 'failed';
+
+/** What came of a nomination. */
+export type NominateResult =
+  | {
+      outcome: 'created';
+      nominationId: number;
+      channel: NominationChannelOutcome;
+    }
+  | Exclude<CreateNominationResult, { outcome: 'created' }>;
+
+/** What came of removing a nomination. */
+export type WithdrawResult =
+  | { outcome: 'removed'; channel: NominationChannelOutcome }
+  | { outcome: RemoveNominationRefusal };
+
+/**
+ * Makes and removes nominations and keeps the nominations channel in line:
+ * each nomination has a post, deleted when the nomination is removed. Every
+ * nomination goes through here, the bot's own included, for which the caller
+ * passes the bot's user id and `byBot`.
+ *
+ * The change is stored first. A post or deletion that then fails does not
+ * undo it: it is logged and reported as `failed`. A post whose id could not
+ * be stored, or whose nomination was removed while it was being sent, is
+ * deleted again, since nothing would do so later.
+ */
+@Injectable()
+export class NominationPostsService {
+  private readonly logger = new Logger(NominationPostsService.name);
+
+  constructor(
+    private readonly config: DiscordBotConfigService,
+    private readonly records: NominationRecordsService,
+    private readonly nominations: NominationsQueriesService,
+    private readonly playerContext: PlayerContextNamesService,
+    private readonly channelMessages: ChannelMessageService,
+    private readonly message: NominationMessageService,
+    private readonly text: NominationTextService,
+    private readonly errorLog: ErrorLogService,
+  ) {}
+
+  /** The caller has checked that the player and match may be nominated. */
+  async nominate(input: NewNominationInput): Promise<NominateResult> {
+    const created = await this.records.create(input);
+    return created.outcome === 'created'
+      ? { ...created, channel: await this.post(created.nominationId) }
+      : created;
+  }
+
+  async withdraw(
+    nominationId: number,
+    by: NominationRemover,
+  ): Promise<WithdrawResult> {
+    const removed = await this.records.remove(nominationId, by);
+    return removed.outcome === 'removed'
+      ? {
+          outcome: 'removed',
+          channel: await this.takeDown(nominationId, removed.channelMessageId),
+        }
+      : removed;
+  }
+
+  private async post(nominationId: number): Promise<NominationChannelOutcome> {
+    const channelId = this.config.getNominationsDiscordChannelId();
+    if (channelId === undefined) {
+      return 'not-configured';
+    }
+    try {
+      const nomination = await this.nominations.findById(nominationId);
+      if (nomination === undefined) {
+        // Removed again already, so there is nothing to show.
+        return 'updated';
+      }
+      const context = (
+        await this.playerContext.getPlayerContextNamesByIds([
+          nomination.playerId,
+        ])
+      ).get(nomination.playerId);
+      const messageId = await this.channelMessages.postMessage(
+        channelId,
+        this.message.build(nomination, context),
+        {
+          title: this.text.postTitle(
+            nomination.playerName,
+            nomination.competitionName,
+          ),
+        },
+      );
+      await this.store({ channelId, nominationId, messageId });
+      return 'updated';
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to post nomination ${nominationId} in channel ${channelId}`,
+        error,
+      );
+      return 'failed';
+    }
+  }
+
+  /** Stores a new post's id, or deletes the post when that is not possible. */
+  private async store(posted: {
+    channelId: string;
+    nominationId: number;
+    messageId: string;
+  }): Promise<void> {
+    const { channelId, nominationId, messageId } = posted;
+    let stored: boolean;
+    try {
+      stored = await this.records.setChannelMessageId(nominationId, messageId);
+    } catch (error) {
+      await this.channelMessages
+        .deleteMessage(channelId, messageId)
+        .catch((cleanupError: unknown) => {
+          this.errorLog.logError(
+            this.logger,
+            `Failed to delete message ${messageId} in channel ${channelId} of nomination ${nominationId}, whose id could not be stored; it stays posted until deleted by hand`,
+            cleanupError,
+          );
+        });
+      throw error;
+    }
+    if (!stored) {
+      await this.channelMessages.deleteMessage(channelId, messageId);
+    }
+  }
+
+  private async takeDown(
+    nominationId: number,
+    messageId: string | null,
+  ): Promise<NominationChannelOutcome> {
+    const channelId = this.config.getNominationsDiscordChannelId();
+    if (messageId === null) {
+      return channelId === undefined ? 'not-configured' : 'updated';
+    }
+    if (channelId === undefined) {
+      this.logger.warn(
+        `Message ${messageId} of removed nomination ${nominationId} stays posted: no nominations channel is configured`,
+      );
+      return 'failed';
+    }
+    try {
+      await this.channelMessages.deleteMessage(channelId, messageId);
+      return 'updated';
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to delete message ${messageId} of removed nomination ${nominationId} in channel ${channelId}`,
+        error,
+      );
+      return 'failed';
+    }
+  }
+}
