@@ -11,6 +11,7 @@ import {
   closeTestDb,
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -45,19 +46,20 @@ async function seed(db: Db): Promise<LeagueFixture & { groupId: number }> {
     competitionGroupId: other.id,
     startDate: '2020-03-01',
   });
-  return { ...league, groupId: first?.id ?? 0 };
+  return { ...league, groupId: defined(first).id };
 }
 
-async function addAcceptingTrophy(
+async function addTrophy(
   db: Db,
   scope: { competitionGroupId: number } | { leagueId: number },
+  acceptsNominations = true,
 ): Promise<void> {
   await db.insert(trophies).values({
     name: 'Season MVP',
     recipientKind: 'player',
     awardRuleKind: 'manual',
     awardProcedure: 'Voted for by the coaches.',
-    acceptsNominations: true,
+    acceptsNominations,
     sortOrder: 1,
     ...scope,
   });
@@ -90,7 +92,7 @@ describe('CompetitionsQueriesService.searchUnopenedForNominations (e2e)', () => 
 
   it('returns only the competitions of the group an accepting trophy names', async () => {
     const { groupId, competitionId } = await seed(db);
-    await addAcceptingTrophy(db, { competitionGroupId: groupId });
+    await addTrophy(db, { competitionGroupId: groupId });
 
     await expect(service.searchUnopenedForNominations('', 25)).resolves.toEqual(
       [
@@ -105,9 +107,16 @@ describe('CompetitionsQueriesService.searchUnopenedForNominations (e2e)', () => 
     );
   });
 
+  it('ignores a trophy that does not accept nominations', async () => {
+    const { groupId } = await seed(db);
+    await addTrophy(db, { competitionGroupId: groupId }, false);
+
+    await expect(search()).resolves.toEqual([]);
+  });
+
   it('leaves out a competition that already has a stage', async () => {
     const { groupId, competitionId } = await seed(db);
-    await addAcceptingTrophy(db, { competitionGroupId: groupId });
+    await addTrophy(db, { competitionGroupId: groupId });
     await db
       .insert(competitionNominations)
       .values({ competitionId, stage: 'open' });
@@ -117,14 +126,14 @@ describe('CompetitionsQueriesService.searchUnopenedForNominations (e2e)', () => 
 
   it('returns every group of a league-scoped trophy, newest first', async () => {
     const { leagueId } = await seed(db);
-    await addAcceptingTrophy(db, { leagueId });
+    await addTrophy(db, { leagueId });
 
     await expect(search()).resolves.toEqual(['Season B 1', 'Season A 1']);
   });
 
   it('honours the prefix and the limit', async () => {
     const { leagueId } = await seed(db);
-    await addAcceptingTrophy(db, { leagueId });
+    await addTrophy(db, { leagueId });
 
     await expect(search('season a')).resolves.toEqual(['Season A 1']);
     await expect(search('', 1)).resolves.toEqual(['Season B 1']);

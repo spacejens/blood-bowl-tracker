@@ -44,8 +44,8 @@ unscoped insights cover every league. See
 `NOMINATION_GRACE_PERIOD_HOURS` is optional and 2 when unset. It is how many
 hours nominations stay open once a competition's final and bronze match are
 played (the final alone where there is no bronze match). Anything but a
-positive whole number makes the bot fail to start, and changing it does not
-move a grace period that has already started. See
+positive whole number of at most 8760 (one year) makes the bot fail to start,
+and changing it does not move a grace period that has already started. See
 [Season MVP nominations](nominations.md).
 
 `DATABASE_URL` is Neon's **direct** (non-pooled) connection string, not the

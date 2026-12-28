@@ -1,22 +1,20 @@
 # Trophies section
 
-`trophies` entries seed the curated trophy catalog. Each entry
-is `{ name, recipientKind, description?, competitionGroup?, league?,
-grantsSkill?,
+`trophies` entries seed the curated trophy catalog. Each entry is
+`{ name, recipientKind, description?, competitionGroup?, league?, grantsSkill?,
 acceptsNominations?, sortOrder?, externalIds }` plus its award rule:
-`recipientKind` is either
-`team` or `player`, and `competitionGroup` names the competition group (see
+`recipientKind` is either `team` or `player`, and `competitionGroup` names the
+competition group (see
 [Competition groups](data-file-format.md#competition-groups)) the trophy is
-applicable for; `league` names the league it is awarded across instead, when
-it is not tied to one competition group. `league` is optional and mutually
-exclusive with `competitionGroup` — the database's own check constraint
-enforces that exactly one is set. An entry that omits both leaves an
-existing trophy's stored classification alone, but a new trophy declaring
-neither (or, impossibly, both) is rejected by that constraint at write time;
-an entry naming an unknown group or league is likewise recorded as an
-import error. This section is processed after the leagues and competition
-groups it references. See [Data file format](data-file-format.md) for how
-sections are pooled.
+applicable for; `league` names the league it is awarded across instead, when it
+is not tied to one competition group. `league` is optional and mutually
+exclusive with `competitionGroup` — the database's own check constraint enforces
+that exactly one is set. An entry that omits both leaves an existing trophy's
+stored classification alone, but a new trophy declaring neither (or, impossibly,
+both) is rejected by that constraint at write time; an entry naming an unknown
+group or league is likewise recorded as an import error. This section is
+processed after the leagues and competition groups it references. See
+[Data file format](data-file-format.md) for how sections are pooled.
 
 `grantsSkill` is `true` for a trophy whose award gives its player a skill
 outside his advancements: Gudarnas Förkämpe's free mutation is an example,

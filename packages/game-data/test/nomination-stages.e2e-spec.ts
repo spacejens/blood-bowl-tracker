@@ -60,6 +60,7 @@ describe('nomination stages (real Postgres)', () => {
 
   const addTrophy = (
     scope: { competitionGroupId: number } | { leagueId: number },
+    acceptsNominations = true,
   ) =>
     insertOne(
       db
@@ -69,7 +70,7 @@ describe('nomination stages (real Postgres)', () => {
           recipientKind: 'player',
           awardRuleKind: 'manual',
           awardProcedure: 'Voted.',
-          acceptsNominations: true,
+          acceptsNominations,
           sortOrder: 1,
           ...scope,
         })
@@ -160,6 +161,17 @@ describe('nomination stages (real Postgres)', () => {
     await addTrophy({ leagueId: otherLeague.id });
     await addMatch('normal');
 
+    expect(await service.openByHand(fixtures.competitionId)).toEqual({
+      outcome: 'not_accepting',
+    });
+    expect(await stored()).toEqual([]);
+  });
+
+  it('ignores a trophy that does not accept nominations', async () => {
+    await addTrophy({ competitionGroupId: groupId }, false);
+    await addMatch('normal');
+
+    expect(await service.openAfterImport(fixtures.competitionId)).toBe(false);
     expect(await service.openByHand(fixtures.competitionId)).toEqual({
       outcome: 'not_accepting',
     });

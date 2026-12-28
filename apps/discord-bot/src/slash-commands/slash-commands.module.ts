@@ -75,8 +75,9 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // and its own dependencies.
   // SlashCommandRegistryModule supplies the shared SlashCommandRegistryService
   // singleton that the command services of this module, DebugModule,
-  // AdminModule, BountyModule and NominationCommandsModule register against - see that module's doc
-  // comment for why it is pulled out rather than provided directly here.
+  // AdminModule, BountyModule and NominationCommandsModule register against -
+  // see that module's doc comment for why it is pulled out rather than provided
+  // directly here.
   // TpLinksModule supplies the deepdives' Show in TP links.
   // ClockService also arrives transitively through InsightsModule's exports.
   // ErrorLogService is dependency-free and provided here for the player

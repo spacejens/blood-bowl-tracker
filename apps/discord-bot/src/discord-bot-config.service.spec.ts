@@ -330,6 +330,7 @@ describe('DiscordBotConfigService', () => {
     [undefined, 2],
     ['', 2],
     ['6', 6],
+    ['8760', 8760],
   ])('reads a grace period of %j as %i hours', (value, hours) => {
     vi.mocked(configService.get).mockReturnValue(value);
     expect(service.getNominationGracePeriodHours()).toBe(hours);
@@ -338,12 +339,12 @@ describe('DiscordBotConfigService', () => {
     );
   });
 
-  it.each(['0', '-1', '1.5', 'two', ' '])(
+  it.each(['0', '-1', '1.5', 'two', ' ', '8761', '1000000000000'])(
     'rejects a grace period of %j',
     (value) => {
       vi.mocked(configService.get).mockReturnValue(value);
       expect(() => service.getNominationGracePeriodHours()).toThrow(
-        'NOMINATION_GRACE_PERIOD_HOURS must be a positive whole number',
+        'NOMINATION_GRACE_PERIOD_HOURS must be a positive whole number of at most 8760',
       );
     },
   );

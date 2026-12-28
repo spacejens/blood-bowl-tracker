@@ -1,6 +1,7 @@
 import {
   competitionNominations,
   DB,
+  eq,
   isPlayed,
   isUpcoming,
   matches,
@@ -198,6 +199,10 @@ describe('NominationStagesService', () => {
         stage: 'grace',
         graceEndsAt: new Date('2026-12-28T14:00:00Z'),
       });
+      const where: unknown = defined(chains[2]).where.mock.calls[0]?.[0];
+      expect(
+        containsCondition(where, eq(competitionNominations.stage, 'open')),
+      ).toBe(true);
       expect(chains[0]?.from).toHaveBeenCalledWith(competitionNominations);
     });
 

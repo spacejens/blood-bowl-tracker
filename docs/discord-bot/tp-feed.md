@@ -73,9 +73,7 @@ heads-up that there is detail worth reading.
 ## What is imported
 
 Each interpreted notification also triggers an import, through the same
-in-process import code [`/importtp`](slash-commands/import-tp.md) uses. A
-finished import can also
-[open its competition for nominations](nominations.md#opening-automatically).
+in-process import code [`/importtp`](slash-commands/import-tp.md) uses:
 
 | Notification                                                       | Import                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,6 +83,9 @@ finished import can also
 | New skill/characteristic, player hired, fired, temporarily retired | the affected team, from its roster page link                                                                                                                                                                                                                                                                                      |
 | Competition trophy announcement                                    | the whole competition, as `/importtp` imports its scores page: every completed match, its planned matches, TP's awards, and the trophies TP does not record                                                                                                                                                                       |
 | Competition news post                                              | the competition, its registered teams and their players and its planned matches, as `/importtp` imports a competition page, but only until it has teams: nothing when the competition was already imported with its teams. Fixtures drawn after the post's import arrive only via a manual `/importtp` or the trophy announcement |
+
+A finished import can also
+[open its competition for nominations](nominations.md#opening-automatically).
 
 A match-scheduled import takes the scheduled date from TP's match data, not
 from the notification, so a notification handled late still stores the

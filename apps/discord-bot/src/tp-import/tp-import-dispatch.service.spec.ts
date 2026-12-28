@@ -70,7 +70,6 @@ describe('TpImportDispatchService', () => {
   let teamImport: MockProxy<TpFetchTeamImportService>;
   let officialTeamsImport: MockProxy<TpFetchOfficialTeamsImportService>;
   let originContext: MockProxy<GameEventOriginContextService>;
-
   let nominations: MockProxy<NominationImportService>;
 
   beforeEach(async () => {

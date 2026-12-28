@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 
 /** The grace period's length when the variable is not set. */
 const DEFAULT_NOMINATION_GRACE_PERIOD_HOURS = 2;
+/** One year; a far larger number would put the deadline past any valid date. */
+const MAX_NOMINATION_GRACE_PERIOD_HOURS = 8760;
 
 @Injectable()
 export class DiscordBotConfigService {
@@ -123,7 +125,8 @@ export class DiscordBotConfigService {
   /**
    * How many hours nominations stay allowed once a competition's deciding
    * matches are played. Optional, 2 by default; anything but a positive whole
-   * number throws. A grace period already running keeps its stored deadline.
+   * number of at most 8760 (one year) throws. A grace period already running
+   * keeps its stored deadline.
    */
   getNominationGracePeriodHours(): number {
     const key = 'NOMINATION_GRACE_PERIOD_HOURS';
@@ -132,8 +135,14 @@ export class DiscordBotConfigService {
       return DEFAULT_NOMINATION_GRACE_PERIOD_HOURS;
     }
     const hours = Number(value);
-    if (!Number.isSafeInteger(hours) || hours < 1) {
-      throw new Error(`${key} must be a positive whole number`);
+    if (
+      !Number.isSafeInteger(hours) ||
+      hours < 1 ||
+      hours > MAX_NOMINATION_GRACE_PERIOD_HOURS
+    ) {
+      throw new Error(
+        `${key} must be a positive whole number of at most ${MAX_NOMINATION_GRACE_PERIOD_HOURS}`,
+      );
     }
     return hours;
   }
