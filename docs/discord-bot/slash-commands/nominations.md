@@ -20,6 +20,6 @@ Next buttons. A click is answered with the page as a new private reply, read
 again from the database, so it can differ from what an earlier page showed. A
 page that no longer exists is answered with the nearest one that does.
 
-When the competition has no nominations, or the value is not one of the
-suggestions, the reply says so. A button clicked after every nomination has
+When the value is not a valid competition id, or the competition has no
+nominations, the reply says so. A button clicked after every nomination has
 been removed says that there are none left.
