@@ -17,11 +17,34 @@ A competition with no stored stage has never been opened for nominations.
 | `awarded` | Defined, but nothing moves a competition to it.             |
 
 The bot checks for due stage changes on the active machine only (see
-[Production topology](production-topology.md)), at startup and then every five
-minutes. The check reads only stored state, so restarts and deployments lose
+[Production topology](production-topology.md)), at startup, every five minutes
+and after each live import. The check reads only stored state, so restarts and deployments lose
 nothing: a deadline that passed during downtime is handled at startup, and a
 deciding match added by a bulk import is noticed by the next check. A failed
 check is logged, and the next one tries again.
+
+## Opening automatically
+
+After each live TP import in the bot (the [TP feed](tp-feed.md) or
+[`/importtp`](slash-commands/import-tp.md)), the competition it was for moves to
+`open` when all of these hold:
+
+- it takes nominations and has no stage yet
+- it has at least one played match, since nominations are about what happened
+  in matches
+- its deciding matches are not already all played (see
+  [Grace period](#grace-period)), so re-importing an old season opens nothing
+- no trophy that accepts nominations has been awarded for it
+
+These are checked against what is stored, not against what the import created,
+so a competition first added by a bulk import or a manual batch still opens,
+as does one whose earlier live import failed partway. An import of a roster or
+of the official team list is for no competition and opens none. Bulk imports
+never open anything.
+
+Every finished live import also runs the stage check right away, so a final or
+bronze match it brought starts the grace period without waiting. A failure to
+open or to check is logged and does not fail the import.
 
 ## Grace period
 

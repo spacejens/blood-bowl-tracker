@@ -1,18 +1,29 @@
-import { NominationStagesModule } from '@blood-bowl-tracker/game-data';
+import {
+  CompetitionsModule,
+  ExternalSystemsModule,
+  NominationStagesModule,
+} from '@blood-bowl-tracker/game-data';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { ClockService } from '../shared/clock.service';
+import { NominationImportService } from './nomination-import.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 
 /**
- * The nomination stage check, for whatever needs to run it. The clock that
- * runs it on a schedule is provided by the root module instead, where the
- * scheduler registry is available.
+ * The nomination stage check, for whatever needs to run it, and what a live
+ * import does for nominations. The clock that runs the check on a schedule is
+ * provided by the root module instead, where the scheduler registry is
+ * available.
  */
 @Module({
-  imports: [NominationStagesModule],
-  providers: [NominationStageCheckService, ClockService, ErrorLogService],
-  exports: [NominationStageCheckService],
+  imports: [NominationStagesModule, ExternalSystemsModule, CompetitionsModule],
+  providers: [
+    NominationStageCheckService,
+    NominationImportService,
+    ClockService,
+    ErrorLogService,
+  ],
+  exports: [NominationStageCheckService, NominationImportService],
 })
 export class NominationsModule {}

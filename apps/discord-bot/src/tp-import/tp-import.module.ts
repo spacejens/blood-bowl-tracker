@@ -3,6 +3,7 @@ import { ImportTpServerModule } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { NominationsModule } from '../nominations/nominations.module';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import { ErrorListFitService } from './error-list-fit.service';
 import { TpImportDispatchService } from './tp-import-dispatch.service';
@@ -28,12 +29,15 @@ import { TpImportShutdownNoticeService } from './tp-import-shutdown-notice.servi
  * failure, error-list and shutdown-notice services count with and which it
  * exports, is harmless next to the other modules' own instances.
  *
+ * `NominationsModule` lets the dispatch tell nominations about every import
+ * that finishes, whichever caller asked for it.
+ *
  * `ImportTpServerModule` needs `TP_CONNECTION_PROVIDER` and packages/db's
  * `DB`, both supplied by `@Global()` modules `AppModule` registers
  * (`TpConnectionModule`, `DbModule`).
  */
 @Module({
-  imports: [ImportTpServerModule, GameEventsModule],
+  imports: [ImportTpServerModule, GameEventsModule, NominationsModule],
   providers: [
     TpImportDispatchService,
     TpImportFailureService,

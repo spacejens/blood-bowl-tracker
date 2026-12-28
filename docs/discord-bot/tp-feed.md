@@ -73,7 +73,9 @@ heads-up that there is detail worth reading.
 ## What is imported
 
 Each interpreted notification also triggers an import, through the same
-in-process import code [`/importtp`](slash-commands/import-tp.md) uses:
+in-process import code [`/importtp`](slash-commands/import-tp.md) uses. A
+finished import can also
+[open its competition for nominations](nominations.md#opening-automatically).
 
 | Notification                                                       | Import                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

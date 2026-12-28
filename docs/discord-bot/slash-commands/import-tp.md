@@ -4,7 +4,9 @@
 URL points to, right away: a competition with its registered teams and trophy
 awards; one match (played or not) with its teams and competition; one team
 roster; or TP's official team list. It lets a league administrator pull in TP data without
-waiting for automatic imports, and recover when those missed something.
+waiting for automatic imports, and recover when those missed something. A
+finished import can also
+[open its competition for nominations](../nominations.md#opening-automatically).
 
 Access is limited to the league-administrator role: where the deployment
 sets `ADMIN_COMMAND_DISCORD_ROLE_ID` to a Discord server role id, only members
