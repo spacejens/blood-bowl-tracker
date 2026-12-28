@@ -25,6 +25,18 @@ const MAX_CHOICE_NAME_LENGTH = 100;
 
 const ELLIPSIS = '…';
 
+/** What a name keeps however long the qualifier after it is. */
+const MIN_NAME_LENGTH = 20;
+
+/** The parts of a suggestion label, in the order they are shown. */
+export interface ChoiceLabelParts {
+  name: string;
+  /** Tells apart suggestions sharing a name, so it is not cut for the name. */
+  qualifier?: string;
+  /** Extra context, the first thing to go. */
+  suffix: string;
+}
+
 /**
  * Builds the autocomplete suggestion labels that need context beyond an
  * entity's own row, so a coach can tell same-named teams, players, coaches,
@@ -36,7 +48,7 @@ const ELLIPSIS = '…';
  *
  * Every label is kept within Discord's 100-character limit by cutting from
  * the end, so the context suffix is shortened first and the entity name is
- * only cut when it alone is too long. Missing context falls back to the bare
+ * only cut when it alone, or with a qualifier, is too long. Missing context falls back to the bare
  * name; a suggestion is never dropped. Each choice's value is the entity id
  * as a string, which is what the commands' resolvers parse back out.
  */
@@ -130,35 +142,47 @@ export class AutocompleteChoiceLabelService {
    * commands.
    */
   choice(id: number, name: string, suffix: string): AutocompleteChoice {
-    return this.textChoice(String(id), name, suffix);
+    return this.textChoice(String(id), { name, suffix });
   }
 
   /**
    * As {@link choice}, for a value that is not one id. The label is kept
-   * within Discord's limit by cutting from the end, so the suffix goes first.
+   * within Discord's limit by cutting from the end, so the suffix goes first;
+   * a name too long to leave room for the qualifier is shortened before it.
    */
-  textChoice(value: string, name: string, suffix: string): AutocompleteChoice {
-    // A name that fills the limit exactly leaves no room for any context, and
-    // cutting the label would clip the name's last character for nothing.
-    const label =
-      name.length === MAX_CHOICE_NAME_LENGTH ? name : `${name}${suffix}`;
-    return { name: this.fit(label), value };
+  textChoice(
+    value: string,
+    { name, qualifier = '', suffix }: ChoiceLabelParts,
+  ): AutocompleteChoice {
+    const nameRoom = Math.max(
+      MAX_CHOICE_NAME_LENGTH - qualifier.length,
+      MIN_NAME_LENGTH,
+    );
+    const fittedName = this.fit(name, nameRoom);
+    const head = `${fittedName}${qualifier}`;
+    // There is no room for context after a shortened name, nor after a head
+    // that fills the limit exactly, where appending it would only clip the
+    // head's last character.
+    const isFull =
+      fittedName !== name || head.length === MAX_CHOICE_NAME_LENGTH;
+    const label = isFull ? head : `${head}${suffix}`;
+    return { name: this.fit(label, MAX_CHOICE_NAME_LENGTH), value };
   }
 
   /**
-   * Cuts a label to Discord's limit from the end, marking the cut with an
-   * ellipsis. Discord may count the limit in UTF-16 units (as the discord.js
-   * validators do with `.length`), which is stricter than counting code
-   * points, so the label is measured in UTF-16 units and the cut accumulates
-   * whole code points, never splitting a surrogate pair.
+   * Cuts text to `limit` from the end, marking the cut with an ellipsis.
+   * Discord may count its limit in UTF-16 units (as the discord.js validators
+   * do with `.length`), which is stricter than counting code points, so the
+   * text is measured in UTF-16 units and the cut accumulates whole code
+   * points, never splitting a surrogate pair.
    */
-  private fit(label: string): string {
-    if (label.length <= MAX_CHOICE_NAME_LENGTH) {
-      return label;
+  private fit(text: string, limit: number): string {
+    if (text.length <= limit) {
+      return text;
     }
     let kept = '';
-    for (const character of label) {
-      if (kept.length + character.length > MAX_CHOICE_NAME_LENGTH - 1) {
+    for (const character of text) {
+      if (kept.length + character.length > limit - 1) {
         break;
       }
       kept += character;

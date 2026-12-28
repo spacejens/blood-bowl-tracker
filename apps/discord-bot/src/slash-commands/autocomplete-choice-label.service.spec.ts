@@ -110,11 +110,54 @@ describe('AutocompleteChoiceLabelService', () => {
     it('keeps a value that is not an id, and cuts the label from the end', () => {
       const suffix = ` – Major Season 32 (${'x'.repeat(100)})`;
 
-      const choice = service.textChoice('32:9', 'Griff', suffix);
+      const choice = service.textChoice('32:9', { name: 'Griff', suffix });
 
       expect(choice.value).toBe('32:9');
       expect(choice.name).toHaveLength(100);
       expect(choice.name).toMatch(/^Griff – Major Season 32 \(x+…$/v);
+    });
+  });
+
+  describe('textChoice with a qualifier', () => {
+    const qualifier = ' – Major Season 32';
+
+    function label(name: string, suffix = ' (Blitzer)'): string {
+      return service.textChoice('32:9', { name, qualifier, suffix }).name;
+    }
+
+    it('puts the qualifier between the name and the suffix', () => {
+      expect(label('Griff')).toBe('Griff – Major Season 32 (Blitzer)');
+    });
+
+    it('shortens a long name to keep the qualifier, dropping the suffix', () => {
+      const cut = label('n'.repeat(255));
+
+      expect(cut).toBe(`${'n'.repeat(81)}…${qualifier}`);
+      expect(cut).toHaveLength(100);
+    });
+
+    it('drops the suffix when name and qualifier fill the limit', () => {
+      const name = 'n'.repeat(100 - qualifier.length);
+
+      expect(label(name)).toBe(`${name}${qualifier}`);
+    });
+
+    it('does not split a surrogate pair when shortening the name', () => {
+      const cut = label('😀'.repeat(60));
+
+      expect(cut).toBe(`${'😀'.repeat(40)}…${qualifier}`);
+      expect(cut.isWellFormed()).toBe(true);
+    });
+
+    it('still shows some of the name before an over-long qualifier', () => {
+      const cut = service.textChoice('32:9', {
+        name: 'n'.repeat(50),
+        qualifier: ` – ${'c'.repeat(200)}`,
+        suffix: '',
+      }).name;
+
+      expect(cut).toHaveLength(100);
+      expect(cut.startsWith(`${'n'.repeat(19)}… – ccc`)).toBe(true);
     });
   });
 

@@ -96,7 +96,7 @@ describe('NominateAutocompleteService', () => {
         limit: 25,
       });
       expect(choiceLabels.textChoice.mock.calls).toEqual([
-        ['32:7', 'Griff', ' (Blitzer)'],
+        ['32:7', { name: 'Griff', qualifier: '', suffix: ' (Blitzer)' }],
       ]);
     });
 
@@ -107,8 +107,18 @@ describe('NominateAutocompleteService', () => {
       await service.suggest(typing('player', 'Gr'));
 
       expect(choiceLabels.textChoice.mock.calls).toEqual([
-        ['32:7', 'Griff', ' – Major Season 32 (Blitzer)'],
-        ['40:7', 'Griff', ' – Winter Cup (Blitzer)'],
+        [
+          '32:7',
+          {
+            name: 'Griff',
+            qualifier: ' – Major Season 32',
+            suffix: ' (Blitzer)',
+          },
+        ],
+        [
+          '40:7',
+          { name: 'Griff', qualifier: ' – Winter Cup', suffix: ' (Blitzer)' },
+        ],
       ]);
     });
 

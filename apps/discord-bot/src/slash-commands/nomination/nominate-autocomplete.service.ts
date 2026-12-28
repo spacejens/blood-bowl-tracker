@@ -65,10 +65,11 @@ export class NominateAutocompleteService {
           competitionId: competition.id,
           playerId: id,
         }),
-        name,
-        open.length > 1
-          ? ` – ${competition.name}${contextSuffix}`
-          : contextSuffix,
+        {
+          name,
+          qualifier: open.length > 1 ? ` – ${competition.name}` : '',
+          suffix: contextSuffix,
+        },
       ),
     );
   }
