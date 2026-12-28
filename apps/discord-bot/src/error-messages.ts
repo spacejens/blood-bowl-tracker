@@ -507,6 +507,10 @@ export const NOMINATE_MATCH_NOT_OFFERED_MESSAGE =
 export const NOMINATION_POST_FAILED_NOTE =
   'It could not be posted in the nominations channel, though.';
 
+// --- Nominations command (slash-commands/nomination/nomination-list-reply.service.ts) ---
+export const NOMINATIONS_NONE_MESSAGE =
+  'The commissioner has no nominations on file there. Pick a competition from the suggestions.';
+
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';

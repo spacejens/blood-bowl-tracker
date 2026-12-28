@@ -13,17 +13,21 @@ import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryModule } from '../slash-command-registry.module';
 import { NominateAutocompleteService } from './nominate-autocomplete.service';
 import { NominateCommandService } from './nominate-command.service';
+import { NominationListPagesService } from './nomination-list-pages.service';
+import { NominationListReplyService } from './nomination-list-reply.service';
 import { NominationPlayerOptionService } from './nomination-player-option.service';
+import { NominationsCommandService } from './nominations-command.service';
+import { NominationsPageHandlerService } from './nominations-page-handler.service';
 import { OpenNominationsCommandService } from './open-nominations-command.service';
 
 /**
- * The nomination commands: `/nominate` for everyone, and the
- * league-administrator `/opennominations`, restricted to the deployment's
+ * The nomination commands: `/nominate` and `/nominations` for everyone, and
+ * the league-administrator `/opennominations`, restricted to the deployment's
  * `admin` role.
  *
  * `NominationStagesModule` (game-data) opens competitions,
  * `CompetitionsQueriesModule` searches them and `NominationsQueriesModule`
- * reads who can be nominated. `NominationPostsModule` stores and posts
+ * reads who can be nominated and who has been. `NominationPostsModule` stores and posts
  * nominations, and `NominationsModule` runs the stage check after an opening.
  * `InsightsModule` supplies the context and date formatting that
  * `AutocompleteChoiceLabelService` (stateless, so a second instance here is
@@ -44,6 +48,10 @@ import { OpenNominationsCommandService } from './open-nominations-command.servic
     NominateCommandService,
     NominateAutocompleteService,
     NominationPlayerOptionService,
+    NominationsCommandService,
+    NominationsPageHandlerService,
+    NominationListReplyService,
+    NominationListPagesService,
     OpenNominationsCommandService,
     OptionIdService,
     AutocompleteChoiceLabelService,

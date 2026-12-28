@@ -289,6 +289,8 @@ once Discord no longer lets the bot update its private reply; see
   it.
 - [`/nominate`](slash-commands/nominate.md) — nominate a player for the
   [Season MVP](nominations.md) while a competition takes nominations.
+- [`/nominations`](slash-commands/nominations.md) — list a competition's
+  nominations.
 - [`/debuginteractions`](slash-commands/debug-interactions.md) — maintainer
   tooling: the most recent recorded bot interactions, optionally filtered to
   one user and/or one outcome, with a numbered button per row for retriggering that interaction.

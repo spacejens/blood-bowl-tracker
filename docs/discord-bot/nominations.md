@@ -97,6 +97,7 @@ competition to `voting`.
 
 Anyone can nominate a player with [`/nominate`](slash-commands/nominate.md)
 while a competition is `open`, or in `grace` with its deadline not passed.
+[`/nominations`](slash-commands/nominations.md) lists what has been nominated.
 
 ### Who can be nominated
 

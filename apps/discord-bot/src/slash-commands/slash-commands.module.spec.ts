@@ -20,6 +20,7 @@ import { RemoveBountyCommandService } from './bounty/remove-bounty-command.servi
 import { DeepdiveCommandService } from './deepdive-command.service';
 import { InsightsCommandService } from './insights-command.service';
 import { NominateCommandService } from './nomination/nominate-command.service';
+import { NominationsCommandService } from './nomination/nominations-command.service';
 import { OpenNominationsCommandService } from './nomination/open-nominations-command.service';
 import { SlashCommandsModule } from './slash-commands.module';
 
@@ -119,6 +120,9 @@ describe('SlashCommandsModule', () => {
 
     expect(moduleRef.get(NominateCommandService)).toBeInstanceOf(
       NominateCommandService,
+    );
+    expect(moduleRef.get(NominationsCommandService)).toBeInstanceOf(
+      NominationsCommandService,
     );
 
     expect(moduleRef.get(OpenNominationsCommandService)).toBeInstanceOf(
