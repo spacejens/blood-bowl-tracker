@@ -27,6 +27,13 @@ deliberate exception (see Rules).
   pure and exported through `BountiesModule`. The bot's `bounty-settlement`
   subscriber applies it and then announces the settlements (see
   [bounty announcements](../discord-bot/bounty-announcements.md#settlement-messages)).
+- **Nomination stages.** `NominationStagesService` opens a competition for
+  nominations and moves it on to the grace period and to voting, deciding from
+  stored state only, so a repeated or late run is safe.
+  `DecidingMatchesService` is the pure rule for whether the matches that settle
+  a competition are played: a cup's final, or a season's final and bronze match
+  (the final alone when the season has two playoff places). Both are in
+  `src/nominations/`, exported through `NominationStagesModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

@@ -123,8 +123,9 @@ Configuration is supplied through an environment file in the app directory.
    - `ADMIN_COMMAND_DISCORD_ROLE_ID` — optional, and unset by default. The id of a
      Discord server role whose members may run the league-administrator
      slash commands ([`/importtp`](slash-commands/import-tp.md), the
-     [bounty commands](slash-commands/bounties.md) and
-     [`/givenupevents`](slash-commands/given-up-events.md)). Independent
+     [bounty commands](slash-commands/bounties.md),
+     [`/givenupevents`](slash-commands/given-up-events.md) and
+     [`/opennominations`](slash-commands/open-nominations.md)). Independent
      of `DEBUG_COMMAND_DISCORD_ROLE_ID`, and behaves the same way: left unset, those
      commands are open to everyone who can see them.
    - `RANDOM_INSIGHTS_CRON` — when the bot posts a scheduled random insight,
@@ -176,6 +177,12 @@ Configuration is supplied through an environment file in the app directory.
      to the debug channel when the bot becomes active, and insights then
      cover every league until a league with that name is imported. See
      [`/insights`](slash-commands/insights.md#default-league).
+   - `NOMINATION_GRACE_PERIOD_HOURS` — optional, 2 by default. How many hours
+     nominations stay open once a competition's final and bronze match are
+     played (the final alone where there is no bronze match). Anything but a
+     positive whole number of at most 8760 (one year) makes the bot fail to
+     start. Changing it does not move a grace period that has already started.
+     See [Season MVP nominations](nominations.md).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any
@@ -298,6 +305,9 @@ once Discord no longer lets the bot update its private reply; see
 - [`/givenupevents`](slash-commands/given-up-events.md) —
   league-administrator tooling: the game event deliveries the bot gave up
   on, with a button to replay or dismiss each one.
+- [`/opennominations`](slash-commands/open-nominations.md) —
+  league-administrator tooling: open a competition for
+  [Season MVP nominations](nominations.md) when no live import did.
 
 ### Number formatting
 

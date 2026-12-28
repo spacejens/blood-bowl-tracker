@@ -1,0 +1,496 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55962745-0a13-463b-b586-dc4aed1c5746",
+  "prevIds": [
+    "c700a6e6-6c3c-45ba-a1b9-8ac277698751"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "nomination_stage"
+      ],
+      "writes": [
+        "s|enum|game_data.nomination_stage",
+        "n|enum|game_data.nomination_stage",
+        "e|enum|game_data.nomination_stage",
+        "n|type|game_data.nomination_stage"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "competition_nominations"
+      ],
+      "writes": [
+        "s|tbl|game_data.competition_nominations",
+        "n|tbl|game_data.competition_nominations",
+        "e|tbl|game_data.competition_nominations",
+        "n|rel|game_data.competition_nominations",
+        "n|type|game_data.competition_nominations",
+        "n|rel|game_data.competition_nominations_pkey",
+        "n|rel|game_data.competition_nominations_competition_id_unique"
+      ],
+      "reads": [
+        "n|sch|game_data",
+        "n|enum|game_data.nomination_stage"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "competition_nominations_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.competition_nominations_history",
+        "n|tbl|game_data.competition_nominations_history",
+        "e|tbl|game_data.competition_nominations_history",
+        "n|rel|game_data.competition_nominations_history",
+        "n|type|game_data.competition_nominations_history",
+        "n|rel|game_data.competition_nominations_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "competition_nominations"
+      ],
+      "writes": [
+        "s|fk|game_data.competition_nominations.competition_nominations_competition_id_competitions_id_fkey",
+        "n|fk|game_data.competition_nominations.competition_nominations_competition_id_competitions_id_fkey",
+        "e|fk|game_data.competition_nominations.competition_nominations_competition_id_competitions_id_fkey",
+        "n|con|game_data.competition_nominations.competition_nominations_competition_id_competitions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data",
+        "n|tbl|game_data.competitions",
+        "n|sch|game_data",
+        "n|col|game_data.competition_nominations.competition_id",
+        "n|col|game_data.competitions.id",
+        "e|uniqueness|game_data.competitions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "competition_nominations_history"
+      ],
+      "writes": [
+        "s|fk|game_data.competition_nominations_history.competition_nominations_history_wWStuS4jTyKI_fkey",
+        "n|fk|game_data.competition_nominations_history.competition_nominations_history_wWStuS4jTyKI_fkey",
+        "e|fk|game_data.competition_nominations_history.competition_nominations_history_wWStuS4jTyKI_fkey",
+        "n|con|game_data.competition_nominations_history.competition_nominations_history_wWStuS4jTyKI_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data",
+        "n|col|game_data.competition_nominations_history.id",
+        "n|col|game_data.competition_nominations.id",
+        "e|uniqueness|game_data.competition_nominations.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "competition_nominations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "competition_nominations_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_stage",
+        "values": [
+          "open",
+          "grace",
+          "voting",
+          "revote",
+          "awarded"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "stage",
+        "type": "nomination_stage",
+        "typeSchema": "game_data",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "grace_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "stage",
+        "type": "\"game_data\".\"nomination_stage\"",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "grace_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "competition_nominations_competition_id_competitions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "competition_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "competitions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "competition_nominations_history_wWStuS4jTyKI_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "competition_nominations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "competition_nominations_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "competition_nominations_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "competition_nominations_competition_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "competition_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "competition_nominations_grace_ends_at_after_open",
+        "value": "(\"stage\" = 'open') = (\"grace_ends_at\" IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

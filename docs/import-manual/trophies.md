@@ -1,20 +1,20 @@
 # Trophies section
 
-`trophies` entries seed the curated trophy catalog. Each entry
-is `{ name, recipientKind, description?, competitionGroup?, league?,
-grantsSkill?, sortOrder?, externalIds }` plus its award rule: `recipientKind` is either
-`team` or `player`, and `competitionGroup` names the competition group (see
+`trophies` entries seed the curated trophy catalog. Each entry is
+`{ name, recipientKind, description?, competitionGroup?, league?, grantsSkill?,
+acceptsNominations?, sortOrder?, externalIds }` plus its award rule:
+`recipientKind` is either `team` or `player`, and `competitionGroup` names the
+competition group (see
 [Competition groups](data-file-format.md#competition-groups)) the trophy is
-applicable for; `league` names the league it is awarded across instead, when
-it is not tied to one competition group. `league` is optional and mutually
-exclusive with `competitionGroup` — the database's own check constraint
-enforces that exactly one is set. An entry that omits both leaves an
-existing trophy's stored classification alone, but a new trophy declaring
-neither (or, impossibly, both) is rejected by that constraint at write time;
-an entry naming an unknown group or league is likewise recorded as an
-import error. This section is processed after the leagues and competition
-groups it references. See [Data file format](data-file-format.md) for how
-sections are pooled.
+applicable for; `league` names the league it is awarded across instead, when it
+is not tied to one competition group. `league` is optional and mutually
+exclusive with `competitionGroup` — the database's own check constraint enforces
+that exactly one is set. An entry that omits both leaves an existing trophy's
+stored classification alone, but a new trophy declaring neither (or, impossibly,
+both) is rejected by that constraint at write time; an entry naming an unknown
+group or league is likewise recorded as an import error. This section is
+processed after the leagues and competition groups it references. See
+[Data file format](data-file-format.md) for how sections are pooled.
 
 `grantsSkill` is `true` for a trophy whose award gives its player a skill
 outside his advancements: Gudarnas Förkämpe's free mutation is an example,
@@ -24,6 +24,11 @@ treats only an award of such a trophy as a possible free skill (see
 [Generated fills](generated-fills.md)). A
 restated entry repeats the whole award rule, because the processor writes an
 omitted rule column as null.
+
+`acceptsNominations` is `true` for a trophy that coaches nominate players
+for. A competition takes nominations when such a trophy is scoped to its
+competition group or to that group's league. Omitting it leaves the stored
+value alone, and a new trophy gets `false`.
 
 `sortOrder` is an integer giving the trophy's place in trophy lists,
 ascending, with the name breaking ties (see

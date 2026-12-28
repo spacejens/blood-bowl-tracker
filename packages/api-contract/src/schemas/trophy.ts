@@ -51,6 +51,7 @@ export const TrophySchema = z.object({
   awardRuleThreshold: z.number().nullable(),
   awardRuleMeasure: TrophyAwardRuleMeasureSchema.nullable(),
   grantsSkill: z.boolean(),
+  acceptsNominations: z.boolean(),
   sortOrder: z.number(),
   createdAt: z.coerce.date(),
 });
@@ -80,6 +81,10 @@ export const UpsertTrophySchema = z.object({
   // omitting it leaves the stored value alone, and a new trophy gets the
   // column's default of false.
   grantsSkill: z.boolean().optional(),
+  // Whether coaches nominate players for this trophy. Optional but not
+  // nullable, since the column is NOT NULL: omitting it leaves the stored
+  // value alone, and a new trophy gets the column's default of false.
+  acceptsNominations: z.boolean().optional(),
   // Where the trophy sits in trophy lists, ascending. Optional but not
   // nullable, since the column is NOT NULL: omitting it leaves the stored
   // value alone, and a new trophy gets its recipient kind's starting value

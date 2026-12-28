@@ -148,7 +148,10 @@ export class TpCompetitionUpsertService {
    * type and start date are left as stored, and the end date is reset to null
    * when known unfinished, otherwise left as stored. Without
    * `overlayExisting`, a stored competition with a start date keeps every
-   * field.
+   * field but its playoff places.
+   *
+   * The tournament's number of playoff places is stored whenever TP gives
+   * one, whatever else is kept; when it gives none, a stored number is kept.
    *
    * A stored competition is read back once whenever it exists and the call
    * has dated matches, so a null start date can be filled in.
@@ -275,6 +278,7 @@ export class TpCompetitionUpsertService {
       run: () =>
         this.competitions.upsert({
           ...fields,
+          playoffPlaces: tournament.playoffPlaces,
           teamEraIds: [],
           externalIds,
         }),

@@ -78,6 +78,7 @@ const BRACKET: TpBracket = {
     ruleSet: 25,
     phases: [],
     categoryIds: [22308],
+    playoffPlaces: 6,
   },
   matches: [bracketMatch(), bracketMatch({ id: '662797', winner: undefined })],
   unplayedMatches: [],
@@ -246,7 +247,12 @@ describe('TpFetchMatchImportService', () => {
       session,
     });
     expect(competitionUpsert.upsertCompetition).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
+      tournament: {
+        id: 18442,
+        name: 'Säsong 30',
+        slug: 's30',
+        playoffPlaces: 6,
+      },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
       errors: [],
@@ -868,7 +874,12 @@ describe('TpFetchMatchImportService', () => {
       const result = await importMatch();
 
       expect(competitionUpsert.upsertCompetition).toHaveBeenLastCalledWith({
-        tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
+        tournament: {
+          id: 18442,
+          name: 'Säsong 30',
+          slug: 's30',
+          playoffPlaces: 6,
+        },
         playedDates: BRACKET.playedDates,
         era: 'Fourth era',
         overlayExisting: true,

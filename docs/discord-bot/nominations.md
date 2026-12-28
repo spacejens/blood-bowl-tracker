@@ -1,0 +1,109 @@
+# Season MVP nominations
+
+The bot records which competitions are open for Season MVP nominations and
+what stage each one is at. A competition takes nominations when a trophy that
+accepts them is scoped to its competition group or to that group's league.
+
+## Stages
+
+A competition with no stored stage has never been opened for nominations.
+
+| Stage     | Meaning                                                     |
+| --------- | ----------------------------------------------------------- |
+| `open`    | Nominations are allowed.                                    |
+| `grace`   | The deciding matches are played; still allowed for a while. |
+| `voting`  | Nominations are closed.                                     |
+| `revote`  | Defined, but nothing moves a competition to it.             |
+| `awarded` | Defined, but nothing moves a competition to it.             |
+
+The bot checks for due stage changes on the active machine only (see
+[Production topology](production-topology.md)):
+
+- at startup
+- daily at 01:00 UTC, which catches a deciding match added by a bulk import
+- after each live import
+- after [`/opennominations`](slash-commands/open-nominations.md) opens a
+  competition
+- when the earliest running grace period ends, using a timer that each check
+  sets again
+
+The check reads only stored state, and the timer is set from the stored
+deadline, so a deployment or restart does not lose a grace period. The check the
+newly active machine runs at startup closes nominations whose deadline passed in
+the meantime, sets the timer again for one still running, and covers a 01:00 UTC
+run that the deployment spanned. A stopping machine cancels its timer and sets no
+new one.
+
+A check that fails, or takes longer than 30 seconds, is logged and retried after
+five minutes, or sooner if the timer is already set to run before that. Checks
+run one at a time, and neither a live import nor
+[`/opennominations`](slash-commands/open-nominations.md) waits for them.
+
+## Opening automatically
+
+After each live TP import in the bot (the [TP feed](tp-feed.md) or
+[`/importtp`](slash-commands/import-tp.md)), the competition it was for moves to
+`open` when all of these hold:
+
+- it takes nominations and has no stage yet
+- it has at least one played match, since nominations are about what happened
+  in matches
+- its deciding matches are not already all played (see
+  [Grace period](#grace-period)), so re-importing an old season opens nothing
+- no trophy that accepts nominations has been awarded for it
+
+These are checked against what is stored, not against what the import created,
+so a competition first added by a bulk import or a manual batch still opens,
+as does one whose earlier live import failed partway. An import of a roster or
+of the official team list is for no competition and opens none. Bulk imports
+never open anything.
+
+Every finished live import also runs the stage check right away, so a final or
+bronze match it brought starts the grace period without waiting. A failure to
+open or to check is logged and does not fail the import.
+
+## Opening by hand
+
+A league administrator can open a competition that did not open automatically
+with [`/opennominations`](slash-commands/open-nominations.md). It also accepts
+one whose deciding matches are already played, whose grace period then starts at
+once.
+
+## Grace period
+
+An `open` competition moves to `grace` once all of its deciding matches are
+played:
+
+| Competition                    | Deciding matches               |
+| ------------------------------ | ------------------------------ |
+| Season                         | The final and the bronze match |
+| Season with two playoff places | The final alone                |
+| Cup                            | The final                      |
+
+How many playoff places a season has is stored with the competition
+(`competitions.playoff_places`) by every TP import, live or bulk, from
+[TP's tournament data](../import-tp/file-format-tournament.md#playoff-places).
+A live import stores it before the bot opens the competition or checks its
+stage. A season whose number is unknown waits for the bronze match, so one with
+a match missing from the database never moves on without it.
+
+The deadline is the time the check notices this plus
+`NOMINATION_GRACE_PERIOD_HOURS` (a positive whole number of at most 8760, 2 by
+default). It is stored, so changing the setting does not move a grace period
+that has already started. When the deadline is reached, the bot moves the
+competition to `voting`.
+
+## Known limits
+
+- A competition stays `open` with no final imported, or with no bronze match
+  imported where one is expected.
+- A live import that does not finish opens nothing until a later import of the
+  competition does: one stopped by an error, such as TP refusing a request, or
+  by a deployment, or a TP notification refused while the bot restarts (see
+  [Production topology](production-topology.md#restarts-while-tp-imports-run)).
+- An old season with no imported final and no recorded award could be opened by
+  a live re-import.
+- A two-place season stays `open` after its final while its number of playoff
+  places is unknown: TP gives no single number, or the competition has not been
+  imported from TP since the bot began storing it. BBL has no such number, so it
+  is unknown for every season only BBL describes.

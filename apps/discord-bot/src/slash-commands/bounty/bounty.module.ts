@@ -6,11 +6,11 @@ import { Module } from '@nestjs/common';
 import { BountyAnnouncementsModule } from '../../bounty-announcements/bounty-announcements.module';
 import { InsightsModule } from '../../insights/insights.module';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
+import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryModule } from '../slash-command-registry.module';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
-import { BountyOptionIdService } from './bounty-option-id.service';
 import { BountyPhotoService } from './bounty-photo.service';
 import { BountyReplyService } from './bounty-reply.service';
 import { EditBountyCommandService } from './edit-bounty-command.service';
@@ -42,7 +42,7 @@ import { RemoveBountyCommandService } from './remove-bounty-command.service';
     RemoveBountyCommandService,
     ActiveBountyLookupService,
     BountyAutocompleteService,
-    BountyOptionIdService,
+    OptionIdService,
     BountyPhotoService,
     BountyReplyService,
     AutocompleteChoiceLabelService,

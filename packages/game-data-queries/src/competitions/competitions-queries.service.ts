@@ -3,20 +3,25 @@ import {
   and,
   competitionExternalIds,
   competitionGroups,
+  competitionNominations,
   competitions,
   competitionTeams,
   count,
   DB,
   eq,
   eras,
+  exists,
   externalSystems,
   ilike,
+  isNull,
   isPlayed,
   leagues,
   matches,
+  or,
   sql,
   teamEras,
   teams,
+  trophies,
 } from '@blood-bowl-tracker/db';
 import type { CompetitionType } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
@@ -277,6 +282,65 @@ export class CompetitionsQueriesService {
       .innerJoin(eras, eq(eras.id, competitions.eraId))
       .innerJoin(leagues, eq(leagues.id, eras.leagueId))
       .where(ilike(competitions.name, `${this.likePattern.escape(prefix)}%`))
+      .limit(limit);
+  }
+
+  /**
+   * Competitions whose name starts with `prefix` that take nominations and
+   * never opened for them, newest first. A competition takes nominations when
+   * a trophy accepting them is scoped to its group or its group's league.
+   */
+  searchUnopenedForNominations(
+    prefix: string,
+    limit: number,
+  ): Promise<
+    {
+      id: number;
+      name: string;
+      leagueName: string;
+      startDate: string | null;
+      endDate: string | null;
+    }[]
+  > {
+    return this.db
+      .select({
+        id: competitions.id,
+        name: competitions.name,
+        leagueName: leagues.name,
+        startDate: competitions.startDate,
+        endDate: competitions.endDate,
+      })
+      .from(competitions)
+      .innerJoin(
+        competitionGroups,
+        eq(competitionGroups.id, competitions.competitionGroupId),
+      )
+      .innerJoin(leagues, eq(leagues.id, competitionGroups.leagueId))
+      .leftJoin(
+        competitionNominations,
+        eq(competitionNominations.competitionId, competitions.id),
+      )
+      .where(
+        and(
+          ilike(competitions.name, `${this.likePattern.escape(prefix)}%`),
+          isNull(competitionNominations.id),
+          exists(
+            this.db
+              .select({ id: trophies.id })
+              .from(trophies)
+              .where(
+                and(
+                  eq(trophies.acceptsNominations, true),
+                  or(
+                    eq(trophies.competitionGroupId, competitionGroups.id),
+                    eq(trophies.leagueId, competitionGroups.leagueId),
+                  ),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(sql`${competitions.startDate} desc nulls last`, competitions.id)
       .limit(limit);
   }
 

@@ -12,8 +12,10 @@ read. See [file-format.md](./file-format.md) for the other pages.
 how many teams go on to the playoffs. Every downloaded league season gives `6`,
 and each played 6 playoff matches. Later phases and the downloaded cups give
 `null` or nothing. The parser exposes it as `playoffPlaces`, absent when TP
-gives none or when a tournament's categories disagree. It decides which playoff
-stages a season has: see
+gives none or when a tournament's categories disagree. The competition import
+stores it (see
+[playoff places](../import-tp-server/competition-import.md#competition)). It decides
+which playoff stages a season has: see
 [match category classification](./file-format-match.md#match-category-classification-phaseorderroundwinner).
 
 The main phase's `positionsImportant` (`2` in the same seasons) is a different

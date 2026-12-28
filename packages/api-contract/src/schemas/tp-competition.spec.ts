@@ -44,6 +44,20 @@ describe('ImportTpCompetitionSchema', () => {
     ).toBe(false);
   });
 
+  it("accepts the tournament's playoff places, and does without them", () => {
+    const withPlaces = {
+      ...input,
+      tournament: { ...input.tournament, playoffPlaces: 6 },
+    };
+
+    expect(
+      ImportTpCompetitionSchema.parse(withPlaces).tournament.playoffPlaces,
+    ).toBe(6);
+    expect(
+      ImportTpCompetitionSchema.parse(input).tournament.playoffPlaces,
+    ).toBeUndefined();
+  });
+
   it('rejects an empty era', () => {
     expect(
       ImportTpCompetitionSchema.safeParse({ ...input, era: '' }).success,

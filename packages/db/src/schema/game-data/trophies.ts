@@ -119,6 +119,11 @@ const trophiesTable = historyTrackedTable({
     // possible free skill. Not null with a default of false, so a trophy
     // nobody has curated for this grants none.
     grantsSkill: boolean('grants_skill').notNull().default(false),
+    // Whether coaches nominate players for this trophy. A competition takes
+    // nominations when such a trophy is scoped to its competition group or its
+    // group's league. Curated, with a default of false, so a trophy nobody has
+    // curated for this takes none.
+    acceptsNominations: boolean('accepts_nominations').notNull().default(false),
     // Where the trophy sits in every non-chronological trophy list (the
     // trophy catalog, a competition's awards, a group's or league's
     // trophies), ascending, with the name breaking ties; chronological award

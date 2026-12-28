@@ -1,0 +1,2 @@
+ALTER TABLE "game_data"."trophies" ADD COLUMN "accepts_nominations" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "game_data"."trophies_history" ADD COLUMN "accepts_nominations" boolean;

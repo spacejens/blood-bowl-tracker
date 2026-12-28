@@ -35,6 +35,30 @@ describe('ManualDataFileSchema trophies grantsSkill', () => {
   });
 });
 
+describe('ManualDataFileSchema trophies acceptsNominations', () => {
+  it('accepts a trophy stated as accepting nominations', () => {
+    expect(
+      ManualDataFileSchema.parse({
+        trophies: [{ ...entry, acceptsNominations: true }],
+      }).trophies[0]?.acceptsNominations,
+    ).toBe(true);
+  });
+
+  it('leaves an omitted flag undefined rather than defaulting it', () => {
+    const parsed = ManualDataFileSchema.parse({ trophies: [entry] });
+
+    expect(defined(parsed.trophies[0]).acceptsNominations).toBeUndefined();
+  });
+
+  it('rejects a flag that is not a boolean', () => {
+    expect(
+      ManualDataFileSchema.safeParse({
+        trophies: [{ ...entry, acceptsNominations: 'yes' }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe('ManualDataFileSchema trophies sortOrder', () => {
   it('accepts a stated integer sort order', () => {
     expect(

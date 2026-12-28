@@ -6,7 +6,7 @@ import type { LabelledBounty } from '@blood-bowl-tracker/game-data-queries';
 import { BountiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 
-import { BountyOptionIdService } from './bounty-option-id.service';
+import { OptionIdService } from '../option-id.service';
 import type { BountyErrorKind } from './bounty-reply.service';
 
 /**
@@ -18,7 +18,7 @@ import type { BountyErrorKind } from './bounty-reply.service';
 export class ActiveBountyLookupService {
   constructor(
     private readonly queries: BountiesQueriesService,
-    private readonly optionId: BountyOptionIdService,
+    private readonly optionId: OptionIdService,
   ) {}
 
   async find(

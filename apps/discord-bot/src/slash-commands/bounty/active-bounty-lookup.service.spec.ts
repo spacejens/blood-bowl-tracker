@@ -9,8 +9,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { OptionIdService } from '../option-id.service';
 import { ActiveBountyLookupService } from './active-bounty-lookup.service';
-import { BountyOptionIdService } from './bounty-option-id.service';
 
 const ACTIVE: LabelledBounty = {
   id: 7,
@@ -31,7 +31,7 @@ describe('ActiveBountyLookupService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         ActiveBountyLookupService,
-        BountyOptionIdService,
+        OptionIdService,
         { provide: BountiesQueriesService, useValue: queries },
       ],
     }).compile();

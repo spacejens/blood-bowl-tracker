@@ -14,6 +14,7 @@ export * from './game-data/coaches';
 export * from './game-data/competition-external-ids';
 export * from './game-data/competition-group-external-ids';
 export * from './game-data/competition-groups';
+export * from './game-data/competition-nominations';
 export * from './game-data/competition-teams';
 export * from './game-data/competitions';
 export * from './game-data/era-rules-sets';

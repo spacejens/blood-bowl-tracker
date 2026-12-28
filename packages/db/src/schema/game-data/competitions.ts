@@ -41,6 +41,10 @@ const competitionsTable = historyTrackedTable({
     // start date yet.
     startDate: date('start_date'),
     endDate: date('end_date'),
+    // How many teams go on to the playoffs. Null when unknown: BBL records no
+    // such number, and TP gives none for cups. A season with 2 places has no
+    // bronze match.
+    playoffPlaces: integer('playoff_places'),
   },
 });
 

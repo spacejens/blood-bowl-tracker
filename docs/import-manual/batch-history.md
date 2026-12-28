@@ -317,3 +317,13 @@ competition already uses this date, so a BBL import and the curated data agree.
 The entry restates only the end date and the competition's `tloeg.bbleague.se`
 id. It references only a competition batch 001 creates, and applies after batch
 023, in a plain `apply`.
+
+## 025-season-mvp-nominations
+
+Marks Season MVP as a trophy that accepts nominations (`acceptsNominations`),
+which makes it one coaches nominate players for in Major Season competitions.
+No competition takes nominations until this batch is applied. The entry
+restates batch 001's Season MVP, award rule and external id included, because
+the processor writes an omitted rule column as null, and states no sort order,
+so the one batch 019 curates stays; `curated-data-batch-025.spec.ts` keeps it
+in step with batch 001. It applies after batch 024, in a plain `apply`.

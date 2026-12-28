@@ -39,6 +39,9 @@ export const UpsertCompetitionSchema = z.object({
   // so an omitted value on create throws MissingRequiredFieldError. Real
   // classification is curated in tools/import-manual.
   competitionGroupId: z.number().int().optional(),
+  // Optional but not nullable: an importer that does not know the number
+  // omits it, which leaves the stored one alone. It is never cleared.
+  playoffPlaces: z.number().int().optional(),
   externalIds: z.array(ExternalIdSchema).min(1),
 });
 

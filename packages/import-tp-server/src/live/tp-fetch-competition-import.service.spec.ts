@@ -75,6 +75,7 @@ const BRACKET: TpBracket = {
     ruleSet: 25,
     phases: [],
     categoryIds: [22308],
+    playoffPlaces: 6,
   },
   matches: [
     bracketMatch({ id: '1' }),
@@ -254,7 +255,12 @@ describe('TpFetchCompetitionImportService', () => {
       inscriptionTeams: INSCRIPTION_TEAMS,
     });
     expect(competitionImport.importCompetition).toHaveBeenCalledWith({
-      tournament: { id: 18442, name: 'Säsong 30', slug: 's30' },
+      tournament: {
+        id: 18442,
+        name: 'Säsong 30',
+        slug: 's30',
+        playoffPlaces: 6,
+      },
       playedDates: BRACKET.playedDates,
       era: 'Fourth era',
       participantRosterIds: ['163386', '179769'],

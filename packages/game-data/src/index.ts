@@ -84,6 +84,14 @@ export {
   PlannedMatchesService,
   SurplusMatchTeamsError,
 } from './matches/planned-matches.service';
+export { NominationStagesModule } from './nominations/nomination-stages.module';
+export type {
+  AdvancedNominations,
+  AdvanceNominationsOptions,
+  OpenNominationsRefusal,
+  OpenNominationsResult,
+} from './nominations/nomination-stages.service';
+export { NominationStagesService } from './nominations/nomination-stages.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';
 export { PlayerFillService } from './player-fill/player-fill.service';
 export { PlayerFillReductionsRecordService } from './player-fill/player-fill-reductions-record.service';

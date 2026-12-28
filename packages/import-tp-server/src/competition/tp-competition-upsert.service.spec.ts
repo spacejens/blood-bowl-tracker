@@ -14,6 +14,7 @@ import {
   ImportResultService,
   UpsertRecorderService,
 } from '@blood-bowl-tracker/import-shared';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -274,6 +275,50 @@ describe('TpCompetitionUpsertService', () => {
     await expect(upsert()).resolves.toEqual(
       upsertedCompetition({ created: true }),
     );
+  });
+
+  it("stores a new competition's playoff places", async () => {
+    await service.upsertCompetition({
+      tournament: { ...TOURNAMENT, playoffPlaces: 6 },
+      playedDates: DATES,
+      era: 'Fourth era',
+      errors,
+    });
+
+    expect(competitions.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Major Season 30', playoffPlaces: 6 }),
+    );
+  });
+
+  it('stores the playoff places of an already-imported competition it otherwise leaves untouched', async () => {
+    competitions.resolve.mockResolvedValue({ found: true, id: 12 });
+    competitions.findById.mockResolvedValue(
+      storedCompetition('2026-01-10', null),
+    );
+
+    await service.upsertCompetition({
+      tournament: { ...TOURNAMENT, playoffPlaces: 2 },
+      playedDates: DATES,
+      era: 'Fourth era',
+      errors,
+    });
+
+    expect(competitions.upsert).toHaveBeenCalledWith({
+      playoffPlaces: 2,
+      teamEraIds: [],
+      externalIds: [
+        { externalSystemId: 1, externalId: '18442' },
+        { externalSystemId: 1, externalId: 'tloegbbl-sasong-30' },
+      ],
+    });
+  });
+
+  it('sends no playoff places when TP gives none, so a stored number is kept', async () => {
+    await upsert();
+
+    expect(
+      defined(competitions.upsert.mock.calls[0])[0].playoffPlaces,
+    ).toBeUndefined();
   });
 
   it('leaves name, era, type, dates and group untouched when the competition is already imported', async () => {

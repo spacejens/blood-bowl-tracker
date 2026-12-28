@@ -192,6 +192,9 @@ already-fetched, already-parsed input.
     - A finished overlay with no dated matches has nothing to derive an end date from and leaves it as stored.
   - **Type**
     - The matches' dates are classified by the same ≤ 3-day cup rule as [match import](match-import.md).
+  - **Playoff places**
+    - The tournament's number of [playoff places](../import-tp/file-format-tournament.md#playoff-places) is stored whenever TP gives one, by every upsert: a new competition, an overlay and a live match import's own upsert alike.
+    - When TP gives none, or no single number, the stored one is kept. [Nominations](../discord-bot/nominations.md#grace-period) read it to tell whether a season has a bronze match.
   - **Overlay**
     - An already-imported competition has its era, type and start date overwritten (and its end date, when finished) from this call's data.
     - With no new match dates only the end date reset applies.
@@ -244,7 +247,7 @@ Input:
 
 ```ts
 {
-  tournament: TpCompetitionTournament, // { id, name, slug }; slug is the name in TP's frontend URLs
+  tournament: TpCompetitionTournament, // { id, name, slug, playoffPlaces? }; slug is the name in TP's frontend URLs
   playedDates: Date[],            // ISO strings on the wire
   era: string,
   participantRosterIds: string[], // every registered team's TP roster id

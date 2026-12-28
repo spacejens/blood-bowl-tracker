@@ -17,6 +17,8 @@ import {
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
 import { Injectable } from '@nestjs/common';
 
+import { NominationImportService } from '../nominations/nomination-import.service';
+
 /** A classified TP page this bot knows how to import. */
 type ImportableTpPage = Exclude<TpPageClassification, { kind: 'unknown' }>;
 
@@ -103,7 +105,9 @@ export interface DispatchTpImportOptions {
  * `newCompetition` target imports a competition page only if that competition
  * was never imported (`onlyIfNew`).
  *
- * Game events published by an import carry the `tp-live` origin.
+ * Game events published by an import carry the `tp-live` origin. Once an
+ * import has finished, nominations are told which competition it was for,
+ * without the import waiting for them.
  */
 @Injectable()
 export class TpImportDispatchService {
@@ -114,11 +118,23 @@ export class TpImportDispatchService {
     private readonly teamImport: TpFetchTeamImportService,
     private readonly officialTeamsImport: TpFetchOfficialTeamsImportService,
     private readonly originContext: GameEventOriginContextService,
+    private readonly nominations: NominationImportService,
   ) {}
 
-  /** Runs the import under the `tp-live` game event origin. */
-  dispatch(options: DispatchTpImportOptions): Promise<TpImportOutcome> {
-    return this.originContext.run('tp-live', () => this.route(options));
+  /**
+   * Runs the import under the `tp-live` game event origin, then lets
+   * nominations react to what it stored, in the background.
+   */
+  async dispatch(options: DispatchTpImportOptions): Promise<TpImportOutcome> {
+    const outcome = await this.originContext.run('tp-live', () =>
+      this.route(options),
+    );
+    // Not awaited, so a stalled query cannot hold up the import; it never
+    // rejects.
+    void this.nominations.afterImport(
+      'tournamentSlug' in outcome ? outcome.tournamentSlug : undefined,
+    );
+    return outcome;
   }
 
   private async route({

@@ -7,6 +7,7 @@ export * from './game-events';
 export * from './keywords';
 export * from './match-events';
 export * from './matches';
+export * from './nominations';
 export * from './player-characteristics';
 export * from './player-statuses';
 export * from './rules-sets';

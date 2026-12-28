@@ -46,6 +46,7 @@ import { DeepdiveAutocompleteService } from './deepdive-autocomplete.service';
 import { DeepdiveCommandService } from './deepdive-command.service';
 import { DeepdiveTargetResolverService } from './deepdive-target-resolver.service';
 import { InsightsCommandService } from './insights-command.service';
+import { NominationCommandsModule } from './nomination/nomination-commands.module';
 import { OnThisDateCommandService } from './on-this-date-command.service';
 import { SlashCommandRegistryModule } from './slash-command-registry.module';
 
@@ -70,10 +71,13 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // dependencies, including packages/import-tp-server.
   // BountyModule supplies the admin-role bounty commands (/addbounty,
   // /editbounty, /removebounty) and their own dependencies.
+  // NominationCommandsModule supplies the admin-role /opennominations command
+  // and its own dependencies.
   // SlashCommandRegistryModule supplies the shared SlashCommandRegistryService
   // singleton that the command services of this module, DebugModule,
-  // AdminModule and BountyModule register against - see that module's doc
-  // comment for why it is pulled out rather than provided directly here.
+  // AdminModule, BountyModule and NominationCommandsModule register against -
+  // see that module's doc comment for why it is pulled out rather than provided
+  // directly here.
   // TpLinksModule supplies the deepdives' Show in TP links.
   // ClockService also arrives transitively through InsightsModule's exports.
   // ErrorLogService is dependency-free and provided here for the player
@@ -87,6 +91,7 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
     DebugModule,
     AdminModule,
     BountyModule,
+    NominationCommandsModule,
     SlashCommandRegistryModule,
     TpLinksModule,
   ],

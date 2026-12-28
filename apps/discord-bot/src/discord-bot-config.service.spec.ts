@@ -326,6 +326,29 @@ describe('DiscordBotConfigService', () => {
     expect(service.getDefaultLeagueName()).toBeUndefined();
   });
 
+  it.each([
+    [undefined, 2],
+    ['', 2],
+    ['6', 6],
+    ['8760', 8760],
+  ])('reads a grace period of %j as %i hours', (value, hours) => {
+    vi.mocked(configService.get).mockReturnValue(value);
+    expect(service.getNominationGracePeriodHours()).toBe(hours);
+    expect(configService.get).toHaveBeenCalledWith(
+      'NOMINATION_GRACE_PERIOD_HOURS',
+    );
+  });
+
+  it.each(['0', '-1', '1.5', 'two', ' ', '8761', '1000000000000'])(
+    'rejects a grace period of %j',
+    (value) => {
+      vi.mocked(configService.get).mockReturnValue(value);
+      expect(() => service.getNominationGracePeriodHours()).toThrow(
+        'NOMINATION_GRACE_PERIOD_HOURS must be a positive whole number of at most 8760',
+      );
+    },
+  );
+
   it('returns the configured admin command role id', () => {
     vi.mocked(configService.get).mockImplementation((key: string) =>
       key === 'ADMIN_COMMAND_DISCORD_ROLE_ID'

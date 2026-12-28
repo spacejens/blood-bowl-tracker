@@ -354,6 +354,13 @@ describe('schema', () => {
     expect(trophies.grantsSkill.default).toBe(false);
   });
 
+  it('exports trophies.accepts_nominations as a not-null boolean defaulting to false', () => {
+    expect(trophies.acceptsNominations).toBeDefined();
+    expect(trophies.acceptsNominations.getSQLType()).toBe('boolean');
+    expect(trophies.acceptsNominations.notNull).toBe(true);
+    expect(trophies.acceptsNominations.default).toBe(false);
+  });
+
   it('exports trophies.sort_order as a not-null integer with no default', () => {
     // Curated display order of the trophy catalog. No column default: the
     // seed value depends on recipient_kind, which a column default cannot

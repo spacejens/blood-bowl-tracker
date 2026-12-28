@@ -21,6 +21,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { NominationImportService } from '../nominations/nomination-import.service';
+import type { TpImportTarget } from './tp-import-dispatch.service';
 import { TpImportDispatchService } from './tp-import-dispatch.service';
 
 const one: ImportResult = { success: true, imported: 1, errors: [] };
@@ -68,8 +70,10 @@ describe('TpImportDispatchService', () => {
   let teamImport: MockProxy<TpFetchTeamImportService>;
   let officialTeamsImport: MockProxy<TpFetchOfficialTeamsImportService>;
   let originContext: MockProxy<GameEventOriginContextService>;
+  let nominations: MockProxy<NominationImportService>;
 
   beforeEach(async () => {
+    nominations = mock<NominationImportService>();
     competitionImport = mock<TpFetchCompetitionImportService>();
     matchImport = mock<TpFetchMatchImportService>();
     matchTeamsImport = mock<TpFetchMatchTeamsImportService>();
@@ -92,6 +96,7 @@ describe('TpImportDispatchService', () => {
           useValue: officialTeamsImport,
         },
         { provide: GameEventOriginContextService, useValue: originContext },
+        { provide: NominationImportService, useValue: nominations },
       ],
     }).compile();
     service = moduleRef.get(TpImportDispatchService);
@@ -374,5 +379,82 @@ describe('TpImportDispatchService', () => {
       result: OFFICIAL_TEAMS_RESULT,
     });
     expect(officialTeamsImport.importOfficialTeams).toHaveBeenCalledWith();
+  });
+
+  it.each<TpImportTarget>([
+    { kind: 'competition', tournamentSlug: 's30' },
+    { kind: 'competitionScores', tournamentSlug: 's30' },
+    { kind: 'newCompetition', tournamentSlug: 's30' },
+    { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
+    { kind: 'matchTeams', tournamentSlug: 's30', matchId: '576264' },
+  ])(
+    'tells nominations about the competition once a $kind import finished',
+    async (page) => {
+      const steps: string[] = [];
+      const finish = <T>(result: T) => {
+        return async (): Promise<T> => {
+          await Promise.resolve();
+          steps.push('imported');
+          return result;
+        };
+      };
+      competitionImport.importCompetition.mockImplementation(
+        finish(COMPETITION_RESULT),
+      );
+      matchImport.importMatch.mockImplementation(finish(MATCH_RESULT));
+      matchTeamsImport.importMatchTeams.mockImplementation(
+        finish(MATCH_TEAMS_RESULT),
+      );
+      nominations.afterImport.mockImplementation((slug) => {
+        steps.push(`nominations ${String(slug)}`);
+        return Promise.resolve();
+      });
+
+      await service.dispatch({ page });
+
+      expect(steps).toEqual(['imported', 'nominations s30']);
+    },
+  );
+
+  it('does not wait for nominations before returning the outcome', async () => {
+    competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+    nominations.afterImport.mockReturnValue(
+      Promise.withResolvers<never>().promise,
+    );
+
+    await expect(
+      service.dispatch({
+        page: { kind: 'competition', tournamentSlug: 's30' },
+      }),
+    ).resolves.toMatchObject({ tournamentSlug: 's30' });
+  });
+
+  it.each<TpImportTarget>([
+    { kind: 'roster', rosterId: '163386' },
+    { kind: 'officialTeams' },
+  ])(
+    'tells nominations that a $kind import named no competition',
+    async (page) => {
+      teamImport.importTeam.mockResolvedValue(TEAM_RESULT);
+      officialTeamsImport.importOfficialTeams.mockResolvedValue(
+        OFFICIAL_TEAMS_RESULT,
+      );
+
+      await service.dispatch({ page });
+
+      expect(nominations.afterImport.mock.calls).toEqual([[undefined]]);
+    },
+  );
+
+  it('does not tell nominations about an import that threw', async () => {
+    const error = new Error('boom');
+    competitionImport.importCompetition.mockRejectedValue(error);
+
+    await expect(
+      service.dispatch({
+        page: { kind: 'competition', tournamentSlug: 's30' },
+      }),
+    ).rejects.toThrow(error);
+    expect(nominations.afterImport).not.toHaveBeenCalled();
   });
 });

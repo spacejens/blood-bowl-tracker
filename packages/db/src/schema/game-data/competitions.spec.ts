@@ -14,9 +14,12 @@ describe('competitions', () => {
     },
   );
 
-  it.each(['start_date', 'end_date'])('leaves %s nullable', (name) => {
-    expect(column(name)?.notNull).toBe(false);
-  });
+  it.each(['start_date', 'end_date', 'playoff_places'])(
+    'leaves %s nullable',
+    (name) => {
+      expect(column(name)?.notNull).toBe(false);
+    },
+  );
 
   it('leaves start_date nullable in the history table too', () => {
     const historyColumn = getTableConfig(competitionsHistory).columns.find(
