@@ -37,7 +37,7 @@ describe('NominatorNamesService', () => {
     );
 
     await expect(
-      service.resolve(['111', '222', '111'], 'guild-1'),
+      service.resolve(['111', '222', '111'], 'guild-1', 900),
     ).resolves.toEqual(
       new Map([
         ['111', 'name of 111'],
@@ -55,7 +55,7 @@ describe('NominatorNamesService', () => {
     displayNames.displayName.mockRejectedValueOnce(error);
     displayNames.displayName.mockResolvedValueOnce('Second');
 
-    await expect(service.resolve(['111', '222'], null)).resolves.toEqual(
+    await expect(service.resolve(['111', '222'], null, 900)).resolves.toEqual(
       new Map([['222', 'Second']]),
     );
     expect(errorLog.logWarn).toHaveBeenCalledWith(
@@ -72,11 +72,32 @@ describe('NominatorNamesService', () => {
       Promise.resolve(fallback),
     );
 
-    await expect(service.resolve(['111'], null)).resolves.toEqual(new Map());
-    expect(timeout.run).toHaveBeenCalledWith(expect.any(Promise), null, 1500);
+    await expect(service.resolve(['111'], null, 900)).resolves.toEqual(
+      new Map(),
+    );
+    expect(timeout.run).toHaveBeenCalledWith(expect.any(Promise), null, 900);
     expect(warn).toHaveBeenCalledWith(
       'Timed out looking up the display name of Discord user 111',
     );
     warn.mockRestore();
   });
+
+  it.each([0, -500])(
+    'looks nobody up and logs each user when %s ms are left',
+    async (timeoutMs) => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(vi.fn());
+
+      await expect(
+        service.resolve(['111', '222', '111'], null, timeoutMs),
+      ).resolves.toEqual(new Map());
+      expect(displayNames.displayName).not.toHaveBeenCalled();
+      expect(warn.mock.calls).toEqual([
+        ['No time left to look up the display name of Discord user 111'],
+        ['No time left to look up the display name of Discord user 222'],
+      ]);
+      warn.mockRestore();
+    },
+  );
 });

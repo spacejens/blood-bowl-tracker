@@ -6,7 +6,7 @@ import type {
   ChatInputCommandInteraction,
 } from 'discord.js';
 import { MessageFlags } from 'discord.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
@@ -78,6 +78,11 @@ describe('RemoveNominationCommandService', () => {
       ],
     }).compile();
     service = moduleRef.get(RemoveNominationCommandService);
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('registers /removenomination for everyone, as acting for its invoker', () => {
@@ -197,6 +202,7 @@ describe('RemoveNominationCommandService', () => {
     expect(nominatorNames.resolve).toHaveBeenCalledWith(
       ['222', '333'],
       'guild-1',
+      2000,
     );
     expect(choiceLabels.textChoice.mock.calls).toEqual([
       [
@@ -210,4 +216,29 @@ describe('RemoveNominationCommandService', () => {
       ['6', { name: 'Griff', suffix: ' (Major Season 32): Fouls' }],
     ]);
   });
+
+  it.each([
+    [1200, 800],
+    [2500, -500],
+  ])(
+    'leaves the name lookups what a %s ms query left of the time budget',
+    async (queryMs, leftMs) => {
+      remover.of.mockReturnValue({ discordUserId: '111', isAdmin: true });
+      nominations.searchRemovable.mockImplementation(() => {
+        vi.advanceTimersByTime(queryMs);
+        return Promise.resolve([
+          nominationDetail({ nominatorDiscordUserId: '222' }),
+        ]);
+      });
+      nominatorNames.resolve.mockResolvedValue(new Map());
+
+      await suggest();
+
+      expect(nominatorNames.resolve).toHaveBeenCalledWith(
+        ['222'],
+        'guild-1',
+        leftMs,
+      );
+    },
+  );
 });

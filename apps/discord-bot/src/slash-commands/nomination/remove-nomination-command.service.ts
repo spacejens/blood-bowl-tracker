@@ -31,6 +31,12 @@ import { NominatorNamesService } from './nominator-names.service';
 /** Discord shows at most 25 autocomplete choices. */
 const MAX_AUTOCOMPLETE_CHOICES = 25;
 
+/**
+ * How long building the suggestions may take before names are left out.
+ * Discord waits 3 seconds for an autocomplete answer.
+ */
+const SUGGESTION_BUDGET_MS = 2_000;
+
 /** What the reply says for each reason a nomination was not removed. */
 const REFUSAL_MESSAGES: Record<RemoveNominationRefusal, string> = {
   not_found: REMOVE_NOMINATION_NOT_FOUND_MESSAGE,
@@ -114,6 +120,7 @@ export class RemoveNominationCommandService implements OnModuleInit {
   private async suggest(
     interaction: AutocompleteInteraction,
   ): Promise<AutocompleteChoice[]> {
+    const deadline = Date.now() + SUGGESTION_BUDGET_MS;
     const by = this.remover.of(interaction);
     const removable = await this.nominations.searchRemovable({
       prefix: interaction.options.getFocused(),
@@ -125,6 +132,7 @@ export class RemoveNominationCommandService implements OnModuleInit {
       ? await this.nominatorNames.resolve(
           removable.map((nomination) => nomination.nominatorDiscordUserId),
           interaction.guildId,
+          deadline - Date.now(),
         )
       : new Map<string, string>();
     return removable.map((nomination) => {

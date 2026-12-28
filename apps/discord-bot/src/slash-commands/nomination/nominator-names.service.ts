@@ -5,12 +5,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 
 /**
- * How long one name lookup may take. Autocomplete must be answered within
- * Discord's 3 seconds, which the nominations query shares.
- */
-const LOOKUP_TIMEOUT_MS = 1_500;
-
-/**
  * The display names of the people behind nominations, for suggestions. A
  * lookup that fails or takes too long is logged and left out of the result.
  */
@@ -24,14 +18,30 @@ export class NominatorNamesService {
     private readonly errorLog: ErrorLogService,
   ) {}
 
-  /** Names by user id, looked up in parallel, once per distinct id. */
+  /**
+   * Names by user id, looked up in parallel, once per distinct id. Each lookup
+   * may take `timeoutMs`; with no time left, nobody is looked up.
+   */
   async resolve(
     userIds: string[],
     guildId: string | null,
+    timeoutMs: number,
   ): Promise<Map<string, string>> {
+    const distinct = [...new Set(userIds)];
+    if (timeoutMs <= 0) {
+      for (const userId of distinct) {
+        this.logger.warn(
+          `No time left to look up the display name of Discord user ${userId}`,
+        );
+      }
+      return new Map();
+    }
     const found = await Promise.all(
-      [...new Set(userIds)].map(async (userId) => {
-        const name = await this.lookUp(userId, guildId);
+      distinct.map(async (userId) => {
+        const name = await this.lookUp(userId, {
+          guildId,
+          timeoutMs,
+        });
         return name === undefined ? [] : [[userId, name] as const];
       }),
     );
@@ -40,7 +50,7 @@ export class NominatorNamesService {
 
   private async lookUp(
     userId: string,
-    guildId: string | null,
+    { guildId, timeoutMs }: { guildId: string | null; timeoutMs: number },
   ): Promise<string | undefined> {
     const work = this.displayNames
       .displayName(userId, guildId)
@@ -56,7 +66,7 @@ export class NominatorNamesService {
     const name = await this.timeout.run<string | null | undefined>(
       work,
       null,
-      LOOKUP_TIMEOUT_MS,
+      timeoutMs,
     );
     if (name === null) {
       this.logger.warn(
