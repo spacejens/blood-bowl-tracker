@@ -3,6 +3,7 @@ import {
   CompetitionsQueriesModule,
   NominationsQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
@@ -20,6 +21,7 @@ import { NominationPlayerOptionService } from './nomination-player-option.servic
 import { NominationRemoverService } from './nomination-remover.service';
 import { NominationsCommandService } from './nominations-command.service';
 import { NominationsPageHandlerService } from './nominations-page-handler.service';
+import { NominatorNamesService } from './nominator-names.service';
 import { OpenNominationsCommandService } from './open-nominations-command.service';
 import { RemoveNominationCommandService } from './remove-nomination-command.service';
 
@@ -58,6 +60,8 @@ import { RemoveNominationCommandService } from './remove-nomination-command.serv
     NominationListPagesService,
     RemoveNominationCommandService,
     NominationRemoverService,
+    NominatorNamesService,
+    ErrorLogService,
     OpenNominationsCommandService,
     OptionIdService,
     AutocompleteChoiceLabelService,

@@ -26,6 +26,7 @@ import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.ser
 import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { NominationRemoverService } from './nomination-remover.service';
+import { NominatorNamesService } from './nominator-names.service';
 
 /** Discord shows at most 25 autocomplete choices. */
 const MAX_AUTOCOMPLETE_CHOICES = 25;
@@ -55,6 +56,7 @@ export class RemoveNominationCommandService implements OnModuleInit {
     private readonly optionId: OptionIdService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
     private readonly text: NominationTextService,
+    private readonly nominatorNames: NominatorNamesService,
   ) {}
 
   onModuleInit(): void {
@@ -112,18 +114,27 @@ export class RemoveNominationCommandService implements OnModuleInit {
   private async suggest(
     interaction: AutocompleteInteraction,
   ): Promise<AutocompleteChoice[]> {
+    const by = this.remover.of(interaction);
     const removable = await this.nominations.searchRemovable({
       prefix: interaction.options.getFocused(),
       limit: MAX_AUTOCOMPLETE_CHOICES,
-      by: this.remover.of(interaction),
+      by,
     });
-    return removable.map((nomination) =>
-      this.choiceLabels.choice(
-        nomination.id,
-        nomination.playerName,
-        ` (${nomination.competitionName}): ${this.text.reason(nomination.reason)}`,
-      ),
-    );
+    // Only an administrator is offered other people's nominations.
+    const names = by.isAdmin
+      ? await this.nominatorNames.resolve(
+          removable.map((nomination) => nomination.nominatorDiscordUserId),
+          interaction.guildId,
+        )
+      : new Map<string, string>();
+    return removable.map((nomination) => {
+      const name = names.get(nomination.nominatorDiscordUserId);
+      return this.choiceLabels.textChoice(String(nomination.id), {
+        name: nomination.playerName,
+        ...(name !== undefined && { qualifier: `, by ${name}` }),
+        suffix: ` (${nomination.competitionName}): ${this.text.reason(nomination.reason)}`,
+      });
+    });
   }
 
   private reply(content: string): CommandReply {

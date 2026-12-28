@@ -20,6 +20,12 @@ The command takes one required option, `nomination`. It suggests the
 nominations the user can remove whose player's name starts with the typed text,
 newest first, at most 25, each with the player, the competition and the reason.
 
+A league administrator also sees who made each nomination, after the player:
+their display name in the server, or their Discord display name when they are no
+longer a member or the command is run in a direct message. A name Discord does
+not give in time, or at all, is left out of its suggestion, and the failure is
+logged.
+
 ## The reply
 
 The reply is private (ephemeral). On success it names the player and the

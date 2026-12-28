@@ -20,6 +20,7 @@ import {
   DiscordClientService,
   DiscordRestFactoryModule,
   DiscordRestFactoryService,
+  UserDisplayNameService,
 } from './index';
 
 describe('DiscordClientModule', () => {
@@ -136,6 +137,22 @@ describe('DiscordClientModule', () => {
 
     expect(moduleRef.get(DiscordClientService)).toBeInstanceOf(
       DiscordClientService,
+    );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides UserDisplayNameService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(UserDisplayNameService)).toBeInstanceOf(
+      UserDisplayNameService,
     );
   });
 

@@ -25,6 +25,7 @@ import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.ser
 import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { NominationRemoverService } from './nomination-remover.service';
+import { NominatorNamesService } from './nominator-names.service';
 import { RemoveNominationCommandService } from './remove-nomination-command.service';
 
 const caller = { discordUserId: '111', isAdmin: false };
@@ -48,6 +49,8 @@ describe('RemoveNominationCommandService', () => {
   let remover: MockProxy<NominationRemoverService>;
   let choiceLabels: MockProxy<AutocompleteChoiceLabelService>;
 
+  let nominatorNames: MockProxy<NominatorNamesService>;
+
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
     nominations = mock<NominationsQueriesService>();
@@ -60,6 +63,7 @@ describe('RemoveNominationCommandService', () => {
     remover = mock<NominationRemoverService>();
     remover.of.mockReturnValue(caller);
     choiceLabels = mock<AutocompleteChoiceLabelService>();
+    nominatorNames = mock<NominatorNamesService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         RemoveNominationCommandService,
@@ -70,6 +74,7 @@ describe('RemoveNominationCommandService', () => {
         { provide: NominationPostsService, useValue: posts },
         { provide: NominationRemoverService, useValue: remover },
         { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
+        { provide: NominatorNamesService, useValue: nominatorNames },
       ],
     }).compile();
     service = moduleRef.get(RemoveNominationCommandService);
@@ -143,28 +148,66 @@ describe('RemoveNominationCommandService', () => {
     await expect(service.execute(run())).resolves.toEqual(privately(content));
   });
 
-  it('suggests what the caller may remove', async () => {
+  /** What typing "Gr" in the option suggests. */
+  async function suggest() {
+    const typing = mockDeep<AutocompleteInteraction>();
+    typing.guildId = 'guild-1';
+    typing.options.getFocused.mockReturnValue('Gr');
+    const choices = await service.buildCommand().autocomplete?.(typing);
+    return { typing, choices };
+  }
+
+  it('suggests what the caller may remove, naming nobody', async () => {
     const choice = { name: 'a label', value: '5' };
     nominations.searchRemovable.mockResolvedValue([
       nominationDetail({ reason: 'Three\ntouchdowns' }),
     ]);
-    choiceLabels.choice.mockReturnValue(choice);
-    const typing = mockDeep<AutocompleteInteraction>();
-    typing.options.getFocused.mockReturnValue('Gr');
+    choiceLabels.textChoice.mockReturnValue(choice);
 
-    await expect(
-      service.buildCommand().autocomplete?.(typing),
-    ).resolves.toEqual([choice]);
+    const { typing, choices } = await suggest();
+
+    expect(choices).toEqual([choice]);
     expect(remover.of).toHaveBeenCalledWith(typing);
     expect(nominations.searchRemovable).toHaveBeenCalledWith({
       prefix: 'Gr',
       limit: 25,
       by: caller,
     });
-    expect(choiceLabels.choice).toHaveBeenCalledWith(
-      5,
-      'Griff',
-      ' (Major Season 32): Three touchdowns',
+    expect(choiceLabels.textChoice).toHaveBeenCalledWith('5', {
+      name: 'Griff',
+      suffix: ' (Major Season 32): Three touchdowns',
+    });
+    expect(nominatorNames.resolve).not.toHaveBeenCalled();
+  });
+
+  it('names the nominators to an administrator, where known', async () => {
+    remover.of.mockReturnValue({ discordUserId: '111', isAdmin: true });
+    nominations.searchRemovable.mockResolvedValue([
+      nominationDetail({ nominatorDiscordUserId: '222', reason: 'Fouls' }),
+      nominationDetail({
+        id: 6,
+        nominatorDiscordUserId: '333',
+        reason: 'Fouls',
+      }),
+    ]);
+    nominatorNames.resolve.mockResolvedValue(new Map([['222', 'Coach Bob']]));
+
+    await suggest();
+
+    expect(nominatorNames.resolve).toHaveBeenCalledWith(
+      ['222', '333'],
+      'guild-1',
     );
+    expect(choiceLabels.textChoice.mock.calls).toEqual([
+      [
+        '5',
+        {
+          name: 'Griff',
+          qualifier: ', by Coach Bob',
+          suffix: ' (Major Season 32): Fouls',
+        },
+      ],
+      ['6', { name: 'Griff', suffix: ' (Major Season 32): Fouls' }],
+    ]);
   });
 });

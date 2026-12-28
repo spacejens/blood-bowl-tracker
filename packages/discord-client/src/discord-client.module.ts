@@ -20,6 +20,7 @@ import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
 import { ShareReplyService } from './share-reply.service';
+import { UserDisplayNameService } from './user-display-name.service';
 
 export interface DiscordClientModuleOptions {
   token: string;
@@ -74,12 +75,14 @@ export class DiscordClientModule {
         BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
       ],
       exports: [
         DiscordClientService,
         BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
@@ -123,12 +126,14 @@ export class DiscordClientModule {
         BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
       ],
       exports: [
         DiscordClientService,
         BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
