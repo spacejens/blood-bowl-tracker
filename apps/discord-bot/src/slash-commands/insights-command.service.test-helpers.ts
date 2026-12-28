@@ -26,6 +26,7 @@ import { FactTreeNavigationService } from '../insights/fact-tree-navigation.serv
 import type { CoachAverageToplistService } from '../insights/facts/coach-average-toplist.service';
 import type { CoachBountyToplistService } from '../insights/facts/coach-bounty-toplist.service';
 import type { CoachToplistService } from '../insights/facts/coach-toplist.service';
+import type { CoachesListService } from '../insights/facts/coaches-list.service';
 import type { CompetitionGroupsListService } from '../insights/facts/competition-groups-list.service';
 import type { DateToplistFactsService } from '../insights/facts/date-toplist.service';
 import type { ErasListService } from '../insights/facts/eras-list.service';
@@ -93,6 +94,7 @@ export interface FactTreeMocks {
   coachBountyToplist: MockProxy<CoachBountyToplistService>;
   teamBountyToplist: MockProxy<TeamBountyToplistService>;
   playerBountyToplist: MockProxy<PlayerBountyToplistService>;
+  coachesList: MockProxy<CoachesListService>;
   erasList: MockProxy<ErasListService>;
   competitionGroupsList: MockProxy<CompetitionGroupsListService>;
   statsSummary: MockProxy<StatsSummaryFactsService>;
@@ -280,6 +282,9 @@ function makeFactTreeMocks(): FactTreeMocks {
     sampleToplistReply('1. 40 grinders — 150000'),
   );
 
+  const coachesList = mock<CoachesListService>();
+  coachesList.resolve.mockResolvedValue('coaches list');
+
   const erasList = mock<ErasListService>();
   erasList.resolve.mockResolvedValue({
     embeds: [{ title: 'Eras', description: ERAS_LIST_NO_DATA_MESSAGE }],
@@ -337,6 +342,7 @@ function makeFactTreeMocks(): FactTreeMocks {
     coachBountyToplist,
     teamBountyToplist,
     playerBountyToplist,
+    coachesList,
     erasList,
     competitionGroupsList,
     statsSummary,

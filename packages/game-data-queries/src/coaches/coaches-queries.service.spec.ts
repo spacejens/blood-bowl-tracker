@@ -743,6 +743,19 @@ describe('CoachesQueriesService', () => {
       );
       expect(db.select).not.toHaveBeenCalled();
     });
+
+    it('listCoachesWithTeamCount delegates to CoachParticipationCountsService with the scope', async () => {
+      const rows = [{ id: 1, name: 'Roze Madder', teamCount: 3 }];
+      coachParticipationCounts.listCoachesWithTeamCount.mockResolvedValue(rows);
+      const { db } = await build();
+      await expect(
+        service.listCoachesWithTeamCount({ leagueId: 9 }),
+      ).resolves.toEqual(rows);
+      expect(
+        coachParticipationCounts.listCoachesWithTeamCount,
+      ).toHaveBeenCalledWith({ leagueId: 9 });
+      expect(db.select).not.toHaveBeenCalled();
+    });
   });
 
   describe('countTrophiesByCoach', () => {

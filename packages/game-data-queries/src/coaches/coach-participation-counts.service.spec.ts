@@ -268,4 +268,60 @@ describe('CoachParticipationCountsService', () => {
       expect(isCountDistinct(selectedFields.count)).toBe(true);
     });
   });
+
+  describe('listCoachesWithTeamCount', () => {
+    it('lists every coach when unscoped, keeping those without a team', async () => {
+      const rows = [
+        { id: 1, name: 'Roze Madder', teamCount: 3 },
+        { id: 2, name: 'Grashnak', teamCount: 0 },
+      ];
+      const { db, chains } = await build(rows);
+      await expect(
+        service.listCoachesWithTeamCount(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual(rows);
+      const query = defined(chains[0]);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(extractJoinColumns(firstCallArg(query.leftJoin, 0, 1))).toEqual([
+        'teams.coach_id',
+        'coaches.id',
+      ]);
+      const selectedFields = firstCallArg(db.select, 0, 0) as {
+        teamCount: unknown;
+      };
+      expect(isCountDistinct(selectedFields.teamCount)).toBe(true);
+    });
+
+    it.each([
+      {
+        scopeName: 'league',
+        scope: { leagueId: 9 },
+        column: 'eras.league_id',
+        id: 9,
+      },
+      {
+        scopeName: 'era',
+        scope: { eraId: 20 },
+        column: 'team_eras.era_id',
+        id: 20,
+      },
+    ])(
+      'lists only coaches with a team in the $scopeName, counting distinct teams',
+      async ({ scope, column, id }) => {
+        const rows = [{ id: 1, name: 'Roze Madder', teamCount: 2 }];
+        const { db, chains } = await build(rows);
+        await expect(service.listCoachesWithTeamCount(scope)).resolves.toEqual(
+          rows,
+        );
+        const query = defined(chains[0]);
+        expect(query.leftJoin).not.toHaveBeenCalled();
+        const where = firstCallArg(query.where);
+        expect(extractJoinColumns(where)).toEqual([column]);
+        expect(extractAllFilterValues(where)).toEqual([id]);
+        const selectedFields = firstCallArg(db.select, 0, 0) as {
+          teamCount: unknown;
+        };
+        expect(isCountDistinct(selectedFields.teamCount)).toBe(true);
+      },
+    );
+  });
 });

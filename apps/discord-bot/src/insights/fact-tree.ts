@@ -8,6 +8,13 @@ import type { FactNode, FactTreeDeps } from './fact-tree.types';
 export function buildFactTree(deps: FactTreeDeps): FactNode {
   return {
     coach: {
+      list: {
+        supportsLeague: true,
+        supportsEra: true,
+        supportsCompetition: false,
+        supportsMatchCategory: false,
+        resolve: (scope) => deps.coachesList.resolve(scope),
+      },
       toplist: {
         matches: {
           played: {

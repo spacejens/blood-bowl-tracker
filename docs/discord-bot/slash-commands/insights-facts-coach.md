@@ -1,7 +1,8 @@
 # `/insights` coach facts
 
 The `coach.toplist.*` facts of [`/insights`](insights.md), which describes
-how a fact path is chosen and which scope options apply.
+how a fact path is chosen and which scope options apply. The unranked
+`coach.list` is with the [other facts](insights-facts-other.md#coaches).
 
 ## Matches, teams and eras
 

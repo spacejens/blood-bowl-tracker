@@ -329,16 +329,26 @@ describe('buildFactTree competition capabilities', () => {
     expect(leaf.supportsCompetition).toBe(false);
     expect(leaf.supportsMatchCategory).toBe(false);
   });
+
+  it('scopes coach.list to league and era only', () => {
+    const tree = buildFactTree(stubFactTreeDeps());
+    const leaf = factTreeNavigation.resolvePath(tree, 'coach.list') as FactLeaf;
+    expect(leaf.supportsLeague).toBe(true);
+    expect(leaf.supportsEra).toBe(true);
+    expect(leaf.supportsCompetition).toBe(false);
+    expect(leaf.supportsMatchCategory).toBe(false);
+  });
 });
 
 describe('buildFactTree match category capabilities', () => {
-  it('excludes exactly the thirty-one leaves that are not scoped to matches', () => {
+  it('excludes exactly the thirty-two leaves that are not scoped to matches', () => {
     const tree = buildFactTree(stubFactTreeDeps());
     const unsupported = factTreeNavigation
       .collectLeaves(tree)
       .filter((leaf) => !leaf.supportsMatchCategory);
     expect(unsupported).toEqual(
       expect.arrayContaining([
+        factTreeNavigation.resolvePath(tree, 'coach.list'),
         factTreeNavigation.resolvePath(tree, 'coach.toplist.teams'),
         factTreeNavigation.resolvePath(tree, 'coach.toplist.eras.active'),
         factTreeNavigation.resolvePath(tree, 'coach.toplist.trophies.won'),
@@ -386,7 +396,7 @@ describe('buildFactTree match category capabilities', () => {
         ),
       ]),
     );
-    expect(unsupported).toHaveLength(31);
+    expect(unsupported).toHaveLength(32);
   });
 
   it('supports the match category on every other leaf', () => {
