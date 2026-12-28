@@ -19,6 +19,7 @@ import { EditBountyCommandService } from './bounty/edit-bounty-command.service';
 import { RemoveBountyCommandService } from './bounty/remove-bounty-command.service';
 import { DeepdiveCommandService } from './deepdive-command.service';
 import { InsightsCommandService } from './insights-command.service';
+import { NominateCommandService } from './nomination/nominate-command.service';
 import { OpenNominationsCommandService } from './nomination/open-nominations-command.service';
 import { SlashCommandsModule } from './slash-commands.module';
 
@@ -113,8 +114,12 @@ describe('SlashCommandsModule', () => {
     );
   });
 
-  it('resolves the nomination admin command with its dependencies wired', async () => {
+  it('resolves the nomination commands with their dependencies wired', async () => {
     const moduleRef = await compileModule();
+
+    expect(moduleRef.get(NominateCommandService)).toBeInstanceOf(
+      NominateCommandService,
+    );
 
     expect(moduleRef.get(OpenNominationsCommandService)).toBeInstanceOf(
       OpenNominationsCommandService,

@@ -125,17 +125,24 @@ export class AutocompleteChoiceLabelService {
   }
 
   /**
-   * One suggestion labelled `name` + `suffix`, kept within Discord's limit by
-   * cutting from the end (so the suffix goes first), valued with the id.
-   * Public for callers that build their own context suffix, such as the
-   * bounty admin commands.
+   * One suggestion labelled `name` + `suffix`, valued with the id. Public for
+   * callers that build their own context suffix, such as the bounty admin
+   * commands.
    */
   choice(id: number, name: string, suffix: string): AutocompleteChoice {
+    return this.textChoice(String(id), name, suffix);
+  }
+
+  /**
+   * As {@link choice}, for a value that is not one id. The label is kept
+   * within Discord's limit by cutting from the end, so the suffix goes first.
+   */
+  textChoice(value: string, name: string, suffix: string): AutocompleteChoice {
     // A name that fills the limit exactly leaves no room for any context, and
     // cutting the label would clip the name's last character for nothing.
     const label =
       name.length === MAX_CHOICE_NAME_LENGTH ? name : `${name}${suffix}`;
-    return { name: this.fit(label), value: String(id) };
+    return { name: this.fit(label), value };
   }
 
   /**

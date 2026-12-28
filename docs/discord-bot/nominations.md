@@ -93,6 +93,20 @@ default). It is stored, so changing the setting does not move a grace period
 that has already started. When the deadline is reached, the bot moves the
 competition to `voting`.
 
+## Nominating
+
+Anyone can nominate a player with [`/nominate`](slash-commands/nominate.md)
+while a competition is `open`, or in `grace` with its deadline not passed.
+
+### Who can be nominated
+
+A star player never can. Any other player can when either holds:
+
+- they have a match event, acting or affected, in one of the competition's
+  played matches, so a player who died during it still counts
+- their team is registered for the competition and they are neither dead nor
+  retired; a player whose status is unknown counts as available
+
 ## Nominations channel
 
 With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that

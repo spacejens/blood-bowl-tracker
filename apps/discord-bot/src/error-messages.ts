@@ -491,6 +491,22 @@ export const OPEN_NOMINATIONS_NO_PLAYED_MATCH_MESSAGE =
 export const OPEN_NOMINATIONS_ALREADY_AWARDED_MESSAGE =
   'The trophy that takes nominations has already been awarded for that competition.';
 
+// --- Nominate command (slash-commands/nomination/nominate-command.service.ts) ---
+export const NOMINATE_DEFERRED_MESSAGE =
+  'Handing in your nomination. The result will appear here in a moment.';
+export const NOMINATE_PLAYER_NOT_PICKED_MESSAGE =
+  'The commissioner needs a player from the suggestions. Pick one of those.';
+export const NOMINATE_BLANK_REASON_MESSAGE =
+  'A nomination needs a reason. Tell the commissioner what the player did.';
+export const NOMINATE_CLOSED_MESSAGE =
+  'That competition is not taking nominations right now.';
+export const NOMINATE_NOT_ELIGIBLE_MESSAGE =
+  'That player cannot be nominated: star players never can, and others need to have done something in the competition or be available on a team registered for it.';
+export const NOMINATE_MATCH_NOT_OFFERED_MESSAGE =
+  "That is not a played match of the player's team in this competition. Pick one from the suggestions, or leave the match out.";
+export const NOMINATION_POST_FAILED_NOTE =
+  'It could not be posted in the nominations channel, though.';
+
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';

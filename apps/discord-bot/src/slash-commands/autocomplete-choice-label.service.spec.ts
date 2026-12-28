@@ -106,6 +106,18 @@ describe('AutocompleteChoiceLabelService', () => {
     });
   });
 
+  describe('textChoice', () => {
+    it('keeps a value that is not an id, and cuts the label from the end', () => {
+      const suffix = ` – Major Season 32 (${'x'.repeat(100)})`;
+
+      const choice = service.textChoice('32:9', 'Griff', suffix);
+
+      expect(choice.value).toBe('32:9');
+      expect(choice.name).toHaveLength(100);
+      expect(choice.name).toMatch(/^Griff – Major Season 32 \(x+…$/v);
+    });
+  });
+
   describe('coachChoices', () => {
     it('labels a coach with their formatted career span', async () => {
       coachesQueries.getCareerSpansByIds.mockResolvedValue(
