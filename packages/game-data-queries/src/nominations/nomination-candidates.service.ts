@@ -12,6 +12,7 @@ import {
   inArray,
   isNull,
   isPlayed,
+  lte,
   matches,
   matchEvents,
   matchTeams,
@@ -120,13 +121,15 @@ export class NominationCandidatesService {
 
   /**
    * The competition's played matches the player's team took part in, most
-   * recent first. One team plays few matches in a competition, so all of
-   * them are returned.
+   * recent first. Nothing played after the match the player died in is
+   * included. One team plays few matches in a competition, so all of them are
+   * returned.
    */
   async findPlayerMatches(
     competitionId: number,
     playerId: number,
   ): Promise<NominationMatch[]> {
+    const diedAt = await this.findDeathTime(playerId);
     const played = await this.db
       .select({
         id: matches.id,
@@ -141,6 +144,7 @@ export class NominationCandidatesService {
           eq(matches.competitionId, competitionId),
           eq(players.id, playerId),
           isPlayed(matches),
+          diedAt && lte(matches.playedAt, diedAt),
         ),
       )
       .orderBy(desc(matches.playedAt), desc(matches.id));
@@ -166,6 +170,28 @@ export class NominationCandidatesService {
         (side) => side.teamName,
       ),
     }));
+  }
+
+  /**
+   * When the match the player died in was played; `undefined` for a player
+   * with no recorded death. A death is a `death` consequence on the player,
+   * the first one if there are several, as for the deepdive's killer.
+   */
+  private async findDeathTime(playerId: number): Promise<Date | undefined> {
+    const [death] = await this.db
+      .select({ playedAt: playedAtOf(matches) })
+      .from(matchEvents)
+      .innerJoin(matches, eq(matches.id, matchEvents.matchId))
+      .where(
+        and(
+          eq(matchEvents.consequencePlayerId, playerId),
+          eq(matchEvents.consequenceType, 'death'),
+          isPlayed(matches),
+        ),
+      )
+      .orderBy(asc(matchEvents.id))
+      .limit(1);
+    return death?.playedAt;
   }
 
   /**

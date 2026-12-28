@@ -247,6 +247,26 @@ describe('nominations queries (real Postgres)', () => {
     ]);
   });
 
+  it('offers no match played after the one the player died in', async () => {
+    const playerId = await addPlayer('Griff', { status: 'dead' });
+    await play(3);
+    const second = defined(
+      (await db.select().from(matches).where(eq(matches.name, 'Match 2')))[0],
+    );
+    await db.insert(matchEvents).values({
+      matchId: second.id,
+      consequencePlayerId: playerId,
+      consequenceType: 'death',
+    });
+
+    const offered = await candidates.findPlayerMatches(
+      league.competitionId,
+      playerId,
+    );
+
+    expect(offered.map((match) => match.name)).toEqual(['Match 2', 'Match 1']);
+  });
+
   /** Another competition of the same group. */
   async function otherCompetition(): Promise<number> {
     const current = defined((await db.select().from(competitions))[0]);

@@ -14,9 +14,10 @@ that has not ended.
 - `reason` (required) is free text of at most 500 characters.
 - `match` (optional) is the match the nomination is about. It suggests the
   played matches of that competition the player's team took part in, most recent
-  first, at most 25, with the date and the teams. Typing narrows them down by any
-  part of the suggestion, which also reaches older ones. It suggests nothing
-  until a player is picked.
+  first, at most 25, with the date and the teams. Matches played after the one
+  the player died in are left out. Typing narrows them down by any part of the
+  suggestion, which also reaches older ones. It suggests nothing until a player
+  is picked.
 
 The same player can be nominated any number of times, by the same person too.
 
@@ -36,7 +37,7 @@ recorded, and the reply says why:
   period has ended.
 - **Not eligible:** the player cannot be nominated in that competition.
 - **Not one of the player's matches:** the match is not a played one of the
-  player's team in that competition.
+  player's team in that competition, or was played after the player died.
 
 The command acts in the name of whoever runs it, so
 [`/debuginteractions`](debug-interactions.md#retriggering-a-listed-interaction)

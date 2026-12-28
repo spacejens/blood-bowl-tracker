@@ -2,6 +2,7 @@ import {
   competitionNominations,
   DB,
   isPlayed,
+  lte,
   matches,
   takesNominationsNow,
 } from '@blood-bowl-tracker/db';
@@ -108,6 +109,7 @@ describe('NominationCandidatesService', () => {
       playedAt: new Date('2026-12-01T18:00:00Z'),
     };
     const { service, chains } = await makeService(
+      [],
       [later, earlier],
       [
         { matchId: 44, teamName: 'Reavers' },
@@ -121,22 +123,46 @@ describe('NominationCandidatesService', () => {
     ]);
     expect(
       containsCondition(
-        firstCallArg(defined(chains[0]).where),
+        firstCallArg(defined(chains[1]).where),
         isPlayed(matches),
       ),
     ).toBe(true);
     expect(
-      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
     ).toEqual([32, 7]);
     expect(
-      extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
+      extractAllFilterValues(firstCallArg(defined(chains[2]).where)),
     ).toEqual([45, 44]);
   });
 
   it('looks up no teams when the player has no matches', async () => {
-    const { service, chains } = await makeService([]);
+    const { service, chains } = await makeService([], []);
 
     await expect(service.findPlayerMatches(32, 7)).resolves.toEqual([]);
-    expect(chains).toHaveLength(1);
+    expect(chains).toHaveLength(2);
+  });
+
+  it("looks for the player's death among played matches", async () => {
+    const { service, chains } = await makeService([], []);
+
+    await service.findPlayerMatches(32, 7);
+
+    const where = firstCallArg(defined(chains[0]).where);
+    expect(extractAllFilterValues(where)).toEqual([7, 'death']);
+    expect(containsCondition(where, isPlayed(matches))).toBe(true);
+  });
+
+  it('offers no match played after the one the player died in', async () => {
+    const diedAt = new Date('2026-12-01T18:00:00Z');
+    const { service, chains } = await makeService([{ playedAt: diedAt }], []);
+
+    await service.findPlayerMatches(32, 7);
+
+    expect(
+      containsCondition(
+        firstCallArg(defined(chains[1]).where),
+        lte(matches.playedAt, diedAt),
+      ),
+    ).toBe(true);
   });
 });
