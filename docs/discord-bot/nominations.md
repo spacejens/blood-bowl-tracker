@@ -93,6 +93,60 @@ default). It is stored, so changing the setting does not move a grace period
 that has already started. When the deadline is reached, the bot moves the
 competition to `voting`.
 
+## Nominating
+
+Anyone can nominate a player with [`/nominate`](slash-commands/nominate.md)
+while a competition is `open`, or in `grace` with its deadline not passed.
+[`/nominations`](slash-commands/nominations.md) lists what has been nominated.
+
+While that lasts, people can take back their own nominations with
+[`/removenomination`](slash-commands/remove-nomination.md). A league
+administrator can remove anyone's until the trophy is awarded, during voting
+too.
+
+### Who can be nominated
+
+A star player never can. Any other player can when either holds:
+
+- they have a match event, acting or affected, in one of the competition's
+  played matches, so a player who died during it still counts
+- their team is registered for the competition and they are neither dead nor
+  retired; a player whose status is unknown counts as available
+
+## Nominations channel
+
+With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that
+channel: the player with position, team, race, era and coach, the competition,
+the match if any, the reason and a mention of the nominator. Below it, a button
+opens the nominated player's [deepdive](slash-commands/deepdive.md), answered
+privately to whoever clicks. Posts are sent with mentions disabled, so nobody is
+notified. Removing a nomination deletes its post.
+Without the setting, nominations are recorded but not posted, and setting it
+later does not post the earlier ones.
+
+The nomination or removal is stored first. If the post or its deletion then
+fails, the change stands: the failure is logged, the person who made the change
+is told, and nothing is retried. That includes removing a posted nomination
+while no channel is configured.
+
+The channel may be a text, announcement, forum or media channel. The bot needs:
+
+| Kind of channel      | Permissions                                |
+| -------------------- | ------------------------------------------ |
+| Text or announcement | View Channel, Send Messages                |
+| Forum or media       | View Channel, Create Posts, Manage Threads |
+
+Deleting a forum post deletes its thread, which is what Manage Threads is for.
+When a machine becomes active the bot checks the channel once and reports a
+problem as it does for the
+[bounties channel](bounty-announcements.md#startup-check), naming
+`NOMINATIONS_DISCORD_CHANNEL_ID`.
+
+Pointing the setting at another channel leaves posts already in the old channel
+in place. Removing such a nomination still deletes its post when both channels
+are forum or media channels. Otherwise the post stays, and the reply does not
+report a failure.
+
 ## Known limits
 
 - A competition stays `open` with no final imported, or with no bronze match

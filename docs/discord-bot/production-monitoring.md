@@ -11,7 +11,8 @@ A healthy startup shows the drizzle migrations applying (or nothing pending)
 on both machines, one machine logging `Acquired the leader lock; becoming
 active`, that machine logging in to Discord's gateway and posting the active
 startup message to `DEBUG_DISCORD_CHANNEL_ID`, then logging that the
-bounties channel is set up correctly (when `BOUNTIES_DISCORD_CHANNEL_ID` is
+bounties channel and the nominations channel are set up correctly (each only
+when `BOUNTIES_DISCORD_CHANNEL_ID` or `NOMINATIONS_DISCORD_CHANNEL_ID` is
 set), and the other logging `Another machine holds the leader lock; standing by`. The standby machine
 also posts a standby message, unless `STANDBY_STARTUP_MESSAGE_ENABLED=false`
 suppresses it (see [Production topology](production-topology.md)) — in that
@@ -63,6 +64,10 @@ to Discord; exiting`** — a step after a successful gateway connection
   permissions. The message names what is wrong. The bot keeps running, but
   bounty announcements fail until the channel or its permissions are fixed
   (see [Bounty announcements](bounty-announcements.md#startup-check)).
+- **`Configuration problem with NOMINATIONS_DISCORD_CHANNEL_ID` in the logs
+  and the debug channel** — the same for the nominations channel. Nominations
+  are still recorded, but not posted until it is fixed (see
+  [Season MVP nominations](nominations.md#nominations-channel)).
 - **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and

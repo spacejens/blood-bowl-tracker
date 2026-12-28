@@ -34,6 +34,11 @@ deliberate exception (see Rules).
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
+- **Nominations.** `NominationRecordsService` stores and removes nominations and
+  records the id of each one's post in the nominations channel. It decides by
+  the competition's stage in the transaction that writes: a nominator may remove
+  their own while nominations are taken, an administrator anyone's until the
+  trophy is awarded. Exported through `NominationRecordsModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

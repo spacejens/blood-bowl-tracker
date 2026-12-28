@@ -390,6 +390,8 @@ export const DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE =
   'That interaction is no longer on record.';
 export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
+export const DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE =
+  'That command acts in the name of whoever runs it, so it cannot be run again from here.';
 export const DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE =
   'That button no longer does anything - its handler has been renamed or removed.';
 export const DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE =
@@ -488,6 +490,45 @@ export const OPEN_NOMINATIONS_NO_PLAYED_MATCH_MESSAGE =
   'That competition has no played match yet, so there is nothing to nominate anyone for.';
 export const OPEN_NOMINATIONS_ALREADY_AWARDED_MESSAGE =
   'The trophy that takes nominations has already been awarded for that competition.';
+
+// --- Nominate command (slash-commands/nomination/nominate-command.service.ts) ---
+export const NOMINATE_DEFERRED_MESSAGE =
+  'Handing in your nomination. The result will appear here in a moment.';
+export const NOMINATE_PLAYER_NOT_PICKED_MESSAGE =
+  'The commissioner needs a player from the suggestions. Pick one of those.';
+export const NOMINATE_BLANK_REASON_MESSAGE =
+  'A nomination needs a reason. Tell the commissioner what the player did.';
+export const NOMINATE_CLOSED_MESSAGE =
+  'That competition is not taking nominations right now.';
+export const NOMINATE_NOT_ELIGIBLE_MESSAGE =
+  'That player cannot be nominated: star players never can, and others need to have done something in the competition or be available on a team registered for it.';
+export const NOMINATE_MATCH_NOT_OFFERED_MESSAGE =
+  "That is not a played match of the player's team in this competition. Pick one from the suggestions, or leave the match out.";
+export const NOMINATION_POST_FAILED_NOTE =
+  'It could not be posted in the nominations channel, though.';
+
+// --- Nominations command and its page buttons
+//     (slash-commands/nomination/nomination*-*.service.ts) ---
+export const NOMINATIONS_NONE_MESSAGE =
+  'The commissioner has no nominations on file there. Pick a competition from the suggestions.';
+export const NOMINATIONS_NONE_LEFT_MESSAGE =
+  'Every nomination on that list has since been taken back, so there are none left to show.';
+export const NOMINATIONS_TIMEOUT_MESSAGE =
+  'The commissioner is still rummaging through the ballot box. Try again in a moment.';
+
+// --- Remove nomination command (slash-commands/nomination/remove-nomination-command.service.ts) ---
+export const REMOVE_NOMINATION_DEFERRED_MESSAGE =
+  'Taking the nomination back. The result will appear here in a moment.';
+export const REMOVE_NOMINATION_NOT_FOUND_MESSAGE =
+  'No such nomination, or it has already been removed. Pick one from the suggestions.';
+export const REMOVE_NOMINATION_NOT_OWNER_MESSAGE =
+  'That nomination is not yours to take back.';
+export const REMOVE_NOMINATION_CLOSED_MESSAGE =
+  'Nominations are closed for that competition, so only a league administrator can remove one now.';
+export const REMOVE_NOMINATION_AWARDED_MESSAGE =
+  'The trophy has already been awarded for that competition, so its nominations stay.';
+export const REMOVE_NOMINATION_POST_FAILED_NOTE =
+  'Its post in the nominations channel could not be deleted, though.';
 
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.

@@ -127,7 +127,10 @@ Configuration is supplied through an environment file in the app directory.
      [`/givenupevents`](slash-commands/given-up-events.md) and
      [`/opennominations`](slash-commands/open-nominations.md)). Independent
      of `DEBUG_COMMAND_DISCORD_ROLE_ID`, and behaves the same way: left unset, those
-     commands are open to everyone who can see them.
+     commands are open to everyone who can see them. The role also decides who
+     may remove other people's nominations with
+     [`/removenomination`](slash-commands/remove-nomination.md); left unset,
+     everyone may.
    - `RANDOM_INSIGHTS_CRON` — when the bot posts a scheduled random insight,
      as a standard 5-field cron expression (an optional sixth leading field is
      seconds), in the bot process's local time zone (in the Docker deployment
@@ -169,6 +172,12 @@ Configuration is supplied through an environment file in the app directory.
      earlier messages needs nothing more in a text channel. In a forum it also
      needs **Create Posts** and **Manage Threads**. See
      [Bounty announcements](bounty-announcements.md).
+   - `NOMINATIONS_DISCORD_CHANNEL_ID` — optional, and unset by default. The
+     channel the bot posts each nomination in, and deletes it from when the
+     nomination is removed. Left unset, nominations are recorded but not
+     posted. The bot needs **View Channel** and **Send Messages** there, or in a
+     forum **View Channel**, **Create Posts** and **Manage Threads**. See
+     [Season MVP nominations](nominations.md#nominations-channel).
    - `DEFAULT_LEAGUE_NAME` — optional, and unset by default. The name of the
      league (matched case-insensitively) that insights with no league, era,
      competition or match category are narrowed to, in `/insights`,
@@ -281,6 +290,12 @@ once Discord no longer lets the bot update its private reply; see
 - [`/onthisdate`](slash-commands/on-this-date.md) — what happened on one
   calendar date across every recorded year, and which matches are scheduled for
   it.
+- [`/nominate`](slash-commands/nominate.md) — nominate a player for the
+  [Season MVP](nominations.md) while a competition takes nominations.
+- [`/nominations`](slash-commands/nominations.md) — list a competition's
+  nominations.
+- [`/removenomination`](slash-commands/remove-nomination.md) — take back a
+  nomination: one's own, or for a league administrator anyone's.
 - [`/debuginteractions`](slash-commands/debug-interactions.md) — maintainer
   tooling: the most recent recorded bot interactions, optionally filtered to
   one user and/or one outcome, with a numbered button per row for retriggering that interaction.
@@ -367,3 +382,8 @@ Any future case needing a Discord text field that must be non-empty but
 visually blank should use the same character, and should be confirmed
 against a live bot before trusting a "should be valid" assumption about
 Discord's validation.
+
+Discord also rejects a button label over 80 characters and a select-menu option
+label over 100, while names can be longer. The same service cuts such a label
+to the limit, measured in UTF-16 units without splitting a surrogate pair, and
+ends it with `…`.

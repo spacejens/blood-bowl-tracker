@@ -1,0 +1,82 @@
+import type {
+  NominationDetail,
+  PlayerContextNames,
+} from '@blood-bowl-tracker/game-data-queries';
+import { Injectable } from '@nestjs/common';
+import type {
+  APIMessageTopLevelComponent,
+  RESTPostAPIChannelMessageJSONBody,
+} from 'discord.js';
+import { ComponentType, MessageFlags, userMention } from 'discord.js';
+
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
+import { EntityComponentsService } from '../entity-components.service';
+import { NominationTextService } from './nomination-text.service';
+
+/**
+ * The nominations-channel post of one nomination, as a Components V2 message:
+ * the player with their context, the competition, the match if any, the
+ * reason and who nominated them; below it, a button opening the player's
+ * deepdive. Nobody is notified, whatever a reason says.
+ *
+ * Pure formatting whose collaborators are a pure chain, so specs pass them
+ * real.
+ */
+@Injectable()
+export class NominationMessageService {
+  constructor(
+    private readonly text: NominationTextService,
+    private readonly entityComponents: EntityComponentsService,
+  ) {}
+
+  build(
+    nomination: NominationDetail,
+    context: PlayerContextNames | undefined,
+  ): RESTPostAPIChannelMessageJSONBody {
+    const { matchName, matchPlayedAt } = nomination;
+    const heading = [
+      `## Nominated: ${nomination.playerName}`,
+      ...(context === undefined
+        ? []
+        : [
+            [
+              context.positionName,
+              context.teamName,
+              context.raceName,
+              context.eraName,
+              context.coachName,
+            ].join(', '),
+          ]),
+    ];
+    const details = [
+      `Competition: ${nomination.competitionName}`,
+      ...(matchName === null || matchPlayedAt === null
+        ? []
+        : [`Match: ${this.text.match(matchName, matchPlayedAt)}`]),
+      `Reason: ${this.text.markdownReason(nomination.reason)}`,
+      `Nominated by: ${userMention(nomination.nominatorDiscordUserId)}`,
+    ];
+    const links = this.entityComponents.buildEntityComponents([
+      {
+        customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: String(nomination.playerId),
+        label: nomination.playerName,
+      },
+    ]);
+    return {
+      flags: MessageFlags.IsComponentsV2,
+      allowed_mentions: { parse: [] },
+      components: [
+        {
+          type: ComponentType.Container,
+          components: [
+            { type: ComponentType.TextDisplay, content: heading.join('\n') },
+            { type: ComponentType.Separator },
+            { type: ComponentType.TextDisplay, content: details.join('\n') },
+          ],
+        },
+        ...(links.components as APIMessageTopLevelComponent[]),
+      ],
+    };
+  }
+}

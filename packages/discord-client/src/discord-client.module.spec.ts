@@ -5,6 +5,7 @@ vi.mock('discord.js', async () =>
   (await import('./discord-js-mock.test-helpers.js')).discordJsModuleMock(),
 );
 
+import { BotIdentityService } from './bot-identity.service';
 import { ChannelMessageService } from './channel-message.service';
 import { ChannelSetupCheckService } from './channel-setup-check.service';
 import {
@@ -19,6 +20,7 @@ import {
   DiscordClientService,
   DiscordRestFactoryModule,
   DiscordRestFactoryService,
+  UserDisplayNameService,
 } from './index';
 
 describe('DiscordClientModule', () => {
@@ -79,6 +81,22 @@ describe('DiscordClientModule', () => {
       'forRootAsync',
       () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
     ],
+  ])('provides BotIdentityService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(BotIdentityService)).toBeInstanceOf(
+      BotIdentityService,
+    );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
   ])('provides ChannelSetupCheckService via %s', async (_name, module) => {
     const moduleRef = await Test.createTestingModule({
       imports: [module()],
@@ -119,6 +137,22 @@ describe('DiscordClientModule', () => {
 
     expect(moduleRef.get(DiscordClientService)).toBeInstanceOf(
       DiscordClientService,
+    );
+  });
+
+  it.each([
+    ['forRoot', () => DiscordClientModule.forRoot({ token: 'tkn' })],
+    [
+      'forRootAsync',
+      () => DiscordClientModule.forRootAsync({ useFactory: () => 'tkn' }),
+    ],
+  ])('provides UserDisplayNameService via %s', async (_name, module) => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [module()],
+    }).compile();
+
+    expect(moduleRef.get(UserDisplayNameService)).toBeInstanceOf(
+      UserDisplayNameService,
     );
   });
 

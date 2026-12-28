@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { BotIdentityService } from './bot-identity.service';
 import { ChannelMessageService } from './channel-message.service';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { ChannelSetupCheckService } from './channel-setup-check.service';
@@ -19,6 +20,7 @@ import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { ShareButtonService } from './share-button.service';
 import { ShareReplyService } from './share-reply.service';
+import { UserDisplayNameService } from './user-display-name.service';
 
 export interface DiscordClientModuleOptions {
   token: string;
@@ -70,13 +72,17 @@ export class DiscordClientModule {
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
       ],
       exports: [
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,
@@ -117,13 +123,17 @@ export class DiscordClientModule {
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
       ],
       exports: [
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
+        UserDisplayNameService,
         MemberRoleAccessService,
         CommandDeferralService,
         ReplyProgressService,

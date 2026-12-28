@@ -31,6 +31,12 @@ Messages**, and **Manage Threads** to delete its posts. Left unset,
 bounties are still recorded but never announced. See
 [Bounty announcements](bounty-announcements.md).
 
+`NOMINATIONS_DISCORD_CHANNEL_ID` is optional. In production it points at the
+league's nominations channel, where the bot needs **View Channel** and **Send
+Messages**, or in a forum **View Channel**, **Create Posts** and **Manage
+Threads**. Left unset, nominations are still recorded but never posted. See
+[Season MVP nominations](nominations.md#nominations-channel).
+
 `DEBUG_DISCORD_CHANNEL_ID` is mandatory: without it the bot cannot become
 active. In production it points at a maintainer channel, where the bot needs
 **View Channel**, **Send Messages** and **Embed Links**. Every

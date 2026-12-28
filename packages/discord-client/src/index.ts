@@ -1,3 +1,4 @@
+export { BotIdentityService } from './bot-identity.service';
 export type { MessagePhoto } from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
 export type {
@@ -29,3 +30,4 @@ export type {
 } from './interaction-reply-shape.service';
 export { MemberRoleAccessService } from './member-role-access.service';
 export { ReplyProgressService } from './reply-progress.service';
+export { UserDisplayNameService } from './user-display-name.service';

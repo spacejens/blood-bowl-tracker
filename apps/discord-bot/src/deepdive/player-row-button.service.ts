@@ -30,10 +30,11 @@ export interface PlayerRow {
  * player button.
  *
  * Some places build a plain player button without this service: the player
- * and bounty toplists, the bounty messages' target, and the position
- * deepdive's top players. None of them ever receives a star hire. The player
- * toplists filter star positions out, `/addbounty` does not offer stars and
- * no imported bounty is on one, and a star position's deepdive is itself never
+ * and bounty toplists, the bounty messages' target, the nominations channel's
+ * posts, and the position deepdive's top players. None of them ever receives a
+ * star hire. The player toplists filter star positions out, `/addbounty` does
+ * not offer stars and no imported bounty is on one, a star player cannot be
+ * nominated, and a star position's deepdive is itself never
  * offered or linked: its only link would be the position button on a star
  * hire's player deepdive. So normal use reaches neither a star hire's player
  * deepdive nor a star position's deepdive.

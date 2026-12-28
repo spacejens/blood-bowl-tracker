@@ -71,8 +71,9 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // dependencies, including packages/import-tp-server.
   // BountyModule supplies the admin-role bounty commands (/addbounty,
   // /editbounty, /removebounty) and their own dependencies.
-  // NominationCommandsModule supplies the admin-role /opennominations command
-  // and its own dependencies.
+  // NominationCommandsModule supplies the nomination commands (/nominate,
+  // /nominations, /removenomination and the admin-role /opennominations) and
+  // their own dependencies.
   // SlashCommandRegistryModule supplies the shared SlashCommandRegistryService
   // singleton that the command services of this module, DebugModule,
   // AdminModule, BountyModule and NominationCommandsModule register against -
