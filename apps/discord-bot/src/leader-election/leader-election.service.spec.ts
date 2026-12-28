@@ -11,6 +11,7 @@ import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
+import { NominationStageClockService } from '../nominations/nomination-stage-clock.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
 import {
@@ -29,6 +30,7 @@ describe('LeaderElectionService', () => {
   let gameEventPolling: MockProxy<GameEventPollingService>;
   let eraEndClock: MockProxy<EraEndClockService>;
   let gameEventPruningClock: MockProxy<GameEventPruningClockService>;
+  let nominationStageClock: MockProxy<NominationStageClockService>;
   let startupNotifier: MockProxy<StartupNotifierService>;
   let bountiesChannelCheck: MockProxy<BountiesChannelCheckService>;
   let defaultLeagueCheck: MockProxy<DefaultLeagueCheckService>;
@@ -50,6 +52,7 @@ describe('LeaderElectionService', () => {
     gameEventPolling = mock<GameEventPollingService>();
     eraEndClock = mock<EraEndClockService>();
     gameEventPruningClock = mock<GameEventPruningClockService>();
+    nominationStageClock = mock<NominationStageClockService>();
     startupNotifier = mock<StartupNotifierService>();
     startupNotifier.postActiveStartupMessage.mockResolvedValue(undefined);
     startupNotifier.postStandbyStartupMessage.mockResolvedValue(undefined);
@@ -81,6 +84,10 @@ describe('LeaderElectionService', () => {
         {
           provide: GameEventPruningClockService,
           useValue: gameEventPruningClock,
+        },
+        {
+          provide: NominationStageClockService,
+          useValue: nominationStageClock,
         },
         { provide: StartupNotifierService, useValue: startupNotifier },
         {
@@ -154,7 +161,7 @@ describe('LeaderElectionService', () => {
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
-  it('starts game event polling, the era-end clock and pruning after the cron scheduler once active', async () => {
+  it('starts game event polling, the era-end clock, pruning and nominations after the cron scheduler once active', async () => {
     const order: string[] = [];
     scheduler.start.mockImplementation(() => {
       order.push('cron');
@@ -168,10 +175,19 @@ describe('LeaderElectionService', () => {
     gameEventPruningClock.start.mockImplementation(() => {
       order.push('pruning');
     });
+    nominationStageClock.start.mockImplementation(() => {
+      order.push('nominations');
+    });
 
     await service.run();
 
-    expect(order).toEqual(['cron', 'polling', 'clock', 'pruning']);
+    expect(order).toEqual([
+      'cron',
+      'polling',
+      'clock',
+      'pruning',
+      'nominations',
+    ]);
   });
 
   it('announces standby once and retries after the interval', async () => {
@@ -200,6 +216,7 @@ describe('LeaderElectionService', () => {
     expect(gameEventPolling.start).toHaveBeenCalledTimes(1);
     expect(eraEndClock.start).toHaveBeenCalledTimes(1);
     expect(gameEventPruningClock.start).toHaveBeenCalledTimes(1);
+    expect(nominationStageClock.start).toHaveBeenCalledTimes(1);
     expect(bountiesChannelCheck.check).toHaveBeenCalledTimes(1);
   });
 

@@ -41,6 +41,13 @@ server is about, so unscoped insights stay on that league. Left unset,
 unscoped insights cover every league. See
 [`/insights`](slash-commands/insights.md#default-league).
 
+`NOMINATION_GRACE_PERIOD_HOURS` is optional and 2 when unset. It is how many
+hours nominations stay open once a competition's final and bronze match are
+played (the final alone where there is no bronze match). Anything but a
+positive whole number makes the bot fail to start, and changing it does not
+move a grace period that has already started. See
+[Season MVP nominations](nominations.md).
+
 `DATABASE_URL` is Neon's **direct** (non-pooled) connection string, not the
 pooled PgBouncer variant Neon also offers. Each of the two always-on
 machines (see [Production topology](production-topology.md)) maintains its

@@ -176,6 +176,12 @@ Configuration is supplied through an environment file in the app directory.
      to the debug channel when the bot becomes active, and insights then
      cover every league until a league with that name is imported. See
      [`/insights`](slash-commands/insights.md#default-league).
+   - `NOMINATION_GRACE_PERIOD_HOURS` — optional, 2 by default. How many hours
+     nominations stay open once a competition's final and bronze match are
+     played (the final alone where there is no bronze match). Anything but a
+     positive whole number makes the bot fail to start. Changing it does not
+     move a grace period that has already started. See
+     [Season MVP nominations](nominations.md).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any

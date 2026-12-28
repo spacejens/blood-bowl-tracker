@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+/** The grace period's length when the variable is not set. */
+const DEFAULT_NOMINATION_GRACE_PERIOD_HOURS = 2;
+
 @Injectable()
 export class DiscordBotConfigService {
   constructor(private readonly configService: ConfigService) {}
@@ -115,6 +118,24 @@ export class DiscordBotConfigService {
   getDefaultLeagueName(): string | undefined {
     const name = this.getOptional('DEFAULT_LEAGUE_NAME')?.trim();
     return name === '' ? undefined : name;
+  }
+
+  /**
+   * How many hours nominations stay allowed once a competition's deciding
+   * matches are played. Optional, 2 by default; anything but a positive whole
+   * number throws. A grace period already running keeps its stored deadline.
+   */
+  getNominationGracePeriodHours(): number {
+    const key = 'NOMINATION_GRACE_PERIOD_HOURS';
+    const value = this.getOptional(key);
+    if (value === undefined) {
+      return DEFAULT_NOMINATION_GRACE_PERIOD_HOURS;
+    }
+    const hours = Number(value);
+    if (!Number.isSafeInteger(hours) || hours < 1) {
+      throw new Error(`${key} must be a positive whole number`);
+    }
+    return hours;
   }
 
   getRandomInsightsCron(): string {

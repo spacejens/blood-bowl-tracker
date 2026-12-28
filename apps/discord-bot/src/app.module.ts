@@ -29,6 +29,8 @@ import { RandomInsightsSchedulerService } from './insights/random-insights-sched
 import { LeaderElectionService } from './leader-election/leader-election.service';
 import { ProcessExitService } from './leader-election/process-exit.service';
 import { SleepService } from './leader-election/sleep.service';
+import { NominationStageClockService } from './nominations/nomination-stage-clock.service';
+import { NominationsModule } from './nominations/nominations.module';
 import { ClockService } from './shared/clock.service';
 import { ShutdownDrainService } from './shutdown-drain.service';
 import { SlashCommandsModule } from './slash-commands/slash-commands.module';
@@ -70,6 +72,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
       poisonReporter: GameEventsDebugReporterService,
     }),
     InsightsModule,
+    NominationsModule,
     SlashCommandsModule,
     TpFeedModule,
     TpImportModule,
@@ -86,6 +89,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     GameEventPollingService,
     EraEndClockService,
     GameEventPruningClockService,
+    NominationStageClockService,
     ClockService,
     ProcessExitService,
     SleepService,

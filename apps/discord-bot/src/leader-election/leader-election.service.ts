@@ -9,6 +9,7 @@ import { EraEndClockService } from '../game-events/era-end-clock.service';
 import { GameEventPollingService } from '../game-events/game-event-polling.service';
 import { GameEventPruningClockService } from '../game-events/game-event-pruning-clock.service';
 import { RandomInsightsSchedulerService } from '../insights/random-insights-scheduler.service';
+import { NominationStageClockService } from '../nominations/nomination-stage-clock.service';
 import { SlashCommandRegistryService } from '../slash-commands/slash-command-registry.service';
 import { StartupNotifierService } from '../startup-notifier.service';
 import { ProcessExitService } from './process-exit.service';
@@ -54,6 +55,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     private readonly gameEventPolling: GameEventPollingService,
     private readonly eraEndClock: EraEndClockService,
     private readonly gameEventPruningClock: GameEventPruningClockService,
+    private readonly nominationStageClock: NominationStageClockService,
     private readonly startupNotifier: StartupNotifierService,
     private readonly bountiesChannelCheck: BountiesChannelCheckService,
     private readonly defaultLeagueCheck: DefaultLeagueCheckService,
@@ -154,6 +156,7 @@ export class LeaderElectionService implements OnApplicationBootstrap {
       this.gameEventPolling.start();
       this.eraEndClock.start();
       this.gameEventPruningClock.start();
+      this.nominationStageClock.start();
       await this.startupNotifier.postActiveStartupMessage();
       // Not awaited: it makes several REST calls and never rejects, so a
       // misconfigured bounties channel is reported without delaying or
