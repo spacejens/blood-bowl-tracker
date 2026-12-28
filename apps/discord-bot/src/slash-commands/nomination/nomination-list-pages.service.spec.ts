@@ -63,6 +63,17 @@ describe('NominationListPagesService', () => {
     expect(pages.map((page) => page.split('\n\n').length)).toEqual([10, 1]);
   });
 
+  it('keeps pages short when reasons grow by being escaped', () => {
+    const pages = service.buildPages(
+      repeat(9, listed({ reason: '['.repeat(500) })),
+    );
+
+    for (const page of pages) {
+      expect(page.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH);
+    }
+    expect(pages.join('')).toContain('\\[');
+  });
+
   it('starts a new page before one gets too long for Discord', () => {
     const pages = service.buildPages(
       repeat(9, listed({ reason: 'x'.repeat(500) })),

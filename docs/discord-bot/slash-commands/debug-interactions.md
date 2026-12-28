@@ -48,23 +48,27 @@ matching interactions, newest first. Each row carries, in order:
   customId prefix.
 - The recorded parameters, as `key: value` pairs in the order they were
   recorded, comma-separated in parentheses. A parameter that identifies an
-  entity — an autocomplete-backed slash-command option, or a drill-down
+  entity — most autocomplete-backed slash-command options, or a drill-down
   button or select-menu's target — is looked up and shown as that entity's
-  name instead of its raw recorded id: `race: Orc`, not `race: 17`. The
-  lookup is best-effort: a parameter with no entity behind it, a value that
-  is not an id, and an entity deleted since the interaction was recorded
-  all fall back to the raw recorded value. A lookup that fails (a database
-  error, say) falls back the same way, and the bot logs the failure. A
-  parameter recorded with no value shows as `key: <empty>`; a repeated key
-  (a multi-select's several values) is repeated rather than grouped. An interaction with no
-  parameters gets no parentheses at all.
+  name instead of its raw recorded id: `race: Orc`, not `race: 17`. Some
+  options are always shown raw: `/nominate`'s `player`
+  (`competition:player`) and `match`, `/removenomination`'s `nomination`, and
+  the bounty commands' `bounty` and `paid-by-team`. The lookup is
+  best-effort: a parameter with no entity behind it, a value that is not an
+  id, and an entity deleted since the interaction was recorded all fall back
+  to the raw recorded value. A lookup that fails (a database error, say) falls
+  back the same way, and the bot logs the failure. A parameter recorded with no
+  value shows as `key: <empty>`; a repeated key (a multi-select's several
+  values) is repeated rather than grouped. A value longer than 100 characters
+  is cut and ends in `…`; retriggering still uses the whole value. An
+  interaction with no parameters gets no parentheses at all.
 - The outcome, as a tick for a success or a cross for a failure, followed
   by the recorded error message when there is one — a failure is not
   guaranteed to carry one.
 
 Twenty rows is a fixed cap, not an argument: it keeps the description
 comfortably inside Discord's 4096-character embed limit in the common case.
-Recorded error messages and parameter values are unbounded text, though, so
+Recorded error messages are unbounded text, though, so
 a hard truncation (ending in `…`) is applied as an absolute safety net for
 the rare case of very long ones — when that happens, a trailing row's
 retrigger button can still exist even though its own numbered line is no

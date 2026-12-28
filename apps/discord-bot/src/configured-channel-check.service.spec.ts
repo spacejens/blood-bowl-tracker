@@ -15,7 +15,7 @@ import { StartupNotifierService } from './startup-notifier.service';
 const channel: ConfiguredChannel = {
   setting: 'TEST_DISCORD_CHANNEL_ID',
   label: 'test channel',
-  channelId: '123',
+  getChannelId: () => '123',
   permissions: {
     messages: [{ flag: PermissionFlagsBits.ViewChannel, name: 'View Channel' }],
     posts: [{ flag: PermissionFlagsBits.SendMessages, name: 'Create Posts' }],
@@ -63,12 +63,32 @@ describe('ConfiguredChannelCheckService', () => {
   it('checks nothing and says nothing when no channel is configured', async () => {
     const logger = spyLogger();
 
-    await service.check({ ...channel, channelId: undefined });
+    await service.check({ ...channel, getChannelId: () => undefined });
 
     expect(channelSetupCheck.check).not.toHaveBeenCalled();
     expect(startupNotifier.postConfigurationProblem).not.toHaveBeenCalled();
     expect(logger.log).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('logs and swallows a setting that cannot be read', async () => {
+    const error = new Error('bad setting');
+
+    await expect(
+      service.check({
+        ...channel,
+        getChannelId: () => {
+          throw error;
+        },
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to check the test channel',
+      error,
+    );
+    expect(channelSetupCheck.check).not.toHaveBeenCalled();
   });
 
   it('logs one info line for a correctly set up channel', async () => {

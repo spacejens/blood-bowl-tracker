@@ -126,6 +126,9 @@ describe('NominationCandidatesService', () => {
       ),
     ).toBe(true);
     expect(
+      extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+    ).toEqual([32, 7]);
+    expect(
       extractAllFilterValues(firstCallArg(defined(chains[1]).where)),
     ).toEqual([45, 44]);
   });

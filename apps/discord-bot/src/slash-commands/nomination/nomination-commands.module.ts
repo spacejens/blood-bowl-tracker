@@ -5,6 +5,7 @@ import {
 } from '@blood-bowl-tracker/game-data-queries';
 import { Module } from '@nestjs/common';
 
+import { DatabaseTimeoutService } from '../../database-timeout.service';
 import { InsightsModule } from '../../insights/insights.module';
 import { NominationPostsModule } from '../../nominations/nomination-posts.module';
 import { NominationsModule } from '../../nominations/nominations.module';
@@ -29,8 +30,9 @@ import { RemoveNominationCommandService } from './remove-nomination-command.serv
  *
  * `NominationStagesModule` (game-data) opens competitions,
  * `CompetitionsQueriesModule` searches them and `NominationsQueriesModule`
- * reads who can be nominated and who has been. `NominationPostsModule` stores and posts
- * nominations, and `NominationsModule` runs the stage check after an opening.
+ * reads who can be nominated and who has been. `NominationPostsModule` stores
+ * and posts nominations, and `NominationsModule` runs the stage check after an
+ * opening.
  * `InsightsModule` supplies the context and date formatting that
  * `AutocompleteChoiceLabelService` (stateless, so a second instance here is
  * harmless) builds on. `SlashCommandRegistryModule` supplies the shared
@@ -59,6 +61,7 @@ import { RemoveNominationCommandService } from './remove-nomination-command.serv
     OpenNominationsCommandService,
     OptionIdService,
     AutocompleteChoiceLabelService,
+    DatabaseTimeoutService,
   ],
 })
 export class NominationCommandsModule {}

@@ -5,6 +5,9 @@ import { time, TimestampStyles } from 'discord.js';
 /** Shown for a parameter the bot recorded with a null value. */
 const EMPTY_PARAMETER_VALUE = '<empty>';
 
+/** How much of one parameter value is shown, so long ones leave room for rows. */
+const MAX_PARAMETER_VALUE_LENGTH = 100;
+
 /**
  * Turns recorded interactions into the `/debuginteractions` embed
  * description: one line per interaction, newest first (the order the query
@@ -61,10 +64,20 @@ export class DebugInteractionRowFormatterService {
       return '';
     }
     const pairs = row.parameters.map(
-      (parameter) =>
-        `${parameter.key}: ${parameter.value ?? EMPTY_PARAMETER_VALUE}`,
+      (parameter) => `${parameter.key}: ${this.value(parameter.value)}`,
     );
     return `(${pairs.join(', ')})`;
+  }
+
+  /** Cut by whole characters, so a surrogate pair is never split. */
+  private value(value: string | null): string {
+    if (value === null) {
+      return EMPTY_PARAMETER_VALUE;
+    }
+    const characters = Array.from(value);
+    return characters.length <= MAX_PARAMETER_VALUE_LENGTH
+      ? value
+      : `${characters.slice(0, MAX_PARAMETER_VALUE_LENGTH - 1).join('')}…`;
   }
 
   /** A failure is not guaranteed to carry a message, so the cross stands alone then. */

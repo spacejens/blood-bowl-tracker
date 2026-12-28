@@ -56,11 +56,14 @@ describe('NominationsChannelCheckService', () => {
           {
             setting: 'NOMINATIONS_DISCORD_CHANNEL_ID',
             label: 'nominations channel',
-            channelId,
+            getChannelId: expect.any(Function) as unknown,
             permissions: NOMINATIONS_CHANNEL_PERMISSIONS,
           },
         ],
       ]);
+      expect(channelCheck.check.mock.calls[0]?.[0].getChannelId()).toBe(
+        channelId,
+      );
     },
   );
 });

@@ -19,6 +19,25 @@ describe('NominationTextService', () => {
     );
   });
 
+  it.each([
+    ['[rules](https://evil.example)', '\\[rules](https://evil.example)'],
+    [
+      '[a](https://a.example) [b](https://b.example)',
+      '\\[a](https://a.example) \\[b](https://b.example)',
+    ],
+    ['\\[a](https://a.example)', '\\\\\\[a](https://a.example)'],
+    ['**big**\nhit', '\\*\\*big\\*\\* hit'],
+  ])('keeps %j from rendering as markdown', (reason, escaped) => {
+    expect(service.markdownReason(reason)).toBe(escaped);
+  });
+
+  it('cuts a list title to what an embed allows', () => {
+    expect(service.listTitle('S')).toBe('Nominations for S');
+    expect(service.listTitle('x'.repeat(300))).toBe(
+      `Nominations for ${'x'.repeat(239)}…`,
+    );
+  });
+
   it('names a match with the date it was played', () => {
     expect(service.match('Final', new Date('2026-12-01T18:00:00Z'))).toBe(
       'Final (2026-12-01)',

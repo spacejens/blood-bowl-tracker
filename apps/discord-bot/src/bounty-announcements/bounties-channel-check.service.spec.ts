@@ -66,11 +66,14 @@ describe('BountiesChannelCheckService', () => {
           {
             setting: 'BOUNTIES_DISCORD_CHANNEL_ID',
             label: 'bounties channel',
-            channelId,
+            getChannelId: expect.any(Function) as unknown,
             permissions: BOUNTIES_CHANNEL_PERMISSIONS,
           },
         ],
       ]);
+      expect(channelCheck.check.mock.calls[0]?.[0].getChannelId()).toBe(
+        channelId,
+      );
     },
   );
 });

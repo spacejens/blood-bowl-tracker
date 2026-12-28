@@ -149,6 +149,22 @@ describe('NominationPostsService', () => {
       expect(channelMessages.deleteMessage).toHaveBeenCalledWith('700', '900');
     });
 
+    it('names a post of a removed nomination it could not delete', async () => {
+      records.setChannelMessageId.mockResolvedValue(false);
+      channelMessages.deleteMessage.mockRejectedValue(failure);
+
+      await expect(service.nominate(input)).resolves.toMatchObject({
+        channel: 'failed',
+      });
+      expect(errorLog.logError.mock.calls).toEqual([
+        [
+          service['logger'],
+          'Failed to delete message 900 in channel 700 of nomination 5, which was removed while posting; it stays posted until deleted by hand',
+          failure,
+        ],
+      ]);
+    });
+
     it('deletes a post whose id cannot be stored', async () => {
       records.setChannelMessageId.mockRejectedValue(failure);
 

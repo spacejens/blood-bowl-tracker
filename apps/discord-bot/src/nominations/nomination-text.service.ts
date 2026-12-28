@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { escapeMarkdown } from 'discord.js';
 
 /** Discord's limit on the length of a post's title. */
 const MAX_POST_TITLE_LENGTH = 100;
+/** Discord's limit on the length of an embed's title. */
+const MAX_EMBED_TITLE_LENGTH = 256;
 
 /**
  * The wording that nomination posts, lists, labels and replies share.
@@ -12,10 +15,21 @@ const MAX_POST_TITLE_LENGTH = 100;
 export class NominationTextService {
   /**
    * A reason on one line, every run of whitespace as one space, so it cannot
-   * start headings or list lines of its own.
+   * start headings or list lines of its own. Not safe to render as markdown;
+   * see `markdownReason`.
    */
   reason(reason: string): string {
     return reason.replace(/\s+/gv, ' ').trim();
+  }
+
+  /**
+   * A reason for text that renders markdown, shown as it was written. Every
+   * `[` is escaped, so none of it becomes a link disguised by other text
+   * (`escapeMarkdown`'s own `maskedLink` misses all but the first of several).
+   * At most twice as long as the reason.
+   */
+  markdownReason(reason: string): string {
+    return escapeMarkdown(this.reason(reason)).replaceAll('[', '\\[');
   }
 
   /** A match by its name and the UTC date it was played. */
@@ -28,9 +42,24 @@ export class NominationTextService {
    * to Discord's limit, never splitting a character.
    */
   postTitle(playerName: string, competitionName: string): string {
-    const title = Array.from(`${playerName} (${competitionName})`);
-    return title.length <= MAX_POST_TITLE_LENGTH
-      ? title.join('')
-      : `${title.slice(0, MAX_POST_TITLE_LENGTH - 1).join('')}…`;
+    return this.cut(
+      `${playerName} (${competitionName})`,
+      MAX_POST_TITLE_LENGTH,
+    );
+  }
+
+  /** The title of a competition's list, within an embed title's limit. */
+  listTitle(competitionName: string): string {
+    return this.cut(
+      `Nominations for ${competitionName}`,
+      MAX_EMBED_TITLE_LENGTH,
+    );
+  }
+
+  private cut(title: string, maxLength: number): string {
+    const characters = Array.from(title);
+    return characters.length <= maxLength
+      ? title
+      : `${characters.slice(0, maxLength - 1).join('')}…`;
   }
 }

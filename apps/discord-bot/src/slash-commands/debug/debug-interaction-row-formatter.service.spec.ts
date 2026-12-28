@@ -89,6 +89,15 @@ describe('DebugInteractionRowFormatterService', () => {
     );
   });
 
+  it.each([
+    ['x'.repeat(100), 'x'.repeat(100)],
+    ['🏈'.repeat(101), `${'🏈'.repeat(99)}…`],
+  ])('shows at most 100 characters of a value', (value, shown) => {
+    expect(
+      service.describe([row({ parameters: [{ key: 'reason', value }] })]),
+    ).toContain(`(reason: ${shown})`);
+  });
+
   it('repeats a repeated parameter key rather than grouping it', () => {
     const rendered = service.describe([
       row({

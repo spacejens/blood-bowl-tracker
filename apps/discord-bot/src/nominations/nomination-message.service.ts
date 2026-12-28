@@ -44,7 +44,7 @@ export class NominationMessageService {
       ...(matchName === null || matchPlayedAt === null
         ? []
         : [`Match: ${this.text.match(matchName, matchPlayedAt)}`]),
-      `Reason: ${this.text.reason(nomination.reason)}`,
+      `Reason: ${this.text.markdownReason(nomination.reason)}`,
       `Nominated by: ${userMention(nomination.nominatorDiscordUserId)}`,
     ];
     return {

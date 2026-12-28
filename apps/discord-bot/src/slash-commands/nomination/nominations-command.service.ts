@@ -10,6 +10,7 @@ import type {
 } from 'discord.js';
 import { ApplicationCommandOptionType } from 'discord.js';
 
+import { NOMINATIONS_NONE_MESSAGE } from '../../error-messages';
 import type { AutocompleteChoice } from '../autocomplete-choice-label.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
@@ -53,10 +54,13 @@ export class NominationsCommandService implements OnModuleInit {
   }
 
   execute(interaction: ChatInputCommandInteraction): Promise<CommandReply> {
-    return this.reply.buildReply(
-      this.optionId.parse(interaction.options.getString('competition', true)),
-      1,
-    );
+    return this.reply.buildReply({
+      competitionId: this.optionId.parse(
+        interaction.options.getString('competition', true),
+      ),
+      page: 1,
+      noneMessage: NOMINATIONS_NONE_MESSAGE,
+    });
   }
 
   private async suggest(

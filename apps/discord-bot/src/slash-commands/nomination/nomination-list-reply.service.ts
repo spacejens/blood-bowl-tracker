@@ -3,10 +3,22 @@ import { Injectable } from '@nestjs/common';
 import type { APIButtonComponent, InteractionReplyOptions } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
-import { NOMINATIONS_NONE_MESSAGE } from '../../error-messages';
+import { DatabaseTimeoutService } from '../../database-timeout.service';
+import { NOMINATIONS_TIMEOUT_MESSAGE } from '../../error-messages';
 import { PlayerContextService } from '../../insights/player-context.service';
+import { NominationTextService } from '../../nominations/nomination-text.service';
 import { NOMINATIONS_PAGE_CUSTOM_ID_PREFIX } from './nomination-custom-ids';
+import type { ListedNomination } from './nomination-list-pages.service';
 import { NominationListPagesService } from './nomination-list-pages.service';
+
+/** Which page of which competition's list to answer with. */
+export interface NominationListRequest {
+  /** Undefined when what was picked is no id. */
+  competitionId: number | undefined;
+  page: number;
+  /** What the reply says when there is nothing to list. */
+  noneMessage: string;
+}
 
 /**
  * Builds the `/nominations` reply for one page, for the command (page 1) and
@@ -19,36 +31,32 @@ export class NominationListReplyService {
     private readonly nominations: NominationsQueriesService,
     private readonly playerContext: PlayerContextService,
     private readonly pages: NominationListPagesService,
+    private readonly databaseTimeout: DatabaseTimeoutService,
+    private readonly text: NominationTextService,
   ) {}
 
-  /** `competitionId` is undefined when what was picked is no id. */
-  async buildReply(
-    competitionId: number | undefined,
-    page: number,
-  ): Promise<InteractionReplyOptions> {
-    const nominations =
-      competitionId === undefined
-        ? []
-        : await this.nominations.listByCompetition(competitionId);
-    const pages = this.pages.buildPages(
-      await this.playerContext.attachSuffixes(
-        nominations,
-        (nomination) => nomination.playerId,
-        {
-          includePosition: true,
-          includeTeam: true,
-          includeRace: false,
-          includeEra: false,
-          includeCoach: false,
-        },
-      ),
+  async buildReply({
+    competitionId,
+    page,
+    noneMessage,
+  }: NominationListRequest): Promise<InteractionReplyOptions> {
+    const nominations = await this.databaseTimeout.run(
+      this.read(competitionId),
+      null,
     );
+    if (nominations === null) {
+      return {
+        content: NOMINATIONS_TIMEOUT_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      };
+    }
+    const pages = this.pages.buildPages(nominations);
     const current = Math.min(Math.max(page, 1), pages.length);
     const description = pages.at(current - 1);
     const [first] = nominations;
     if (description === undefined || first === undefined) {
       return {
-        content: NOMINATIONS_NONE_MESSAGE,
+        content: noneMessage,
         flags: MessageFlags.Ephemeral,
       };
     }
@@ -68,7 +76,7 @@ export class NominationListReplyService {
     return {
       embeds: [
         {
-          title: `Nominations for ${first.competitionName}`,
+          title: this.text.listTitle(first.competitionName),
           description,
           footer: { text: `Page ${current}/${pages.length}` },
         },
@@ -85,5 +93,24 @@ export class NominationListReplyService {
       allowedMentions: { parse: [] },
       flags: MessageFlags.Ephemeral,
     };
+  }
+  private async read(
+    competitionId: number | undefined,
+  ): Promise<ListedNomination[]> {
+    const nominations =
+      competitionId === undefined
+        ? []
+        : await this.nominations.listByCompetition(competitionId);
+    return this.playerContext.attachSuffixes(
+      nominations,
+      (nomination) => nomination.playerId,
+      {
+        includePosition: true,
+        includeTeam: true,
+        includeRace: false,
+        includeEra: false,
+        includeCoach: false,
+      },
+    );
   }
 }

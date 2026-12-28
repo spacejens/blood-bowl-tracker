@@ -16,7 +16,8 @@ const MAX_PER_PAGE = 10;
 /**
  * Lays nominations out over pages, in the order given, each page short
  * enough for an embed's description. One nomination is always far shorter
- * than that, since a reason has at most 500 characters.
+ * than that, since a reason has at most 500 characters and escaping at most
+ * doubles them.
  *
  * Pure formatting over the pure `NominationTextService`, so specs pass both
  * real.
@@ -54,7 +55,7 @@ export class NominationListPagesService {
     const { matchName, matchPlayedAt } = nomination;
     return [
       `${nomination.playerName}${nomination.contextSuffix}`,
-      `Reason: ${this.text.reason(nomination.reason)}`,
+      `Reason: ${this.text.markdownReason(nomination.reason)}`,
       ...(matchName === null || matchPlayedAt === null
         ? []
         : [`Match: ${this.text.match(matchName, matchPlayedAt)}`]),

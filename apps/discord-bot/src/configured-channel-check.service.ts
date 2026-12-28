@@ -14,8 +14,8 @@ export interface ConfiguredChannel {
   setting: string;
   /** What the channel is called in messages, such as `bounties channel`. */
   label: string;
-  /** Undefined when the setting is unset. */
-  channelId: string | undefined;
+  /** Reads the setting; undefined when it is unset. */
+  getChannelId: () => string | undefined;
   permissions: RequiredChannelPermissions;
 }
 
@@ -39,12 +39,23 @@ export class ConfiguredChannelCheckService {
   ) {}
 
   /**
-   * Never rejects: a failure of the check, or of posting what it found, is
+   * Never rejects: a failure to read the setting, of the check, or of posting what it found, is
    * logged and swallowed, so it can never fail startup. An unset channel is
    * not checked.
    */
   async check(channel: ConfiguredChannel): Promise<void> {
-    const { setting, label, channelId, permissions } = channel;
+    const { setting, label, getChannelId, permissions } = channel;
+    let channelId: string | undefined;
+    try {
+      channelId = getChannelId();
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to check the ${label}`,
+        error,
+      );
+      return;
+    }
     if (channelId === undefined) {
       return;
     }

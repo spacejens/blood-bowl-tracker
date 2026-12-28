@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
+import { NOMINATIONS_NONE_MESSAGE } from '../../error-messages';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
@@ -66,7 +67,11 @@ describe('NominationsCommandService', () => {
     await expect(service.buildCommand().execute(interaction)).resolves.toEqual(
       page,
     );
-    expect(reply.buildReply).toHaveBeenCalledWith(competitionId, 1);
+    expect(reply.buildReply).toHaveBeenCalledWith({
+      competitionId,
+      page: 1,
+      noneMessage: NOMINATIONS_NONE_MESSAGE,
+    });
   });
 
   it('suggests the competitions that have nominations', async () => {

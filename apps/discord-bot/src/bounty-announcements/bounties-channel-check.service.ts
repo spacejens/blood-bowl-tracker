@@ -59,7 +59,7 @@ export class BountiesChannelCheckService {
     return this.channelCheck.check({
       setting: 'BOUNTIES_DISCORD_CHANNEL_ID',
       label: 'bounties channel',
-      channelId: this.config.getBountiesDiscordChannelId(),
+      getChannelId: () => this.config.getBountiesDiscordChannelId(),
       permissions: BOUNTIES_CHANNEL_PERMISSIONS,
     });
   }

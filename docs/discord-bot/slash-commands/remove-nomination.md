@@ -30,8 +30,8 @@ fails, the reply says so; the nomination is removed all the same.
 Everything is checked again when the command runs. Otherwise nothing is
 removed, and the reply says why:
 
-- **No such nomination:** the value is not one of the suggestions, or the
-  nomination has already been removed.
+- **No such nomination:** the value names no nomination, or the nomination has
+  already been removed.
 - **Not yours:** somebody else made it, and the user is not an administrator.
 - **Closed:** the competition takes no nominations any more, and the user is not
   an administrator.

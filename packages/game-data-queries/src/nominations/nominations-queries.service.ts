@@ -80,22 +80,8 @@ export class NominationsQueriesService {
     private readonly likePattern: LikePatternService,
   ) {}
 
-  async findById(id: number): Promise<NominationDetail | undefined> {
-    const [nomination] = await this.db
-      .select(NOMINATION_COLUMNS)
-      .from(nominations)
-      .innerJoin(competitions, eq(competitions.id, nominations.competitionId))
-      .innerJoin(players, eq(players.id, nominations.playerId))
-      .leftJoin(
-        matches,
-        and(eq(matches.id, nominations.matchId), isPlayed(matches)),
-      )
-      .where(and(eq(nominations.id, id), isNull(nominations.removedAt)));
-    return nomination;
-  }
-
-  /** A competition's nominations, oldest first. */
-  async listByCompetition(competitionId: number): Promise<NominationDetail[]> {
+  /** Every nomination with the names it is shown by, not yet filtered. */
+  private selectNominations() {
     return this.db
       .select(NOMINATION_COLUMNS)
       .from(nominations)
@@ -104,7 +90,19 @@ export class NominationsQueriesService {
       .leftJoin(
         matches,
         and(eq(matches.id, nominations.matchId), isPlayed(matches)),
-      )
+      );
+  }
+
+  async findById(id: number): Promise<NominationDetail | undefined> {
+    const [nomination] = await this.selectNominations().where(
+      and(eq(nominations.id, id), isNull(nominations.removedAt)),
+    );
+    return nomination;
+  }
+
+  /** A competition's nominations, oldest first. */
+  async listByCompetition(competitionId: number): Promise<NominationDetail[]> {
+    return this.selectNominations()
       .where(
         and(
           eq(nominations.competitionId, competitionId),
@@ -124,18 +122,10 @@ export class NominationsQueriesService {
     limit,
     by,
   }: RemovableNominationSearch): Promise<NominationDetail[]> {
-    return this.db
-      .select(NOMINATION_COLUMNS)
-      .from(nominations)
-      .innerJoin(competitions, eq(competitions.id, nominations.competitionId))
+    return this.selectNominations()
       .innerJoin(
         competitionNominations,
         eq(competitionNominations.competitionId, nominations.competitionId),
-      )
-      .innerJoin(players, eq(players.id, nominations.playerId))
-      .leftJoin(
-        matches,
-        and(eq(matches.id, nominations.matchId), isPlayed(matches)),
       )
       .where(
         and(

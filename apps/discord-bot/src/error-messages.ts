@@ -507,9 +507,14 @@ export const NOMINATE_MATCH_NOT_OFFERED_MESSAGE =
 export const NOMINATION_POST_FAILED_NOTE =
   'It could not be posted in the nominations channel, though.';
 
-// --- Nominations command (slash-commands/nomination/nomination-list-reply.service.ts) ---
+// --- Nominations command and its page buttons
+//     (slash-commands/nomination/nomination*-*.service.ts) ---
 export const NOMINATIONS_NONE_MESSAGE =
   'The commissioner has no nominations on file there. Pick a competition from the suggestions.';
+export const NOMINATIONS_NONE_LEFT_MESSAGE =
+  'Every nomination on that list has since been taken back, so there are none left to show.';
+export const NOMINATIONS_TIMEOUT_MESSAGE =
+  'The commissioner is still rummaging through the ballot box. Try again in a moment.';
 
 // --- Remove nomination command (slash-commands/nomination/remove-nomination-command.service.ts) ---
 export const REMOVE_NOMINATION_DEFERRED_MESSAGE =

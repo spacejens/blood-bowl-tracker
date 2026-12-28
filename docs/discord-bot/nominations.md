@@ -141,7 +141,9 @@ problem as it does for the
 `NOMINATIONS_DISCORD_CHANNEL_ID`.
 
 Pointing the setting at another channel leaves posts already in the old channel
-in place, also when their nominations are later removed.
+in place. Removing such a nomination still deletes its post when both channels
+are forum or media channels. Otherwise the post stays, and the reply does not
+report a failure.
 
 ## Known limits
 

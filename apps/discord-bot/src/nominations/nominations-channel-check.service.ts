@@ -45,7 +45,7 @@ export class NominationsChannelCheckService {
     return this.channelCheck.check({
       setting: 'NOMINATIONS_DISCORD_CHANNEL_ID',
       label: 'nominations channel',
-      channelId: this.config.getNominationsDiscordChannelId(),
+      getChannelId: () => this.config.getNominationsDiscordChannelId(),
       permissions: NOMINATIONS_CHANNEL_PERMISSIONS,
     });
   }

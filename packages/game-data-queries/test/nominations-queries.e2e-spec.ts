@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   competitionNominations,
+  competitions,
   competitionTeams,
   eq,
   matches,
@@ -244,6 +245,55 @@ describe('nominations queries (real Postgres)', () => {
         teamNames: ['Reavers', 'Gougers'],
       },
     ]);
+  });
+
+  /** Another competition of the same group. */
+  async function otherCompetition(): Promise<number> {
+    const current = defined((await db.select().from(competitions))[0]);
+    const competition = await insertOne(
+      db
+        .insert(competitions)
+        .values({
+          name: 'Season A 2',
+          type: 'season',
+          eraId: league.eraId,
+          competitionGroupId: current.competitionGroupId,
+          startDate: '2020-03-01',
+        })
+        .returning(),
+    );
+    return competition.id;
+  }
+
+  it('ignores events and registrations of another competition', async () => {
+    const competitionId = await otherCompetition();
+    const scorer = await addPlayer('Scorer', { status: 'dead' });
+    await addPlayer('Registered');
+    await db
+      .insert(competitionTeams)
+      .values({ competitionId, teamEraId: reaversId });
+    await playMatches(db, {
+      count: 1,
+      competitionId,
+      sides: [
+        { teamEraId: reaversId, score: 1 },
+        { teamEraId: gougersId, score: 0 },
+      ],
+    });
+    const match = defined((await db.select().from(matches))[0]);
+    await db.insert(matchEvents).values({
+      matchId: match.id,
+      actingPlayerId: scorer,
+      actionType: 'touchdown',
+    });
+
+    await expect(eligible()).resolves.toEqual([]);
+    await expect(
+      candidates.findPlayerMatches(league.competitionId, scorer),
+    ).resolves.toEqual([]);
+    await expect(
+      candidates.findPlayerMatches(competitionId, scorer),
+    ).resolves.toHaveLength(1);
   });
 
   describe('stored nominations', () => {

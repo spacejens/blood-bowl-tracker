@@ -39,6 +39,13 @@ export type WithdrawResult =
   | { outcome: 'removed'; channel: NominationChannelOutcome }
   | { outcome: RemoveNominationRefusal };
 
+/** A nomination's post that was just sent. */
+interface PostedMessage {
+  channelId: string;
+  nominationId: number;
+  messageId: string;
+}
+
 /**
  * Makes and removes nominations and keeps the nominations channel in line:
  * each nomination has a post, deleted when the nomination is removed. Every
@@ -112,8 +119,7 @@ export class NominationPostsService {
           ),
         },
       );
-      await this.store({ channelId, nominationId, messageId });
-      return 'updated';
+      return await this.store({ channelId, nominationId, messageId });
     } catch (error) {
       this.errorLog.logError(
         this.logger,
@@ -124,30 +130,44 @@ export class NominationPostsService {
     }
   }
 
-  /** Stores a new post's id, or deletes the post when that is not possible. */
-  private async store(posted: {
-    channelId: string;
-    nominationId: number;
-    messageId: string;
-  }): Promise<void> {
-    const { channelId, nominationId, messageId } = posted;
+  /**
+   * Stores a new post's id, or deletes the post when that is not possible.
+   * Returns `failed` when a post that should be gone stays.
+   */
+  private async store(
+    posted: PostedMessage,
+  ): Promise<NominationChannelOutcome> {
     let stored: boolean;
     try {
-      stored = await this.records.setChannelMessageId(nominationId, messageId);
+      stored = await this.records.setChannelMessageId(
+        posted.nominationId,
+        posted.messageId,
+      );
     } catch (error) {
-      await this.channelMessages
-        .deleteMessage(channelId, messageId)
-        .catch((cleanupError: unknown) => {
-          this.errorLog.logError(
-            this.logger,
-            `Failed to delete message ${messageId} in channel ${channelId} of nomination ${nominationId}, whose id could not be stored; it stays posted until deleted by hand`,
-            cleanupError,
-          );
-        });
+      await this.deleteUnrecorded(posted, 'whose id could not be stored');
       throw error;
     }
-    if (!stored) {
+    return stored ||
+      (await this.deleteUnrecorded(posted, 'which was removed while posting'))
+      ? 'updated'
+      : 'failed';
+  }
+
+  /** Deletes a post nothing will delete later; false, logged, if it stays. */
+  private async deleteUnrecorded(
+    { channelId, nominationId, messageId }: PostedMessage,
+    why: string,
+  ): Promise<boolean> {
+    try {
       await this.channelMessages.deleteMessage(channelId, messageId);
+      return true;
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to delete message ${messageId} in channel ${channelId} of nomination ${nominationId}, ${why}; it stays posted until deleted by hand`,
+        error,
+      );
+      return false;
     }
   }
 

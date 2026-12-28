@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { NOMINATIONS_NONE_LEFT_MESSAGE } from '../../error-messages';
 import { OptionIdService } from '../option-id.service';
 import { NominationListReplyService } from './nomination-list-reply.service';
 import { NominationsPageHandlerService } from './nominations-page-handler.service';
@@ -47,6 +48,10 @@ describe('NominationsPageHandlerService', () => {
         customId: `${prefix}${remainder}`,
       } as unknown as ButtonInteraction),
     ).resolves.toEqual(page);
-    expect(reply.buildReply).toHaveBeenCalledWith(competitionId, target);
+    expect(reply.buildReply).toHaveBeenCalledWith({
+      competitionId,
+      page: target,
+      noneMessage: NOMINATIONS_NONE_LEFT_MESSAGE,
+    });
   });
 });

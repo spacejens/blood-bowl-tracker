@@ -44,22 +44,23 @@ const ENTITY_ID_PARAMETER_KEY = {
 
 /**
  * Turns a recorded slash-command option value, or a recorded button/select-
- * menu entity id, back into something a human can read. Every autocomplete-
- * backed option in this bot records the entity's database id as its value
- * (the autocomplete `value` is `String(row.id)`; `league` may instead be the
- * reserved value `all` for "All leagues", which falls back to the raw value
- * like any non-integer), and every drill-down
- * button/select-menu customId's dynamic remainder is likewise an entity id,
- * so `/debuginteractions` would otherwise show `race: 17` or
+ * menu entity id, back into something a human can read. Most autocomplete-
+ * backed options record the entity's database id as their value
+ * (`String(row.id)`; `league` may instead be the reserved value `all` for
+ * "All leagues", which falls back to the raw value like any non-integer), and
+ * every drill-down button/select-menu customId's dynamic remainder is likewise
+ * an entity id, so `/debuginteractions` would otherwise show `race: 17` or
  * `button deepdive:coach: (id: 42)` where the coach picked `Orc`/`zog`.
  *
  * Resolution is deliberately best-effort: an unmapped option name or customId
- * prefix (a plain `category`, `date` or `outcome`, a select menu's own `id`
- * parameter, or a non-entity prefix like `debug:retrigger:`/`onthisdate:`), a
- * value that is not an integer id, or an entity deleted since the interaction
- * was recorded all fall back to the raw recorded value. A lookup that fails
- * falls back the same way, and the failure is logged. Nothing here may break
- * the listing over stale data.
+ * prefix (a plain `category`, `date` or `outcome`, the `match`, `nomination`,
+ * `bounty` and `paid-by-team` options, a select menu's own `id` parameter, or a
+ * non-entity prefix like `debug:retrigger:`/`onthisdate:`), a value that is not
+ * an integer id (such as `/nominate`'s `competition:player` value for
+ * `player`), or an entity deleted since the interaction was recorded all fall
+ * back to the raw recorded value. A lookup that fails falls back the same way,
+ * and the failure is logged. Nothing here may break the listing over stale
+ * data.
  *
  * Does real I/O through `packages/game-data`, so specs of its consumers must
  * always mock it — it is not covered by CLAUDE.md's pure-formatting carve-out.

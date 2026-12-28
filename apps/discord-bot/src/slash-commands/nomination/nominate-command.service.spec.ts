@@ -36,10 +36,12 @@ function run(options: Options = {}): ChatInputCommandInteraction {
   const given = new Map(
     Object.entries({ player: '32:7', reason: 'Three touchdowns', ...options }),
   );
-  return {
-    user: { id: '111' },
-    options: { getString: (name: string) => given.get(name) ?? null },
-  } as unknown as ChatInputCommandInteraction;
+  const interaction = mockDeep<ChatInputCommandInteraction>();
+  interaction.user.id = '111';
+  interaction.options.getString.mockImplementation(
+    (name) => given.get(name) ?? null,
+  );
+  return interaction;
 }
 
 const privately = (content: string) => ({

@@ -4,8 +4,12 @@ import type {
 } from '@blood-bowl-tracker/game-data-queries';
 import { NominationCandidatesService } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
-import type { AutocompleteInteraction } from 'discord.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type {
+  AutocompleteFocusedOption,
+  AutocompleteInteraction,
+} from 'discord.js';
+import { ApplicationCommandOptionType } from 'discord.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
@@ -29,12 +33,16 @@ function typing(
   player: string | null = null,
 ): AutocompleteInteraction {
   const interaction = mockDeep<AutocompleteInteraction>();
-  interaction.options.getFocused.mockReturnValue({
+  const focused: AutocompleteFocusedOption = {
     name,
     value,
-    type: 3,
+    type: ApplicationCommandOptionType.String,
     focused: true,
-  } as never);
+  };
+  // The deep mock types `getFocused` by its value-only overload.
+  Object.assign(interaction.options, {
+    getFocused: vi.fn().mockReturnValue(focused),
+  });
   interaction.options.getString.mockReturnValue(player);
   return interaction;
 }

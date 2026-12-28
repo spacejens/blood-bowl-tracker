@@ -153,6 +153,16 @@ describe('nomination records (real Postgres)', () => {
     await expect(service.setChannelMessageId(id, '901')).resolves.toBe(false);
   });
 
+  it('refuses the owner once the grace deadline has passed', async () => {
+    await setStage('open');
+    const id = await create();
+    await setStage('grace', -1);
+
+    await expect(service.remove(id, owner)).resolves.toEqual({
+      outcome: 'closed',
+    });
+  });
+
   it('lets only an admin remove a nomination once voting has started', async () => {
     await setStage('open');
     const id = await create();
