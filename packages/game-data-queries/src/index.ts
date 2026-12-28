@@ -48,6 +48,20 @@ export { LeaguesQueriesModule } from './leagues/leagues-queries.module';
 export { LeaguesQueriesService } from './leagues/leagues-queries.service';
 export { MatchesQueriesModule } from './matches/matches-queries.module';
 export { MatchesQueriesService } from './matches/matches-queries.service';
+export type {
+  CandidateSearch,
+  NominationCandidate,
+  NominationCompetition,
+  NominationMatch,
+} from './nominations/nomination-candidates.service';
+export { NominationCandidatesService } from './nominations/nomination-candidates.service';
+export { NominationsQueriesModule } from './nominations/nominations-queries.module';
+export type {
+  NominatedCompetition,
+  NominationDetail,
+  RemovableNominationSearch,
+} from './nominations/nominations-queries.service';
+export { NominationsQueriesService } from './nominations/nominations-queries.service';
 export type { IncompleteImportTeamRow } from './players/incomplete-import-players.service';
 export { IncompleteImportPlayersService } from './players/incomplete-import-players.service';
 export type {
@@ -89,6 +103,7 @@ export { RulesSetsQueriesService } from './rules-sets/rules-sets-queries.service
 export { CharacteristicDisplayFormattingModule } from './shared/characteristic-display-formatting.module';
 export { CharacteristicDisplayFormattingService } from './shared/characteristic-display-formatting.service';
 export { PlayerContextNamesModule } from './shared/player-context-names.module';
+export type { PlayerContextNames } from './shared/player-context-names.service';
 export { PlayerContextNamesService } from './shared/player-context-names.service';
 export { TeamRaceCoachNamesModule } from './shared/team-race-coach-names.module';
 export { TeamRaceCoachNamesService } from './shared/team-race-coach-names.service';
