@@ -78,4 +78,27 @@ describe('UserDisplayNameService', () => {
     await expect(service.displayName('111', 'guild-1')).rejects.toBe(error);
     expect(client.users.fetch).not.toHaveBeenCalled();
   });
+
+  it('passes on a plain error from the member fetch', async () => {
+    const error = new Error('socket closed');
+    fetchMember.mockRejectedValue(error);
+
+    await expect(service.displayName('111', 'guild-1')).rejects.toBe(error);
+    expect(client.users.fetch).not.toHaveBeenCalled();
+  });
+
+  it('passes on a failure to fetch the guild', async () => {
+    const error = apiError(RESTJSONErrorCodes.UnknownGuild);
+    client.guilds.fetch.mockRejectedValue(error);
+
+    await expect(service.displayName('111', 'guild-1')).rejects.toBe(error);
+    expect(client.users.fetch).not.toHaveBeenCalled();
+  });
+
+  it('passes on a failure to fetch the user', async () => {
+    const error = apiError(RESTJSONErrorCodes.UnknownUser);
+    client.users.fetch.mockRejectedValue(error);
+
+    await expect(service.displayName('111', null)).rejects.toBe(error);
+  });
 });
