@@ -22,6 +22,7 @@ import { InsightsCommandService } from './insights-command.service';
 import { NominateCommandService } from './nomination/nominate-command.service';
 import { NominationsCommandService } from './nomination/nominations-command.service';
 import { OpenNominationsCommandService } from './nomination/open-nominations-command.service';
+import { RemoveNominationCommandService } from './nomination/remove-nomination-command.service';
 import { SlashCommandsModule } from './slash-commands.module';
 
 // Stands in for the app's `TpConnectionModule`, whose factory reads the TP
@@ -123,6 +124,9 @@ describe('SlashCommandsModule', () => {
     );
     expect(moduleRef.get(NominationsCommandService)).toBeInstanceOf(
       NominationsCommandService,
+    );
+    expect(moduleRef.get(RemoveNominationCommandService)).toBeInstanceOf(
+      RemoveNominationCommandService,
     );
 
     expect(moduleRef.get(OpenNominationsCommandService)).toBeInstanceOf(

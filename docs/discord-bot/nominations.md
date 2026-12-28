@@ -99,6 +99,11 @@ Anyone can nominate a player with [`/nominate`](slash-commands/nominate.md)
 while a competition is `open`, or in `grace` with its deadline not passed.
 [`/nominations`](slash-commands/nominations.md) lists what has been nominated.
 
+While that lasts, people can take back their own nominations with
+[`/removenomination`](slash-commands/remove-nomination.md). A league
+administrator can remove anyone's until the trophy is awarded, during voting
+too.
+
 ### Who can be nominated
 
 A star player never can. Any other player can when either holds:

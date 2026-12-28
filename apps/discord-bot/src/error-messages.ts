@@ -511,6 +511,20 @@ export const NOMINATION_POST_FAILED_NOTE =
 export const NOMINATIONS_NONE_MESSAGE =
   'The commissioner has no nominations on file there. Pick a competition from the suggestions.';
 
+// --- Remove nomination command (slash-commands/nomination/remove-nomination-command.service.ts) ---
+export const REMOVE_NOMINATION_DEFERRED_MESSAGE =
+  'Taking the nomination back. The result will appear here in a moment.';
+export const REMOVE_NOMINATION_NOT_FOUND_MESSAGE =
+  'No such nomination, or it has already been removed. Pick one from the suggestions.';
+export const REMOVE_NOMINATION_NOT_OWNER_MESSAGE =
+  'That nomination is not yours to take back.';
+export const REMOVE_NOMINATION_CLOSED_MESSAGE =
+  'Nominations are closed for that competition, so only a league administrator can remove one now.';
+export const REMOVE_NOMINATION_AWARDED_MESSAGE =
+  'The trophy has already been awarded for that competition, so its nominations stay.';
+export const REMOVE_NOMINATION_POST_FAILED_NOTE =
+  'Its post in the nominations channel could not be deleted, though.';
+
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';

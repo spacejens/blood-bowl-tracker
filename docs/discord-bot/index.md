@@ -127,7 +127,10 @@ Configuration is supplied through an environment file in the app directory.
      [`/givenupevents`](slash-commands/given-up-events.md) and
      [`/opennominations`](slash-commands/open-nominations.md)). Independent
      of `DEBUG_COMMAND_DISCORD_ROLE_ID`, and behaves the same way: left unset, those
-     commands are open to everyone who can see them.
+     commands are open to everyone who can see them. The role also decides who
+     may remove other people's nominations with
+     [`/removenomination`](slash-commands/remove-nomination.md); left unset,
+     everyone may.
    - `RANDOM_INSIGHTS_CRON` — when the bot posts a scheduled random insight,
      as a standard 5-field cron expression (an optional sixth leading field is
      seconds), in the bot process's local time zone (in the Docker deployment
@@ -291,6 +294,8 @@ once Discord no longer lets the bot update its private reply; see
   [Season MVP](nominations.md) while a competition takes nominations.
 - [`/nominations`](slash-commands/nominations.md) — list a competition's
   nominations.
+- [`/removenomination`](slash-commands/remove-nomination.md) — take back a
+  nomination: one's own, or for a league administrator anyone's.
 - [`/debuginteractions`](slash-commands/debug-interactions.md) — maintainer
   tooling: the most recent recorded bot interactions, optionally filtered to
   one user and/or one outcome, with a numbered button per row for retriggering that interaction.

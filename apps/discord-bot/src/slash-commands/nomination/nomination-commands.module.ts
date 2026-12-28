@@ -16,14 +16,16 @@ import { NominateCommandService } from './nominate-command.service';
 import { NominationListPagesService } from './nomination-list-pages.service';
 import { NominationListReplyService } from './nomination-list-reply.service';
 import { NominationPlayerOptionService } from './nomination-player-option.service';
+import { NominationRemoverService } from './nomination-remover.service';
 import { NominationsCommandService } from './nominations-command.service';
 import { NominationsPageHandlerService } from './nominations-page-handler.service';
 import { OpenNominationsCommandService } from './open-nominations-command.service';
+import { RemoveNominationCommandService } from './remove-nomination-command.service';
 
 /**
- * The nomination commands: `/nominate` and `/nominations` for everyone, and
- * the league-administrator `/opennominations`, restricted to the deployment's
- * `admin` role.
+ * The nomination commands: `/nominate`, `/nominations` and
+ * `/removenomination` for everyone, and the league-administrator
+ * `/opennominations`, restricted to the deployment's `admin` role.
  *
  * `NominationStagesModule` (game-data) opens competitions,
  * `CompetitionsQueriesModule` searches them and `NominationsQueriesModule`
@@ -52,6 +54,8 @@ import { OpenNominationsCommandService } from './open-nominations-command.servic
     NominationsPageHandlerService,
     NominationListReplyService,
     NominationListPagesService,
+    RemoveNominationCommandService,
+    NominationRemoverService,
     OpenNominationsCommandService,
     OptionIdService,
     AutocompleteChoiceLabelService,
