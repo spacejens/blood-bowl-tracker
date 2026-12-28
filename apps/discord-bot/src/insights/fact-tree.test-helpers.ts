@@ -4,6 +4,7 @@ import type { FactTreeDeps } from './fact-tree.types';
 import type { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import type { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import type { CoachToplistService } from './facts/coach-toplist.service';
+import type { CoachesListService } from './facts/coaches-list.service';
 import type { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import type { DateToplistFactsService } from './facts/date-toplist.service';
 import type { ErasListService } from './facts/eras-list.service';
@@ -309,6 +310,9 @@ export function stubFactTreeDeps(): FactTreeDeps {
     'expensive mistakes biggest',
   );
 
+  const coachesList = mock<CoachesListService>();
+  coachesList.resolve.mockResolvedValue('coaches list');
+
   const erasList = mock<ErasListService>();
   erasList.resolve.mockResolvedValue('eras list');
 
@@ -389,6 +393,7 @@ export function stubFactTreeDeps(): FactTreeDeps {
     coachBountyToplist,
     teamBountyToplist,
     playerBountyToplist,
+    coachesList,
     erasList,
     competitionGroupsList,
     statsSummary,

@@ -19,9 +19,10 @@ import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 /**
- * The coach participation toplists: matches played, competitions entered,
- * teams coached and eras active. Reached through `CoachesQueriesService`,
- * which delegates its matching `count*ByCoach` methods here.
+ * The coach participation toplists (matches played, competitions entered,
+ * teams coached and eras active) and the list of coaches with their team
+ * counts. Reached through `CoachesQueriesService`, which delegates its
+ * matching methods here.
  */
 @Injectable()
 export class CoachParticipationCountsService {
@@ -174,5 +175,45 @@ export class CoachParticipationCountsService {
       .groupBy(coaches.id, coaches.name)
       .orderBy(desc(countDistinct(teamEras.eraId)))
       .limit(limit);
+  }
+
+  /**
+   * Every coach in the scope with the number of teams they have there, in no
+   * particular order. Unscoped, a coach without any team is included with a
+   * count of zero. In a league or era, a coach is included when one of their
+   * teams existed there, whether or not it played, and only those teams
+   * count; the count is distinct because a team in several of a league's eras
+   * joins to several rows.
+   */
+  async listCoachesWithTeamCount(
+    scope: FactScope,
+  ): Promise<{ id: number; name: string; teamCount: number }[]> {
+    const base = this.db
+      .select({
+        id: coaches.id,
+        name: coaches.name,
+        teamCount: countDistinct(teams.id),
+      })
+      .from(coaches);
+    if (scope.leagueId === undefined && scope.eraId === undefined) {
+      return base
+        .leftJoin(teams, eq(teams.coachId, coaches.id))
+        .groupBy(coaches.id, coaches.name);
+    }
+    return base
+      .innerJoin(teams, eq(teams.coachId, coaches.id))
+      .innerJoin(teamEras, eq(teamEras.teamId, teams.id))
+      .innerJoin(eras, eq(eras.id, teamEras.eraId))
+      .where(
+        and(
+          scope.leagueId === undefined
+            ? undefined
+            : eq(eras.leagueId, scope.leagueId),
+          scope.eraId === undefined
+            ? undefined
+            : eq(teamEras.eraId, scope.eraId),
+        ),
+      )
+      .groupBy(coaches.id, coaches.name);
   }
 }

@@ -4,6 +4,7 @@ import type { InsightFactScope } from '../shared/insight-fact-scope';
 import type { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import type { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import type { CoachToplistService } from './facts/coach-toplist.service';
+import type { CoachesListService } from './facts/coaches-list.service';
 import type { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import type { DateToplistFactsService } from './facts/date-toplist.service';
 import type { ErasListService } from './facts/eras-list.service';
@@ -40,6 +41,7 @@ export interface FactTreeDeps {
   coachBountyToplist: CoachBountyToplistService;
   teamBountyToplist: TeamBountyToplistService;
   playerBountyToplist: PlayerBountyToplistService;
+  coachesList: CoachesListService;
   erasList: ErasListService;
   statsSummary: StatsSummaryFactsService;
   starPlayerToplist: StarPlayerToplistService;

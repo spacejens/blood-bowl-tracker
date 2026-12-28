@@ -51,6 +51,7 @@ import { FactTreeNavigationService } from './fact-tree-navigation.service';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
+import { CoachesListService } from './facts/coaches-list.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
@@ -152,6 +153,7 @@ const GAME_DATA_MODULES = [
     OpponentListFormatterService,
     PlayerSppInMatchToplistService,
     TeamSppInMatchToplistService,
+    CoachesListService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,
@@ -201,6 +203,7 @@ const GAME_DATA_MODULES = [
     ExpensiveMistakesToplistService,
     PlayerSppInMatchToplistService,
     TeamSppInMatchToplistService,
+    CoachesListService,
     ErasListService,
     CompetitionGroupsListService,
     StatsSummaryFactsService,

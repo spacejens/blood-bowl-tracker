@@ -329,6 +329,13 @@ export class CoachesQueriesService {
     return this.coachParticipationCounts.countErasByCoach(limit);
   }
 
+  /** Every coach in the scope with their team count there, unordered. */
+  listCoachesWithTeamCount(
+    scope: FactScope,
+  ): Promise<{ id: number; name: string; teamCount: number }[]> {
+    return this.coachParticipationCounts.listCoachesWithTeamCount(scope);
+  }
+
   /**
    * The scope without its competition: these coach counts are scoped by
    * league, era or match category only.
