@@ -5,6 +5,7 @@ import type { FactNode } from './fact-tree.types';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
+import { CoachesListService } from './facts/coaches-list.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
@@ -47,6 +48,7 @@ export class FactTreeFactoryService {
     private readonly coachBountyToplist: CoachBountyToplistService,
     private readonly teamBountyToplist: TeamBountyToplistService,
     private readonly playerBountyToplist: PlayerBountyToplistService,
+    private readonly coachesList: CoachesListService,
     private readonly erasList: ErasListService,
     private readonly competitionGroupsList: CompetitionGroupsListService,
     private readonly statsSummary: StatsSummaryFactsService,
@@ -72,6 +74,7 @@ export class FactTreeFactoryService {
       coachBountyToplist: this.coachBountyToplist,
       teamBountyToplist: this.teamBountyToplist,
       playerBountyToplist: this.playerBountyToplist,
+      coachesList: this.coachesList,
       erasList: this.erasList,
       competitionGroupsList: this.competitionGroupsList,
       statsSummary: this.statsSummary,

@@ -122,8 +122,8 @@ The facts are listed by the part of the fact tree they belong to:
 - [Coach facts](insights-facts-coach.md) — `coach.toplist.*`
 - [Team facts](insights-facts-team.md) — `team.toplist.*`
 - [Player facts](insights-facts-player.md) — `player.toplist.*`
-- [Other facts](insights-facts-other.md) — `stats`, and the race, position,
-  skill, star player, era, trophy, competition group and date facts
+- [Other facts](insights-facts-other.md) — `stats`, `coach.list`, and the race,
+  position, skill, star player, era, trophy, competition group and date facts
 
 The bot's startup message carries only the deployment embed; it does not
 post a fact from this tree.

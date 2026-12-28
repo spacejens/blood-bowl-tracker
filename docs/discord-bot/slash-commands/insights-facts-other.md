@@ -1,8 +1,8 @@
 # `/insights` other facts
 
-The `stats` fact and the race, position, skill, star player, era, trophy,
-competition group and date facts of [`/insights`](insights.md), which
-describes how a fact path is chosen and which scope options apply.
+The `stats` fact, the coach list, and the race, position, skill, star player,
+era, trophy, competition group and date facts of [`/insights`](insights.md),
+which describes how a fact path is chosen and which scope options apply.
 
 ## Stats
 
@@ -21,6 +21,20 @@ describes how a fact path is chosen and which scope options apply.
   name list); and Races, Positions,
   Coaches, Competitions, Teams, Players, Matches, and Match events are each
   scoped to the selected era.
+
+## Coaches
+
+- `coach.list` — a single embed listing every recorded coach (title
+  "Coaches"), sorted by name. Each line reads `<coach>: <N> teams`; a coach
+  who has never had a team shows `0 teams`. A league or era scope narrows the
+  list to the coaches who had a team there, whether or not it played a match,
+  and counts only those teams, each once even if it existed in several of the
+  league's eras. Each listed coach also gets a button that opens that coach's
+  [`/deepdive`](deepdive.md) detail view. Up to 25 coaches get one button
+  each; past that the links switch to dropdown menus (see
+  [`/deepdive`](deepdive.md)), and past 125 the description ends with a note
+  counting the coaches left without a link. The ranked coach facts are on
+  [their own page](insights-facts-coach.md).
 
 ## Races
 

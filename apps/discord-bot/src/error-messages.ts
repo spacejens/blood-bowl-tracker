@@ -9,6 +9,12 @@
  * marked as maintainer or administrator tooling.
  */
 
+// --- Coaches list (insights/facts/coaches-list.service.ts) ---
+export const COACHES_LIST_TIMEOUT_MESSAGE =
+  'The doorman is still checking coaching licences one by one.';
+export const COACHES_LIST_NO_DATA_MESSAGE =
+  'Every dugout stands empty, without a coach in sight.';
+
 // --- Eras list (insights/facts/eras-list.service.ts) ---
 export const ERAS_LIST_TIMEOUT_MESSAGE =
   'The historian is still leafing through the record books.';

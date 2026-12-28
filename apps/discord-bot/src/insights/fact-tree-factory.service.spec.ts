@@ -8,6 +8,7 @@ import { FactTreeNavigationService } from './fact-tree-navigation.service';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import { CoachBountyToplistService } from './facts/coach-bounty-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
+import { CoachesListService } from './facts/coaches-list.service';
 import { CompetitionGroupsListService } from './facts/competition-groups-list.service';
 import { DateToplistFactsService } from './facts/date-toplist.service';
 import { ErasListService } from './facts/eras-list.service';
@@ -43,6 +44,7 @@ describe('FactTreeFactoryService', () => {
   let coachBountyToplist: MockProxy<CoachBountyToplistService>;
   let teamBountyToplist: MockProxy<TeamBountyToplistService>;
   let playerBountyToplist: MockProxy<PlayerBountyToplistService>;
+  let coachesList: MockProxy<CoachesListService>;
   let erasList: MockProxy<ErasListService>;
   let competitionGroupsList: MockProxy<CompetitionGroupsListService>;
   let statsSummary: MockProxy<StatsSummaryFactsService>;
@@ -66,6 +68,7 @@ describe('FactTreeFactoryService', () => {
     coachBountyToplist = mock<CoachBountyToplistService>();
     teamBountyToplist = mock<TeamBountyToplistService>();
     playerBountyToplist = mock<PlayerBountyToplistService>();
+    coachesList = mock<CoachesListService>();
     erasList = mock<ErasListService>();
     competitionGroupsList = mock<CompetitionGroupsListService>();
     statsSummary = mock<StatsSummaryFactsService>();
@@ -106,6 +109,7 @@ describe('FactTreeFactoryService', () => {
         { provide: CoachBountyToplistService, useValue: coachBountyToplist },
         { provide: TeamBountyToplistService, useValue: teamBountyToplist },
         { provide: PlayerBountyToplistService, useValue: playerBountyToplist },
+        { provide: CoachesListService, useValue: coachesList },
         { provide: ErasListService, useValue: erasList },
         {
           provide: CompetitionGroupsListService,
@@ -125,8 +129,8 @@ describe('FactTreeFactoryService', () => {
 
   it('build() returns the fully assembled fact tree', () => {
     const tree = factory.build();
-    // buildFactTree currently produces 142 leaves (see fact-tree.spec.ts).
-    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(142);
+    // buildFactTree currently produces 143 leaves (see fact-tree.spec.ts).
+    expect(factTreeNavigation.collectLeaves(tree)).toHaveLength(143);
   });
 
   it('wires its injected services into the tree so leaves call the right service', async () => {
@@ -157,6 +161,15 @@ describe('FactTreeFactoryService', () => {
     expect(
       coachAverageToplist.resolveAverageDeathsSufferedAscending,
     ).toHaveBeenCalled();
+  });
+
+  it('threads CoachesListService into the tree so coach.list calls it', async () => {
+    const leaf = factTreeNavigation.resolvePath(factory.build(), 'coach.list');
+    expect(leaf).toBeDefined();
+    await (
+      leaf as { resolve: (e?: number, c?: number) => Promise<unknown> }
+    ).resolve();
+    expect(coachesList.resolve).toHaveBeenCalled();
   });
 
   it('threads StarPlayersListService into the tree so starPlayers.list calls it', async () => {
