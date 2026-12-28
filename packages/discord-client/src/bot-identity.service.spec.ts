@@ -1,5 +1,7 @@
 import { Test } from '@nestjs/testing';
+import type { Client } from 'discord.js';
 import { describe, expect, it } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 import { BotIdentityService } from './bot-identity.service';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
@@ -8,10 +10,13 @@ import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
 async function makeService(
   user: { id: string } | null,
 ): Promise<BotIdentityService> {
+  const client = mock<Client>();
+  // `Client.user` is read-only, and only its id matters here.
+  Object.assign(client, { user });
   const moduleRef = await Test.createTestingModule({
     providers: [
       BotIdentityService,
-      { provide: DISCORD_GATEWAY_CLIENT, useValue: { user } },
+      { provide: DISCORD_GATEWAY_CLIENT, useValue: client },
     ],
   }).compile();
   return moduleRef.get(BotIdentityService);
