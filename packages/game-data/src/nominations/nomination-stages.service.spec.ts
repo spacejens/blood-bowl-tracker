@@ -1,4 +1,5 @@
 import {
+  asc,
   competitionNominations,
   DB,
   eq,
@@ -175,6 +176,29 @@ describe('NominationStagesService', () => {
       await expect(service.openByHand(1)).resolves.toEqual({
         outcome: 'already_opened',
       });
+    });
+  });
+
+  describe('nextGraceEnd', () => {
+    it('returns the earliest deadline of the competitions in grace', async () => {
+      const graceEndsAt = new Date('2026-12-28T14:00:00Z');
+      const { service, chains } = await makeService([{ graceEndsAt }]);
+
+      await expect(service.nextGraceEnd()).resolves.toEqual(graceEndsAt);
+      const where: unknown = defined(chains[0]).where.mock.calls[0]?.[0];
+      expect(
+        containsCondition(where, eq(competitionNominations.stage, 'grace')),
+      ).toBe(true);
+      expect(chains[0]?.orderBy).toHaveBeenCalledWith(
+        asc(competitionNominations.graceEndsAt),
+      );
+      expect(chains[0]?.limit).toHaveBeenCalledWith(1);
+    });
+
+    it('returns undefined with no competition in grace', async () => {
+      const { service } = await makeService([]);
+
+      await expect(service.nextGraceEnd()).resolves.toBeUndefined();
     });
   });
 

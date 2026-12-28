@@ -93,6 +93,18 @@ describe('nomination stages (real Postgres)', () => {
   const advanceAt = (now: Date, gracePeriodHours = 2) =>
     service.advance({ now, gracePeriodHours });
 
+  /** A service with nothing but the database, as a new deployment has. */
+  const buildService = async (): Promise<NominationStagesService> => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        NominationStagesService,
+        DecidingMatchesService,
+        { provide: DB, useValue: db },
+      ],
+    }).compile();
+    return moduleRef.get(NominationStagesService);
+  };
+
   beforeAll(async () => {
     db = await connectTestDb();
   });
@@ -121,14 +133,7 @@ describe('nomination stages (real Postgres)', () => {
       ).at(0),
     );
     ({ groupId, eraId, leagueId } = competition);
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        NominationStagesService,
-        DecidingMatchesService,
-        { provide: DB, useValue: db },
-      ],
-    }).compile();
-    service = moduleRef.get(NominationStagesService);
+    service = await buildService();
   });
 
   it('opens a competition of the trophy group, once', async () => {
@@ -251,6 +256,56 @@ describe('nomination stages (real Postgres)', () => {
     ]);
 
     expect(await advanceAt(GRACE_END)).toEqual(unmoved);
+  });
+
+  it('returns the earliest deadline among the competitions in grace', async () => {
+    expect(await service.nextGraceEnd()).toBeUndefined();
+
+    const addStage = async (
+      name: string,
+      stage: NominationStage,
+      graceEndsAt: Date | null,
+    ): Promise<void> => {
+      const competition = await insertOne(
+        db
+          .insert(competitions)
+          .values({
+            name,
+            type: 'season',
+            eraId,
+            competitionGroupId: groupId,
+          })
+          .returning(),
+      );
+      await db
+        .insert(competitionNominations)
+        .values({ competitionId: competition.id, stage, graceEndsAt });
+    };
+    await addStage('Open', 'open', null);
+    // An earlier deadline outside grace does not count.
+    await addStage('Voting', 'voting', NOW);
+    await addStage('Later', 'grace', new Date('2026-12-28T16:00:00Z'));
+    await addStage('Sooner', 'grace', GRACE_END);
+
+    expect(await service.nextGraceEnd()).toEqual(GRACE_END);
+  });
+
+  it('continues a grace period from stored state in a new service', async () => {
+    await addTrophy({ competitionGroupId: groupId });
+    await addMatch('normal');
+    await service.openAfterImport(fixtures.competitionId);
+    await addMatch('season_final');
+    await advanceAt(NOW);
+
+    const deployed = await buildService();
+
+    expect(await deployed.nextGraceEnd()).toEqual(GRACE_END);
+    expect(
+      await deployed.advance({ now: GRACE_END, gracePeriodHours: 2 }),
+    ).toEqual({
+      graceStarted: [],
+      votingStarted: [fixtures.competitionId],
+    });
   });
 
   it('counts a removed bronze match as absent', async () => {

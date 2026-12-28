@@ -37,6 +37,6 @@ Otherwise nothing changes, and the reply says why:
 
 Unlike [opening automatically](../nominations.md#opening-automatically), the
 command accepts a competition whose deciding matches are already played. It
-opens as `open`, and the next stage check starts a normal
-[grace period](../nominations.md#grace-period), so nominations stay possible for
-the configured number of hours.
+opens as `open`, and the stage check the command then runs starts a normal
+[grace period](../nominations.md#grace-period) at once, so nominations stay
+possible for the configured number of hours.

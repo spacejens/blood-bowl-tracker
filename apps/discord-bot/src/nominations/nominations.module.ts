@@ -9,6 +9,7 @@ import { Module } from '@nestjs/common';
 import { ClockService } from '../shared/clock.service';
 import { NominationImportService } from './nomination-import.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
+import { NominationStageTimerService } from './nomination-stage-timer.service';
 
 /**
  * The nomination stage check, for whatever needs to run it, and what a live
@@ -20,6 +21,7 @@ import { NominationStageCheckService } from './nomination-stage-check.service';
   imports: [NominationStagesModule, ExternalSystemsModule, CompetitionsModule],
   providers: [
     NominationStageCheckService,
+    NominationStageTimerService,
     NominationImportService,
     ClockService,
     ErrorLogService,

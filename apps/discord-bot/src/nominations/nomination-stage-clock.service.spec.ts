@@ -7,7 +7,6 @@ import { mock } from 'vitest-mock-extended';
 
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import {
-  NOMINATION_STAGE_CLOCK_CRON,
   NOMINATION_STAGE_CLOCK_JOB_NAME,
   NominationStageClockService,
 } from './nomination-stage-clock.service';
@@ -31,7 +30,7 @@ describe('NominationStageClockService', () => {
     service = moduleRef.get(NominationStageClockService);
   });
 
-  it('registers a five-minute cron job and runs one check immediately', async () => {
+  it('registers a daily cron job and runs one check immediately', async () => {
     service.start();
 
     expect(registry.addCronJob).toHaveBeenCalledTimes(1);
@@ -40,7 +39,7 @@ describe('NominationStageClockService', () => {
     );
     const job = defined(registry.addCronJob.mock.calls[0]?.[1]);
     expect(job.isActive).toBe(true);
-    expect(job.cronTime.source).toBe(NOMINATION_STAGE_CLOCK_CRON);
+    expect(job.cronTime.source).toBe('0 1 * * *');
     expect(job.cronTime.timeZone).toBe('UTC');
     void job.stop();
     await new Promise((resolve) => setImmediate(resolve));

@@ -23,6 +23,7 @@ import {
   OPEN_NOMINATIONS_NOT_ACCEPTING_MESSAGE,
   OPEN_NOMINATIONS_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
+import { NominationStageCheckService } from '../../nominations/nomination-stage-check.service';
 import type { AutocompleteChoice } from '../autocomplete-choice-label.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
@@ -43,13 +44,14 @@ const REFUSAL_MESSAGES: Record<OpenNominationsRefusal, string> = {
 /**
  * The `/opennominations` admin command: opens a competition for nominations
  * when no live import did. It accepts a season whose final and bronze match
- * are already played, which then gets a normal grace period.
+ * are already played, whose normal grace period then starts at once.
  */
 @Injectable()
 export class OpenNominationsCommandService implements OnModuleInit {
   constructor(
     private readonly registry: SlashCommandRegistryService,
     private readonly stages: NominationStagesService,
+    private readonly stageCheck: NominationStageCheckService,
     private readonly competitions: CompetitionsQueriesService,
     private readonly optionId: OptionIdService,
     private readonly choiceLabels: AutocompleteChoiceLabelService,
@@ -88,6 +90,9 @@ export class OpenNominationsCommandService implements OnModuleInit {
       id === undefined
         ? { outcome: 'not_found' }
         : await this.stages.openByHand(id);
+    if (result.outcome === 'opened') {
+      await this.stageCheck.check();
+    }
     return {
       content:
         result.outcome === 'opened'

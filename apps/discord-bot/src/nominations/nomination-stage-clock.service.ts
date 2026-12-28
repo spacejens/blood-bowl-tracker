@@ -4,12 +4,14 @@ import { CronJob } from 'cron';
 
 import { NominationStageCheckService } from './nomination-stage-check.service';
 
-export const NOMINATION_STAGE_CLOCK_CRON = '*/5 * * * *';
+export const NOMINATION_STAGE_CLOCK_CRON = '0 1 * * *';
 export const NOMINATION_STAGE_CLOCK_JOB_NAME = 'nomination-stage-clock';
 
 /**
- * Checks nomination stages at startup and then every five minutes, on the
- * active machine only.
+ * Checks nomination stages at startup and then daily at 01:00 UTC, on the
+ * active machine only. The daily run catches a deciding match that arrived
+ * through a bulk import; grace period deadlines have their own timer (see
+ * `NominationStageCheckService`).
  */
 @Injectable()
 export class NominationStageClockService {

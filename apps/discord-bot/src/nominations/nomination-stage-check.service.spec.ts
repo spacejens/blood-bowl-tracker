@@ -1,5 +1,6 @@
 import { NominationStagesService } from '@blood-bowl-tracker/game-data';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { mock } from 'vitest-mock-extended';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
+import { NominationStageTimerService } from './nomination-stage-timer.service';
 
 describe('NominationStageCheckService', () => {
   const now = new Date('2026-12-28T12:00:00Z');
@@ -16,6 +18,7 @@ describe('NominationStageCheckService', () => {
   let stages: MockProxy<NominationStagesService>;
   let config: MockProxy<DiscordBotConfigService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let timer: MockProxy<NominationStageTimerService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
@@ -25,6 +28,7 @@ describe('NominationStageCheckService', () => {
     const clock = mock<ClockService>();
     clock.now.mockReturnValue(now);
     errorLog = mock<ErrorLogService>();
+    timer = mock<NominationStageTimerService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationStageCheckService,
@@ -32,6 +36,7 @@ describe('NominationStageCheckService', () => {
         { provide: DiscordBotConfigService, useValue: config },
         { provide: ClockService, useValue: clock },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: NominationStageTimerService, useValue: timer },
       ],
     }).compile();
     service = moduleRef.get(NominationStageCheckService);
@@ -121,5 +126,67 @@ describe('NominationStageCheckService', () => {
       'Failed to check nomination stages',
       error,
     );
+  });
+
+  it('arms the timer for the next grace period end', async () => {
+    stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+
+    await service.check();
+
+    expect(timer.arm).toHaveBeenCalledWith(7_200_000, expect.any(Function));
+    expect(timer.clear).not.toHaveBeenCalled();
+  });
+
+  it('clears the timer with no grace period running', async () => {
+    stages.nextGraceEnd.mockResolvedValue(undefined);
+
+    await service.check();
+
+    expect(timer.clear).toHaveBeenCalledTimes(1);
+    expect(timer.arm).not.toHaveBeenCalled();
+  });
+
+  it('checks again when the timer elapses', async () => {
+    stages.nextGraceEnd.mockResolvedValueOnce(now);
+    await service.check();
+
+    defined(timer.arm.mock.calls[0])[1]();
+    await vi.waitFor(() => {
+      expect(timer.clear).toHaveBeenCalledTimes(1);
+    });
+
+    expect(stages.advance).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['advance', 'nextGraceEnd'] as const)(
+    'arms a retry in five minutes when %s fails',
+    async (method) => {
+      stages[method].mockRejectedValue(new Error('db down'));
+
+      await expect(service.check()).resolves.toBeUndefined();
+
+      expect(errorLog.logError).toHaveBeenCalledTimes(1);
+      expect(timer.arm).toHaveBeenCalledWith(300_000, expect.any(Function));
+    },
+  );
+
+  it('runs concurrent checks one after the other', async () => {
+    const first = Promise.withResolvers<Date | undefined>();
+    stages.nextGraceEnd
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(new Date('2026-12-28T13:00:00Z'));
+
+    const checks = [service.check(), service.check()];
+    await vi.waitFor(() => {
+      expect(stages.nextGraceEnd).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(stages.advance).toHaveBeenCalledTimes(1);
+    first.resolve(undefined);
+    await Promise.all(checks);
+
+    // The newer reading is applied last, so the stale one cannot undo it.
+    expect(timer.clear).toHaveBeenCalledBefore(timer.arm);
+    expect(timer.arm).toHaveBeenCalledWith(3_600_000, expect.any(Function));
   });
 });

@@ -19,6 +19,7 @@ import {
   OPEN_NOMINATIONS_NOT_ACCEPTING_MESSAGE,
   OPEN_NOMINATIONS_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
+import { NominationStageCheckService } from '../../nominations/nomination-stage-check.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
@@ -26,6 +27,7 @@ import { OpenNominationsCommandService } from './open-nominations-command.servic
 
 describe('OpenNominationsCommandService', () => {
   let service: OpenNominationsCommandService;
+  let stageCheck: MockProxy<NominationStageCheckService>;
   let registry: MockProxy<SlashCommandRegistryService>;
   let stages: MockProxy<NominationStagesService>;
   let competitions: MockProxy<CompetitionsQueriesService>;
@@ -35,6 +37,7 @@ describe('OpenNominationsCommandService', () => {
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
     stages = mock<NominationStagesService>();
+    stageCheck = mock<NominationStageCheckService>();
     competitions = mock<CompetitionsQueriesService>();
     optionId = mock<OptionIdService>();
     choiceLabels = mock<AutocompleteChoiceLabelService>();
@@ -43,6 +46,7 @@ describe('OpenNominationsCommandService', () => {
         OpenNominationsCommandService,
         { provide: SlashCommandRegistryService, useValue: registry },
         { provide: NominationStagesService, useValue: stages },
+        { provide: NominationStageCheckService, useValue: stageCheck },
         { provide: CompetitionsQueriesService, useValue: competitions },
         { provide: OptionIdService, useValue: optionId },
         { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
@@ -94,6 +98,8 @@ describe('OpenNominationsCommandService', () => {
     expect(chosen.options.getString).toHaveBeenCalledWith('competition', true);
     expect(optionId.parse).toHaveBeenCalledWith('32');
     expect(stages.openByHand).toHaveBeenCalledWith(32);
+    expect(stageCheck.check).toHaveBeenCalledTimes(1);
+    expect(stages.openByHand).toHaveBeenCalledBefore(stageCheck.check);
   });
 
   it('answers a typed value as not found without opening anything', async () => {
@@ -120,6 +126,7 @@ describe('OpenNominationsCommandService', () => {
       content,
       flags: MessageFlags.Ephemeral,
     });
+    expect(stageCheck.check).not.toHaveBeenCalled();
   });
 
   it('suggests the unopened competitions matching the typed text', async () => {

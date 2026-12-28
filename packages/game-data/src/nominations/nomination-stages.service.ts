@@ -1,6 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
+  asc,
   competitionGroups,
   competitionNominations,
   competitions,
@@ -149,6 +150,19 @@ export class NominationStagesService {
       graceStarted,
       votingStarted: voting.map((row) => row.competitionId),
     };
+  }
+
+  /** When the earliest running grace period ends; undefined with none. */
+  async nextGraceEnd(): Promise<Date | undefined> {
+    const earliest = (
+      await this.db
+        .select({ graceEndsAt: competitionNominations.graceEndsAt })
+        .from(competitionNominations)
+        .where(eq(competitionNominations.stage, 'grace'))
+        .orderBy(asc(competitionNominations.graceEndsAt))
+        .limit(1)
+    ).at(0);
+    return earliest?.graceEndsAt ?? undefined;
   }
 
   private async openingState(competitionId: number): Promise<OpeningState> {

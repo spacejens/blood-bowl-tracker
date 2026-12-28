@@ -17,11 +17,27 @@ A competition with no stored stage has never been opened for nominations.
 | `awarded` | Defined, but nothing moves a competition to it.             |
 
 The bot checks for due stage changes on the active machine only (see
-[Production topology](production-topology.md)), at startup, every five minutes
-and after each live import. The check reads only stored state, so restarts and
-deployments lose nothing: a deadline that passed during downtime is handled at
-startup, and a deciding match added by a bulk import is noticed by the next
-check. A failed check is logged, and the next one tries again.
+[Production topology](production-topology.md)):
+
+- at startup
+- daily at 01:00 UTC, which catches a deciding match added by a bulk import
+- after each live import
+- after [`/opennominations`](slash-commands/open-nominations.md) opens a
+  competition
+- when the earliest running grace period ends, using a timer that each check
+  sets again
+
+The check reads only stored state, and the timer is set from the stored
+deadline, so a deployment or restart does not lose a grace period. The check the
+newly active machine runs at startup closes nominations whose deadline passed in
+the meantime, sets the timer again for one still running, and covers a 01:00 UTC
+run that the deployment spanned. A stopping machine cancels its timer and sets no
+new one. A failed check is logged and retried after five minutes.
+
+A deployment can lose an opening: a live import that is interrupted, or a TP
+notification refused while the bot restarts (see
+[Production topology](production-topology.md#restarts-while-tp-imports-run)),
+opens nothing until a later import of the competition finishes.
 
 ## Opening automatically
 
@@ -50,7 +66,8 @@ open or to check is logged and does not fail the import.
 
 A league administrator can open a competition that did not open automatically
 with [`/opennominations`](slash-commands/open-nominations.md). It also accepts
-one whose deciding matches are already played.
+one whose deciding matches are already played, whose grace period then starts at
+once.
 
 ## Grace period
 
@@ -69,7 +86,7 @@ a bronze match, played or planned: a playoff with two places.
 The deadline is the time the check notices this plus
 `NOMINATION_GRACE_PERIOD_HOURS` (a positive whole number of at most 8760, 2 by
 default). It is stored, so changing the setting does not move a grace period
-that has already started. Once the deadline has passed, the next check moves the
+that has already started. When the deadline is reached, the bot moves the
 competition to `voting`.
 
 ## Known limits
