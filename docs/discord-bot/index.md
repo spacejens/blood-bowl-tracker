@@ -382,3 +382,8 @@ Any future case needing a Discord text field that must be non-empty but
 visually blank should use the same character, and should be confirmed
 against a live bot before trusting a "should be valid" assumption about
 Discord's validation.
+
+Discord also rejects a button label over 80 characters and a select-menu option
+label over 100, while names can be longer. The same service cuts such a label
+to the limit, measured in UTF-16 units without splitting a surrogate pair, and
+ends it with `…`.

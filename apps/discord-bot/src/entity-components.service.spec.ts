@@ -61,6 +61,44 @@ describe('EntityComponentsService', () => {
     });
   });
 
+  it.each([
+    ['keeps a label at the limit', 'a'.repeat(80), 'a'.repeat(80)],
+    ['cuts a longer label', 'a'.repeat(81), `${'a'.repeat(79)}…`],
+    [
+      'never splits a surrogate pair',
+      `${'a'.repeat(78)}😀bb`,
+      `${'a'.repeat(78)}…`,
+    ],
+  ])('%s on a button', (unused, label, expected) => {
+    const { components } = service.buildEntityComponents([
+      {
+        customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '1',
+        label,
+      },
+    ]);
+    const row = defined((components as EntityButtonRow[])[0]);
+    expect(row.components[0]?.label).toBe(expected);
+  });
+
+  it.each([
+    ['keeps a label at the limit', 'a'.repeat(100), 'a'.repeat(100)],
+    ['cuts a longer label', 'a'.repeat(101), `${'a'.repeat(99)}…`],
+    [
+      'never splits a surrogate pair',
+      `${'a'.repeat(98)}😀bb`,
+      `${'a'.repeat(98)}…`,
+    ],
+  ])('%s on a select option', (unused, label, expected) => {
+    const [first, ...rest] = entries(26);
+    const { components } = service.buildEntityComponents([
+      { ...defined(first), label },
+      ...rest,
+    ]);
+    const row = defined((components as EntitySelectRow[])[0]);
+    expect(row.components[0]?.options[0]?.label).toBe(expected);
+  });
+
   it('renders buttons chunked five per action row', () => {
     const { components, overflowNote } = service.buildEntityComponents(
       entries(7),

@@ -28,6 +28,10 @@ const MAX_BUTTON_ENTRIES = MAX_BUTTONS_PER_ROW * MAX_ACTION_ROWS;
 /** Discord allows at most 25 options in a single string select menu. */
 const MAX_OPTIONS_PER_SELECT = 25;
 
+/** Discord rejects a longer button or select-menu option label. */
+const MAX_BUTTON_LABEL_LENGTH = 80;
+const MAX_OPTION_LABEL_LENGTH = 100;
+
 /** Infix that turns a routing prefix into a select menu's own custom id. */
 const SELECT_MENU_CUSTOM_ID_INFIX = 'menu:';
 
@@ -259,6 +263,23 @@ export class EntityComponentsService {
     return trimmed === '' ? BLANK_LABEL : trimmed;
   }
 
+  /**
+   * `label` cut to `maxLength` UTF-16 units, ellipsis included, never
+   * splitting a surrogate pair: a cut that would keep only a pair's first
+   * half drops that half too.
+   */
+  private fitLabel(label: string, maxLength: number): string {
+    if (label.length <= maxLength) {
+      return label;
+    }
+    let end = maxLength - 1;
+    const last = label.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) {
+      end -= 1;
+    }
+    return `${label.slice(0, end)}…`;
+  }
+
   /** Discord rejects duplicate custom ids in one message; keep the first. */
   private dedupe(entries: EntityComponentEntry[]): EntityComponentEntry[] {
     const seen = new Set<string>();
@@ -278,7 +299,7 @@ export class EntityComponentsService {
       components: chunkEntries.map((entry) => ({
         type: ComponentType.Button as const,
         style: BUTTON_STYLE_BY_PREFIX[entry.customIdPrefix],
-        label: entry.label,
+        label: this.fitLabel(entry.label, MAX_BUTTON_LABEL_LENGTH),
         custom_id: `${entry.customIdPrefix}${entry.entityId}`,
         emoji: { name: ENTITY_EMOJI_BY_PREFIX[entry.customIdPrefix] },
       })),
@@ -313,7 +334,7 @@ export class EntityComponentsService {
                   ? `${placeholder} (part ${index + 1} of ${chunks.length})`
                   : placeholder,
               options: chunkEntries.map((entry) => ({
-                label: entry.label,
+                label: this.fitLabel(entry.label, MAX_OPTION_LABEL_LENGTH),
                 value: entry.entityId,
                 emoji: { name: ENTITY_EMOJI_BY_PREFIX[entry.customIdPrefix] },
               })),
