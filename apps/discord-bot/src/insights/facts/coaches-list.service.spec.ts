@@ -26,6 +26,7 @@ import {
   COACHES_LIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { ListDescriptionService } from '../../shared/list-description.service';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { CoachesListService } from './coaches-list.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
@@ -48,8 +49,9 @@ async function makeServiceFromCoaches(
   const moduleRef = await Test.createTestingModule({
     providers: [
       CoachesListService,
-      // Pure, dependency-free formatter, so passed real.
+      // Pure, dependency-free formatters, so passed real.
       ListDescriptionService,
+      NumberFormatterService,
       { provide: CoachesQueriesService, useValue: coaches },
       { provide: DatabaseTimeoutService, useValue: databaseTimeout },
       { provide: EntityComponentsService, useValue: entityComponents },

@@ -33,7 +33,8 @@ which describes how a fact path is chosen and which scope options apply.
   [`/deepdive`](deepdive.md) detail view. Up to 25 coaches get one button
   each; past that the links switch to dropdown menus (see
   [`/deepdive`](deepdive.md)), and past 125 the description ends with a note
-  counting the coaches left without a link. The ranked coach facts are on
+  counting the coaches left without a link. A list too long for one embed is
+  cut off with `…`. The ranked coach facts are on
   [their own page](insights-facts-coach.md).
 
 ## Races

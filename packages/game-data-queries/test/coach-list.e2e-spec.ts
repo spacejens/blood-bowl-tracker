@@ -71,6 +71,8 @@ describe('CoachParticipationCountsService.listCoachesWithTeamCount (real Postgre
   /** Team count by coach name: the query promises no order. */
   async function teamCounts(scope: FactScope): Promise<Record<string, number>> {
     const rows = await service.listCoachesWithTeamCount(scope);
+    // A coach listed twice would otherwise collapse into one entry.
+    expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     return Object.fromEntries(rows.map((row) => [row.name, row.teamCount]));
   }
 

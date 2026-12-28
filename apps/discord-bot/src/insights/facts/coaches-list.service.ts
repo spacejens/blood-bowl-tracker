@@ -11,6 +11,7 @@ import {
   COACHES_LIST_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { ListDescriptionService } from '../../shared/list-description.service';
+import { NumberFormatterService } from '../../shared/number-formatter.service';
 
 @Injectable()
 export class CoachesListService {
@@ -19,6 +20,7 @@ export class CoachesListService {
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly entityComponents: EntityComponentsService,
     private readonly listDescription: ListDescriptionService,
+    private readonly numbers: NumberFormatterService,
   ) {}
 
   async resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
@@ -43,7 +45,7 @@ export class CoachesListService {
     );
     const lines = ordered.map(
       ({ name, teamCount }) =>
-        `${name}: ${teamCount} ${teamCount === 1 ? 'team' : 'teams'}`,
+        `${name}: ${this.numbers.counted(teamCount, 'team')}`,
     );
     const { components, overflowNote } =
       this.entityComponents.buildEntityComponents(
