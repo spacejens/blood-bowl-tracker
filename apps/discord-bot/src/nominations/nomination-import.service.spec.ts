@@ -97,6 +97,33 @@ describe('NominationImportService', () => {
     expect(steps).toEqual(['check']);
   });
 
+  it.each([
+    {
+      lookup: 'the external system',
+      fail: (error: Error) => externalSystems.upsert.mockRejectedValue(error),
+    },
+    {
+      lookup: 'the competition',
+      fail: (error: Error) => competitions.resolve.mockRejectedValue(error),
+    },
+  ])(
+    'logs a failure to look up $lookup, opens nothing, still checks the stages and resolves',
+    async ({ fail }) => {
+      const error = new Error('db down');
+      fail(error);
+
+      await expect(service.afterImport('s30')).resolves.toBeUndefined();
+
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to open nominations after importing s30',
+        error,
+      );
+      expect(stages.openAfterImport).not.toHaveBeenCalled();
+      expect(steps).toEqual(['check']);
+    },
+  );
+
   it('logs a failure to open, still checks the stages and resolves', async () => {
     const error = new Error('db down');
     stages.openAfterImport.mockRejectedValue(error);
