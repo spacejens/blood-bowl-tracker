@@ -15,6 +15,7 @@ import { mock, mockDeep } from 'vitest-mock-extended';
 
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE,
   DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
@@ -166,6 +167,26 @@ describe('DebugRetriggerHandlerService', () => {
     expect(synthetic.options.getString('race')).toBe('17');
     expect(synthetic.options.getString('category')).toBe('kills');
     expect(synthetic.options.getString('missing')).toBeNull();
+  });
+
+  it('refuses a command that acts as its invoker, without deferring or running it', async () => {
+    events.findById.mockResolvedValue(
+      eventRow({ kind: 'command', name: 'nominate' }),
+    );
+    const execute = vi.fn();
+    registry.findByName.mockReturnValue({
+      name: 'nominate',
+      description: 'd',
+      actsAsInvoker: true,
+      execute,
+    });
+
+    expect(await service.handle(click('11'))).toEqual({
+      content: DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE,
+      flags: MessageFlags.Ephemeral,
+    });
+    expect(commandDeferral.defer).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it('offers getUser on the synthetic command interaction, resolving a recorded user parameter', async () => {

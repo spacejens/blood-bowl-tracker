@@ -14,6 +14,20 @@ as plain data, after the interaction has already been replied to. It does not
 record anything itself: `apps/discord-bot` decides what to do with each event,
 and today records it through [discord-bot-usage](../discord-bot-usage/index.md).
 
+## The bot's own identity
+
+`BotIdentityService.userId()` returns the bot's own Discord user id, for what
+the bot does in its own name. The id is known once the gateway connection is
+ready; before that the call throws.
+
+## Commands that act as their invoker
+
+A command normally reads only its options, so that `/debuginteractions` can run
+a recorded one again. A command that acts in the name of the user who ran it, or
+on what that user may do, sets `actsAsInvoker` on its `SlashCommandDefinition`.
+It may then read the interaction's user and member, and `/debuginteractions`
+refuses to run it again.
+
 ## Reply visibility
 
 Every reply to an interaction is ephemeral: only the user who ran the

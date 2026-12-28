@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { BotIdentityService } from './bot-identity.service';
 import { ChannelMessageService } from './channel-message.service';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { ChannelSetupCheckService } from './channel-setup-check.service';
@@ -70,11 +71,13 @@ export class DiscordClientModule {
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
       ],
       exports: [
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
         MemberRoleAccessService,
@@ -117,11 +120,13 @@ export class DiscordClientModule {
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
       ],
       exports: [
         DiscordClientService,
+        BotIdentityService,
         ChannelMessageService,
         ChannelSetupCheckService,
         MemberRoleAccessService,

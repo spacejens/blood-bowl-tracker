@@ -16,6 +16,7 @@ import { MessageFlags } from 'discord.js';
 
 import {
   DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE,
+  DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE,
   DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
@@ -39,6 +40,9 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * Bypassing the dispatcher is why this service re-checks
  * `DiscordClientService.requiredRoleId` itself: otherwise a stale retrigger
  * button would let anyone who can click it run a restricted command.
+ *
+ * A command with `actsAsInvoker` is refused: the recorded user is not here to
+ * act for, and the maintainer who clicked must not act instead.
  *
  * A command with `deferEphemeral` defers the real button interaction through
  * `CommandDeferralService`, not the synthetic object passed to `execute`,
@@ -104,6 +108,9 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
       !this.memberRoleAccess.hasRole(interaction.member, requiredRoleId)
     ) {
       return this.ephemeral(DEBUG_RETRIGGER_ACCESS_DENIED_MESSAGE);
+    }
+    if (definition.actsAsInvoker) {
+      return this.ephemeral(DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE);
     }
     // The same deferral `DiscordClientService.handleInteraction` applies to
     // a direct invocation: on the real button `interaction`, not the

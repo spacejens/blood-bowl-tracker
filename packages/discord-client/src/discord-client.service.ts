@@ -89,7 +89,8 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
  * it calls a registered `execute` directly with a minimal fabricated
  * interaction exposing only `options`, bypassing the dispatcher entirely. A
  * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
- * when retriggered. The one exception is handing the interaction to
+ * when retriggered, so one that needs them sets `actsAsInvoker`, which rules
+ * retriggering out. The one exception is handing the interaction to
  * `ReplyProgressService` (`update` or `replace`): on the retrigger's stand-in
  * that does nothing harmful.
  */
@@ -106,6 +107,12 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
    * rule, so the naming convention and the access rule stay independent.
    */
   restrictedRole?: RestrictedRole;
+  /**
+   * Whether `execute` acts in the name of the user who ran the command, or
+   * on what that user may do. Such a command may read `.user` and `.member`,
+   * and `/debuginteractions` refuses to run it again.
+   */
+  actsAsInvoker?: boolean;
   // `deferEphemeral`, `deferredMessage` and `retriggerDeferredMessage` come
   // from `CommandDeferralOptions`.
   /**
