@@ -49,8 +49,8 @@ pnpm run test:e2e     # e2e tests
 > **Note:** `packages/game-data`'s, `packages/game-data-queries`' and `tools/import-manual`'s `pnpm run test`
 > run their unit tests and then a
 > real-Postgres integration suite (`pnpm run test:e2e`), so a running Docker
-> daemon is required — `testcontainers` starts a throwaway `postgres:18-alpine`
-> on a random port for the run. It is deliberately not the docker-compose
+> daemon is required — `testcontainers` starts a throwaway Postgres
+> container on a random port for the run. It is deliberately not the docker-compose
 > `postgres` service, whose fixed container name only one worktree can hold at a
 > time.
 

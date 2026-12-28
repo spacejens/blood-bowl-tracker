@@ -94,7 +94,8 @@ restarts the machines against the restored data.
 ## Manual fallback
 
 The same steps by hand, from the main checkout. `pg_restore` and `psql` must
-be on `PATH`, at the production server's major version (18) or newer.
+be on `PATH`, at the major version of the `pg_dump` that wrote the backup
+(`POSTGRES_CLIENT_MAJOR_VERSION` in `backup-production.yml`) or newer.
 
 ```bash
 pnpm --filter "@blood-bowl-tracker/backup-cli..." run build

@@ -78,7 +78,7 @@ The deploy workflow is such a caller: it verifies the backup it just took
 before deploying (see
 [Deploying](production-deploying.md#backup-before-every-deploy)).
 
-The job starts a throwaway `postgres:18` service container, downloads the
+The job starts a throwaway Postgres service container, downloads the
 newest backup (or the named one) with the **read-only** token, and runs
 `backup-cli verify` against it. That restores the backup and checks that its
 recorded migrations match `main`'s `packages/db/migrations` (older is fine,
@@ -103,7 +103,7 @@ gh workflow run verify-backup.yml --ref main -f backup-key=production/<timestamp
 
 The `migration-check` job in `.github/workflows/ci.yml` uses the same
 restore. When a pull request changes `packages/db/migrations/`, it restores
-the newest backup into a throwaway `postgres:18` service with
+the newest backup into a throwaway Postgres service with
 `backup-cli verify`, then applies the PR's migrations to it with
 `pnpm --filter @blood-bowl-tracker/db run db:migrate`. A migration that only
 fails on real data, such as a new `NOT NULL` constraint or a backfill, then
@@ -210,9 +210,11 @@ The workflow runs on a GitHub-hosted, ephemeral runner and uses only the
 **write** token. It installs the PostgreSQL client from the PostgreSQL apt
 repository, because the runner image's client is older than Neon's server.
 `pg_dump` must be at least the server's major version. The workflow pins it
-with `POSTGRES_CLIENT_MAJOR_VERSION`, currently 18 to match production Neon
-(PostgreSQL 18.6). Raise that value whenever Neon's major version goes past
-it. The database URL appears in the `pg_dump` command line, so it is visible
+with `POSTGRES_CLIENT_MAJOR_VERSION`, which may be ahead of Neon's major
+version but never behind it. Renovate raises it together with the Postgres
+images. Neon's own major version is fixed when its project is created, so
+merging that bump does not upgrade production, and until production follows,
+the pull request checks run on a newer major than it does. The database URL appears in the `pg_dump` command line, so it is visible
 in the process list of that ephemeral runner only.
 
 ## One-time setup

@@ -57,9 +57,8 @@ concurrency:
 
 env:
   # pg_dump must be at least the server's major version; a newer pg_dump
-  # dumps an older server fine. Keep this >= the Neon project's major
-  # (production runs PostgreSQL 18).
-  POSTGRES_CLIENT_MAJOR_VERSION: '18'
+  # dumps an older server fine. Keep this >= the Neon project's major.
+  POSTGRES_CLIENT_MAJOR_VERSION: '19'
 
 jobs:
   backup:

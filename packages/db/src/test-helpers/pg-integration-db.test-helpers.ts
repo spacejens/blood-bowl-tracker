@@ -19,7 +19,7 @@ import { createDb } from '../db.js';
  */
 
 /** Matches docker-compose's `postgres` service, so tests run the same major version. */
-const POSTGRES_IMAGE = 'postgres:18-alpine';
+const POSTGRES_IMAGE = 'postgres:19-alpine';
 
 export interface TestPostgresContainer {
   /** Connection URL of the started, empty (not yet migrated) database. */
