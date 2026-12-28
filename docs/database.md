@@ -309,3 +309,8 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   record it, and none clears it.
 - `competition_nominations` — each competition's
   [nomination stage](discord-bot/nominations.md) and grace deadline.
+- `nominations` — the players nominated in each competition, with the reason,
+  the match if any, the nominator's Discord user id and the post in the
+  nominations channel. `by_bot`, not that id, says whether the bot made a
+  nomination, so a database restored under another bot application still tells
+  them apart. Removing a nomination sets `removed_at` and keeps the row.

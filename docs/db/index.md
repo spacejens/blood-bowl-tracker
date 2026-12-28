@@ -46,6 +46,8 @@ The same driver-isolation reason keeps these here:
   `DrizzleQueryError`. `packages/game-data` and `packages/discord-bot-usage`
   both use it to recover from concurrent-insert races, so the two can't
   classify the same error differently.
+- **`takesNominationsNow`** — whether a `competition_nominations` row takes
+  nominations at this moment: open, or in a grace period that has not ended.
 - **`UTC_TODAY`** — today's UTC date as SQL, for comparing `eras.end_date`
   (see [Database](../database.md#era-dates)).
 - **`LockNotAvailableClassifierService`** — the one classifier for a lock wait
