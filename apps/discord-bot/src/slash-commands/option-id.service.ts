@@ -4,9 +4,9 @@ import { Injectable } from '@nestjs/common';
 const MAX_ID = 2_147_483_647;
 
 /**
- * Reads the id an autocomplete choice sent back. Only a canonical positive
- * integer that fits a 32-bit database id counts: a value typed rather than
- * picked (a name, `1e3`, `0x10`, padded or leading-zero digits, or a number too
+ * Reads the id an autocomplete choice sent back, or one typed by hand. Only a
+ * canonical positive integer that fits a 32-bit database id counts: anything
+ * else (a name, `1e3`, `0x10`, padded or leading-zero digits, or a number too
  * large) reads as no id, which the admin commands answer as not found.
  */
 @Injectable()

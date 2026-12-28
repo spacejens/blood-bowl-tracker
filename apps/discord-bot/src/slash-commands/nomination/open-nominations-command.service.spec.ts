@@ -102,7 +102,7 @@ describe('OpenNominationsCommandService', () => {
     expect(stages.openByHand).toHaveBeenCalledBefore(stageCheck.check);
   });
 
-  it('answers a typed value as not found without opening anything', async () => {
+  it('answers a value that is no id as not found without opening anything', async () => {
     optionId.parse.mockReturnValue(undefined);
 
     await expect(service.execute(interaction())).resolves.toEqual({

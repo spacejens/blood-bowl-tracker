@@ -24,8 +24,9 @@ open for the competition, which is then in stage `open`.
 
 Otherwise nothing changes, and the reply says why:
 
-- **No such competition:** the value was typed instead of picked from the
-  suggestions, or the competition is gone.
+- **No such competition:** the value is not a valid id, is out of range, or is
+  the id of no competition. Picking a suggestion always sends a valid id; an id
+  typed by hand works too, a competition's name does not.
 - **No trophy that takes nominations:** none is scoped to the competition's
   group or that group's league.
 - **Already opened:** the competition has a stage, whichever it is.

@@ -33,7 +33,7 @@ describe('OptionIdService', () => {
     '007',
     '99999999999',
     '2147483648',
-  ])('reads %j, typed instead of picked, as no id', (value) => {
+  ])('reads %j as no id', (value) => {
     expect(service.parse(value)).toBeUndefined();
   });
 });
