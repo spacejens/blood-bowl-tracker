@@ -1,0 +1,29 @@
+// Batch 025: Season MVP is a trophy coaches nominate players for, which is what
+// makes the bot track nomination stages for Major Season competitions.
+//
+// The entry restates batch 001's Season MVP unchanged apart from
+// acceptsNominations. It repeats the whole award rule because the processor
+// writes an omitted rule column as null, and it keeps the same external id so
+// the upsert finds the same row. It states no sortOrder, so the row keeps the
+// one batch 019 curates.
+{
+  externalSystems: [
+    { name: 'tloeg.bbleague.se', category: 'imported_data_source' },
+    { name: 'Name', category: 'bookkeeping' },
+  ],
+  trophies: [
+    {
+      name: 'Season MVP',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Voted by all coaches.',
+      awardRuleKind: 'manual',
+      awardProcedure:
+        'Voted on by all coaches after the season; no underlying statistic determines it.',
+      acceptsNominations: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Season MVP-Major Season' },
+      ],
+    },
+  ],
+}

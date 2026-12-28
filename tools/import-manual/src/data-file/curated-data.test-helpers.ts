@@ -194,3 +194,6 @@ export const BATCH_023 = 'batches/023-era-end-dates';
  * era, the Second era.
  */
 export const BATCH_024 = 'batches/024-minor-season-25-end-date';
+
+/** Batch 025: Season MVP marked as a trophy that accepts nominations. */
+export const BATCH_025 = 'batches/025-season-mvp-nominations';
