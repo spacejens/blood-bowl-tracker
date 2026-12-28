@@ -123,8 +123,9 @@ Configuration is supplied through an environment file in the app directory.
    - `ADMIN_COMMAND_DISCORD_ROLE_ID` — optional, and unset by default. The id of a
      Discord server role whose members may run the league-administrator
      slash commands ([`/importtp`](slash-commands/import-tp.md), the
-     [bounty commands](slash-commands/bounties.md) and
-     [`/givenupevents`](slash-commands/given-up-events.md)). Independent
+     [bounty commands](slash-commands/bounties.md),
+     [`/givenupevents`](slash-commands/given-up-events.md) and
+     [`/opennominations`](slash-commands/open-nominations.md)). Independent
      of `DEBUG_COMMAND_DISCORD_ROLE_ID`, and behaves the same way: left unset, those
      commands are open to everyone who can see them.
    - `RANDOM_INSIGHTS_CRON` — when the bot posts a scheduled random insight,
@@ -304,6 +305,9 @@ once Discord no longer lets the bot update its private reply; see
 - [`/givenupevents`](slash-commands/given-up-events.md) —
   league-administrator tooling: the game event deliveries the bot gave up
   on, with a button to replay or dismiss each one.
+- [`/opennominations`](slash-commands/open-nominations.md) —
+  league-administrator tooling: open a competition for
+  [Season MVP nominations](nominations.md) when no live import did.
 
 ### Number formatting
 

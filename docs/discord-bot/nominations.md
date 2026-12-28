@@ -46,6 +46,12 @@ Every finished live import also runs the stage check right away, so a final or
 bronze match it brought starts the grace period without waiting. A failure to
 open or to check is logged and does not fail the import.
 
+## Opening by hand
+
+A league administrator can open a competition that did not open automatically
+with [`/opennominations`](slash-commands/open-nominations.md). It also accepts
+one whose deciding matches are already played.
+
 ## Grace period
 
 An `open` competition moves to `grace` once all of its deciding matches are

@@ -1,16 +1,16 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { BountyOptionIdService } from './bounty-option-id.service';
+import { OptionIdService } from './option-id.service';
 
-describe('BountyOptionIdService', () => {
-  let service: BountyOptionIdService;
+describe('OptionIdService', () => {
+  let service: OptionIdService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [BountyOptionIdService],
+      providers: [OptionIdService],
     }).compile();
-    service = moduleRef.get(BountyOptionIdService);
+    service = moduleRef.get(OptionIdService);
   });
 
   it('parses an autocomplete id', () => {

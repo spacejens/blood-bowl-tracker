@@ -470,6 +470,19 @@ export const BOUNTY_ANNOUNCEMENT_FAILED_NOTE =
 export const DEFAULT_LEAGUE_NOT_FOUND_MESSAGE =
   'the commissioner has no league by that name on the books, so insights cover every league until one turns up.';
 
+// --- Open nominations command (slash-commands/nomination/open-nominations-command.service.ts) ---
+// Deliberately plain rather than in-universe: this is administrator tooling.
+export const OPEN_NOMINATIONS_NOT_FOUND_MESSAGE =
+  'No such competition. Pick one from the suggestions.';
+export const OPEN_NOMINATIONS_NOT_ACCEPTING_MESSAGE =
+  'That competition has no trophy that takes nominations.';
+export const OPEN_NOMINATIONS_ALREADY_OPENED_MESSAGE =
+  'Nominations have already been opened for that competition.';
+export const OPEN_NOMINATIONS_NO_PLAYED_MATCH_MESSAGE =
+  'That competition has no played match yet, so there is nothing to nominate anyone for.';
+export const OPEN_NOMINATIONS_ALREADY_AWARDED_MESSAGE =
+  'The trophy that takes nominations has already been awarded for that competition.';
+
 // --- Given-up events command (slash-commands/admin/given-up-events-*.service.ts) ---
 // Deliberately plain rather than in-universe: this is administrator tooling.
 export const GIVEN_UP_EVENTS_NONE_MESSAGE = 'No unresolved give-ups.';

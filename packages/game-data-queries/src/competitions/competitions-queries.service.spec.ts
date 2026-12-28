@@ -182,6 +182,37 @@ describe('CompetitionsQueriesService', () => {
     });
   });
 
+  describe('searchUnopenedForNominations', () => {
+    it('returns the rows the query resolves to, capped at the limit', async () => {
+      const rows = [
+        {
+          id: 7,
+          name: 'Major Season 32',
+          leagueName: 'The Major',
+          startDate: '2026-09-01',
+          endDate: null,
+        },
+      ];
+      likePattern.escape.mockReturnValue('Maj');
+      // The first chain is the trophy subquery, built inside the outer one.
+      const { chains } = await build(rows, []);
+
+      await expect(
+        service.searchUnopenedForNominations('Maj', 25),
+      ).resolves.toEqual(rows);
+      expect(chains[0]?.limit).toHaveBeenCalledWith(25);
+    });
+
+    it('escapes LIKE metacharacters in the prefix', async () => {
+      likePattern.escape.mockReturnValue('50\\%');
+      await build([], []);
+
+      await service.searchUnopenedForNominations('50%', 10);
+
+      expect(likePattern.escape).toHaveBeenCalledWith('50%');
+    });
+  });
+
   describe('listByEraChronological', () => {
     it('returns the era competitions the query resolves to', async () => {
       const rows = [

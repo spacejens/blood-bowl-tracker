@@ -19,6 +19,7 @@ import { EditBountyCommandService } from './bounty/edit-bounty-command.service';
 import { RemoveBountyCommandService } from './bounty/remove-bounty-command.service';
 import { DeepdiveCommandService } from './deepdive-command.service';
 import { InsightsCommandService } from './insights-command.service';
+import { OpenNominationsCommandService } from './nomination/open-nominations-command.service';
 import { SlashCommandsModule } from './slash-commands.module';
 
 // Stands in for the app's `TpConnectionModule`, whose factory reads the TP
@@ -109,6 +110,14 @@ describe('SlashCommandsModule', () => {
     );
     expect(moduleRef.get(BountyAnnouncementService)).toBeInstanceOf(
       BountyAnnouncementService,
+    );
+  });
+
+  it('resolves the nomination admin command with its dependencies wired', async () => {
+    const moduleRef = await compileModule();
+
+    expect(moduleRef.get(OpenNominationsCommandService)).toBeInstanceOf(
+      OpenNominationsCommandService,
     );
   });
 });

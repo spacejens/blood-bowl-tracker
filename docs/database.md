@@ -304,3 +304,5 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   rules-set characteristic formats and lasting-injury healing, position and
   player characteristics, the skills catalogue, skill access and player
   status.
+- `competition_nominations` — each competition's
+  [nomination stage](discord-bot/nominations.md) and grace deadline.

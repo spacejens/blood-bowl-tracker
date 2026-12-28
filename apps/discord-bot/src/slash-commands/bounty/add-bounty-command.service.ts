@@ -19,10 +19,10 @@ import { BountyAnnouncementService } from '../../bounty-announcements/bounty-ann
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { ClockService } from '../../shared/clock.service';
+import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
 import { MAX_BOUNTY_AMOUNT, MAX_BOUNTY_REASON_LENGTH } from './bounty-limits';
-import { BountyOptionIdService } from './bounty-option-id.service';
 import { BountyPhotoService } from './bounty-photo.service';
 import type { BountyErrorKind } from './bounty-reply.service';
 import { BountyReplyService } from './bounty-reply.service';
@@ -63,7 +63,7 @@ export class AddBountyCommandService implements OnModuleInit {
     private readonly bounties: BountiesService,
     private readonly announcements: BountyAnnouncementService,
     private readonly reply: BountyReplyService,
-    private readonly optionId: BountyOptionIdService,
+    private readonly optionId: OptionIdService,
     private readonly autocomplete: BountyAutocompleteService,
     private readonly photos: BountyPhotoService,
     private readonly config: DiscordBotConfigService,

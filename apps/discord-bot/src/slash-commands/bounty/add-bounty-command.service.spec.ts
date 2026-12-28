@@ -26,10 +26,10 @@ import { BountyAnnouncementService } from '../../bounty-announcements/bounty-ann
 import { DiscordBotConfigService } from '../../discord-bot-config.service';
 import { BOUNTY_ADD_DEFERRED_MESSAGE } from '../../error-messages';
 import { ClockService } from '../../shared/clock.service';
+import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { AddBountyCommandService } from './add-bounty-command.service';
 import { BountyAutocompleteService } from './bounty-autocomplete.service';
-import { BountyOptionIdService } from './bounty-option-id.service';
 import { BountyPhotoService } from './bounty-photo.service';
 import { BountyReplyService } from './bounty-reply.service';
 
@@ -114,7 +114,7 @@ describe('AddBountyCommandService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         AddBountyCommandService,
-        BountyOptionIdService,
+        OptionIdService,
         EraEndDateService,
         { provide: ClockService, useValue: clock },
         { provide: SlashCommandRegistryService, useValue: registry },
