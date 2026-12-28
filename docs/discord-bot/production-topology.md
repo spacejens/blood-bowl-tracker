@@ -222,8 +222,10 @@ and `git rev-parse HEAD^2` to detect a merge commit. Any field that cannot be
 resolved is left off the embed rather than shown blank; none is required, and
 none can fail startup.
 
-This is the only message either machine posts on startup, apart from a
-configuration-problem note the active machine posts when the bounties
-channel is misconfigured (see
-[Bounty announcements](bounty-announcements.md#startup-check)): the status
-embed alone already answers "what is running right now."
+This is the only message either machine posts on startup, apart from the
+configuration-problem notes the active machine posts when the bounties channel
+(see [Bounty announcements](bounty-announcements.md#startup-check)) or the
+nominations channel (see
+[Season MVP nominations](nominations.md#nominations-channel)) is
+misconfigured: the status embed alone already answers "what is running right
+now."
