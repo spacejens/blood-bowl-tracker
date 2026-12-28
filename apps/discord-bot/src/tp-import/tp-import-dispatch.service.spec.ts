@@ -416,6 +416,19 @@ describe('TpImportDispatchService', () => {
     },
   );
 
+  it('does not wait for nominations before returning the outcome', async () => {
+    competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+    nominations.afterImport.mockReturnValue(
+      Promise.withResolvers<never>().promise,
+    );
+
+    await expect(
+      service.dispatch({
+        page: { kind: 'competition', tournamentSlug: 's30' },
+      }),
+    ).resolves.toMatchObject({ tournamentSlug: 's30' });
+  });
+
   it.each<TpImportTarget>([
     { kind: 'roster', rosterId: '163386' },
     { kind: 'officialTeams' },

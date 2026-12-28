@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { DatabaseTimeoutService } from '../database-timeout.service';
+import {
+  mockDatabaseTimeout,
+  stubDatabaseTimeoutOnce,
+} from '../database-timeout-mock.test-helpers';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
@@ -19,6 +24,7 @@ describe('NominationStageCheckService', () => {
   let config: MockProxy<DiscordBotConfigService>;
   let errorLog: MockProxy<ErrorLogService>;
   let timer: MockProxy<NominationStageTimerService>;
+  let databaseTimeout: MockProxy<DatabaseTimeoutService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
@@ -29,6 +35,7 @@ describe('NominationStageCheckService', () => {
     clock.now.mockReturnValue(now);
     errorLog = mock<ErrorLogService>();
     timer = mock<NominationStageTimerService>();
+    databaseTimeout = mockDatabaseTimeout();
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationStageCheckService,
@@ -37,6 +44,7 @@ describe('NominationStageCheckService', () => {
         { provide: ClockService, useValue: clock },
         { provide: ErrorLogService, useValue: errorLog },
         { provide: NominationStageTimerService, useValue: timer },
+        { provide: DatabaseTimeoutService, useValue: databaseTimeout },
       ],
     }).compile();
     service = moduleRef.get(NominationStageCheckService);
@@ -166,9 +174,82 @@ describe('NominationStageCheckService', () => {
       await expect(service.check()).resolves.toBeUndefined();
 
       expect(errorLog.logError).toHaveBeenCalledTimes(1);
-      expect(timer.arm).toHaveBeenCalledWith(300_000, expect.any(Function));
+      expect(timer.armIfSooner).toHaveBeenCalledWith(
+        300_000,
+        expect.any(Function),
+      );
+      expect(timer.arm).not.toHaveBeenCalled();
     },
   );
+
+  it('limits how long a check may take', async () => {
+    await service.check();
+
+    expect(databaseTimeout.run).toHaveBeenCalledWith(
+      expect.any(Promise),
+      'timed_out',
+      30_000,
+    );
+  });
+
+  it('logs a stalled check as failed and arms a retry', async () => {
+    stages.advance.mockReturnValueOnce(Promise.withResolvers<never>().promise);
+    stubDatabaseTimeoutOnce(databaseTimeout);
+
+    await service.check();
+
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to check nomination stages',
+      new Error('Nomination stage check did not finish within 30000 ms'),
+    );
+    expect(timer.armIfSooner).toHaveBeenCalledWith(
+      300_000,
+      expect.any(Function),
+    );
+  });
+
+  it('checks again when the retry timer elapses', async () => {
+    stages.advance.mockRejectedValueOnce(new Error('db down'));
+    await service.check();
+
+    defined(timer.armIfSooner.mock.calls[0])[1]();
+
+    await vi.waitFor(() => {
+      expect(stages.advance).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it.each([new Date('2026-12-28T13:00:00Z'), undefined])(
+    'leaves the timer alone when a stalled check completes late with %s',
+    async (graceEndsAt) => {
+      const stale = Promise.withResolvers<Date | undefined>();
+      stages.nextGraceEnd.mockReturnValueOnce(stale.promise);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+      await service.check();
+      stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+      await service.check();
+
+      stale.resolve(graceEndsAt);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(timer.arm.mock.calls).toEqual([[7_200_000, expect.any(Function)]]);
+      expect(timer.clear).not.toHaveBeenCalled();
+    },
+  );
+
+  it('still runs later checks when reporting a failure throws', async () => {
+    stages.advance.mockRejectedValueOnce(new Error('db down'));
+    errorLog.logError.mockImplementationOnce(() => {
+      throw new Error('log down');
+    });
+
+    await expect(service.check()).resolves.toBeUndefined();
+    await service.check();
+
+    expect(stages.advance).toHaveBeenCalledTimes(2);
+    expect(timer.armIfSooner).toHaveBeenCalledTimes(1);
+  });
 
   it('runs concurrent checks one after the other', async () => {
     const first = Promise.withResolvers<Date | undefined>();

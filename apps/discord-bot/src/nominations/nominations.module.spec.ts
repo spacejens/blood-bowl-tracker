@@ -66,6 +66,18 @@ describe('NominationsModule across a deploy', () => {
     await moduleRef.close();
   });
 
+  it('runs the next check after one stalls', async () => {
+    stages.advance.mockReturnValueOnce(Promise.withResolvers<never>().promise);
+    const { moduleRef, stageCheck } = await start();
+
+    const checks = [stageCheck.check(), stageCheck.check()];
+    await vi.advanceTimersByTimeAsync(30_000);
+    await Promise.all(checks);
+
+    expect(stages.advance).toHaveBeenCalledTimes(2);
+    await moduleRef.close();
+  });
+
   it('cancels the armed timer on shutdown', async () => {
     stages.nextGraceEnd.mockResolvedValue(new Date(Date.now() + HOUR_MS));
     const { moduleRef, stageCheck } = await start();

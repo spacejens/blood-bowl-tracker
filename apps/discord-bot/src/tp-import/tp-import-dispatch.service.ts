@@ -106,7 +106,8 @@ export interface DispatchTpImportOptions {
  * was never imported (`onlyIfNew`).
  *
  * Game events published by an import carry the `tp-live` origin. Once an
- * import has finished, nominations are told which competition it was for.
+ * import has finished, nominations are told which competition it was for,
+ * without the import waiting for them.
  */
 @Injectable()
 export class TpImportDispatchService {
@@ -122,13 +123,15 @@ export class TpImportDispatchService {
 
   /**
    * Runs the import under the `tp-live` game event origin, then lets
-   * nominations react to what it stored.
+   * nominations react to what it stored, in the background.
    */
   async dispatch(options: DispatchTpImportOptions): Promise<TpImportOutcome> {
     const outcome = await this.originContext.run('tp-live', () =>
       this.route(options),
     );
-    await this.nominations.afterImport(
+    // Not awaited, so a stalled query cannot hold up the import; it never
+    // rejects.
+    void this.nominations.afterImport(
       'tournamentSlug' in outcome ? outcome.tournamentSlug : undefined,
     );
     return outcome;

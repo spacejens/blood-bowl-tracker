@@ -6,6 +6,7 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { DatabaseTimeoutService } from '../database-timeout.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationImportService } from './nomination-import.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
@@ -24,6 +25,7 @@ import { NominationStageTimerService } from './nomination-stage-timer.service';
     NominationStageTimerService,
     NominationImportService,
     ClockService,
+    DatabaseTimeoutService,
     ErrorLogService,
   ],
   exports: [NominationStageCheckService, NominationImportService],

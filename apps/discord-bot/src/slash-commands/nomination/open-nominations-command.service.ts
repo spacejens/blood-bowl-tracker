@@ -91,7 +91,9 @@ export class OpenNominationsCommandService implements OnModuleInit {
         ? { outcome: 'not_found' }
         : await this.stages.openByHand(id);
     if (result.outcome === 'opened') {
-      await this.stageCheck.check();
+      // Not awaited: Discord wants the reply within seconds, and the check
+      // never rejects.
+      void this.stageCheck.check();
     }
     return {
       content:

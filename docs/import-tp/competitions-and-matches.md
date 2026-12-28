@@ -18,8 +18,8 @@ reconciles each player's SPP with the imported events.
   `tpCompetitions.import` call, after the roster import. The call sends the
   tournament's id, name, slug and number of playoff places, its matches' dates,
   the era directory's name, the roster ids of the roster files under its
-  directory (every registered team, whether or not it played), and its parsed awards. The server upserts the
-  competition, links those teams (`competition_teams`) and records its team
+  directory (every registered team, whether or not it played), and its parsed
+  awards. The server upserts the competition, links those teams (`competition_teams`) and records its team
   trophy awards. See
   [import-tp-server's competition import](../import-tp-server/competition-import.md).
   Award files whose directory matches no collected competition are reported.

@@ -32,7 +32,7 @@ deliberate exception (see Rules).
   stored state only, so a repeated or late run is safe.
   `DecidingMatchesService` is the pure rule for whether the matches that settle
   a competition are played: a cup's final, or a season's final and bronze match
-  (the final alone when there is no semifinal or bronze match). Both are in
+  (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate

@@ -43,6 +43,48 @@ describe('NominationStageTimerService', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps an armed timer that elapses sooner', async () => {
+    const deadline = vi.fn();
+    const retry = vi.fn();
+
+    service.arm(2000, deadline);
+    service.armIfSooner(5000, retry);
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(deadline).toHaveBeenCalledTimes(1);
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('replaces an armed timer that elapses later', async () => {
+    const deadline = vi.fn();
+    const retry = vi.fn();
+
+    service.arm(8000, deadline);
+    service.armIfSooner(5000, retry);
+    await vi.advanceTimersByTimeAsync(8000);
+
+    expect(deadline).not.toHaveBeenCalled();
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['elapsed', 'cleared'] as const)(
+    'arms the later timer once the earlier one has %s',
+    async (ending) => {
+      const retry = vi.fn();
+      service.arm(2000, vi.fn());
+      if (ending === 'elapsed') {
+        await vi.advanceTimersByTimeAsync(2000);
+      } else {
+        service.clear();
+      }
+
+      service.armIfSooner(5000, retry);
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(retry).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it.each([-5000, 0, 999])('waits at least a second for %i ms', async (ms) => {
     const onElapsed = vi.fn();
 

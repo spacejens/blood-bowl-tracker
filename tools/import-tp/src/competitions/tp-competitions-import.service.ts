@@ -51,10 +51,10 @@ export class TpCompetitionsImportService {
   /**
    * Imports every collected competition through `tpCompetitions.import`,
    * one call each. Each call sends the tournament's TP id, name, slug and
-   * number of playoff places, every parsed match's date (an unplayed one's scheduled date, when it has one),
-   * the era directory's name, the roster ids of the
-   * roster files under the competition's directory (every registered team,
-   * whether or not it played), and the directory's parsed awards. The
+   * number of playoff places, every parsed match's date (an unplayed one's
+   * scheduled date, when it has one), the era directory's name, the roster ids
+   * of the roster files under the competition's directory (every registered
+   * team, whether or not it played), and the directory's parsed awards. The
    * server upserts the competition, links those teams and records the
    * awards. Runs after the roster import, because linking a team and
    * awarding it a trophy both need its team era. Award files whose directory

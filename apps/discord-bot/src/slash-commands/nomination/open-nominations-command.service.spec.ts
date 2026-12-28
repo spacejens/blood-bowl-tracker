@@ -102,6 +102,19 @@ describe('OpenNominationsCommandService', () => {
     expect(stages.openByHand).toHaveBeenCalledBefore(stageCheck.check);
   });
 
+  it('replies without waiting for the stage check', async () => {
+    optionId.parse.mockReturnValue(32);
+    stages.openByHand.mockResolvedValue({
+      outcome: 'opened',
+      competitionName: 'Major Season 32',
+    });
+    stageCheck.check.mockReturnValue(Promise.withResolvers<never>().promise);
+
+    await expect(service.execute(interaction())).resolves.toEqual(
+      expect.objectContaining({ flags: MessageFlags.Ephemeral }),
+    );
+  });
+
   it('answers a value that is no id as not found without opening anything', async () => {
     optionId.parse.mockReturnValue(undefined);
 

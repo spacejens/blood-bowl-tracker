@@ -32,12 +32,12 @@ deadline, so a deployment or restart does not lose a grace period. The check the
 newly active machine runs at startup closes nominations whose deadline passed in
 the meantime, sets the timer again for one still running, and covers a 01:00 UTC
 run that the deployment spanned. A stopping machine cancels its timer and sets no
-new one. A failed check is logged and retried after five minutes.
+new one.
 
-A deployment can lose an opening: a live import that is interrupted, or a TP
-notification refused while the bot restarts (see
-[Production topology](production-topology.md#restarts-while-tp-imports-run)),
-opens nothing until a later import of the competition finishes.
+A check that fails, or takes longer than 30 seconds, is logged and retried after
+five minutes, or sooner if the timer is already set to run before that. Checks
+run one at a time, and neither a live import nor
+[`/opennominations`](slash-commands/open-nominations.md) waits for them.
 
 ## Opening automatically
 
@@ -97,11 +97,13 @@ competition to `voting`.
 
 - A competition stays `open` with no final imported, or with no bronze match
   imported where one is expected.
-- A live import stopped by an error, such as TP refusing a request, opens
-  nothing until a later import of the competition finishes.
+- A live import that does not finish opens nothing until a later import of the
+  competition does: one stopped by an error, such as TP refusing a request, or
+  by a deployment, or a TP notification refused while the bot restarts (see
+  [Production topology](production-topology.md#restarts-while-tp-imports-run)).
 - An old season with no imported final and no recorded award could be opened by
   a live re-import.
 - A two-place season stays `open` after its final while its number of playoff
-  places is unknown: TP gives no single number, or no TP import has run since
-  the number was first recorded. BBL has no such number, so it is unknown for
-  every season only BBL describes.
+  places is unknown: TP gives no single number, or the competition has not been
+  imported from TP since the bot began storing it. BBL has no such number, so it
+  is unknown for every season only BBL describes.
