@@ -252,10 +252,10 @@ describe('SeasonLeaderNominationsService', () => {
       expect(posts.post.mock.calls).toEqual([[50]]);
     });
 
-    it('posts what is queued while other nomination work hangs', async () => {
+    it('posts what is queued while a store hangs', async () => {
       records.due.mockResolvedValue([5, 6]);
-      seasonLeaders.find
-        .mockResolvedValueOnce([touchdowns])
+      records.store
+        .mockResolvedValueOnce([50])
         .mockReturnValue(new Promise(() => undefined));
       void service.nominateDue(now);
       await new Promise((resolve) => setImmediate(resolve));
@@ -263,7 +263,7 @@ describe('SeasonLeaderNominationsService', () => {
       void service.settle();
 
       await vi.waitFor(() => {
-        expect(posts.post.mock.calls).toEqual([[50], [51]]);
+        expect(posts.post.mock.calls).toEqual([[50]]);
       });
     });
 
@@ -286,16 +286,18 @@ describe('SeasonLeaderNominationsService', () => {
       expect(posts.post.mock.calls).toEqual([[50]]);
     });
 
-    it('never rejects when nomination work in flight fails', async () => {
-      const listing: PromiseWithResolvers<number[]> = Promise.withResolvers();
-      records.due.mockReturnValue(listing.promise);
+    it('never rejects when a store under way fails, and reports it', async () => {
+      const storing: PromiseWithResolvers<number[]> = Promise.withResolvers();
+      records.store.mockReturnValue(storing.promise);
       const nominating = service.nominateDue(now);
+      await new Promise((resolve) => setImmediate(resolve));
       const settling = service.settle();
 
-      listing.reject(new Error('db down'));
+      storing.reject(new Error('db down'));
 
-      await expect(nominating).rejects.toThrow('db down');
       await expect(settling).resolves.toBeUndefined();
+      await expect(nominating).resolves.toBe('failed');
+      expect(failures.report).toHaveBeenCalledTimes(1);
     });
 
     it('waits for a post already under way', async () => {

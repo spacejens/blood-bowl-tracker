@@ -29,7 +29,7 @@ export type LeaderNominationsOutcome = 'done' | 'failed';
  *
  * Once shutdown has begun no further competition's nominations are stored, so
  * the next active machine nominates and posts them. `settle` lets the shutdown
- * wait for the work already under way.
+ * wait for the stores and posts already under way.
  *
  * A failure that lasts is logged every time but reported only once, until it
  * has succeeded in between.
