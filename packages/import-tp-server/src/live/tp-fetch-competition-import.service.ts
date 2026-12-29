@@ -306,8 +306,11 @@ export class TpFetchCompetitionImportService {
           : undefined;
       backfilling =
         competitionImported && (core.competitionCreated || forceMatchBackfill);
-      // Completing planned matches is not a backfill a retry must force: one
-      // TP blocks is still stored as planned, so any later import finds it.
+      // Completing planned matches is not a backfill a retry must force: a
+      // match TP blocks is still stored as planned, so any later import finds
+      // it. The matches completed before the block are not found again, so any
+      // that await bot nominations keep waiting until they are imported live
+      // again themselves or a backfill is forced.
       const completed =
         backfilling || core.competitionId === undefined
           ? undefined

@@ -98,8 +98,9 @@ export class MatchFeatRulesService {
     );
 
     const feats: MatchFeat[] = [];
-    if (this.carriedTheWin(own, facts)) {
-      feats.push({ kind: 'carried_the_win', spp });
+    const carriedSpp = this.carriedSpp(own, facts);
+    if (carriedSpp !== undefined) {
+      feats.push({ kind: 'carried_the_win', spp: carriedSpp });
     }
     if (spp >= MIN_HAUL_SPP) {
       feats.push({ kind: 'big_haul', spp });
@@ -143,20 +144,24 @@ export class MatchFeatRulesService {
     return feats;
   }
 
-  /** `own` earned everything the winning team did, unattributed SPP included. */
-  private carriedTheWin(
+  /**
+   * The winning team's SPP, when `own` earned all of it and enough. SPP of
+   * that team with no known player is not theirs, so it rules this out.
+   */
+  private carriedSpp(
     own: MatchFeatEvent[],
     { events, winningMatchTeamId }: MatchFeatFacts,
-  ): boolean {
+  ): number | undefined {
     if (winningMatchTeamId === null) {
-      return false;
+      return undefined;
     }
     const forWinner = (event: MatchFeatEvent) =>
       event.actingMatchTeamId === winningMatchTeamId;
     const earned = this.spp(own.filter(forWinner));
-    return (
-      earned >= MIN_CARRY_SPP && earned === this.spp(events.filter(forWinner))
-    );
+    return earned >= MIN_CARRY_SPP &&
+      earned === this.spp(events.filter(forWinner))
+      ? earned
+      : undefined;
   }
 
   /** An opponent really died: a prevented death has another consequence. */

@@ -182,6 +182,18 @@ describe('MatchFeatRulesService', () => {
       ).toEqual([]);
     });
 
+    it('reports only what the player earned for the winner', () => {
+      expect(
+        featsOf(
+          [
+            scored(PLAYER, 6),
+            { ...scored(PLAYER, 1), actingMatchTeamId: null },
+          ],
+          won,
+        ),
+      ).toEqual([{ kind: 'carried_the_win', spp: 6 }]);
+    });
+
     it("ignores a teammate's MVP award", () => {
       expect(featsOf([scored(PLAYER, 6), mvp(TEAMMATE)], won)).toEqual([
         { kind: 'carried_the_win', spp: 6 },

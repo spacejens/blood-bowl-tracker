@@ -376,12 +376,15 @@ neither is any match of a bulk run through `tpMatches.import`.
 The live match and competition imports return the marked matches in
 `matchIdsToNominateFrom`, as database ids without repeats, and leave the field
 out when there are none. A match is returned only when its events were
-imported without errors or warnings. Otherwise it stays marked, and a later
-live import that completes it returns it. The ids are also returned when an
-unexpected error stops a later step.
+imported without errors or warnings; otherwise it stays marked. The ids are also
+returned when an unexpected error stops a later step. A TP block
+(`TpBlockedError`) returns no result at all, so the matches imported before it
+stay marked too.
 
-A TP block (`TpBlockedError`) returns no result at all, so the matches
-imported before it stay marked until they are live imported again.
+A marked match is already stored as played, so an ordinary competition import,
+which only completes planned matches, does not retry it. Only a live import of
+that match or a forced match backfill (`forceMatchBackfill`) of its competition
+does, and returns it once its events are complete.
 
 ## The tpMatches.import procedure
 
