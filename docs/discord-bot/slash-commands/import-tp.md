@@ -6,7 +6,8 @@ awards; one match (played or not) with its teams and competition; one team
 roster; or TP's official team list. It lets a league administrator pull in TP
 data without waiting for automatic imports, and recover when those missed
 something. A finished import can also
-[open its competition for nominations](../nominations.md#opening-automatically).
+[open its competition for nominations](../nominations.md#opening-automatically)
+and lead to [nominations by the bot](../nominations.md#nominations-by-the-bot).
 
 Access is limited to the league-administrator role: where the deployment
 sets `ADMIN_COMMAND_DISCORD_ROLE_ID` to a Discord server role id, only members

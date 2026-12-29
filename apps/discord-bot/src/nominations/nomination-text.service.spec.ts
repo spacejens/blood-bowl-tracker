@@ -1,7 +1,10 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { NominationTextService } from './nomination-text.service';
+import {
+  MAX_NOMINATION_REASON_LENGTH,
+  NominationTextService,
+} from './nomination-text.service';
 
 describe('NominationTextService', () => {
   let service: NominationTextService;
@@ -36,6 +39,17 @@ describe('NominationTextService', () => {
     expect(service.listTitle('x'.repeat(300))).toBe(
       `Nominations for ${'x'.repeat(239)}…`,
     );
+  });
+
+  it('keeps a reason that is exactly as long as allowed', () => {
+    const reason = 'x'.repeat(500);
+
+    expect(MAX_NOMINATION_REASON_LENGTH).toBe(500);
+    expect(service.cutReason(reason)).toBe(reason);
+  });
+
+  it('cuts a longer reason', () => {
+    expect(service.cutReason('x'.repeat(501))).toBe(`${'x'.repeat(499)}…`);
   });
 
   it('names a match with the date it was played', () => {

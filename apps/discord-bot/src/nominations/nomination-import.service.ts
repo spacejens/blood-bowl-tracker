@@ -7,13 +7,17 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { BotMatchNominationsService } from './bot-match-nominations.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 
 /**
  * What a live TP import means for nominations: opens the imported competition
- * if it is due, then checks every competition's stage, since the import may
- * have brought a final or bronze match. Never rejects, so it cannot fail the
- * import. Only the bot's live imports call it; bulk imports open nothing.
+ * if it is due, nominates players for what they did in the matches the import
+ * newly recorded as played, then checks every competition's stage, since the
+ * import may have brought a final or bronze match. The check comes last, so a
+ * final's own feats are nominated before its grace period can start or end.
+ * Never rejects, so it cannot fail the import. Only the bot's live imports
+ * call it, once finished; bulk imports open and nominate nothing.
  */
 @Injectable()
 export class NominationImportService {
@@ -23,15 +27,23 @@ export class NominationImportService {
     private readonly externalSystems: ExternalSystemsService,
     private readonly competitions: CompetitionsService,
     private readonly stages: NominationStagesService,
+    private readonly botNominations: BotMatchNominationsService,
     private readonly stageCheck: NominationStageCheckService,
     private readonly errorLog: ErrorLogService,
   ) {}
 
-  /** `tournamentSlug` is undefined for an import that names no competition. */
-  async afterImport(tournamentSlug: string | undefined): Promise<void> {
+  /**
+   * `tournamentSlug` is undefined for an import that names no competition.
+   * `matchIds` are the matches to nominate from, as database ids.
+   */
+  async afterImport(
+    tournamentSlug: string | undefined,
+    matchIds: readonly number[],
+  ): Promise<void> {
     if (tournamentSlug !== undefined) {
       await this.openIfDue(tournamentSlug);
     }
+    await this.botNominations.nominateFrom(matchIds);
     await this.stageCheck.check();
   }
 
