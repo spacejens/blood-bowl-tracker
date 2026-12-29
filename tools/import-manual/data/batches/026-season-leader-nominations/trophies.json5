@@ -1,0 +1,105 @@
+// Batch 026: the Major Season trophies whose leaders the bot nominates for
+// Season MVP when the grace period starts. Only Major Season has a trophy that
+// accepts nominations, so the Minor Season ones need no flag, and Top
+// Intercepter is left out on purpose.
+//
+// Each entry restates batch 001's unchanged apart from nominatesSeasonLeaders.
+// It repeats the whole award rule because the processor writes an omitted rule
+// column as null, and keeps the same external id so the upsert finds the same
+// row. None states a sortOrder, so the rows keep the ones batch 019 curates.
+{
+  externalSystems: [
+    { name: 'tloeg.bbleague.se', category: 'imported_data_source' },
+    { name: 'Name', category: 'bookkeeping' },
+  ],
+  trophies: [
+    {
+      name: 'Top Scorer',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most touchdowns during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [{ actionType: 'touchdown' }],
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Top Scorer-Major Season' },
+      ],
+    },
+    {
+      name: 'Most Violent Player',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most casualties during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [
+        { actionType: 'casualty' },
+        { actionType: 'badly_hurt' },
+        { actionType: 'serious_injury' },
+        { actionType: 'death' },
+      ],
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Most Violent Player-Major Season' },
+      ],
+    },
+    {
+      name: 'Deadliest Player',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most kills during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [{ actionType: 'death' }],
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Deadliest Player-Major Season' },
+      ],
+    },
+    {
+      name: 'Top Fouler',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most fouls during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [{ actionType: 'foul' }],
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Top Fouler-Major Season' },
+      ],
+    },
+    {
+      name: 'Top Thrower',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most completions during the season.',
+      awardRuleKind: 'max_count',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleMatchEventTypes: [{ actionType: 'completion' }],
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Top Thrower-Major Season' },
+      ],
+    },
+    {
+      name: 'Most SPP',
+      recipientKind: 'player',
+      competitionGroup: { system: 'Name', id: 'Major Season' },
+      description: 'Most Star Player Points during the season.',
+      awardRuleKind: 'max_spp_sum',
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      nominatesSeasonLeaders: true,
+      externalIds: [
+        { system: 'tloeg.bbleague.se', id: 'Most SPP-Major Season' },
+      ],
+    },
+  ],
+}
