@@ -1,0 +1,132 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b7dcce3d-5e40-4c2c-9243-25d111921069",
+  "prevIds": [
+    "6e3e4c20-ea01-4a5b-85da-bc31c4f75224"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches",
+        "awaits_bot_nominations"
+      ],
+      "writes": [
+        "s|col|game_data.matches.awaits_bot_nominations",
+        "n|col|game_data.matches.awaits_bot_nominations",
+        "e|col|game_data.matches.awaits_bot_nominations"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "matches_history",
+        "awaits_bot_nominations"
+      ],
+      "writes": [
+        "s|col|game_data.matches_history.awaits_bot_nominations",
+        "n|col|game_data.matches_history.awaits_bot_nominations",
+        "e|col|game_data.matches_history.awaits_bot_nominations"
+      ],
+      "reads": [
+        "n|tbl|game_data.matches_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "game_data",
+        "nominations",
+        "nominations_bot_match_player_unique"
+      ],
+      "writes": [
+        "s|idx|game_data.nominations_bot_match_player_unique",
+        "n|idx|game_data.nominations_bot_match_player_unique",
+        "e|idx|game_data.nominations_bot_match_player_unique",
+        "n|rel|game_data.nominations_bot_match_player_unique"
+      ],
+      "reads": [
+        "n|tbl|game_data.nominations",
+        "n|sch|game_data",
+        "n|col|game_data.nominations.match_id",
+        "n|col|game_data.nominations.player_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches",
+        "name": "awaits_bot_nominations",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "matches_history",
+        "name": "awaits_bot_nominations",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nominations",
+        "name": "nominations_bot_match_player_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "match_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "player_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"by_bot\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

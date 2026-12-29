@@ -114,7 +114,9 @@ export class NominateCommandService implements OnModuleInit {
       return this.reply(REFUSAL_MESSAGES[checked]);
     }
     const result = await this.posts.nominate(checked.input);
-    if (result.outcome === 'closed') {
+    // `duplicate` only ever answers the bot's own nominations, so anything but
+    // a created one means the competition closed.
+    if (result.outcome !== 'created') {
       return this.reply(REFUSAL_MESSAGES.closed);
     }
     const confirmation = `Nominated ${checked.playerName} for ${checked.competitionName}.`;

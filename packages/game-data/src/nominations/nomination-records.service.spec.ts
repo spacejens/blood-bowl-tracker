@@ -92,6 +92,28 @@ describe('NominationRecordsService', () => {
       expect(chains).toHaveLength(1);
     });
 
+    it("answers duplicate when the bot's nomination is already stored", async () => {
+      const violation = Object.assign(new Error('duplicate key'), {
+        code: '23505',
+        table_name: 'nominations',
+      });
+      const { service } = await makeService([{ id: 1 }], violation);
+
+      await expect(service.create({ ...input, byBot: true })).resolves.toEqual({
+        outcome: 'duplicate',
+      });
+    });
+
+    it('rethrows any other failure of the insert', async () => {
+      const failure = Object.assign(new Error('missing player'), {
+        code: '23503',
+        table_name: 'nominations',
+      });
+      const { service } = await makeService([{ id: 1 }], failure);
+
+      await expect(service.create(input)).rejects.toBe(failure);
+    });
+
     it('fails when the insert gives no row back', async () => {
       const { service } = await makeService([{ id: 1 }], []);
 

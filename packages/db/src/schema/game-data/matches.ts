@@ -104,6 +104,14 @@ const matchesTable = historyTrackedTable({
      */
     removed: boolean('removed').notNull().default(false),
     /**
+     * Whether the bot has yet to nominate players for what they did in this
+     * match. Set only by a live import that newly records the match as
+     * played, and cleared once the bot has dealt with it.
+     */
+    awaitsBotNominations: boolean('awaits_bot_nominations')
+      .notNull()
+      .default(false),
+    /**
      * The `match_teams` row that won. On a played match, NULL always and
      * only means a draw: every played match's outcome is fully resolved at
      * import time, so there is no third "not computed" state. On a match

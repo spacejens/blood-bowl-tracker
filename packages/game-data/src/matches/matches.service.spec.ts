@@ -64,6 +64,22 @@ describe('MatchesService', () => {
     teamEraIds: [] as number[],
   };
 
+  describe('clearAwaitsBotNominations', () => {
+    it('clears the mark of one match', async () => {
+      const { db, chains } = await build([]);
+
+      await service.clearAwaitsBotNominations(7);
+
+      expect(db.update).toHaveBeenCalledWith(matches);
+      expect(firstCallArg(defined(chains[0]).set)).toEqual({
+        awaitsBotNominations: false,
+      });
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([7]);
+    });
+  });
+
   describe('upsert', () => {
     it('creates a new match when no external IDs match', async () => {
       // query 0: competition-type lookup for the category check; query 1:
@@ -96,6 +112,57 @@ describe('MatchesService', () => {
         category: 'normal',
         removed: false,
       });
+    });
+
+    it('marks a new played match for bot nominations when asked to', async () => {
+      const { chains } = await build([{ type: 'season' }], [], [fakeMatch]);
+
+      await service.upsert(baseData, { markForBotNominations: true });
+
+      expect(firstCallArg(defined(chains[2]).values)).toMatchObject({
+        awaitsBotNominations: true,
+      });
+    });
+
+    it('marks no match stored as not yet played, even when asked to', async () => {
+      const { chains } = await build([{ type: 'season' }], [], [fakeMatch]);
+
+      await service.upsert(
+        {
+          competitionId: 20,
+          name: 'Final',
+          category: 'normal',
+          scheduledAt: new Date('2027-01-05T19:00:00Z'),
+          externalIds: baseData.externalIds,
+          teamEraIds: [],
+        },
+        { markForBotNominations: true },
+      );
+
+      expect(firstCallArg(defined(chains[2]).values)).not.toHaveProperty(
+        'awaitsBotNominations',
+      );
+    });
+
+    it('marks a stored match only if it was not played yet', async () => {
+      const { chains } = await build(
+        [{ type: 'season' }],
+        [{ ownerId: 1, externalSystemId: 1, externalId: '89' }],
+        [fakeMatch],
+      );
+
+      await service.upsert(baseData, { markForBotNominations: true });
+
+      const set = firstCallArg(defined(chains[2]).set) as Record<
+        string,
+        unknown
+      >;
+      const rendered = new PgDialect().sqlToQuery(
+        set.awaitsBotNominations as SQL,
+      );
+      expect(rendered.sql).toMatch(
+        /CASE WHEN .*played_at.* IS NULL THEN true ELSE .*awaits_bot_nominations.* END/v,
+      );
     });
 
     it('updates the matching match when exactly one external ID matches', async () => {
