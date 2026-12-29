@@ -44,7 +44,10 @@ deliberate exception (see Rules).
   records the id of each one's post in the nominations channel. It decides by
   the competition's stage in the transaction that writes: a nominator may remove
   their own while nominations are taken, an administrator anyone's until the
-  trophy is awarded. Exported through `NominationRecordsModule`.
+  trophy is awarded. It answers `duplicate`, storing nothing, when the bot
+  has already nominated the player for the match, even if that nomination has
+  been removed since; people are not limited. Exported through
+  `NominationRecordsModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only
@@ -92,6 +95,12 @@ stores an unscheduled upcoming match; an update that omits both preserves
 the stored times. A `scheduledAt` of null clears a stored scheduled time.
 An upsert that sends `playedAt` or `scheduledAt` (null included) also clears
 the match's `removed` flag.
+An upsert with the `markForBotNominations` option, which only live imports
+ask for, sets the match's `awaitsBotNominations` mark when it is what records
+the match as played: a new match, or one stored as not yet played. Other
+writes leave the mark alone, and `MatchesService.clearAwaitsBotNominations`
+clears it once the bot has dealt with the match.
+
 `MatchesService.findUnplayedExternalIds` lists a competition's matches not
 played yet, removed ones included, by their external ids under one system.
 

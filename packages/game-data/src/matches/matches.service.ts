@@ -72,6 +72,12 @@ export interface MatchUpsertOptions {
    * every write of it rolls back.
    */
   exclusiveExternalSystemId?: number;
+  /**
+   * Mark the match as awaiting bot nominations if this upsert is what records
+   * it as played: a match not stored before, or stored as not yet played. One
+   * already played keeps the mark it has. Only live imports ask for this.
+   */
+  markForBotNominations?: boolean;
 }
 
 export interface MatchWithTeamEras extends Match {
@@ -113,10 +119,14 @@ export class MatchesService {
 
   async upsert(
     data: UpsertMatch,
-    { exclusiveExternalSystemId }: MatchUpsertOptions = {},
+    {
+      exclusiveExternalSystemId,
+      markForBotNominations,
+    }: MatchUpsertOptions = {},
   ): Promise<{ match: MatchWithTeamEras; created: boolean }> {
     MatchesService.assertNotBothPlayedAndScheduled(data);
     await this.assertCategoryFitsCompetition(data);
+    const marks = markForBotNominations === true && data.playedAt !== undefined;
     const { row: match, created } = await upsertByExternalIds<
       typeof matches,
       typeof matchExternalIds
@@ -140,17 +150,23 @@ export class MatchesService {
           data.playedAt === undefined && data.scheduledAt === undefined
             ? undefined
             : false,
+        awaitsBotNominations: marks ? true : undefined,
       },
       // An already-played match never takes a scheduled time (a late
       // "scheduled" notice must not make it not-yet-played again), so on
       // update the stored played_at decides, within the one UPDATE. Clearing
       // the time needs no such check: null suits a match in either state.
-      ...(data.scheduledAt !== undefined &&
-        data.scheduledAt !== null && {
-          updateOnlyValues: {
+      updateOnlyValues: {
+        ...(data.scheduledAt !== undefined &&
+          data.scheduledAt !== null && {
             scheduledAt: sql`CASE WHEN ${matches.playedAt} IS NULL THEN ${sql.param(data.scheduledAt, matches.scheduledAt)}::timestamptz ELSE NULL END`,
-          },
+          }),
+        // The stored played_at decides within the one UPDATE, so of two
+        // overlapping imports only the one that plays the match marks it.
+        ...(marks && {
+          awaitsBotNominations: sql`CASE WHEN ${matches.playedAt} IS NULL THEN true ELSE ${matches.awaitsBotNominations} END`,
         }),
+      },
       externalIdTable: matchExternalIds,
       ownerIdColumn: matchExternalIds.matchId,
       externalSystemIdColumn: matchExternalIds.externalSystemId,
@@ -171,6 +187,14 @@ export class MatchesService {
 
     const teamEraIds = await this.syncTeams(match.id, data.teamEraIds);
     return { match: { ...match, teamEraIds }, created };
+  }
+
+  /** Records that the bot has dealt with nominating for this match. */
+  async clearAwaitsBotNominations(matchId: number): Promise<void> {
+    await this.db
+      .update(matches)
+      .set({ awaitsBotNominations: false })
+      .where(eq(matches.id, matchId));
   }
 
   /**

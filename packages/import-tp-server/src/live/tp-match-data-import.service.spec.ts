@@ -274,6 +274,7 @@ describe('TpMatchDataImportService', () => {
         playoffPlaces: 6,
         stagesUncertain: true,
         competitionTpId: 18442,
+        markForBotNominations: true,
       });
     });
   });
@@ -310,6 +311,7 @@ describe('TpMatchDataImportService', () => {
         playoffPlaces: 6,
         stagesUncertain: true,
         competitionTpId: 18442,
+        markForBotNominations: true,
       });
     });
 

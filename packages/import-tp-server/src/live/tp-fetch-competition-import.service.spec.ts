@@ -972,6 +972,58 @@ describe('TpFetchCompetitionImportService', () => {
     });
   });
 
+  describe('the matches to nominate from', () => {
+    const IDS = [71, 73];
+
+    beforeEach(() => {
+      matchesBackfill.backfill.mockResolvedValue({
+        result: CLEAN_MATCHES_BACKFILL,
+        sppPlayers: [],
+        eventFailedPlayerIds: [],
+        awardsBlocked: false,
+        matchIdsToNominateFrom: IDS,
+      });
+    });
+
+    const newCompetition = () =>
+      competitionImport.importCompetition.mockResolvedValue({
+        ...CORE,
+        competitionCreated: true,
+      });
+    const completedPlannedMatches = () =>
+      plannedMatches.completedMatchIds.mockResolvedValue(new Set(['1']));
+
+    it.each([
+      ['a full backfill', newCompetition],
+      ['completing planned matches', completedPlannedMatches],
+    ])('are those of %s', async (_source, arrange) => {
+      arrange();
+
+      const result = await importCompetition();
+
+      expect(result.matchIdsToNominateFrom).toEqual(IDS);
+    });
+
+    it.each([
+      ['a full backfill', newCompetition],
+      ['completing planned matches', completedPlannedMatches],
+    ])('are kept when a step after %s throws', async (_source, arrange) => {
+      arrange();
+      sppAdjustments.settle.mockRejectedValue(new Error('db down'));
+
+      const result = await importCompetition();
+
+      expect(result.competition.success).toBe(false);
+      expect(result.matchIdsToNominateFrom).toEqual(IDS);
+    });
+
+    it('are left out when no match was backfilled', async () => {
+      expect(await importCompetition()).not.toHaveProperty(
+        'matchIdsToNominateFrom',
+      );
+    });
+  });
+
   describe('planned matches', () => {
     it('stores them when re-importing an existing competition, without a backfill', async () => {
       const result = await importCompetition();

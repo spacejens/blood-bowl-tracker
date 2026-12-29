@@ -82,13 +82,13 @@ interface FinishCompetitionOptions {
  * What one live match import did, one result per stage: the match-data
  * stages (both teams, then the match row, participation, the star players
  * either team hired, events and outcome — nothing imported for a stage the
- * shared core did not reach), without the hired star players list, which
- * only the core's callers read. `competition` is the tournament's bracket
- * fetch and competition upsert.
+ * shared core did not reach), without the hired star players list and the id
+ * of a match awaiting nominations, which only the core's callers read.
+ * `competition` is the tournament's bracket fetch and competition upsert.
  */
 export interface TpFetchMatchImportResult extends Omit<
   TpMatchDataImportResult,
-  'hiredStarPlayers'
+  'hiredStarPlayers' | 'awaitingNominationsMatchId'
 > {
   /** The tournament's bracket fetch and competition upsert. */
   competition: ImportResult;
@@ -125,6 +125,12 @@ export interface TpFetchMatchImportResult extends Omit<
    * unless the backfill ran; a failure here never fails the import.
    */
   sppAdjustments: ImportResult;
+  /**
+   * Database ids of the matches the bot should nominate players from: newly
+   * recorded as played by a live import, not dealt with yet, and imported with
+   * all their events. Left out when there are none.
+   */
+  matchIdsToNominateFrom?: number[];
 }
 
 @Injectable()
@@ -197,6 +203,9 @@ export class TpFetchMatchImportService {
     onProgress,
   }: ImportFetchMatchOptions): Promise<TpFetchMatchImportResult> {
     let backfilling = false;
+    // Kept outside the try, so an unexpected error in a later step still
+    // returns the matches already complete.
+    let toNominateFrom: number[] = [];
     try {
       const visit = session ?? this.fetcher.createSession();
       const fetchCache = new TpFetchCache();
@@ -251,11 +260,17 @@ export class TpFetchMatchImportService {
         };
       }
 
-      const { hiredStarPlayers: _hired, ...core } =
-        await this.matchData.writeMatch({
-          match: ready.match,
-          bracket,
-        });
+      const written = await this.matchData.writeMatch({
+        match: ready.match,
+        bracket,
+      });
+      const ownId = this.eventsImported.matchIdToNominateFrom(written);
+      toNominateFrom = ownId === undefined ? [] : [ownId];
+      const {
+        hiredStarPlayers: _hired,
+        awaitingNominationsMatchId: _awaiting,
+        ...core
+      } = written;
       const imported: TpFetchMatchImportResult = {
         competition,
         homeTeam,
@@ -273,6 +288,9 @@ export class TpFetchMatchImportService {
           sppAdjustments: settles
             ? await this.settleSpp([homeTeam, awayTeam])
             : imported.sppAdjustments,
+          ...(toNominateFrom.length > 0 && {
+            matchIdsToNominateFrom: toNominateFrom,
+          }),
         };
       }
       backfilling = true;
@@ -296,6 +314,14 @@ export class TpFetchMatchImportService {
         ...(onProgress !== undefined && { onProgress }),
       });
       const matchesBackfill = backfilledMatches.result;
+      // The backfill covers the requested match too, in its bracket place. It
+      // is added last only when the backfill's own import of it was incomplete.
+      toNominateFrom = [
+        ...new Set([
+          ...(backfilledMatches.matchIdsToNominateFrom ?? []),
+          ...toNominateFrom,
+        ]),
+      ];
       const finished =
         participantsBackfill.awardsFetched !== undefined &&
         participantsBackfill.awardsFetched > 0;
@@ -320,6 +346,9 @@ export class TpFetchMatchImportService {
         matchesBackfill,
         extraTrophyAwards,
         sppAdjustments,
+        ...(toNominateFrom.length > 0 && {
+          matchIdsToNominateFrom: toNominateFrom,
+        }),
       };
     } catch (error) {
       if (error instanceof TpBlockedError) {
@@ -337,6 +366,9 @@ export class TpFetchMatchImportService {
             message: `Unexpected error importing match ${matchId}: ${message}`,
           },
         ]),
+        ...(toNominateFrom.length > 0 && {
+          matchIdsToNominateFrom: toNominateFrom,
+        }),
       };
     }
   }

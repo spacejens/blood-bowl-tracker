@@ -80,6 +80,17 @@ describe('Planned matches (real Postgres)', () => {
       teamEraIds: [],
     });
 
+  /** As `play`, the way a live import writes it. */
+  const playLive = (externalId: string) =>
+    matchesService.upsert(
+      {
+        playedAt: PLAYED,
+        externalIds: externalIds(externalId),
+        teamEraIds: [],
+      },
+      { markForBotNominations: true },
+    );
+
   /** The cutoff defaults to a minute ahead, past every match stored so far. */
   const remove = (
     listed: string[],
@@ -185,6 +196,54 @@ describe('Planned matches (real Postgres)', () => {
         removed: false,
         playedAt: PLAYED,
       });
+    });
+  });
+
+  describe('awaiting bot nominations', () => {
+    it('marks a planned match that a live import plays', async () => {
+      const id = await plan('m');
+
+      const { match } = await playLive('m');
+
+      expect(match.awaitsBotNominations).toBe(true);
+      expect((await stored(id)).awaitsBotNominations).toBe(true);
+    });
+
+    it('leaves a match already played unmarked', async () => {
+      const id = await plan('m');
+      await play('m');
+
+      await playLive('m');
+
+      expect((await stored(id)).awaitsBotNominations).toBe(false);
+    });
+
+    it('keeps the mark when a live import writes the match again', async () => {
+      const id = await plan('m');
+      await playLive('m');
+
+      await playLive('m');
+
+      expect((await stored(id)).awaitsBotNominations).toBe(true);
+    });
+
+    it('does not mark a match again once the mark is cleared', async () => {
+      const id = await plan('m');
+      await playLive('m');
+      await matchesService.clearAwaitsBotNominations(id);
+
+      await playLive('m');
+
+      expect((await stored(id)).awaitsBotNominations).toBe(false);
+    });
+
+    it('keeps the mark through a bulk import', async () => {
+      const id = await plan('m');
+      await playLive('m');
+
+      await play('m');
+
+      expect((await stored(id)).awaitsBotNominations).toBe(true);
     });
   });
 

@@ -363,6 +363,29 @@ stale file of an unplayed match stores that match again, even when TP has
 since dropped it; the downloads are normally of complete competitions, which
 have no planned matches.
 
+## Matches awaiting bot nominations
+
+A live import marks each match it newly records as played: one not stored
+before, or one stored as planned. The mark means the bot has yet to nominate
+players for what they did in it (see
+[Season MVP nominations](../discord-bot/nominations.md)). It covers the
+requested match, a backfill's matches and the planned matches a competition
+import completes. A match already stored as played is never marked, and
+neither is any match of a bulk run through `tpMatches.import`.
+
+The live match and competition imports return the marked matches in
+`matchIdsToNominateFrom`, as database ids without repeats, and leave the field
+out when there are none. A match is returned only when its events were
+imported without errors or warnings; otherwise it stays marked. The ids are also
+returned when an unexpected error stops a later step. A TP block
+(`TpBlockedError`) returns no result at all, so the matches imported before it
+stay marked too.
+
+A marked match is already stored as played, so an ordinary competition import,
+which only completes planned matches, does not retry it. Only a live import of
+that match or a forced match backfill (`forceMatchBackfill`) of its competition
+does, and returns it once its events are complete.
+
 ## The tpMatches.import procedure
 
 `tools/import-tp`'s bulk run calls this once per match file, so a bulk import

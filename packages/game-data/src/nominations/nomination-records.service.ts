@@ -4,7 +4,9 @@ import {
   competitionNominations,
   DB,
   eq,
+  getTableName,
   isNull,
+  isUniqueViolationOn,
   nominations,
   takesNominationsNow,
 } from '@blood-bowl-tracker/db';
@@ -24,7 +26,9 @@ export interface NewNominationInput {
 
 /** What came of storing a nomination. */
 export type CreateNominationResult =
-  { outcome: 'created'; nominationId: number } | { outcome: 'closed' };
+  | { outcome: 'created'; nominationId: number }
+  | { outcome: 'closed' }
+  | { outcome: 'duplicate' };
 
 /** Who asks for a nomination to be removed. */
 export interface NominationRemover {
@@ -55,8 +59,26 @@ export type RemoveNominationResult =
 export class NominationRecordsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** Stores a nomination, unless its competition takes none right now. */
+  /**
+   * Stores a nomination, unless its competition takes none right now, or it
+   * is the bot's and the bot has already nominated the player for the match.
+   */
   async create(input: NewNominationInput): Promise<CreateNominationResult> {
+    try {
+      return await this.insertIfOpen(input);
+    } catch (error) {
+      // The table's only unique index is the one on the bot's nominations. Not
+      // ON CONFLICT DO NOTHING: on a history-tracked table that fails at commit.
+      if (isUniqueViolationOn(error, getTableName(nominations))) {
+        return { outcome: 'duplicate' };
+      }
+      throw error;
+    }
+  }
+
+  private async insertIfOpen(
+    input: NewNominationInput,
+  ): Promise<CreateNominationResult> {
     return this.db.transaction(async (tx) => {
       const open = await tx
         .select({ id: competitionNominations.id })

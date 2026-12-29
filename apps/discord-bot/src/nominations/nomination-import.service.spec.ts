@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeepMockProxy, MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
+import { BotMatchNominationsService } from './bot-match-nominations.service';
 import { NominationImportService } from './nomination-import.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 
@@ -19,6 +20,7 @@ describe('NominationImportService', () => {
   let externalSystems: DeepMockProxy<ExternalSystemsService>;
   let competitions: DeepMockProxy<CompetitionsService>;
   let stages: MockProxy<NominationStagesService>;
+  let botNominations: MockProxy<BotMatchNominationsService>;
   let stageCheck: MockProxy<NominationStageCheckService>;
   let errorLog: MockProxy<ErrorLogService>;
   let steps: string[];
@@ -45,6 +47,11 @@ describe('NominationImportService', () => {
       steps.push('open');
       return Promise.resolve(false);
     });
+    botNominations = mock<BotMatchNominationsService>();
+    botNominations.nominateFrom.mockImplementation(async () => {
+      await Promise.resolve();
+      steps.push('nominate');
+    });
     stageCheck = mock<NominationStageCheckService>();
     stageCheck.check.mockImplementation(() => {
       steps.push('check');
@@ -57,6 +64,7 @@ describe('NominationImportService', () => {
         { provide: ExternalSystemsService, useValue: externalSystems },
         { provide: CompetitionsService, useValue: competitions },
         { provide: NominationStagesService, useValue: stages },
+        { provide: BotMatchNominationsService, useValue: botNominations },
         { provide: NominationStageCheckService, useValue: stageCheck },
         { provide: ErrorLogService, useValue: errorLog },
       ],
@@ -68,8 +76,8 @@ describe('NominationImportService', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens the competition with the slug, then checks the stages', async () => {
-    await service.afterImport('s30');
+  it('opens the competition with the slug, nominates, then checks the stages', async () => {
+    await service.afterImport('s30', []);
 
     expect(externalSystems.upsert).toHaveBeenCalledWith(TP_EXTERNAL_SYSTEM);
     expect(competitions.resolve).toHaveBeenCalledWith({
@@ -77,24 +85,35 @@ describe('NominationImportService', () => {
       externalId: 's30',
     });
     expect(stages.openAfterImport).toHaveBeenCalledWith(7);
-    expect(steps).toEqual(['open', 'check']);
+    expect(steps).toEqual(['open', 'nominate', 'check']);
   });
 
-  it('only checks the stages when no competition has the slug', async () => {
+  it.each(['s30', undefined])(
+    'nominates from the given matches after an import of %s',
+    async (slug) => {
+      await service.afterImport(slug, [8, 7]);
+
+      expect(botNominations.nominateFrom.mock.calls).toEqual([
+        [[8, 7], { keepMarkWhenClosed: false }],
+      ]);
+    },
+  );
+
+  it('opens nothing when no competition has the slug', async () => {
     competitions.resolve.mockResolvedValue({ found: false });
 
-    await service.afterImport('s30');
+    await service.afterImport('s30', []);
 
     expect(stages.openAfterImport).not.toHaveBeenCalled();
-    expect(steps).toEqual(['check']);
+    expect(steps).toEqual(['nominate', 'check']);
   });
 
-  it('only checks the stages for an import naming no competition', async () => {
-    await service.afterImport(undefined);
+  it('opens nothing for an import naming no competition', async () => {
+    await service.afterImport(undefined, []);
 
     expect(competitions.resolve).not.toHaveBeenCalled();
     expect(stages.openAfterImport).not.toHaveBeenCalled();
-    expect(steps).toEqual(['check']);
+    expect(steps).toEqual(['nominate', 'check']);
   });
 
   it.each([
@@ -107,12 +126,12 @@ describe('NominationImportService', () => {
       fail: (error: Error) => competitions.resolve.mockRejectedValue(error),
     },
   ])(
-    'logs a failure to look up $lookup, opens nothing, still checks the stages and resolves',
+    'logs a failure to look up $lookup, opens nothing, still nominates, checks the stages and resolves',
     async ({ fail }) => {
       const error = new Error('db down');
       fail(error);
 
-      await expect(service.afterImport('s30')).resolves.toBeUndefined();
+      await expect(service.afterImport('s30', [])).resolves.toBeUndefined();
 
       expect(errorLog.logError).toHaveBeenCalledWith(
         expect.anything(),
@@ -120,22 +139,28 @@ describe('NominationImportService', () => {
         error,
       );
       expect(stages.openAfterImport).not.toHaveBeenCalled();
-      expect(steps).toEqual(['check']);
+      expect(botNominations.nominateFrom).toHaveBeenCalledWith([], {
+        keepMarkWhenClosed: true,
+      });
+      expect(steps).toEqual(['nominate', 'check']);
     },
   );
 
-  it('logs a failure to open, still checks the stages and resolves', async () => {
+  it('logs a failure to open, still nominates, checks the stages and resolves', async () => {
     const error = new Error('db down');
     stages.openAfterImport.mockRejectedValue(error);
 
-    await expect(service.afterImport('s30')).resolves.toBeUndefined();
+    await expect(service.afterImport('s30', [])).resolves.toBeUndefined();
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
       'Failed to open nominations after importing s30',
       error,
     );
-    expect(steps).toEqual(['check']);
+    expect(botNominations.nominateFrom).toHaveBeenCalledWith([], {
+      keepMarkWhenClosed: true,
+    });
+    expect(steps).toEqual(['nominate', 'check']);
   });
 
   it('logs the competition it opened', async () => {
@@ -144,7 +169,7 @@ describe('NominationImportService', () => {
       .mockImplementation(() => undefined);
     stages.openAfterImport.mockResolvedValue(true);
 
-    await service.afterImport('s30');
+    await service.afterImport('s30', []);
 
     expect(log.mock.calls).toEqual([['Opened nominations for competition 7']]);
   });
@@ -154,7 +179,7 @@ describe('NominationImportService', () => {
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
 
-    await service.afterImport('s30');
+    await service.afterImport('s30', []);
 
     expect(log).not.toHaveBeenCalled();
   });

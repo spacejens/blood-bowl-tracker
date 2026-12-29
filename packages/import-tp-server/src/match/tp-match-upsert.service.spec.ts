@@ -33,11 +33,14 @@ import {
 } from './tp-match.test-helpers';
 import { TpMatchCategoryService } from './tp-match-category.service';
 import { TpMatchIdentityService } from './tp-match-identity.service';
+import type { UpsertTpMatchOptions } from './tp-match-upsert.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
 
 const MATCH_EXTERNAL_IDS = [
   { externalSystemId: TP_SYSTEM_ID, externalId: MATCH_TP_ID },
 ];
+
+const UPSERTED = { matchId: MATCH_DB_ID, awaitsBotNominations: false };
 
 describe('TpMatchUpsertService', () => {
   let service: TpMatchUpsertService;
@@ -47,6 +50,11 @@ describe('TpMatchUpsertService', () => {
   let identity: MockProxy<TpMatchIdentityService>;
   let plannedMatches: MockProxy<PlannedMatchesService>;
   let errors: ImportError[];
+
+  const stored = (awaitsBotNominations: boolean) => ({
+    match: mock<MatchWithTeamEras>({ id: MATCH_DB_ID, awaitsBotNominations }),
+    created: true,
+  });
 
   beforeEach(async () => {
     classifier = mock<TpMatchCategoryService>();
@@ -58,10 +66,7 @@ describe('TpMatchUpsertService', () => {
     plannedMatches = mock<PlannedMatchesService>();
     plannedMatches.replaceTeams.mockResolvedValue({ applied: true });
     errors = [];
-    matches.upsert.mockResolvedValue({
-      match: mock<MatchWithTeamEras>({ id: MATCH_DB_ID }),
-      created: true,
-    });
+    matches.upsert.mockResolvedValue(stored(false));
     competitions.upsert.mockResolvedValue({
       competition: mock<CompetitionWithTeamEras>({ id: COMPETITION_ID }),
       created: false,
@@ -83,8 +88,11 @@ describe('TpMatchUpsertService', () => {
 
   describe('upsertMatch', () => {
     const bracket = [bracketMatch(), bracketMatch({ id: '1', round: 1 })];
-    const upsertMatch = () =>
+    const upsertMatch = (
+      options: Pick<UpsertTpMatchOptions, 'markForBotNominations'> = {},
+    ) =>
       service.upsertMatch({
+        ...options,
         match: tpMatch(),
         bracket,
         playoffPlaces: 6,
@@ -96,7 +104,7 @@ describe('TpMatchUpsertService', () => {
     it('classifies the match against its bracket and upserts it under its competition', async () => {
       classifier.classify.mockReturnValue('normal');
 
-      await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+      await expect(upsertMatch()).resolves.toEqual(UPSERTED);
       expect(classifier.classify).toHaveBeenCalledWith({
         match: tpMatch(),
         competitionType: 'season',
@@ -126,7 +134,7 @@ describe('TpMatchUpsertService', () => {
       ];
       identity.externalIds.mockResolvedValue(externalIds);
 
-      await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+      await expect(upsertMatch()).resolves.toEqual(UPSERTED);
       // A match reusing a stored predecessor must not end up with ids it was
       // not sent: a concurrent import may have given it another UUID.
       expect(matches.upsert).toHaveBeenCalledWith(
@@ -136,6 +144,40 @@ describe('TpMatchUpsertService', () => {
       expect(identity.externalIds).toHaveBeenCalledWith({
         match: tpMatch(),
         context: matchContext(),
+      });
+    });
+
+    describe('marking the match for bot nominations', () => {
+      beforeEach(() => {
+        classifier.classify.mockReturnValue('normal');
+      });
+
+      it('is asked of the match upsert, and the stored mark returned', async () => {
+        matches.upsert.mockResolvedValue(stored(true));
+
+        await expect(
+          upsertMatch({ markForBotNominations: true }),
+        ).resolves.toEqual({
+          matchId: MATCH_DB_ID,
+          awaitsBotNominations: true,
+        });
+        expect(matches.upsert).toHaveBeenCalledWith(expect.anything(), {
+          markForBotNominations: true,
+        });
+      });
+
+      it('is asked for together with the exclusive external system', async () => {
+        identity.externalIds.mockResolvedValue([
+          { externalSystemId: TP_SYSTEM_ID, externalId: '566088' },
+          ...MATCH_EXTERNAL_IDS,
+        ]);
+
+        await upsertMatch({ markForBotNominations: true });
+
+        expect(matches.upsert).toHaveBeenCalledWith(expect.anything(), {
+          exclusiveExternalSystemId: TP_SYSTEM_ID,
+          markForBotNominations: true,
+        });
       });
     });
 
@@ -213,7 +255,7 @@ describe('TpMatchUpsertService', () => {
       });
 
       it('are replaced before the match is stored as played', async () => {
-        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        await expect(upsertMatch()).resolves.toEqual(UPSERTED);
         expect(matches.resolve).toHaveBeenCalledWith(MATCH_EXTERNAL_IDS[0]);
         expect(plannedMatches.replaceTeams).toHaveBeenCalledWith({
           matchId: MATCH_DB_ID,
@@ -237,7 +279,7 @@ describe('TpMatchUpsertService', () => {
           .mockResolvedValueOnce({ found: false })
           .mockResolvedValueOnce({ found: true, id: MATCH_DB_ID });
 
-        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        await expect(upsertMatch()).resolves.toEqual(UPSERTED);
         expect(matches.resolve.mock.calls).toEqual([
           [MATCH_EXTERNAL_IDS[0]],
           [predecessor],
@@ -251,7 +293,7 @@ describe('TpMatchUpsertService', () => {
       it('are left alone, and the match still upserted, when it is already played', async () => {
         plannedMatches.replaceTeams.mockResolvedValue({ applied: false });
 
-        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        await expect(upsertMatch()).resolves.toEqual(UPSERTED);
         expect(matches.upsert).toHaveBeenCalledTimes(1);
         expect(errors).toEqual([]);
       });
@@ -259,7 +301,7 @@ describe('TpMatchUpsertService', () => {
       it('are not replaced when the match is not stored yet', async () => {
         matches.resolve.mockResolvedValue({ found: false });
 
-        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        await expect(upsertMatch()).resolves.toEqual(UPSERTED);
         expect(plannedMatches.replaceTeams).not.toHaveBeenCalled();
         expect(matches.upsert).toHaveBeenCalledTimes(1);
       });
@@ -269,7 +311,7 @@ describe('TpMatchUpsertService', () => {
           new SurplusMatchTeamsError('three teams'),
         );
 
-        await expect(upsertMatch()).resolves.toBe(MATCH_DB_ID);
+        await expect(upsertMatch()).resolves.toEqual(UPSERTED);
         expect(errors).toEqual([
           {
             item: { match: MATCH_TP_ID, teamEraIds },

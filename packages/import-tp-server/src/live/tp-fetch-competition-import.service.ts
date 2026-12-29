@@ -120,6 +120,12 @@ export interface TpFetchCompetitionImportResult extends TpCompetitionImportResul
    * there was something to import that way.
    */
   matchesBackfill?: ImportResult;
+  /**
+   * Database ids of the matches the bot should nominate players from: newly
+   * recorded as played by a live import, not dealt with yet, and imported with
+   * all their events. Left out when there are none.
+   */
+  matchIdsToNominateFrom?: number[];
   /** Set only when an `onlyIfNew` import did nothing on purpose (see TpFetchCompetitionImportSkip). */
   skipped?: TpFetchCompetitionImportSkip;
 }
@@ -184,6 +190,9 @@ export class TpFetchCompetitionImportService {
   }: ImportFetchCompetitionOptions): Promise<TpFetchCompetitionImportResult> {
     const teams: TpFetchCompetitionTeamResult[] = [];
     let backfilling = false;
+    // Kept outside the try, so an unexpected error in a later step still
+    // returns the matches already complete.
+    let toNominateFrom: number[] = [];
     try {
       if (
         onlyIfNew &&
@@ -297,8 +306,11 @@ export class TpFetchCompetitionImportService {
           : undefined;
       backfilling =
         competitionImported && (core.competitionCreated || forceMatchBackfill);
-      // Completing planned matches is not a backfill a retry must force: one
-      // TP blocks is still stored as planned, so any later import finds it.
+      // Completing planned matches is not a backfill a retry must force: a
+      // match TP blocks is still stored as planned, so any later import finds
+      // it. The matches completed before the block are not found again, so any
+      // that await bot nominations keep waiting until they are imported live
+      // again themselves or a backfill is forced.
       const completed =
         backfilling || core.competitionId === undefined
           ? undefined
@@ -322,6 +334,7 @@ export class TpFetchCompetitionImportService {
             })
           : undefined;
       const matchesBackfill = backfilledMatches?.result;
+      toNominateFrom = backfilledMatches?.matchIdsToNominateFrom ?? [];
       const finished = awards !== undefined && awards.length > 0;
       const extraTrophyAwards =
         finished && core.competitionId !== undefined
@@ -364,6 +377,9 @@ export class TpFetchCompetitionImportService {
                     },
             }),
         ...(matchesBackfill === undefined ? {} : { matchesBackfill }),
+        ...(toNominateFrom.length > 0 && {
+          matchIdsToNominateFrom: toNominateFrom,
+        }),
       };
     } catch (error) {
       if (error instanceof TpBlockedError) {
@@ -382,6 +398,9 @@ export class TpFetchCompetitionImportService {
             message: `Unexpected error importing competition ${tournamentSlug}: ${message}`,
           },
         ]),
+        ...(toNominateFrom.length > 0 && {
+          matchIdsToNominateFrom: toNominateFrom,
+        }),
       };
     }
   }

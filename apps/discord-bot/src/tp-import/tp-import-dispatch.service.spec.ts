@@ -442,7 +442,46 @@ describe('TpImportDispatchService', () => {
 
       await service.dispatch({ page });
 
-      expect(nominations.afterImport.mock.calls).toEqual([[undefined]]);
+      expect(nominations.afterImport.mock.calls).toEqual([[undefined, []]]);
+    },
+  );
+
+  it.each<TpImportTarget>([
+    { kind: 'competition', tournamentSlug: 's30' },
+    { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
+  ])(
+    'passes on the matches to nominate from after a $kind import',
+    async (page) => {
+      const matchIdsToNominateFrom = [7, 8];
+      competitionImport.importCompetition.mockResolvedValue({
+        ...COMPETITION_RESULT,
+        matchIdsToNominateFrom,
+      });
+      matchImport.importMatch.mockResolvedValue({
+        ...MATCH_RESULT,
+        matchIdsToNominateFrom,
+      });
+
+      await service.dispatch({ page });
+
+      expect(nominations.afterImport.mock.calls).toEqual([['s30', [7, 8]]]);
+    },
+  );
+
+  it.each<TpImportTarget>([
+    { kind: 'competition', tournamentSlug: 's30' },
+    { kind: 'match', tournamentSlug: 's30', matchId: '576264' },
+    { kind: 'matchTeams', tournamentSlug: 's30', matchId: '576264' },
+  ])(
+    'passes on no matches after a $kind import that names none',
+    async (page) => {
+      competitionImport.importCompetition.mockResolvedValue(COMPETITION_RESULT);
+      matchImport.importMatch.mockResolvedValue(MATCH_RESULT);
+      matchTeamsImport.importMatchTeams.mockResolvedValue(MATCH_TEAMS_RESULT);
+
+      await service.dispatch({ page });
+
+      expect(nominations.afterImport.mock.calls).toEqual([['s30', []]]);
     },
   );
 
