@@ -240,6 +240,7 @@ describe('SeasonLeaderNominationsService', () => {
       await new Promise((resolve) => setImmediate(resolve));
       let settled = false;
 
+      service.stopNominating();
       const settling = service.settle().then(() => {
         settled = true;
       });

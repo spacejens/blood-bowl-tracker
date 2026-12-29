@@ -11,7 +11,10 @@ import { BotNominationFailureReporterService } from './bot-nomination-failure-re
 import { NominationPostsService } from './nomination-posts.service';
 import { SeasonLeaderReasonService } from './season-leader-reason.service';
 
-/** Whether every due competition was dealt with (`done`) or some were not. */
+/**
+ * Whether every due competition was dealt with, or left to the next active
+ * machine by a shutdown (`done`), or some were not (`failed`).
+ */
 export type LeaderNominationsOutcome = 'done' | 'failed';
 
 /**
