@@ -32,7 +32,8 @@ in time, or at all, is left out of its suggestion, and the failure is logged.
 The reply is private (ephemeral). On success it names the player and the
 competition, and the nomination's post in the
 [nominations channel](../nominations.md#nominations-channel) is deleted. If that
-fails, the reply says so; the nomination is removed all the same.
+fails, the reply says so; the nomination is removed all the same. During voting
+the [ballot](../nomination-voting.md#the-ballot) is updated shortly afterwards.
 
 Everything is checked again when the command runs. Otherwise nothing is
 removed, and the reply says why:

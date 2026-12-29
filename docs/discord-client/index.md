@@ -191,8 +191,8 @@ stays final, since it may have arrived.
 ## Posting, editing and deleting channel messages
 
 `ChannelMessageService` is for a message the bot keeps track of so it can
-edit or take down later, such as an announcement that is replaced whenever what it
-announces changes. `postMessage(channelId, body, options?)` posts a raw message
+edit or take down later, such as an announcement that is replaced whenever what
+it announces changes. `postMessage(channelId, body, options?)` posts a raw message
 body and resolves to the posted message's id. `options.photo` (a file name and
 its bytes) is uploaded as the message's only file, which a Components V2 body
 shows as `attachment://<name>`. `editMessage(location, body)` replaces a
@@ -206,8 +206,8 @@ as deleted. Any other failure from either is passed to the caller.
 
 The channel may be a text channel or a forum or media channel. The service
 asks Discord for the channel's type (`GET /channels/{id}`) once per channel,
-cached together with the guild id, before its first post, delete or read in
-it, text channels included. `findChannel(channelId)` exposes that cached
+cached together with the guild id, before its first post, edit, delete or read
+in it, text channels included. `findChannel(channelId)` exposes that cached
 answer, the guild id and whether the channel holds posts, so a caller can tell
 how to link to a message; `findGuildId` returns just the guild id from the same
 cache. In a forum or media channel `postMessage`
@@ -222,7 +222,8 @@ post's thread. A post that no longer exists ("Unknown Channel") counts as
 deleted and as having no photo. An archived post is opened again before a
 message in it is edited, or a further message in it is deleted.
 In a forum, deleting a post needs **Manage Threads**, and starting one needs
-**Send Messages** (shown as **Create Posts**).
+**Send Messages** (shown as **Create Posts**). Adding a further message to a
+post needs **Send Messages in Threads** (shown as **Send Messages in Posts**).
 
 `readPhoto(channelId, messageId)` downloads the first image of a message, so
 a replacement message can upload the same photo again. Discord lists no

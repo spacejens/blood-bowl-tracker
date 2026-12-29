@@ -29,14 +29,15 @@ deliberate exception (see Rules).
   [bounty announcements](../discord-bot/bounty-announcements.md#settlement-messages)).
 - **Nomination stages.** `NominationStagesService` opens a competition for
   nominations and moves it on to the grace period and to voting, deciding from
-  stored state only, so a repeated or late run is safe.
+  stored state only, so a repeated or late run is safe, and tells when the next
+  deadline of a grace period or vote is.
   `DecidingMatchesService` is the pure rule for whether the matches that settle
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
 - **Nomination announcements.** `NominationAnnouncementRecordsService` lists the
-  messages about nominations opening and closing soon that are still to be
-  sent, from stored state. The caller claims one before sending it and releases
+  messages about nominations opening and closing soon, and about vote results,
+  that are still to be sent, from stored state. The caller claims one before sending it and releases
   it if sending fails, so concurrent runs never both send it. Also exported
   through
   `NominationStagesModule`.

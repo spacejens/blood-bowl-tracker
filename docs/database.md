@@ -311,7 +311,7 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   [nomination stage](discord-bot/nominations.md), grace deadline, and when the
   messages announcing its opening and grace period were claimed for sending
   (null when not claimed). It also holds the deadlines of
-  [voting](discord-bot/nominations.md) and of a re-vote, the players a re-vote
+  [voting](discord-bot/nomination-voting.md) and of a re-vote, the players a re-vote
   is between, and when the result was claimed for announcing.
 - `nominations` — the players nominated in each competition, with the reason,
   the match if any, the nominator's Discord user id and the post in the
@@ -320,7 +320,7 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   them apart. The bot gets one nomination per match and player, a removed one
   included; people can make any number. Removing a nomination sets `removed_at`
   and keeps the row.
-- `nomination_votes` — each coach's current vote per competition and round, by
+- `nomination_votes` — each voter's current vote per competition and round, by
   Discord user id. Changing a vote updates the row.
 - `nomination_ballot_messages` — the Discord messages each round's ballot
   consists of, with a hash of their content so only outdated ones are edited.
