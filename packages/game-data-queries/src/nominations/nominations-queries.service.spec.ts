@@ -1,6 +1,9 @@
 import {
   competitionNominations,
+  competitions,
   DB,
+  eq,
+  eras,
   isNull,
   isPlayed,
   matches,
@@ -140,5 +143,36 @@ describe('NominationsQueriesService', () => {
         isNull(nominations.removedAt),
       ),
     ).toBe(true);
+  });
+
+  it('counts all standing nominations when given no scope', async () => {
+    const counts = { byUsers: 8, byBot: 4 };
+    const { service, chains } = await makeService([counts]);
+
+    await expect(service.countByNominator()).resolves.toEqual(counts);
+    expect(chains).toHaveLength(1);
+    const where = firstCallArg(defined(chains[0]).where);
+    expect(extractAllFilterValues(where)).toEqual([]);
+    expect(containsCondition(where, isNull(nominations.removedAt))).toBe(true);
+  });
+
+  it.each([
+    { scope: { leagueId: 9 }, condition: eq(eras.leagueId, 9) },
+    { scope: { eraId: 5 }, condition: eq(competitions.eraId, 5) },
+    {
+      scope: { competitionId: 32 },
+      condition: eq(nominations.competitionId, 32),
+    },
+  ])('counts only the nominations in $scope', async ({ scope, condition }) => {
+    const { service, chains } = await makeService([{ byUsers: 0, byBot: 0 }]);
+
+    await expect(service.countByNominator(scope)).resolves.toEqual({
+      byUsers: 0,
+      byBot: 0,
+    });
+    const where = firstCallArg(defined(chains[0]).where);
+    expect(extractAllFilterValues(where)).toEqual(Object.values(scope));
+    expect(containsCondition(where, condition)).toBe(true);
+    expect(containsCondition(where, isNull(nominations.removedAt))).toBe(true);
   });
 });
