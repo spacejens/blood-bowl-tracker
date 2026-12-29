@@ -282,6 +282,19 @@ describe('LeaderElectionService', () => {
     expect(lock.release).not.toHaveBeenCalled();
   });
 
+  it('does not treat a startup step that fails during shutdown as fatal', async () => {
+    startupNotifier.postActiveStartupMessage.mockImplementationOnce(() => {
+      lock.isClosed.mockReturnValue(true);
+      return Promise.reject(new Error('client destroyed'));
+    });
+    lock.tryAcquire.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    await service.run();
+
+    expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(processExit.exit).not.toHaveBeenCalled();
+  });
+
   it('exits fatally when the lock is lost while active', async () => {
     sleep.sleep.mockResolvedValue(undefined);
     lock.isStillHeld.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
