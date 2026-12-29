@@ -18,6 +18,7 @@ import {
   REMOVE_NOMINATION_NOT_FOUND_MESSAGE,
   REMOVE_NOMINATION_NOT_OWNER_MESSAGE,
   REMOVE_NOMINATION_POST_FAILED_NOTE,
+  REMOVE_NOMINATION_UNAWARDED_MESSAGE,
 } from '../../error-messages';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
 import { NominationTextService } from '../../nominations/nomination-text.service';
@@ -43,6 +44,7 @@ const REFUSAL_MESSAGES: Record<RemoveNominationRefusal, string> = {
   not_owner: REMOVE_NOMINATION_NOT_OWNER_MESSAGE,
   closed: REMOVE_NOMINATION_CLOSED_MESSAGE,
   awarded: REMOVE_NOMINATION_AWARDED_MESSAGE,
+  unawarded: REMOVE_NOMINATION_UNAWARDED_MESSAGE,
 };
 
 /**

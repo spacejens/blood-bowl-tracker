@@ -107,8 +107,8 @@ while a competition is `open`, or in `grace` with its deadline not passed.
 
 While that lasts, people can take back their own nominations with
 [`/removenomination`](slash-commands/remove-nomination.md). A league
-administrator can remove anyone's until the trophy is awarded, during voting
-too.
+administrator can remove anyone's until voting is over, with or without an
+award.
 
 ### Who can be nominated
 

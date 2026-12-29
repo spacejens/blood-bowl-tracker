@@ -103,6 +103,19 @@ export type {
   OpenNominationsResult,
 } from './nominations/nomination-stages.service';
 export { NominationStagesService } from './nominations/nomination-stages.service';
+export type {
+  CandidateVotes,
+  VoteCandidate,
+} from './nominations/nomination-vote-tally.service';
+export { NominationVoteTallyService } from './nominations/nomination-vote-tally.service';
+export type {
+  CastVoteResult,
+  VoteInput,
+  VotingRound,
+  VotingRoundState,
+} from './nominations/nomination-votes.service';
+export { NominationVotesService } from './nominations/nomination-votes.service';
+export { NominationVotingModule } from './nominations/nomination-voting.module';
 export { PlayerFillModule } from './player-fill/player-fill.module';
 export { PlayerFillService } from './player-fill/player-fill.service';
 export { PlayerFillReductionsRecordService } from './player-fill/player-fill-reductions-record.service';

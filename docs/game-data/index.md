@@ -43,11 +43,17 @@ deliberate exception (see Rules).
 - **Nominations.** `NominationRecordsService` stores and removes nominations and
   records the id of each one's post in the nominations channel. It decides by
   the competition's stage in the transaction that writes: a nominator may remove
-  their own while nominations are taken, an administrator anyone's until the
-  trophy is awarded. It answers `duplicate`, storing nothing, when the bot
+  their own while nominations are taken, an administrator anyone's until
+  voting is over, with or without an award. It answers `duplicate`, storing nothing, when the bot
   has already nominated the player for the match, even if that nomination has
   been removed since; people are not limited. Exported through
   `NominationRecordsModule`.
+- **Votes.** `NominationVotesService` stores one vote per voter and round,
+  refusing one outside the round's deadline or for a player who is no
+  candidate. `NominationVoteTallyService` lists a round's candidates (players
+  with a standing nomination, in a re-vote those who tied) and counts the votes
+  for them; the counts are secret until the round is closed. Exported through
+  `NominationVotingModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

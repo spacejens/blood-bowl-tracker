@@ -17,6 +17,7 @@ import {
   REMOVE_NOMINATION_NOT_FOUND_MESSAGE,
   REMOVE_NOMINATION_NOT_OWNER_MESSAGE,
   REMOVE_NOMINATION_POST_FAILED_NOTE,
+  REMOVE_NOMINATION_UNAWARDED_MESSAGE,
 } from '../../error-messages';
 import { nominationDetail } from '../../nominations/nomination.test-helpers';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
@@ -147,6 +148,7 @@ describe('RemoveNominationCommandService', () => {
     ['not_owner', REMOVE_NOMINATION_NOT_OWNER_MESSAGE],
     ['closed', REMOVE_NOMINATION_CLOSED_MESSAGE],
     ['awarded', REMOVE_NOMINATION_AWARDED_MESSAGE],
+    ['unawarded', REMOVE_NOMINATION_UNAWARDED_MESSAGE],
   ])('explains a %s refusal', async (outcome, content) => {
     posts.withdraw.mockResolvedValue({ outcome });
 

@@ -529,6 +529,8 @@ export const REMOVE_NOMINATION_CLOSED_MESSAGE =
   'Nominations are closed for that competition, so only a league administrator can remove one now.';
 export const REMOVE_NOMINATION_AWARDED_MESSAGE =
   'The trophy has already been awarded for that competition, so its nominations stay.';
+export const REMOVE_NOMINATION_UNAWARDED_MESSAGE =
+  'Voting is over for that competition, so its nominations stay.';
 export const REMOVE_NOMINATION_POST_FAILED_NOTE =
   'Its post in the nominations channel could not be deleted, though.';
 
