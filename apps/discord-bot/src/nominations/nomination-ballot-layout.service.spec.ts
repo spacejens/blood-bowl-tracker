@@ -55,6 +55,19 @@ describe('NominationBallotLayoutService', () => {
     ]);
   });
 
+  it('names no match whose playing time is unknown', () => {
+    const [page] = service.pages([
+      {
+        ...griff,
+        nominations: [
+          nominationDetail({ matchName: 'Final', matchPlayedAt: null }),
+        ],
+      },
+    ]);
+
+    expect(page?.endsWith('\n  Nominated by <@111>')).toBe(true);
+  });
+
   it('has no pages without candidates', () => {
     expect(service.pages([])).toEqual([]);
   });
