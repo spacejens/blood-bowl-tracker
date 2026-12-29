@@ -29,14 +29,29 @@ export const LOCK_OBJECT_ID = 1;
 export class AdvisoryLockService implements OnModuleDestroy {
   private readonly logger = new Logger(AdvisoryLockService.name);
   private reserved: ReservedSql | undefined;
+  private closed = false;
 
   constructor(
     @Inject(LOCK_SQL) private readonly sql: Sql,
     @Inject(ErrorLogService) private readonly errorLog: ErrorLogService,
   ) {}
 
-  /** True when this instance now holds the lock. Never throws. */
+  /**
+   * True once this service is shutting down. Tells a lock given up on purpose
+   * apart from one that was lost.
+   */
+  isClosed(): boolean {
+    return this.closed;
+  }
+
+  /**
+   * True when this instance now holds the lock. Never throws, and never takes
+   * the lock once closed.
+   */
   async tryAcquire(): Promise<boolean> {
+    if (this.closed) {
+      return false;
+    }
     let reserved: ReservedSql;
     try {
       reserved = await this.sql.reserve();
@@ -52,7 +67,10 @@ export class AdvisoryLockService implements OnModuleDestroy {
       const rows = await reserved<{ acquired: boolean }[]>`
         SELECT pg_try_advisory_lock(${LOCK_CLASS_ID}, ${LOCK_OBJECT_ID}) AS acquired
       `;
-      if (rows.at(0)?.acquired === true) {
+      // Closing may have started while the query ran. The lock is then not
+      // kept: the connection is released below, and closing the client ends
+      // the session, which frees the lock.
+      if (rows.at(0)?.acquired === true && !this.isClosed()) {
         this.reserved = reserved;
         return true;
       }
@@ -142,6 +160,9 @@ export class AdvisoryLockService implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    // Set before releasing, so nobody can see the lock gone without also
+    // seeing that it was given up on purpose.
+    this.closed = true;
     await this.release();
     await this.sql.end();
   }
