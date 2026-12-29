@@ -49,6 +49,12 @@ export { LeaguesQueriesService } from './leagues/leagues-queries.service';
 export { MatchesQueriesModule } from './matches/matches-queries.module';
 export { MatchesQueriesService } from './matches/matches-queries.service';
 export type {
+  MatchFeat,
+  PlayerMatchFeats,
+} from './nominations/match-feat-rules.service';
+export type { MatchFeats } from './nominations/match-feats.service';
+export { MatchFeatsService } from './nominations/match-feats.service';
+export type {
   CandidateSearch,
   NominationCandidate,
   NominationCompetition,

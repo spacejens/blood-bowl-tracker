@@ -48,7 +48,9 @@ what the player deepdive shows about advancements:
 the stored figure). `src/nominations/` holds what the
 [nomination](../discord-bot/nominations.md) commands read:
 `NominationCandidatesService` (who can be nominated now, and for which matches)
-and `NominationsQueriesService` (stored nominations). `src/shared/` holds the read
+and `NominationsQueriesService` (stored nominations). It also holds
+`MatchFeatsService`, which finds the players who did something rare in one
+match, by the rules in `MatchFeatRulesService`. `src/shared/` holds the read
 helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 
