@@ -23,8 +23,8 @@ const RESULT_ACCENT_COLOR = 0xf1c40f;
 
 /**
  * The nominations-channel messages saying that nominations are open or about
- * to close, and who won the vote. Nobody is notified. Deadlines are Discord timestamps, which each
- * reader sees in their own time zone.
+ * to close, and who won the vote. Nobody is notified. Deadlines are Discord
+ * timestamps, which each reader sees in their own time zone.
  *
  * Pure formatting whose only collaborator is pure too, so specs pass it real.
  */

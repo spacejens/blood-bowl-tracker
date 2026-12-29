@@ -52,9 +52,11 @@ class BallotPostingError extends Error {
 /**
  * Keeps the ballots in the nominations channel in line with what is stored:
  * posts the ballot of a round about to start, edits it when a nomination is
- * removed, and marks it once the round is over. Each run compares every ballot
- * with what it should show, so whatever a failure or restart left undone is
- * done by the next run.
+ * removed, and marks it once the round is over. Each run compares the stored
+ * content hashes of every ballot with what it should show, so whatever a
+ * failure or restart left undone is done by the next run. The messages
+ * themselves are not read, so one deleted by hand goes unnoticed until its
+ * content changes.
  *
  * A round starts, with its deadline, only once its ballot is posted in full. A
  * ballot that cannot be is taken down and posted from the start by a later run.

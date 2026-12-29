@@ -1,6 +1,12 @@
 import { DB } from '@blood-bowl-tracker/db';
 import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
-import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
+import {
+  extractAllFilterValues,
+  extractJoinColumns,
+  firstCallArg,
+  mockDb,
+} from '@blood-bowl-tracker/db/test-helpers';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -86,6 +92,32 @@ describe('NominationVotesService', () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       expect(chains[0]?.for).toHaveBeenCalledWith('update');
       expect(chains[2]?.values).toHaveBeenCalledWith(vote);
+    });
+
+    it('looks up the earlier vote of this voter in this round', async () => {
+      const { service, chains } = await makeService([running], []);
+
+      await service.cast(vote, NOW);
+
+      const condition = firstCallArg(defined(chains[1]).where);
+      expect(extractJoinColumns(condition)).toEqual([
+        'nomination_votes.competition_id',
+        'nomination_votes.round',
+        'nomination_votes.voter_discord_user_id',
+      ]);
+      expect(extractAllFilterValues(condition)).toEqual([32, 'voting', '111']);
+    });
+
+    it('reads the candidates within the transaction', async () => {
+      const { service, tally, transaction } = await makeService();
+      const tx = mockDb([running], []);
+      transaction.mockImplementation((callback: (handle: unknown) => unknown) =>
+        callback(tx.db),
+      );
+
+      await service.cast(vote, NOW);
+
+      expect(tally.candidates).toHaveBeenCalledWith(32, 'voting', tx.db);
     });
 
     it('changes an earlier vote', async () => {

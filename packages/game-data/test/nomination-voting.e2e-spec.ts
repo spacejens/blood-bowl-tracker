@@ -204,6 +204,40 @@ describe('nomination voting (real Postgres)', () => {
     );
   });
 
+  it('has a round without a deadline due, until its ballot is posted', async () => {
+    await expect(closing.dueCompetitionIds(NOW)).resolves.toEqual([
+      competitionId,
+    ]);
+    await start('voting', END);
+
+    await expect(closing.dueCompetitionIds(NOW)).resolves.toEqual([]);
+  });
+
+  it('has a re-vote due before it starts and at its deadline', async () => {
+    await start('voting', END);
+    await cast('1', zara);
+    await cast('2', griff);
+    await closing.close(competitionId, END);
+
+    await expect(closing.dueCompetitionIds(END)).resolves.toEqual([
+      competitionId,
+    ]);
+    await start('revote', REVOTE_END);
+    await expect(closing.dueCompetitionIds(END)).resolves.toEqual([]);
+    await expect(closing.dueCompetitionIds(REVOTE_END)).resolves.toEqual([
+      competitionId,
+    ]);
+  });
+
+  it('keeps the first deadline when a round is started again', async () => {
+    await expect(start('voting', END)).resolves.toBe(true);
+    await expect(start('voting', REVOTE_END)).resolves.toBe(false);
+
+    await expect(
+      votes.roundState({ competitionId, round: 'voting' }, NOW),
+    ).resolves.toEqual({ state: 'running', endsAt: END });
+  });
+
   it('ignores votes for a player whose nominations were removed', async () => {
     await start('voting', END);
     await cast('1', zara);

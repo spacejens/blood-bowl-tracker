@@ -23,12 +23,12 @@ export type AnnouncementsOutcome = 'done' | 'failed';
 const TURN_TIME_LIMIT_MS = 10 * 60 * 1000;
 
 /**
- * Tells the nominations channel when nominations open and when they are about
- * to close. Each message is claimed before it is sent, so concurrent runs
- * never both post it; a process killed in between loses it. One that cannot be
- * sent is released, for a later run to try again. A release that fails is
- * kept in memory, and tried again by the next run; a restart before then loses
- * the message.
+ * Tells the nominations channel when nominations open, when they are about to
+ * close and who won the vote. Each message is claimed before it is sent, so
+ * concurrent runs never both post it; a process killed in between loses it.
+ * One that cannot be sent is released, for a later run to try again. A release
+ * that fails is kept in memory, and tried again by the next run; a restart
+ * before then loses the message.
  *
  * Each run first brings the voting ballots in line (see
  * `NominationBallotsService`), so ballots share the turns and the shutdown

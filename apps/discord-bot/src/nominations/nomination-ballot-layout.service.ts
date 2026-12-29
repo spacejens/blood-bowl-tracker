@@ -14,7 +14,9 @@ export interface BallotCandidate {
 
 /**
  * How long a page of candidates may be. A message holds 4000 characters of
- * text, and the ballot's heading and ending need the rest.
+ * text, and the ballot's heading and ending need the rest. A single block
+ * longer than this still gets a page to itself, so it may be exceeded; the
+ * message limit holds all the same.
  */
 export const MAX_BALLOT_PAGE_LENGTH = 3000;
 

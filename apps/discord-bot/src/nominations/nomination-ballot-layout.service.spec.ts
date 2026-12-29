@@ -45,7 +45,7 @@ describe('NominationBallotLayoutService', () => {
         'Blitzer, Reavers',
         '- Three touchdowns',
         '  Nominated by <@111> for Final (2026-12-01)',
-        '- # Big \\*hit\\*',
+        '- \\# Big \\*hit\\*',
         '  Nominated by <@111>',
         '',
         '### Zara',

@@ -3,6 +3,7 @@ import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
   extractAllFilterValues,
+  extractJoinColumns,
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
@@ -83,6 +84,19 @@ describe('NominationVoteTallyService', () => {
       { ...griff, votes: 2 },
       { ...zara, votes: 0 },
     ]);
+  });
+
+  it('counts the votes of this competition and round', async () => {
+    const { service, chains } = await makeService([griff], []);
+
+    await service.tally(32, 'voting');
+
+    const condition = firstCallArg(defined(chains[1]).where);
+    expect(extractJoinColumns(condition)).toEqual([
+      'nomination_votes.competition_id',
+      'nomination_votes.round',
+    ]);
+    expect(extractAllFilterValues(condition)).toEqual([32, 'voting']);
   });
 
   it.each([

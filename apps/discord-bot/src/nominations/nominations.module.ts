@@ -22,8 +22,8 @@ import { NominationVoteCloserService } from './nomination-vote-closer.service';
 
 /**
  * The nomination stage check with its vote closing, announcements and voting
- * ballots, for whatever needs to run it. The root module also stops and awaits the
- * announcements at shutdown. The clock that runs the check on a schedule is
+ * ballots, for whatever needs to run it. The root module also stops and awaits
+ * the announcements at shutdown. The clock that runs the check on a schedule is
  * provided by the root module instead, where the scheduler registry is
  * available. What a live import does for nominations is in
  * `NominationImportModule`. `ChannelMessageService` and

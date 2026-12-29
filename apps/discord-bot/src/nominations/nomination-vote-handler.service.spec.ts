@@ -172,6 +172,17 @@ describe('NominationVoteHandlerService', () => {
     expect(reply).toHaveProperty('allowedMentions', { parse: [] });
   });
 
+  it('acknowledges a choice before casting it', async () => {
+    const interaction = pick();
+    const deferReply = vi.fn();
+    Object.assign(interaction, { deferReply });
+
+    await service.pick(interaction);
+
+    expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+    expect(deferReply).toHaveBeenCalledBefore(votes.cast);
+  });
+
   it.each([
     ['not_started', VOTE_NOT_STARTED_MESSAGE],
     ['closed', VOTE_CLOSED_MESSAGE],

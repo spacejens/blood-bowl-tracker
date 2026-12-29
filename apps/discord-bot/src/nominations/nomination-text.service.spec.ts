@@ -35,6 +35,27 @@ describe('NominationTextService', () => {
     expect(service.markdownReason(reason)).toBe(escaped);
   });
 
+  it.each([
+    ['# Big hit', '\\# Big hit'],
+    ['### Big hit', '\\### Big hit'],
+    ['-# whispered', '\\-# whispered'],
+    ['> quoted', '\\> quoted'],
+    ['>>> quoted', '\\>>> quoted'],
+    ['- a block', '\\- a block'],
+    ['+ a touchdown', '\\+ a touchdown'],
+    ['1. in the league', '1\\. in the league'],
+    ['\n # Big hit', '\\# Big hit'],
+  ])('shows the leading block marker of %j as written', (reason, escaped) => {
+    expect(service.markdownReason(reason)).toBe(escaped);
+  });
+
+  it.each(['#1 blitzer', '-2 armour', '2.5 kills', 'Scored - twice'])(
+    'leaves %j, which starts no block, as it is',
+    (reason) => {
+      expect(service.markdownReason(reason)).toBe(reason);
+    },
+  );
+
   it('cuts a list title to what an embed allows', () => {
     expect(service.listTitle('S')).toBe('Nominations for S');
     expect(service.listTitle('x'.repeat(300))).toBe(

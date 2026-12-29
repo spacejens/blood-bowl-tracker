@@ -57,9 +57,10 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 
 /**
  * Opens competitions for nominations and moves them on to the grace period
- * and to voting, and tells when the next deadline is. Everything is decided from stored state, so a run after
- * downtime catches up. Each transition is conditional on the stage it moves
- * from, so repeated or concurrent runs are harmless.
+ * and to voting, and tells when the next deadline is. Everything is decided
+ * from stored state, so a run after downtime catches up. Each transition is
+ * conditional on the stage it moves from, so repeated or concurrent runs are
+ * harmless.
  */
 @Injectable()
 export class NominationStagesService {

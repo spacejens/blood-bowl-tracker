@@ -32,9 +32,15 @@ export class NominationTextService {
     return this.cut(reason, MAX_NOMINATION_REASON_LENGTH);
   }
 
-  /** A reason for text that renders markdown, shown as it was written. */
+  /**
+   * A reason for text that renders markdown, shown as it was written. A marker
+   * it starts with is escaped too, so a reason that begins a line or list item
+   * makes no heading, subtext, quote or list (`escapeMarkdown` leaves those).
+   */
   markdownReason(reason: string): string {
-    return this.literalMarkdown(this.reason(reason));
+    return this.literalMarkdown(this.reason(reason))
+      .replace(/^(?=(?:#{1,3}|-#|>|>>>|[+\-]) )/v, '\\')
+      .replace(/^(\d+)\. /v, '$1\\. ');
   }
 
   /**
