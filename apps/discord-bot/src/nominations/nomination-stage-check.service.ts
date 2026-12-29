@@ -8,6 +8,7 @@ import { ClockService } from '../shared/clock.service';
 import type { AnnouncementsOutcome } from './nomination-announcements.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
+import { NominationVoteCloserService } from './nomination-vote-closer.service';
 
 /** How long after a failed check the next one tries again. */
 const RETRY_DELAY_MS = 5 * 60 * 1000;
@@ -28,9 +29,10 @@ interface CheckRun {
 }
 
 /**
- * Moves competitions on to their next nomination stage when due, arms a timer
- * to run again when the next grace period ends, and then announces what is
- * due in the nominations channel. Also run by the daily clock, after each live
+ * Moves competitions on to their next nomination stage when due, closes the
+ * rounds of voting that are over, arms a timer to run again at the next grace
+ * period or voting deadline, and then announces what is due in the nominations
+ * channel. Also run by the daily clock, after each live
  * import, after `/opennominations` and after `/removenomination`; a check or announcement that fails or
  * stalls is logged and retried, never thrown, so it cannot fail any of them.
  *
@@ -50,6 +52,7 @@ export class NominationStageCheckService implements OnModuleInit {
     private readonly timer: NominationStageTimerService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly announcements: NominationAnnouncementsService,
+    private readonly closer: NominationVoteCloserService,
   ) {}
 
   onModuleInit(): void {
@@ -109,10 +112,11 @@ export class NominationStageCheckService implements OnModuleInit {
    */
   private async announceWithTimeLimit(): Promise<void> {
     try {
-      const work = this.announcements.announceDue().then((result) => {
+      const work = this.announcements.announceDue().then(async (result) => {
         if (result === 'failed') {
           this.armRetry();
         }
+        await this.armForStartedVotes();
         return result;
       });
       const outcome = await this.databaseTimeout.run<
@@ -138,8 +142,9 @@ export class NominationStageCheckService implements OnModuleInit {
   }
 
   private async advanceAndArm(run: CheckRun): Promise<CheckOutcome> {
+    const now = this.clock.now();
     const { graceStarted, votingStarted } = await this.stages.advance({
-      now: this.clock.now(),
+      now,
       gracePeriodHours: this.config.getNominationGracePeriodHours(),
     });
     if (graceStarted.length > 0) {
@@ -152,22 +157,40 @@ export class NominationStageCheckService implements OnModuleInit {
         `Nominations closed for competition(s) ${votingStarted.join(', ')}`,
       );
     }
-    await this.armForNextGraceEnd(run);
+    // Before the announcements, so no ballot is posted for a round that is
+    // already over or has nobody to vote for.
+    const closing = await this.closer.closeDue(now);
+    await this.armForNextDeadline(run, now);
+    if (closing === 'failed' && !run.abandoned) {
+      this.armRetry();
+    }
     return 'done';
   }
 
-  private async armForNextGraceEnd(run: CheckRun): Promise<void> {
-    const graceEndsAt = await this.stages.nextGraceEnd();
+  private async armForNextDeadline(run: CheckRun, now: Date): Promise<void> {
+    const deadline = await this.stages.nextDeadline(now);
     if (run.abandoned) {
       return;
     }
-    if (graceEndsAt === undefined) {
+    if (deadline === undefined) {
       this.timer.clear();
       return;
     }
     this.timer.arm(
-      graceEndsAt.getTime() - this.clock.now().getTime(),
+      deadline.getTime() - this.clock.now().getTime(),
       () => void this.check(),
     );
+  }
+
+  /** Posting a ballot starts a round, whose deadline no timer waits for yet. */
+  private async armForStartedVotes(): Promise<void> {
+    const now = this.clock.now();
+    const deadline = await this.stages.nextDeadline(now);
+    if (deadline !== undefined) {
+      this.timer.armIfSooner(
+        deadline.getTime() - now.getTime(),
+        () => void this.check(),
+      );
+    }
   }
 }

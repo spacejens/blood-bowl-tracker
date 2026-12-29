@@ -17,6 +17,7 @@ import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
+import { NominationVoteCloserService } from './nomination-vote-closer.service';
 
 describe('NominationStageCheckService', () => {
   const now = new Date('2026-12-28T12:00:00Z');
@@ -27,6 +28,7 @@ describe('NominationStageCheckService', () => {
   let timer: MockProxy<NominationStageTimerService>;
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
   let announcements: MockProxy<NominationAnnouncementsService>;
+  let closer: MockProxy<NominationVoteCloserService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
@@ -40,6 +42,8 @@ describe('NominationStageCheckService', () => {
     databaseTimeout = mockDatabaseTimeout();
     announcements = mock<NominationAnnouncementsService>();
     announcements.announceDue.mockResolvedValue('done');
+    closer = mock<NominationVoteCloserService>();
+    closer.closeDue.mockResolvedValue('done');
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationStageCheckService,
@@ -50,6 +54,7 @@ describe('NominationStageCheckService', () => {
         { provide: NominationStageTimerService, useValue: timer },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
         { provide: NominationAnnouncementsService, useValue: announcements },
+        { provide: NominationVoteCloserService, useValue: closer },
       ],
     }).compile();
     service = moduleRef.get(NominationStageCheckService);
@@ -148,7 +153,7 @@ describe('NominationStageCheckService', () => {
   });
 
   it('arms the timer for the next grace period end', async () => {
-    stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+    stages.nextDeadline.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
 
     await service.check();
 
@@ -157,7 +162,7 @@ describe('NominationStageCheckService', () => {
   });
 
   it('clears the timer with no grace period running', async () => {
-    stages.nextGraceEnd.mockResolvedValue(undefined);
+    stages.nextDeadline.mockResolvedValue(undefined);
 
     await service.check();
 
@@ -166,7 +171,7 @@ describe('NominationStageCheckService', () => {
   });
 
   it('checks again when the timer elapses', async () => {
-    stages.nextGraceEnd.mockResolvedValueOnce(now);
+    stages.nextDeadline.mockResolvedValueOnce(now);
     await service.check();
 
     defined(timer.arm.mock.calls[0])[1]();
@@ -177,7 +182,7 @@ describe('NominationStageCheckService', () => {
     expect(stages.advance).toHaveBeenCalledTimes(2);
   });
 
-  it.each(['advance', 'nextGraceEnd'] as const)(
+  it.each(['advance', 'nextDeadline'] as const)(
     'arms a retry in five minutes when %s fails',
     async (method) => {
       stages[method].mockRejectedValue(new Error('db down'));
@@ -192,6 +197,56 @@ describe('NominationStageCheckService', () => {
       expect(timer.arm).not.toHaveBeenCalled();
     },
   );
+
+  it('closes votes after advancing and before looking for the next deadline', async () => {
+    await service.check();
+
+    expect(closer.closeDue).toHaveBeenCalledWith(now);
+    expect(stages.nextDeadline).toHaveBeenCalledWith(now);
+    expect(stages.advance).toHaveBeenCalledBefore(closer.closeDue);
+    expect(closer.closeDue).toHaveBeenCalledBefore(stages.nextDeadline);
+    // So no ballot is posted for a round that is already over.
+    expect(closer.closeDue).toHaveBeenCalledBefore(announcements.announceDue);
+  });
+
+  it('retries in five minutes when a vote failed to close, and still announces', async () => {
+    closer.closeDue.mockResolvedValue('failed');
+
+    await service.check();
+
+    expect(timer.armIfSooner).toHaveBeenCalledWith(
+      300_000,
+      expect.any(Function),
+    );
+    expect(timer.clear).toHaveBeenCalledBefore(timer.armIfSooner);
+    expect(announcements.announceDue).toHaveBeenCalledTimes(1);
+  });
+
+  it('arms a retry in five minutes when the due votes cannot be read', async () => {
+    closer.closeDue.mockRejectedValue(new Error('db down'));
+
+    await expect(service.check()).resolves.toBeUndefined();
+
+    expect(errorLog.logError).toHaveBeenCalledTimes(1);
+    expect(timer.armIfSooner).toHaveBeenCalledWith(
+      300_000,
+      expect.any(Function),
+    );
+    expect(timer.arm).not.toHaveBeenCalled();
+  });
+
+  it('waits for the deadline of a vote whose ballot was just posted', async () => {
+    stages.nextDeadline
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(new Date('2026-12-29T12:00:00Z'));
+
+    await service.check();
+
+    expect(timer.armIfSooner.mock.calls).toEqual([
+      [86_400_000, expect.any(Function)],
+    ]);
+    expect(announcements.announceDue).toHaveBeenCalledBefore(timer.armIfSooner);
+  });
 
   it('limits how long a check may take', async () => {
     await service.check();
@@ -235,10 +290,10 @@ describe('NominationStageCheckService', () => {
     'leaves the timer alone when a stalled check completes late with %s',
     async (graceEndsAt) => {
       const stale = Promise.withResolvers<Date | undefined>();
-      stages.nextGraceEnd.mockReturnValueOnce(stale.promise);
+      stages.nextDeadline.mockReturnValueOnce(stale.promise);
       stubDatabaseTimeoutOnce(databaseTimeout);
       await service.check();
-      stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+      stages.nextDeadline.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
       await service.check();
 
       stale.resolve(graceEndsAt);
@@ -264,13 +319,15 @@ describe('NominationStageCheckService', () => {
 
   it('runs concurrent checks one after the other', async () => {
     const first = Promise.withResolvers<Date | undefined>();
-    stages.nextGraceEnd
+    const later = new Date('2026-12-28T13:00:00Z');
+    stages.nextDeadline
       .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce(new Date('2026-12-28T13:00:00Z'));
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue(later);
 
     const checks = [service.check(), service.check()];
     await vi.waitFor(() => {
-      expect(stages.nextGraceEnd).toHaveBeenCalledTimes(1);
+      expect(stages.nextDeadline).toHaveBeenCalledTimes(1);
     });
     await new Promise((resolve) => setImmediate(resolve));
     expect(stages.advance).toHaveBeenCalledTimes(1);
@@ -279,12 +336,12 @@ describe('NominationStageCheckService', () => {
 
     // The newer reading is applied last, so the stale one cannot undo it.
     expect(timer.clear).toHaveBeenCalledBefore(timer.arm);
-    expect(timer.arm).toHaveBeenCalledWith(3_600_000, expect.any(Function));
+    expect(timer.arm.mock.calls).toEqual([[3_600_000, expect.any(Function)]]);
   });
 
   describe('announcements', () => {
     it('announces once the timer is set for the next grace period end', async () => {
-      stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+      stages.nextDeadline.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
 
       await service.check();
 
@@ -295,7 +352,6 @@ describe('NominationStageCheckService', () => {
         'timed_out',
         60_000,
       );
-      expect(timer.armIfSooner).not.toHaveBeenCalled();
     });
 
     it('announces nothing after a failed check', async () => {

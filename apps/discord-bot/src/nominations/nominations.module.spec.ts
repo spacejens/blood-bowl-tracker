@@ -4,6 +4,7 @@ import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import {
   NominationAnnouncementRecordsService,
   NominationStagesService,
+  NominationVoteClosingService,
 } from '@blood-bowl-tracker/game-data';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -44,6 +45,7 @@ class StubDiscordClientModule {}
 describe('NominationsModule across a deploy', () => {
   let stages: MockProxy<NominationStagesService>;
   let announcements: MockProxy<NominationAnnouncementRecordsService>;
+  let closing: MockProxy<NominationVoteClosingService>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-28T12:00:00Z') });
@@ -51,6 +53,8 @@ describe('NominationsModule across a deploy', () => {
     stages.advance.mockResolvedValue({ graceStarted: [], votingStarted: [] });
     announcements = mock<NominationAnnouncementRecordsService>();
     announcements.due.mockResolvedValue([]);
+    closing = mock<NominationVoteClosingService>();
+    closing.dueCompetitionIds.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -82,6 +86,8 @@ describe('NominationsModule across a deploy', () => {
       .useValue(stages)
       .overrideProvider(NominationAnnouncementRecordsService)
       .useValue(announcements)
+      .overrideProvider(NominationVoteClosingService)
+      .useValue(closing)
       .compile();
     await moduleRef.init();
     return {
@@ -93,7 +99,7 @@ describe('NominationsModule across a deploy', () => {
   }
 
   it('re-arms a stored pending deadline on the first check after a start', async () => {
-    stages.nextGraceEnd.mockResolvedValueOnce(new Date(Date.now() + HOUR_MS));
+    stages.nextDeadline.mockResolvedValueOnce(new Date(Date.now() + HOUR_MS));
     const { moduleRef, stageCheck } = await start();
 
     await stageCheck.check();
@@ -143,7 +149,7 @@ describe('NominationsModule across a deploy', () => {
   });
 
   it('cancels the armed timer on shutdown', async () => {
-    stages.nextGraceEnd.mockResolvedValue(new Date(Date.now() + HOUR_MS));
+    stages.nextDeadline.mockResolvedValue(new Date(Date.now() + HOUR_MS));
     const { moduleRef, stageCheck } = await start();
     await stageCheck.check();
     expect(vi.getTimerCount()).toBe(1);
@@ -157,11 +163,11 @@ describe('NominationsModule across a deploy', () => {
     'arms nothing when a check in flight during shutdown %s',
     async (ending) => {
       const reading = Promise.withResolvers<Date>();
-      stages.nextGraceEnd.mockReturnValue(reading.promise);
+      stages.nextDeadline.mockReturnValue(reading.promise);
       const { moduleRef, stageCheck } = await start();
       const checked = stageCheck.check();
       await vi.waitFor(() => {
-        expect(stages.nextGraceEnd).toHaveBeenCalled();
+        expect(stages.nextDeadline).toHaveBeenCalled();
       });
 
       await moduleRef.close();

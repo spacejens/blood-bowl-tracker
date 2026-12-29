@@ -1,8 +1,8 @@
 import {
-  asc,
   competitionNominations,
   DB,
   eq,
+  inArray,
   isPlayed,
   matches,
 } from '@blood-bowl-tracker/db';
@@ -195,26 +195,56 @@ describe('NominationStagesService', () => {
     });
   });
 
-  describe('nextGraceEnd', () => {
-    it('returns the earliest deadline of the competitions in grace', async () => {
-      const graceEndsAt = new Date('2026-12-28T14:00:00Z');
-      const { service, chains } = await makeService([{ graceEndsAt }]);
+  describe('nextDeadline', () => {
+    const now = new Date('2026-12-28T12:00:00Z');
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 28, hour));
 
-      await expect(service.nextGraceEnd()).resolves.toEqual(graceEndsAt);
+    it('returns the earliest deadline of a running stage', async () => {
+      const { service, chains } = await makeService([
+        {
+          stage: 'grace',
+          graceEndsAt: at(16),
+          votingEndsAt: null,
+          revoteEndsAt: null,
+        },
+        {
+          stage: 'voting',
+          graceEndsAt: at(13),
+          votingEndsAt: at(15),
+          revoteEndsAt: null,
+        },
+        {
+          stage: 'revote',
+          graceEndsAt: at(13),
+          votingEndsAt: at(13),
+          revoteEndsAt: at(14),
+        },
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toEqual(at(14));
       const where: unknown = defined(chains[0]).where.mock.calls[0]?.[0];
-      expect(
-        containsCondition(where, eq(competitionNominations.stage, 'grace')),
-      ).toBe(true);
-      expect(chains[0]?.orderBy).toHaveBeenCalledWith(
-        asc(competitionNominations.graceEndsAt),
+      expect(where).toEqual(
+        inArray(competitionNominations.stage, ['grace', 'voting', 'revote']),
       );
-      expect(chains[0]?.limit).toHaveBeenCalledWith(1);
     });
 
-    it('returns undefined with no competition in grace', async () => {
-      const { service } = await makeService([]);
+    it('leaves out deadlines already reached and rounds not started', async () => {
+      const { service } = await makeService([
+        {
+          stage: 'voting',
+          graceEndsAt: at(10),
+          votingEndsAt: now,
+          revoteEndsAt: null,
+        },
+        {
+          stage: 'voting',
+          graceEndsAt: at(10),
+          votingEndsAt: null,
+          revoteEndsAt: null,
+        },
+      ]);
 
-      await expect(service.nextGraceEnd()).resolves.toBeUndefined();
+      await expect(service.nextDeadline(now)).resolves.toBeUndefined();
     });
   });
 

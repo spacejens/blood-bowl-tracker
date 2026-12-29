@@ -1,13 +1,13 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
-  asc,
   competitionGroups,
   competitionNominations,
   competitions,
   DB,
   eq,
   getTableName,
+  inArray,
   isPlayed,
   isUniqueViolationOn,
   lte,
@@ -57,7 +57,7 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 
 /**
  * Opens competitions for nominations and moves them on to the grace period
- * and to voting. Everything is decided from stored state, so a run after
+ * and to voting, and tells when the next deadline is. Everything is decided from stored state, so a run after
  * downtime catches up. Each transition is conditional on the stage it moves
  * from, so repeated or concurrent runs are harmless.
  */
@@ -153,17 +153,38 @@ export class NominationStagesService {
     };
   }
 
-  /** When the earliest running grace period ends; undefined with none. */
-  async nextGraceEnd(): Promise<Date | undefined> {
-    const earliest = (
-      await this.db
-        .select({ graceEndsAt: competitionNominations.graceEndsAt })
-        .from(competitionNominations)
-        .where(eq(competitionNominations.stage, 'grace'))
-        .orderBy(asc(competitionNominations.graceEndsAt))
-        .limit(1)
-    ).at(0);
-    return earliest?.graceEndsAt ?? undefined;
+  /**
+   * The earliest deadline after `now` of a running grace period or round of
+   * voting; undefined with none. One already reached is left out: the check
+   * dealt with it, or failed and is retried on its own schedule. Only a
+   * handful of competitions run at once, so the choice is made here.
+   */
+  async nextDeadline(now: Date): Promise<Date | undefined> {
+    const running = await this.db
+      .select({
+        stage: competitionNominations.stage,
+        graceEndsAt: competitionNominations.graceEndsAt,
+        votingEndsAt: competitionNominations.votingEndsAt,
+        revoteEndsAt: competitionNominations.revoteEndsAt,
+      })
+      .from(competitionNominations)
+      .where(
+        inArray(competitionNominations.stage, ['grace', 'voting', 'revote']),
+      );
+    return running
+      .flatMap((row) => {
+        const endsAt = {
+          grace: row.graceEndsAt,
+          voting: row.votingEndsAt,
+          revote: row.revoteEndsAt,
+          open: null,
+          awarded: null,
+          unawarded: null,
+        }[row.stage];
+        return endsAt !== null && endsAt > now ? [endsAt] : [];
+      })
+      .toSorted((a, b) => a.getTime() - b.getTime())
+      .at(0);
   }
 
   /** Whether every match that settles the competition has been played. */

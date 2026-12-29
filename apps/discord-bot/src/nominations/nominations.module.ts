@@ -18,10 +18,11 @@ import { NominationDebugReporterService } from './nomination-debug-reporter.serv
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 import { NominationTextModule } from './nomination-text.module';
+import { NominationVoteCloserService } from './nomination-vote-closer.service';
 
 /**
- * The nomination stage check with its announcements and voting ballots, for
- * whatever needs to run it. The root module also stops and awaits the
+ * The nomination stage check with its vote closing, announcements and voting
+ * ballots, for whatever needs to run it. The root module also stops and awaits the
  * announcements at shutdown. The clock that runs the check on a schedule is
  * provided by the root module instead, where the scheduler registry is
  * available. What a live import does for nominations is in
@@ -46,6 +47,7 @@ import { NominationTextModule } from './nomination-text.module';
     NominationBallotMessageService,
     NominationBallotLayoutService,
     NominationDebugReporterService,
+    NominationVoteCloserService,
     ClockService,
     DatabaseTimeoutService,
     ErrorLogService,
