@@ -279,7 +279,8 @@ private: only the user who triggered it sees it. A drill-down button on a
 private reply adds a new private reply below it, and one on a scheduled
 random insight, which is public, answers whoever clicked privately. In a
 server channel, each private reply carries a **Share publicly** button
-(unless the user cannot post there): clicking it posts the reply to the
+(unless the user cannot post there, or the reply belongs to
+[Season MVP voting](nomination-voting.md#voting)): clicking it posts the reply to the
 channel, marked as shared by that user without pinging anyone, and removes
 the button from the private reply. Messages the bot posts on its own (the
 startup message, the scheduled random insights and the
