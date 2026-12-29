@@ -102,10 +102,9 @@ export type {
 export { NominationRecordsService } from './nominations/nomination-records.service';
 export { NominationStagesModule } from './nominations/nomination-stages.module';
 export type {
-  AdvancedNominations,
-  AdvanceNominationsOptions,
   OpenNominationsRefusal,
   OpenNominationsResult,
+  StartGracePeriodsOptions,
 } from './nominations/nomination-stages.service';
 export { NominationStagesService } from './nominations/nomination-stages.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';

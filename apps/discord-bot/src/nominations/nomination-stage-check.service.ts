@@ -8,6 +8,7 @@ import { ClockService } from '../shared/clock.service';
 import type { AnnouncementsOutcome } from './nomination-announcements.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
+import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
 
 /** How long after a failed check the next one tries again. */
 const RETRY_DELAY_MS = 5 * 60 * 1000;
@@ -15,10 +16,10 @@ const RETRY_DELAY_MS = 5 * 60 * 1000;
 const CHECK_TIME_LIMIT_MS = 30 * 1000;
 /**
  * How long the announcements after a check may take before the next check
- * stops waiting for them. Longer than for the check itself, since Discord's
- * REST client retries on its own.
+ * stops waiting for them, and then the posts of the season leaders. Longer
+ * than for the check itself, since Discord's REST client retries on its own.
  */
-const ANNOUNCE_TIME_LIMIT_MS = 60 * 1000;
+const SEND_TIME_LIMIT_MS = 60 * 1000;
 
 type CheckOutcome = 'done' | 'timed_out';
 
@@ -28,11 +29,14 @@ interface CheckRun {
 }
 
 /**
- * Moves competitions on to their next nomination stage when due, arms a timer
- * to run again when the next grace period ends, and then announces what is
- * due in the nominations channel. Also run by the daily clock, after each live
- * import and after `/opennominations`; a check or announcement that fails or
- * stalls is logged and retried, never thrown, so it cannot fail any of them.
+ * Moves competitions on to their next nomination stage when due, nominating
+ * the statistical leaders of one in its grace period before its voting can
+ * start. Then arms a timer to run again when the next grace period ends,
+ * announces what is due in the nominations channel and posts the leaders'
+ * nominations, in that order, so the last call comes first. Also run by the
+ * daily clock, after each live import and after `/opennominations`; a check or
+ * announcement that fails or stalls is logged and retried, never thrown, so it
+ * cannot fail any of them.
  *
  * Only a check arms the timer, and checks run on the active machine only.
  */
@@ -50,6 +54,7 @@ export class NominationStageCheckService implements OnModuleInit {
     private readonly timer: NominationStageTimerService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly announcements: NominationAnnouncementsService,
+    private readonly leaders: SeasonLeaderNominationsService,
   ) {}
 
   onModuleInit(): void {
@@ -95,6 +100,7 @@ export class NominationStageCheckService implements OnModuleInit {
       return;
     }
     await this.announceWithTimeLimit();
+    await this.postLeadersWithTimeLimit();
   }
 
   /**
@@ -115,10 +121,10 @@ export class NominationStageCheckService implements OnModuleInit {
       });
       const outcome = await this.databaseTimeout.run<
         AnnouncementsOutcome | 'timed_out'
-      >(work, 'timed_out', ANNOUNCE_TIME_LIMIT_MS);
+      >(work, 'timed_out', SEND_TIME_LIMIT_MS);
       if (outcome === 'timed_out') {
         throw new Error(
-          `Nomination announcements did not finish within ${ANNOUNCE_TIME_LIMIT_MS} ms`,
+          `Nomination announcements did not finish within ${SEND_TIME_LIMIT_MS} ms`,
         );
       }
     } catch (error) {
@@ -131,13 +137,39 @@ export class NominationStageCheckService implements OnModuleInit {
     }
   }
 
+  /**
+   * Posts that outlast the limit carry on by themselves, and a later check
+   * never sends the same one, so nothing is retried here.
+   */
+  private async postLeadersWithTimeLimit(): Promise<void> {
+    try {
+      const outcome = await this.databaseTimeout.run<CheckOutcome>(
+        this.leaders.sendPending().then((): CheckOutcome => 'done'),
+        'timed_out',
+        SEND_TIME_LIMIT_MS,
+      );
+      if (outcome === 'timed_out') {
+        throw new Error(
+          `Season leader nominations were not posted within ${SEND_TIME_LIMIT_MS} ms; posting goes on`,
+        );
+      }
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        'Failed to post season leader nominations',
+        error,
+      );
+    }
+  }
+
   private armRetry(): void {
     this.timer.armIfSooner(RETRY_DELAY_MS, () => void this.check());
   }
 
   private async advanceAndArm(run: CheckRun): Promise<CheckOutcome> {
-    const { graceStarted, votingStarted } = await this.stages.advance({
-      now: this.clock.now(),
+    const now = this.clock.now();
+    const graceStarted = await this.stages.startGracePeriods({
+      now,
       gracePeriodHours: this.config.getNominationGracePeriodHours(),
     });
     if (graceStarted.length > 0) {
@@ -145,17 +177,23 @@ export class NominationStageCheckService implements OnModuleInit {
         `Nomination grace period started for competition(s) ${graceStarted.join(', ')}`,
       );
     }
+    const leaders = await this.leaders.nominateDue(now);
+    const votingStarted = await this.stages.startVoting(now);
     if (votingStarted.length > 0) {
       this.logger.log(
         `Nominations closed for competition(s) ${votingStarted.join(', ')}`,
       );
     }
-    await this.armForNextGraceEnd(run);
+    await this.armForNextGraceEnd(run, now);
+    // After the timer is set, since setting it replaces an earlier retry.
+    if (leaders === 'failed' && !run.abandoned) {
+      this.armRetry();
+    }
     return 'done';
   }
 
-  private async armForNextGraceEnd(run: CheckRun): Promise<void> {
-    const graceEndsAt = await this.stages.nextGraceEnd();
+  private async armForNextGraceEnd(run: CheckRun, now: Date): Promise<void> {
+    const graceEndsAt = await this.stages.nextGraceEnd(now);
     if (run.abandoned) {
       return;
     }

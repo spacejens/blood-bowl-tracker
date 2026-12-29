@@ -7,16 +7,17 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { InsightsModule } from '../insights/insights.module';
+import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationPostsService } from './nomination-posts.service';
 import { NominationTextModule } from './nomination-text.module';
 
 /**
  * Making and removing nominations, with their posts in the nominations
- * channel. Apart from `NominationsModule`, whose stage check needs none of
- * this. `ChannelMessageService` and `DiscordBotConfigService` come from
- * `@Global()` modules `AppModule` registers. `InsightsModule` supplies the
- * post's drill-down button.
+ * channel, and reporting those the bot failed to make or show.
+ * `ChannelMessageService` and `DiscordBotConfigService` come from `@Global()`
+ * modules `AppModule` registers. `InsightsModule` supplies the post's
+ * drill-down button.
  */
 @Module({
   imports: [
@@ -29,8 +30,13 @@ import { NominationTextModule } from './nomination-text.module';
   providers: [
     NominationPostsService,
     NominationMessageService,
+    BotNominationFailureReporterService,
     ErrorLogService,
   ],
-  exports: [NominationPostsService, NominationTextModule],
+  exports: [
+    NominationPostsService,
+    BotNominationFailureReporterService,
+    NominationTextModule,
+  ],
 })
 export class NominationPostsModule {}

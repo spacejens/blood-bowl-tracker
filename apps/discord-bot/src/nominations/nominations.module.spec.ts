@@ -1,7 +1,11 @@
 import { DB, DbModule } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
-import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import {
+  BotIdentityService,
+  ChannelMessageService,
+} from '@blood-bowl-tracker/discord-client';
+import {
+  LeaderNominationRecordsService,
   NominationAnnouncementRecordsService,
   NominationStagesService,
 } from '@blood-bowl-tracker/game-data';
@@ -13,7 +17,10 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
+import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
+import { NominationPostsModule } from './nomination-posts.module';
+import { NominationPostsService } from './nomination-posts.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationsModule } from './nominations.module';
 
@@ -30,10 +37,30 @@ const HOUR_MS = 60 * 60 * 1000;
       provide: ChannelMessageService,
       useFactory: () => mock<ChannelMessageService>(),
     },
+    {
+      provide: BotIdentityService,
+      useFactory: () => mock<BotIdentityService>(),
+    },
   ],
-  exports: [ChannelMessageService],
+  exports: [ChannelMessageService, BotIdentityService],
 })
 class StubDiscordClientModule {}
+
+/** Stands in for the posts, whose insights graph the check does not touch. */
+@Module({
+  providers: [
+    {
+      provide: NominationPostsService,
+      useFactory: () => mock<NominationPostsService>(),
+    },
+    {
+      provide: BotNominationFailureReporterService,
+      useFactory: () => mock<BotNominationFailureReporterService>(),
+    },
+  ],
+  exports: [NominationPostsService, BotNominationFailureReporterService],
+})
+class StubNominationPostsModule {}
 
 /**
  * The check and its timer across a deploy, through the real
@@ -44,11 +71,15 @@ class StubDiscordClientModule {}
 describe('NominationsModule across a deploy', () => {
   let stages: MockProxy<NominationStagesService>;
   let announcements: MockProxy<NominationAnnouncementRecordsService>;
+  let leaderRecords: MockProxy<LeaderNominationRecordsService>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-28T12:00:00Z') });
     stages = mock<NominationStagesService>();
-    stages.advance.mockResolvedValue({ graceStarted: [], votingStarted: [] });
+    stages.startGracePeriods.mockResolvedValue([]);
+    stages.startVoting.mockResolvedValue([]);
+    leaderRecords = mock<LeaderNominationRecordsService>();
+    leaderRecords.due.mockResolvedValue([]);
     announcements = mock<NominationAnnouncementRecordsService>();
     announcements.due.mockResolvedValue([]);
   });
@@ -76,6 +107,10 @@ describe('NominationsModule across a deploy', () => {
         },
       ],
     })
+      .overrideModule(NominationPostsModule)
+      .useModule(StubNominationPostsModule)
+      .overrideProvider(LeaderNominationRecordsService)
+      .useValue(leaderRecords)
       .overrideProvider(DB)
       .useValue(mockDb().db)
       .overrideProvider(NominationStagesService)
@@ -98,22 +133,24 @@ describe('NominationsModule across a deploy', () => {
 
     await stageCheck.check();
     await vi.advanceTimersByTimeAsync(HOUR_MS - 1);
-    expect(stages.advance).toHaveBeenCalledTimes(1);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(stages.advance).toHaveBeenCalledTimes(2);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(2);
     await moduleRef.close();
   });
 
   it('runs the next check after one stalls', async () => {
-    stages.advance.mockReturnValueOnce(Promise.withResolvers<never>().promise);
+    stages.startGracePeriods.mockReturnValueOnce(
+      Promise.withResolvers<never>().promise,
+    );
     const { moduleRef, stageCheck } = await start();
 
     const checks = [stageCheck.check(), stageCheck.check()];
     await vi.advanceTimersByTimeAsync(30_000);
     await Promise.all(checks);
 
-    expect(stages.advance).toHaveBeenCalledTimes(2);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(2);
     await moduleRef.close();
   });
 
@@ -125,6 +162,21 @@ describe('NominationsModule across a deploy', () => {
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     expect(announcements.due).toHaveBeenCalledTimes(2);
+    await moduleRef.close();
+  });
+
+  it('tries failed leader nominations again after five minutes, not at once', async () => {
+    leaderRecords.due.mockResolvedValueOnce([32]);
+    leaderRecords.store.mockRejectedValueOnce(new Error('db down'));
+    stages.nextGraceEnd.mockResolvedValue(undefined);
+    const { moduleRef, stageCheck } = await start();
+
+    await stageCheck.check();
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000 - 1);
+    expect(leaderRecords.due).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(leaderRecords.due).toHaveBeenCalledTimes(2);
     await moduleRef.close();
   });
 

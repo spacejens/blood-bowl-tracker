@@ -97,8 +97,21 @@ describe('nomination stages (real Postgres)', () => {
       .where(eq(competitions.id, fixtures.competitionId));
   };
 
-  const advanceAt = (now: Date, gracePeriodHours = 2) =>
-    service.advance({ now, gracePeriodHours });
+  const advanceAt = async (
+    now: Date,
+    gracePeriodHours = 2,
+    stages = service,
+  ) => ({
+    graceStarted: await stages.startGracePeriods({ now, gracePeriodHours }),
+    votingStarted: await stages.startVoting(now),
+  });
+
+  const markLeadersNominated = async (): Promise<void> => {
+    await db
+      .update(competitionNominations)
+      .set({ leadersNominatedAt: NOW })
+      .where(eq(competitionNominations.stage, 'grace'));
+  };
 
   /** A service with nothing but the database, as a new deployment has. */
   const buildService = async (): Promise<NominationStagesService> => {
@@ -254,6 +267,12 @@ describe('nomination stages (real Postgres)', () => {
       { stage: 'grace', graceEndsAt: GRACE_END },
     ]);
 
+    // Voting waits for the leaders to be nominated, and so does the timer.
+    expect(await advanceAt(GRACE_END)).toEqual(unmoved);
+    expect(await service.nextGraceEnd(GRACE_END)).toBeUndefined();
+    await markLeadersNominated();
+    expect(await service.nextGraceEnd(GRACE_END)).toEqual(GRACE_END);
+
     expect(await advanceAt(GRACE_END)).toEqual({
       graceStarted: [],
       votingStarted: [fixtures.competitionId],
@@ -266,7 +285,7 @@ describe('nomination stages (real Postgres)', () => {
   });
 
   it('returns the earliest deadline among the competitions in grace', async () => {
-    expect(await service.nextGraceEnd()).toBeUndefined();
+    expect(await service.nextGraceEnd(NOW)).toBeUndefined();
 
     const addStage = async (
       name: string,
@@ -294,7 +313,7 @@ describe('nomination stages (real Postgres)', () => {
     await addStage('Later', 'grace', new Date('2026-12-28T16:00:00Z'));
     await addStage('Sooner', 'grace', GRACE_END);
 
-    expect(await service.nextGraceEnd()).toEqual(GRACE_END);
+    expect(await service.nextGraceEnd(NOW)).toEqual(GRACE_END);
   });
 
   it('continues a grace period from stored state in a new service', async () => {
@@ -304,13 +323,12 @@ describe('nomination stages (real Postgres)', () => {
     await service.openAfterImport(fixtures.competitionId);
     await addMatch('season_final');
     await advanceAt(NOW);
+    await markLeadersNominated();
 
     const deployed = await buildService();
 
-    expect(await deployed.nextGraceEnd()).toEqual(GRACE_END);
-    expect(
-      await deployed.advance({ now: GRACE_END, gracePeriodHours: 2 }),
-    ).toEqual({
+    expect(await deployed.nextGraceEnd(NOW)).toEqual(GRACE_END);
+    expect(await advanceAt(GRACE_END, 2, deployed)).toEqual({
       graceStarted: [],
       votingStarted: [fixtures.competitionId],
     });
