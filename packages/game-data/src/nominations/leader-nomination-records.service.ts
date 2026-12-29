@@ -21,7 +21,10 @@ export interface LeaderNomination {
 /** All the leader nominations of one competition. */
 export interface StoreLeaderNominationsOptions {
   competitionId: number;
-  /** Empty when nobody leads anything, which still counts as dealt with. */
+  /**
+   * At most one entry per player. Empty when nobody leads anything, which
+   * still counts as dealt with.
+   */
   leaders: readonly LeaderNomination[];
   at: Date;
 }

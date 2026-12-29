@@ -191,6 +191,17 @@ describe('NominationPostsService', () => {
     });
   });
 
+  describe('post', () => {
+    it('posts a nomination that is already stored', async () => {
+      await expect(service.post(5)).resolves.toBe('updated');
+
+      expect(records.create).not.toHaveBeenCalled();
+      expect(nominations.findById).toHaveBeenCalledWith(5);
+      expect(channelMessages.postMessage).toHaveBeenCalledTimes(1);
+      expect(records.setChannelMessageId).toHaveBeenCalledWith(5, '900');
+    });
+  });
+
   describe('withdraw', () => {
     it('removes the nomination and deletes its post', async () => {
       await expect(service.withdraw(5, owner)).resolves.toEqual({
