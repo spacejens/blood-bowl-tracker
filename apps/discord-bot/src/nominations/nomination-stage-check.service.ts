@@ -102,7 +102,8 @@ export class NominationStageCheckService implements OnModuleInit {
    * next to a later check, since each message is claimed before it is sent. A
    * retry is armed at the limit, and again by the work itself if it fails: a
    * later check may have replaced the first one while the message was still
-   * claimed.
+   * claimed. A message left unsent because the bot is shutting down is no
+   * failure, so it arms none.
    */
   private async announceWithTimeLimit(): Promise<void> {
     try {

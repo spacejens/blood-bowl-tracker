@@ -8,7 +8,10 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
 
-/** Whether every due message was dealt with, or some should be tried again. */
+/**
+ * Whether every due message was dealt with, or left to the next active machine
+ * by a shutdown (`done`), or some should be tried again (`failed`).
+ */
 export type AnnouncementsOutcome = 'done' | 'failed';
 
 /**
@@ -92,6 +95,7 @@ export class NominationAnnouncementsService {
   ): Promise<AnnouncementsOutcome> {
     const { competitionId } = announcement;
     if (this.isStopping()) {
+      this.logLeftForNextMachine(competitionId);
       return 'done';
     }
     try {
@@ -116,6 +120,7 @@ export class NominationAnnouncementsService {
     // Shutdown may have begun during the claim, leaving too little time to send.
     if (this.isStopping()) {
       await this.release(announcement);
+      this.logLeftForNextMachine(competitionId);
       return 'done';
     }
     try {
@@ -137,6 +142,12 @@ export class NominationAnnouncementsService {
       `Announced nominations for competition ${competitionId} (${announcement.kind})`,
     );
     return 'done';
+  }
+
+  private logLeftForNextMachine(competitionId: number): void {
+    this.logger.log(
+      `Shutting down: the nomination announcement for competition ${competitionId} is left for the next active machine`,
+    );
   }
 
   private async release(

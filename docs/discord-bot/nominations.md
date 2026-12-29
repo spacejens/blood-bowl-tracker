@@ -182,12 +182,13 @@ before sending it (`open_announced_at` and `grace_announced_at`). If sending
 fails, it takes that back, logs the error and runs the check again after five
 minutes, or sooner if one is already due, for as long as the stage lasts. A bot
 stopped between recording and sending loses that message, which is preferred
-over posting it twice. A deploy or restart does not do that: once shutting
-down, the bot records no more messages, takes back one it was still recording,
-and waits up to 5 seconds for one being sent. The next active machine's startup
-check sends what is left. A message is still lost to a crash or kill, or to a
-send that outlasts that wait. It can still be repeated if Discord creates it but the
-response is lost, since that counts as a failure to send.
+over posting it twice. A deploy or restart normally does not do that: once
+shutting down, the bot records no more messages, takes back one it was still
+recording, and waits up to 5 seconds for one being sent. The next active
+machine's startup check sends what is left. A message is still lost to a crash
+or kill, or to a send that outlasts that wait. It can also be repeated if
+Discord creates it but the response is lost, since that counts as a failure to
+send.
 
 Without `NOMINATIONS_DISCORD_CHANNEL_ID`, messages are recorded as sent, so
 setting it later posts no old announcements.
