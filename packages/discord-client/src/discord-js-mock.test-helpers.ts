@@ -52,6 +52,7 @@ export interface MockRest {
   post: MockFn;
   get: MockFn;
   delete: MockFn;
+  patch: MockFn;
 }
 
 export interface DiscordJsMocks {
@@ -101,7 +102,13 @@ export function installDiscordJsMocks(): DiscordJsMocks {
       user: { tag: 'test-bot#0001' },
     },
     channel: { isSendable: vi.fn(), send: vi.fn() },
-    rest: { setToken: vi.fn(), post: vi.fn(), get: vi.fn(), delete: vi.fn() },
+    rest: {
+      setToken: vi.fn(),
+      post: vi.fn(),
+      get: vi.fn(),
+      delete: vi.fn(),
+      patch: vi.fn(),
+    },
   };
   return installed;
 }
@@ -168,6 +175,7 @@ export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
       UnknownWebhook: 10015,
       MissingPermissions: 50013,
       InvalidWebhookToken: 50027,
+      InvalidActionOnArchivedThread: 50083,
     },
   };
 }

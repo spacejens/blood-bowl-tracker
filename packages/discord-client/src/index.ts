@@ -1,5 +1,5 @@
 export { BotIdentityService } from './bot-identity.service';
-export type { MessagePhoto } from './channel-message.service';
+export type { MessageLocation, MessagePhoto } from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
 export type {
   ChannelSetupResult,
