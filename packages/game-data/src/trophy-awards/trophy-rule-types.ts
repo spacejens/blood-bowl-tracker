@@ -1,6 +1,8 @@
 import type {
   ActionType,
   ConsequenceType,
+  TrophyAwardRuleMeasure,
+  TrophyAwardRuleRole,
 } from '@blood-bowl-tracker/domain-enums';
 
 /**
@@ -35,4 +37,51 @@ export type TrophyRuleEligiblePositions = readonly number[] | undefined;
 export interface TrophyRuleWinner {
   playerId: number;
   teamEraId: number;
+}
+
+/** A winner of a rule for the most of something, with the winning figure. */
+export interface TrophyRuleLeader extends TrophyRuleWinner {
+  figure: number;
+}
+
+/** The competition group and league whose trophies apply to a competition. */
+export interface TrophyRuleScope {
+  competitionGroupId: number;
+  leagueId: number;
+}
+
+/** What every computable trophy rule has, as read from `trophies`. */
+interface TrophyRuleColumns {
+  id: number;
+  name: string;
+  awardRuleRole: TrophyAwardRuleRole | null;
+  awardRuleTieCutoff: number | null;
+  awardRuleThreshold: number | null;
+  awardRuleMeasure: TrophyAwardRuleMeasure | null;
+}
+
+/** A rule that awards the most of something within one competition. */
+export interface MaxTrophyRule extends TrophyRuleColumns {
+  awardRuleKind: 'max_count' | 'max_spp_sum';
+}
+
+/** A rule that awards everyone who reaches a career total. */
+export interface CareerThresholdTrophyRule extends TrophyRuleColumns {
+  awardRuleKind: 'career_threshold';
+}
+
+/** A rule whose winners can be computed from match statistics. */
+export type ComputableTrophyRule = MaxTrophyRule | CareerThresholdTrophyRule;
+
+/** What a rule counts and who may win it, from its curated rows. */
+export interface TrophyRuleCuration {
+  types: TrophyRuleEventTypes;
+  excludedTypes: TrophyRuleEventTypes;
+  eligiblePositionIds: TrophyRuleEligiblePositions;
+}
+
+/** A rule together with its curation. */
+export interface CuratedTrophyRule {
+  rule: ComputableTrophyRule;
+  curation: TrophyRuleCuration;
 }

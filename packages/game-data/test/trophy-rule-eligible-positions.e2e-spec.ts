@@ -37,11 +37,13 @@ import { PlayerSkillsService } from '../src/player-skills/player-skills.service'
 import { MatchScopeFilterService } from '../src/shared/match-scope-filter.service';
 import { MaxCountTrophyRuleService } from '../src/trophy-awards/max-count-trophy-rule.service';
 import { MaxSppSumTrophyRuleService } from '../src/trophy-awards/max-spp-sum-trophy-rule.service';
+import { MaxTrophyLeadersService } from '../src/trophy-awards/max-trophy-leaders.service';
 import { MissingTrophyAwardsService } from '../src/trophy-awards/missing-trophy-awards.service';
 import { CareerThresholdTrophyRuleService } from '../src/trophy-awards/threshold-trophy-rule.service';
 import { TrophyAwardsService } from '../src/trophy-awards/trophy-awards.service';
 import { TrophyRuleEventTypeFilterService } from '../src/trophy-awards/trophy-rule-event-type-filter.service';
 import { TrophyRulePositionFilterService } from '../src/trophy-awards/trophy-rule-position-filter.service';
+import { TrophyRulesService } from '../src/trophy-awards/trophy-rules.service';
 import { TrophyTiedWinnersService } from '../src/trophy-awards/trophy-tied-winners.service';
 import { connectTestDb, insertOne } from './e2e-database';
 
@@ -291,6 +293,8 @@ describe('trophy award rule eligible positions (real Postgres)', () => {
         TrophyRuleEventTypeFilterService,
         TrophyRulePositionFilterService,
         TrophyTiedWinnersService,
+        TrophyRulesService,
+        MaxTrophyLeadersService,
         MatchScopeFilterService,
         { provide: DB, useValue: db },
         {

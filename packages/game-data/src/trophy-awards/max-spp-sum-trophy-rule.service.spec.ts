@@ -84,7 +84,9 @@ describe('MaxSppSumTrophyRuleService', () => {
       { playerId: 6, teamEraId: 60, eventCount: 12 },
     ];
     const { service, tiedWinners } = await makeService(rows);
-    tiedWinners.select.mockReturnValue([{ playerId: 6, teamEraId: 60 }]);
+    tiedWinners.select.mockReturnValue([
+      { playerId: 6, teamEraId: 60, figure: 12 },
+    ]);
 
     const winners = await service.compute({
       competitionId: 3,
@@ -96,7 +98,7 @@ describe('MaxSppSumTrophyRuleService', () => {
     });
 
     expect(tiedWinners.select).toHaveBeenCalledWith(rows, 4);
-    expect(winners).toEqual([{ playerId: 6, teamEraId: 60 }]);
+    expect(winners).toEqual([{ playerId: 6, teamEraId: 60, figure: 12 }]);
   });
 
   it('sums only played matches', async () => {

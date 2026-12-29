@@ -32,7 +32,7 @@ describe('TrophyTiedWinnersService', () => {
         ],
         4,
       ),
-    ).toEqual([{ playerId: 7, teamEraId: 70 }]);
+    ).toEqual([{ playerId: 7, teamEraId: 70, figure: 9 }]);
   });
 
   it('returns every player of a tie within the cutoff', () => {
@@ -45,8 +45,8 @@ describe('TrophyTiedWinnersService', () => {
         4,
       ),
     ).toEqual([
-      { playerId: 1, teamEraId: 10 },
-      { playerId: 2, teamEraId: 20 },
+      { playerId: 1, teamEraId: 10, figure: 5 },
+      { playerId: 2, teamEraId: 20, figure: 5 },
     ]);
   });
 
@@ -60,8 +60,8 @@ describe('TrophyTiedWinnersService', () => {
         2,
       ),
     ).toEqual([
-      { playerId: 1, teamEraId: 10 },
-      { playerId: 2, teamEraId: 20 },
+      { playerId: 1, teamEraId: 10, figure: 5 },
+      { playerId: 2, teamEraId: 20, figure: 5 },
     ]);
   });
 
@@ -89,14 +89,14 @@ describe('TrophyTiedWinnersService', () => {
         4,
       ),
     ).toEqual([
-      { playerId: 1, teamEraId: 10 },
-      { playerId: 2, teamEraId: 20 },
+      { playerId: 1, teamEraId: 10, figure: 5 },
+      { playerId: 2, teamEraId: 20, figure: 5 },
     ]);
   });
 
   it('awards a top figure of exactly one', () => {
     expect(
       service.select([{ playerId: 3, teamEraId: 30, eventCount: 1 }], 4),
-    ).toEqual([{ playerId: 3, teamEraId: 30 }]);
+    ).toEqual([{ playerId: 3, teamEraId: 30, figure: 1 }]);
   });
 });
