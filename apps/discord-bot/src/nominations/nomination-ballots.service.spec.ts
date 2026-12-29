@@ -38,6 +38,7 @@ describe('NominationBallotsService', () => {
   let service: NominationBallotsService;
   let config: MockProxy<DiscordBotConfigService>;
   let records: MockProxy<NominationBallotRecordsService>;
+  let content: MockProxy<NominationBallotContentService>;
   let messages: MockProxy<NominationBallotMessageService>;
   let channelMessages: MockProxy<ChannelMessageService>;
   let reporter: MockProxy<NominationDebugReporterService>;
@@ -60,8 +61,13 @@ describe('NominationBallotsService', () => {
         contentHash: added.contentHash,
       }),
     );
-    const content = mock<NominationBallotContentService>();
-    content.read.mockResolvedValue({ ...round, candidates: [] });
+    content = mock<NominationBallotContentService>();
+    content.read.mockResolvedValue({
+      ...round,
+      candidates: [
+        { playerName: 'Griff', context: undefined, nominations: [] },
+      ],
+    });
     messages = mock<NominationBallotMessageService>();
     messages.title.mockReturnValue('Season MVP vote: Season 32');
     messages.build.mockReturnValue([body('one'), body('two')]);
@@ -201,6 +207,20 @@ describe('NominationBallotsService', () => {
       expect(records.markRemoved).not.toHaveBeenCalled();
     });
 
+    it('is neither posted nor started without candidates', async () => {
+      content.read.mockResolvedValue({ ...round, candidates: [] });
+      records.list.mockResolvedValue([{ ...pending, messages: [message(0)] }]);
+
+      await expect(service.sync(never)).resolves.toBe('done');
+
+      expect(channelMessages.deleteMessage.mock.calls).toEqual([
+        ['700', '900', '900'],
+      ]);
+      expect(records.markRemoved).toHaveBeenCalledWith(1, NOW);
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+      expect(records.start).not.toHaveBeenCalled();
+    });
+
     it('is left to the next machine once shutdown begins', async () => {
       const stop = vi
         .fn<() => boolean>()
@@ -330,6 +350,21 @@ describe('NominationBallotsService', () => {
       await expect(service.sync(never)).resolves.toBe('failed');
       expect(records.setContentHash).not.toHaveBeenCalled();
     });
+  });
+
+  it('still edits a running ballot whose candidates are all gone', async () => {
+    content.read.mockResolvedValue({ ...round, candidates: [] });
+    messages.build.mockReturnValue([body('none')]);
+    records.list.mockResolvedValue([
+      { ...round, status: 'running', endsAt: END, messages: [message(0)] },
+    ]);
+
+    await expect(service.sync(never)).resolves.toBe('done');
+
+    expect(channelMessages.editMessage).toHaveBeenCalledWith(
+      { channelId: '700', messageId: '900', postId: '900' },
+      body('none'),
+    );
   });
 
   describe('the ballot of a round that is over', () => {

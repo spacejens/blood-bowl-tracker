@@ -58,6 +58,7 @@ class BallotPostingError extends Error {
  *
  * A round starts, with its deadline, only once its ballot is posted in full. A
  * ballot that cannot be is taken down and posted from the start by a later run.
+ * A round without candidates gets no ballot and does not start.
  *
  * `NominationAnnouncementsService`, which calls this, takes turns. Should two
  * runs overlap all the same, only one can store a given part, and the other
@@ -135,6 +136,10 @@ export class NominationBallotsService {
   private async postAndStart(job: BallotJob): Promise<void> {
     const { ballot, channelId } = job;
     await this.takeDown(channelId, ballot.messages);
+    // A round nobody can be voted for in is not opened: closing it gives up.
+    if (job.content.candidates.length === 0) {
+      return;
+    }
     let result: PostingResult;
     try {
       result = await this.postRest(job, {
