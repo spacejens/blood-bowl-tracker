@@ -227,6 +227,35 @@ describe('NominationVoteHandlerService', () => {
     expect(votes.cast).not.toHaveBeenCalled();
   });
 
+  it('does not vote from an unknown id', async () => {
+    await expect(service.pick(pick('7', 'nonsense'))).resolves.toBe(
+      VOTE_CLOSED_MESSAGE,
+    );
+    expect(votes.cast).not.toHaveBeenCalled();
+  });
+
+  it('does not vote without a chosen value', async () => {
+    const interaction = pick();
+    interaction.values = [];
+
+    await expect(service.pick(interaction)).resolves.toBe(
+      VOTE_NOT_CANDIDATE_MESSAGE,
+    );
+    expect(votes.cast).not.toHaveBeenCalled();
+  });
+
+  it('offers a candidate without known context all the same', async () => {
+    tally.candidates.mockResolvedValue([{ playerId: 9, playerName: 'Zara' }]);
+
+    await service.open(click());
+
+    expect(pickers.build).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidates: [{ playerId: 9, playerName: 'Zara', context: undefined }],
+      }),
+    );
+  });
+
   describe('with a voter role', () => {
     beforeEach(() => {
       config.getNominationVoterDiscordRoleId.mockReturnValue('500');
