@@ -316,6 +316,7 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   the match if any, the nominator's Discord user id and the post in the
   nominations channel. `by_bot`, not that id, says whether the bot made a
   nomination, so a database restored under another bot application still tells
-  them apart. The bot gets one nomination per match and player, a removed one
-  included; people can make any number. Removing a nomination sets `removed_at`
-  and keeps the row.
+  them apart. The bot gets one nomination per match and player, and one per
+  competition and player for leading its statistics, removed ones included;
+  people can make any number. Removing a nomination sets `removed_at` and keeps
+  the row.
