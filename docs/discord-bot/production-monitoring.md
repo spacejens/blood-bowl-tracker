@@ -77,7 +77,8 @@ to Discord; exiting`** — a step after a successful gateway connection
 - **`Failed to close the Season MVP vote for competition ...` in the logs**,
   repeating every five minutes — the vote is over but cannot be closed. The
   usual cause is that no trophy takes nominations for the competition any
-  more, so there is nothing to award. The line ends with the underlying error.
+  more, so there is nothing to award. The error and stack trace logged with
+  that line say what failed.
 - **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and
