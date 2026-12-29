@@ -220,4 +220,46 @@ describe('AdvisoryLockService', () => {
     expect(sqlMock.release).toHaveBeenCalledTimes(1);
     expect(sqlMock.end).toHaveBeenCalledTimes(1);
   });
+
+  it('is already closed when module destroy releases the lock', async () => {
+    sqlMock.queueRows([{ acquired: true }]);
+    await service.tryAcquire();
+    expect(service.isClosed()).toBe(false);
+    let closedAtRelease = false;
+    sqlMock.release.mockImplementation(() => {
+      closedAtRelease = service.isClosed();
+    });
+
+    await service.onModuleDestroy();
+
+    expect(closedAtRelease).toBe(true);
+  });
+
+  it('can take the lock again after a plain release', async () => {
+    sqlMock.queueRows([{ acquired: true }]);
+    await service.tryAcquire();
+    await service.release();
+    sqlMock.queueRows([{ acquired: true }]);
+
+    expect(service.isClosed()).toBe(false);
+    await expect(service.tryAcquire()).resolves.toBe(true);
+  });
+
+  it('does not try to take the lock once closed', async () => {
+    await service.onModuleDestroy();
+
+    await expect(service.tryAcquire()).resolves.toBe(false);
+    expect(sqlMock.reserve).not.toHaveBeenCalled();
+    expect(errorLog.logWarn).not.toHaveBeenCalled();
+  });
+
+  it('does not keep a lock it wins while being closed', async () => {
+    sqlMock.queueRows([{ acquired: true }]);
+
+    const attempt = service.tryAcquire();
+    await service.onModuleDestroy();
+
+    await expect(attempt).resolves.toBe(false);
+    expect(sqlMock.release).toHaveBeenCalledTimes(1);
+  });
 });

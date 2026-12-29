@@ -46,6 +46,7 @@ describe('LeaderElectionService', () => {
     lock.tryAcquire.mockResolvedValue(true);
     lock.isStillHeld.mockResolvedValue(true);
     lock.release.mockResolvedValue(undefined);
+    lock.isClosed.mockReturnValue(false);
     discordClient = mock<DiscordClientService>();
     discordClient.connect.mockResolvedValue(undefined);
     commandRegistry = mock<SlashCommandRegistryService>();
@@ -292,6 +293,36 @@ describe('LeaderElectionService', () => {
     expect(lock.isStillHeld).toHaveBeenCalledTimes(2);
     expect(processExit.exit).toHaveBeenCalledTimes(1);
     expect(processExit.exit).toHaveBeenCalledWith(1);
+  });
+
+  it('stops monitoring quietly when the lock is closed during a health check', async () => {
+    const logError = vi.spyOn(service['logger'], 'error');
+    sleep.sleep.mockResolvedValue(undefined);
+    lock.isStillHeld.mockImplementationOnce(() => {
+      lock.isClosed.mockReturnValue(true);
+      return Promise.resolve(false);
+    });
+
+    await service.monitorLock();
+
+    expect(lock.isStillHeld).toHaveBeenCalledTimes(1);
+    expect(logError).not.toHaveBeenCalled();
+    expect(processExit.exit).not.toHaveBeenCalled();
+  });
+
+  it('stops retrying without becoming active once the lock is closed', async () => {
+    // Only the first attempt fails, so a loop that wrongly carried on would
+    // become active and fail the assertions instead of spinning forever.
+    lock.tryAcquire.mockResolvedValueOnce(false);
+    lock.isClosed.mockReturnValue(true);
+
+    await service.run();
+
+    expect(lock.tryAcquire).toHaveBeenCalledTimes(1);
+    expect(sleep.sleep).not.toHaveBeenCalled();
+    expect(startupNotifier.postStandbyStartupMessage).not.toHaveBeenCalled();
+    expect(discordClient.connect).not.toHaveBeenCalled();
+    expect(processExit.exit).not.toHaveBeenCalled();
   });
 
   it('starts the election loop from bootstrap without blocking it', async () => {

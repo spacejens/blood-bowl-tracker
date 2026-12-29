@@ -88,7 +88,10 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     });
   }
 
-  /** Retries until this machine is active, then starts the health monitor. */
+  /**
+   * Retries until this machine is active, then starts the health monitor.
+   * Gives up once the lock is closed, because the process is shutting down.
+   */
   async run(): Promise<void> {
     for (;;) {
       if (await this.lock.tryAcquire()) {
@@ -97,6 +100,8 @@ export class LeaderElectionService implements OnApplicationBootstrap {
           void this.monitorLock();
           return;
         }
+      } else if (this.lock.isClosed()) {
+        return;
       } else {
         this.announceStandby();
       }
@@ -108,12 +113,19 @@ export class LeaderElectionService implements OnApplicationBootstrap {
    * Watches the lock for as long as this machine is active. Losing it is
    * fatal: this process can no longer prove it is the only leader, and
    * reconciling that ambiguity is more failure-prone than letting Fly restart
-   * the machine so it rejoins the election cleanly.
+   * the machine so it rejoins the election cleanly. A lock closed by shutdown
+   * is not lost, so the watch then just ends.
    */
   async monitorLock(): Promise<void> {
     for (;;) {
       await this.sleep.sleep(LOCK_HEALTH_CHECK_INTERVAL_MS);
-      if (!(await this.lock.isStillHeld())) {
+      const stillHeld = await this.lock.isStillHeld();
+      // Checked after the query, so a shutdown that releases the lock while
+      // the query runs is recognised too.
+      if (this.lock.isClosed()) {
+        return;
+      }
+      if (!stillHeld) {
         this.logger.error('Lost the leader lock while active; exiting');
         this.processExit.exit(1);
         return;
