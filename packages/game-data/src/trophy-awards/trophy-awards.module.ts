@@ -7,6 +7,7 @@ import { MaxCountTrophyRuleService } from './max-count-trophy-rule.service';
 import { MaxSppSumTrophyRuleService } from './max-spp-sum-trophy-rule.service';
 import { MaxTrophyLeadersService } from './max-trophy-leaders.service';
 import { MissingTrophyAwardsService } from './missing-trophy-awards.service';
+import { SeasonLeadersService } from './season-leaders.service';
 import { CareerThresholdTrophyRuleService } from './threshold-trophy-rule.service';
 import { TrophyAwardsService } from './trophy-awards.service';
 import { TrophyRuleEventTypeFilterService } from './trophy-rule-event-type-filter.service';
@@ -27,7 +28,12 @@ import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
     MaxSppSumTrophyRuleService,
     CareerThresholdTrophyRuleService,
     MissingTrophyAwardsService,
+    SeasonLeadersService,
   ],
-  exports: [TrophyAwardsService, MissingTrophyAwardsService],
+  exports: [
+    TrophyAwardsService,
+    MissingTrophyAwardsService,
+    SeasonLeadersService,
+  ],
 })
 export class TrophyAwardsModule {}

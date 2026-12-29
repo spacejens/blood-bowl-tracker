@@ -200,6 +200,8 @@ export {
   TrophyUpsertConflictError,
 } from './trophies/trophies.service';
 export { MissingTrophyAwardsService } from './trophy-awards/missing-trophy-awards.service';
+export type { SeasonLeaderCategory } from './trophy-awards/season-leaders.service';
+export { SeasonLeadersService } from './trophy-awards/season-leaders.service';
 export { TrophyAwardsModule } from './trophy-awards/trophy-awards.module';
 export {
   TrophyAwardCompetitionGroupMismatchError,
