@@ -5,12 +5,20 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
+import type { AnnouncementsOutcome } from './nomination-announcements.service';
+import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 
 /** How long after a failed check the next one tries again. */
 const RETRY_DELAY_MS = 5 * 60 * 1000;
 /** How long a check may take before the next one stops waiting for it. */
 const CHECK_TIME_LIMIT_MS = 30 * 1000;
+/**
+ * How long the announcements after a check may take before the next check
+ * stops waiting for them. Longer than for the check itself, since Discord's
+ * REST client retries on its own.
+ */
+const ANNOUNCE_TIME_LIMIT_MS = 60 * 1000;
 
 type CheckOutcome = 'done' | 'timed_out';
 
@@ -20,11 +28,11 @@ interface CheckRun {
 }
 
 /**
- * Moves competitions on to their next nomination stage when due, and arms a
- * timer to run again when the next grace period ends. Also run by the daily
- * clock, after each live import and after `/opennominations`; a check that
- * fails or stalls is logged and retried, never thrown, so it cannot fail any of
- * them.
+ * Moves competitions on to their next nomination stage when due, arms a timer
+ * to run again when the next grace period ends, and then announces what is
+ * due in the nominations channel. Also run by the daily clock, after each live
+ * import and after `/opennominations`; a check or announcement that fails or
+ * stalls is logged and retried, never thrown, so it cannot fail any of them.
  *
  * Only a check arms the timer, and checks run on the active machine only.
  */
@@ -41,6 +49,7 @@ export class NominationStageCheckService implements OnModuleInit {
     private readonly errorLog: ErrorLogService,
     private readonly timer: NominationStageTimerService,
     private readonly databaseTimeout: DatabaseTimeoutService,
+    private readonly announcements: NominationAnnouncementsService,
   ) {}
 
   onModuleInit(): void {
@@ -77,13 +86,46 @@ export class NominationStageCheckService implements OnModuleInit {
       }
     } catch (error) {
       run.abandoned = true;
-      this.timer.armIfSooner(RETRY_DELAY_MS, () => void this.check());
+      this.armRetry();
       this.errorLog.logError(
         this.logger,
         'Failed to check nomination stages',
         error,
       );
+      return;
     }
+    await this.announceWithTimeLimit();
+  }
+
+  /**
+   * Announcements that outlast the limit carry on by themselves. That is safe
+   * next to a later check, since each message is claimed before it is sent.
+   */
+  private async announceWithTimeLimit(): Promise<void> {
+    try {
+      const outcome = await this.databaseTimeout.run<
+        AnnouncementsOutcome | 'timed_out'
+      >(this.announcements.announceDue(), 'timed_out', ANNOUNCE_TIME_LIMIT_MS);
+      if (outcome === 'timed_out') {
+        throw new Error(
+          `Nomination announcements did not finish within ${ANNOUNCE_TIME_LIMIT_MS} ms`,
+        );
+      }
+      if (outcome === 'failed') {
+        this.armRetry();
+      }
+    } catch (error) {
+      this.armRetry();
+      this.errorLog.logError(
+        this.logger,
+        'Failed to announce nominations',
+        error,
+      );
+    }
+  }
+
+  private armRetry(): void {
+    this.timer.armIfSooner(RETRY_DELAY_MS, () => void this.check());
   }
 
   private async advanceAndArm(run: CheckRun): Promise<CheckOutcome> {

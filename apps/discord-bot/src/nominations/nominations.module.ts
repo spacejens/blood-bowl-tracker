@@ -8,15 +8,20 @@ import { Module } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { ClockService } from '../shared/clock.service';
+import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
+import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationImportService } from './nomination-import.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
+import { NominationTextService } from './nomination-text.service';
 
 /**
- * The nomination stage check, for whatever needs to run it, and what a live
- * import does for nominations. The clock that runs the check on a schedule is
- * provided by the root module instead, where the scheduler registry is
- * available.
+ * The nomination stage check with its announcements, for whatever needs to run
+ * it, and what a live import does for nominations. The clock that runs the
+ * check on a schedule is provided by the root module instead, where the
+ * scheduler registry is available. `ChannelMessageService` and
+ * `DiscordBotConfigService` come from `@Global()` modules `AppModule`
+ * registers.
  */
 @Module({
   imports: [NominationStagesModule, ExternalSystemsModule, CompetitionsModule],
@@ -24,6 +29,9 @@ import { NominationStageTimerService } from './nomination-stage-timer.service';
     NominationStageCheckService,
     NominationStageTimerService,
     NominationImportService,
+    NominationAnnouncementsService,
+    NominationAnnouncementMessageService,
+    NominationTextService,
     ClockService,
     DatabaseTimeoutService,
     ErrorLogService,

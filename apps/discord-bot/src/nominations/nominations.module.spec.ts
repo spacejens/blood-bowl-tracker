@@ -1,6 +1,11 @@
 import { DB, DbModule } from '@blood-bowl-tracker/db';
 import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
-import { NominationStagesService } from '@blood-bowl-tracker/game-data';
+import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
+import {
+  NominationAnnouncementRecordsService,
+  NominationStagesService,
+} from '@blood-bowl-tracker/game-data';
+import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,18 +19,37 @@ import { NominationsModule } from './nominations.module';
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
+ * Stands in for the app's `DiscordClientModule`, whose REST client keeps
+ * timers of its own that would count among the ones asserted on here.
+ */
+@Global()
+@Module({
+  providers: [
+    {
+      provide: ChannelMessageService,
+      useFactory: () => mock<ChannelMessageService>(),
+    },
+  ],
+  exports: [ChannelMessageService],
+})
+class StubDiscordClientModule {}
+
+/**
  * The check and its timer across a deploy, through the real
  * `NominationsModule` (per CLAUDE.md's module-composition exception) and Nest's
- * own startup and shutdown hooks. Only the database and what is stored in it
- * are mocked.
+ * own startup and shutdown hooks. Only the database, what is stored in it and
+ * Discord are mocked.
  */
 describe('NominationsModule across a deploy', () => {
   let stages: MockProxy<NominationStagesService>;
+  let announcements: MockProxy<NominationAnnouncementRecordsService>;
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-28T12:00:00Z') });
     stages = mock<NominationStagesService>();
     stages.advance.mockResolvedValue({ graceStarted: [], votingStarted: [] });
+    announcements = mock<NominationAnnouncementRecordsService>();
+    announcements.due.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -38,6 +62,7 @@ describe('NominationsModule across a deploy', () => {
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
         DiscordBotConfigModule,
         DbModule.forRootAsync({ useFactory: () => 'unused' }),
+        StubDiscordClientModule,
         NominationsModule,
       ],
     })
@@ -45,6 +70,8 @@ describe('NominationsModule across a deploy', () => {
       .useValue(mockDb().db)
       .overrideProvider(NominationStagesService)
       .useValue(stages)
+      .overrideProvider(NominationAnnouncementRecordsService)
+      .useValue(announcements)
       .compile();
     await moduleRef.init();
     return {
@@ -75,6 +102,17 @@ describe('NominationsModule across a deploy', () => {
     await Promise.all(checks);
 
     expect(stages.advance).toHaveBeenCalledTimes(2);
+    await moduleRef.close();
+  });
+
+  it('looks for announcements again five minutes after failing to', async () => {
+    announcements.due.mockRejectedValueOnce(new Error('db down'));
+    const { moduleRef, stageCheck } = await start();
+
+    await stageCheck.check();
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+
+    expect(announcements.due).toHaveBeenCalledTimes(2);
     await moduleRef.close();
   });
 
