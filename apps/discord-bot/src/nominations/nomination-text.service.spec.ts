@@ -61,4 +61,11 @@ describe('NominationTextService', () => {
 
     expect(title).toBe(`${'🏈'.repeat(99)}…`);
   });
+
+  it('titles an announcement within what Discord allows', () => {
+    expect(service.announcementTitle('Last call', 'S')).toBe('Last call: S');
+    expect(service.announcementTitle('Last call', 'x'.repeat(100))).toBe(
+      `Last call: ${'x'.repeat(88)}…`,
+    );
+  });
 });

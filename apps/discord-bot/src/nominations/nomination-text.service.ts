@@ -48,6 +48,11 @@ export class NominationTextService {
     );
   }
 
+  /** The title of an announcement that is a forum post, cut like `postTitle`. */
+  announcementTitle(heading: string, competitionName: string): string {
+    return this.cut(`${heading}: ${competitionName}`, MAX_POST_TITLE_LENGTH);
+  }
+
   /** The title of a competition's list, within an embed title's limit. */
   listTitle(competitionName: string): string {
     return this.cut(

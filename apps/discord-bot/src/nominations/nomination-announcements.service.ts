@@ -1,0 +1,112 @@
+import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
+import type { DueNominationAnnouncement } from '@blood-bowl-tracker/game-data';
+import { NominationAnnouncementRecordsService } from '@blood-bowl-tracker/game-data';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Injectable, Logger } from '@nestjs/common';
+
+import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { ClockService } from '../shared/clock.service';
+import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
+
+/** Whether every due message was dealt with, or some should be tried again. */
+export type AnnouncementsOutcome = 'done' | 'failed';
+
+/**
+ * Tells the nominations channel when nominations open and when they are about
+ * to close. Each message is claimed before it is sent, so none is posted
+ * twice; a process killed in between loses it. One that cannot be sent is
+ * released, for a later run to try again.
+ *
+ * Without a nominations channel a message is claimed all the same, so setting
+ * the channel later posts no old announcements.
+ */
+@Injectable()
+export class NominationAnnouncementsService {
+  private readonly logger = new Logger(NominationAnnouncementsService.name);
+
+  constructor(
+    private readonly config: DiscordBotConfigService,
+    private readonly records: NominationAnnouncementRecordsService,
+    private readonly channelMessages: ChannelMessageService,
+    private readonly message: NominationAnnouncementMessageService,
+    private readonly clock: ClockService,
+    private readonly errorLog: ErrorLogService,
+  ) {}
+
+  /** Sends every due message. Failures are logged and reported, not thrown. */
+  async announceDue(): Promise<AnnouncementsOutcome> {
+    let due: DueNominationAnnouncement[];
+    try {
+      due = await this.records.due(this.clock.now());
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        'Failed to find due nomination announcements',
+        error,
+      );
+      return 'failed';
+    }
+    let outcome: AnnouncementsOutcome = 'done';
+    for (const announcement of due) {
+      if ((await this.announce(announcement)) === 'failed') {
+        outcome = 'failed';
+      }
+    }
+    return outcome;
+  }
+
+  private async announce(
+    announcement: DueNominationAnnouncement,
+  ): Promise<AnnouncementsOutcome> {
+    const { competitionId } = announcement;
+    try {
+      if (!(await this.records.claim(announcement, this.clock.now()))) {
+        return 'done';
+      }
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to claim the nomination announcement for competition ${competitionId}`,
+        error,
+      );
+      return 'failed';
+    }
+    const channelId = this.config.getNominationsDiscordChannelId();
+    if (channelId === undefined) {
+      return 'done';
+    }
+    try {
+      await this.channelMessages.postMessage(
+        channelId,
+        this.message.build(announcement),
+        { title: this.message.title(announcement) },
+      );
+    } catch (error) {
+      await this.release(announcement);
+      this.errorLog.logError(
+        this.logger,
+        `Failed to announce nominations for competition ${competitionId} in channel ${channelId}`,
+        error,
+      );
+      return 'failed';
+    }
+    this.logger.log(
+      `Announced nominations for competition ${competitionId} (${announcement.kind})`,
+    );
+    return 'done';
+  }
+
+  private async release(
+    announcement: DueNominationAnnouncement,
+  ): Promise<void> {
+    try {
+      await this.records.release(announcement);
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        `Failed to release the nomination announcement for competition ${announcement.competitionId}; it will not be sent again`,
+        error,
+      );
+    }
+  }
+}

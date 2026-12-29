@@ -1,0 +1,162 @@
+import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
+import type { DueNominationAnnouncement } from '@blood-bowl-tracker/game-data';
+import { NominationAnnouncementRecordsService } from '@blood-bowl-tracker/game-data';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Logger } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mock, type MockProxy } from 'vitest-mock-extended';
+
+import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { ClockService } from '../shared/clock.service';
+import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
+import { NominationAnnouncementsService } from './nomination-announcements.service';
+import { NominationTextService } from './nomination-text.service';
+
+const now = new Date('2026-12-28T12:00:00Z');
+const failure = new Error('Discord is down');
+const first: DueNominationAnnouncement = {
+  kind: 'opening',
+  competitionId: 32,
+  competitionName: 'Major Season 32',
+};
+const second: DueNominationAnnouncement = {
+  kind: 'opening',
+  competitionId: 33,
+  competitionName: 'Minor Season 33',
+};
+
+describe('NominationAnnouncementsService', () => {
+  let config: MockProxy<DiscordBotConfigService>;
+  let records: MockProxy<NominationAnnouncementRecordsService>;
+  let channelMessages: MockProxy<ChannelMessageService>;
+  let errorLog: MockProxy<ErrorLogService>;
+  let service: NominationAnnouncementsService;
+
+  beforeEach(async () => {
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    config = mock<DiscordBotConfigService>();
+    config.getNominationsDiscordChannelId.mockReturnValue('700');
+    records = mock<NominationAnnouncementRecordsService>();
+    records.due.mockResolvedValue([first]);
+    records.claim.mockResolvedValue(true);
+    records.release.mockResolvedValue(undefined);
+    channelMessages = mock<ChannelMessageService>();
+    channelMessages.postMessage.mockResolvedValue('900');
+    errorLog = mock<ErrorLogService>();
+    const clock = mock<ClockService>();
+    clock.now.mockReturnValue(now);
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        NominationAnnouncementsService,
+        NominationAnnouncementMessageService,
+        NominationTextService,
+        { provide: DiscordBotConfigService, useValue: config },
+        { provide: NominationAnnouncementRecordsService, useValue: records },
+        { provide: ChannelMessageService, useValue: channelMessages },
+        { provide: ClockService, useValue: clock },
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
+    }).compile();
+    service = moduleRef.get(NominationAnnouncementsService);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('claims a due message, then posts it', async () => {
+    await expect(service.announceDue()).resolves.toBe('done');
+
+    expect(records.due).toHaveBeenCalledWith(now);
+    expect(records.claim).toHaveBeenCalledWith(first, now);
+    expect(channelMessages.postMessage).toHaveBeenCalledWith(
+      '700',
+      {
+        content:
+          'Nominations for **Major Season 32** are now open. Nominate a player with `/nominate`.',
+        allowed_mentions: { parse: [] },
+      },
+      { title: 'Nominations open: Major Season 32' },
+    );
+    expect(records.claim).toHaveBeenCalledBefore(channelMessages.postMessage);
+    expect(records.release).not.toHaveBeenCalled();
+  });
+
+  it('posts nothing it could not claim', async () => {
+    records.claim.mockResolvedValue(false);
+
+    await expect(service.announceDue()).resolves.toBe('done');
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('claims without posting when no channel is configured', async () => {
+    config.getNominationsDiscordChannelId.mockReturnValue(undefined);
+
+    await expect(service.announceDue()).resolves.toBe('done');
+    expect(records.claim).toHaveBeenCalledWith(first, now);
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    expect(records.release).not.toHaveBeenCalled();
+  });
+
+  it('releases a message it could not post, and still posts the next', async () => {
+    records.due.mockResolvedValue([first, second]);
+    channelMessages.postMessage.mockRejectedValueOnce(failure);
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+
+    expect(records.release.mock.calls).toEqual([[first]]);
+    expect(errorLog.logError.mock.calls).toEqual([
+      [
+        service['logger'],
+        'Failed to announce nominations for competition 32 in channel 700',
+        failure,
+      ],
+    ]);
+    expect(channelMessages.postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('says that a message it could not release is lost', async () => {
+    const releaseFailure = new Error('db down');
+    channelMessages.postMessage.mockRejectedValue(failure);
+    records.release.mockRejectedValue(releaseFailure);
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+
+    expect(errorLog.logError.mock.calls).toEqual([
+      [
+        service['logger'],
+        'Failed to release the nomination announcement for competition 32; it will not be sent again',
+        releaseFailure,
+      ],
+      [
+        service['logger'],
+        'Failed to announce nominations for competition 32 in channel 700',
+        failure,
+      ],
+    ]);
+  });
+
+  it('posts nothing when claiming fails', async () => {
+    records.claim.mockRejectedValue(failure);
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to claim the nomination announcement for competition 32',
+      failure,
+    );
+    expect(channelMessages.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('reports a failure to find due messages', async () => {
+    records.due.mockRejectedValue(failure);
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to find due nomination announcements',
+      failure,
+    );
+  });
+});
