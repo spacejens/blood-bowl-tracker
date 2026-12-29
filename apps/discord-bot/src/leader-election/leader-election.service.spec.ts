@@ -283,14 +283,20 @@ describe('LeaderElectionService', () => {
   });
 
   it('does not treat a startup step that fails during shutdown as fatal', async () => {
+    const error = new Error('client destroyed');
     startupNotifier.postActiveStartupMessage.mockImplementationOnce(() => {
       lock.isClosed.mockReturnValue(true);
-      return Promise.reject(new Error('client destroyed'));
+      return Promise.reject(error);
     });
     lock.tryAcquire.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 
     await service.run();
 
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      service['logger'],
+      'Startup stopped by shutdown',
+      error,
+    );
     expect(errorLog.logError).not.toHaveBeenCalled();
     expect(processExit.exit).not.toHaveBeenCalled();
   });

@@ -180,11 +180,11 @@ ends, and an import still running is then not reported as interrupted: its
 `/importtp` reply keeps the underway or progress text, and a TP feed import
 gets no failure line.
 
-Once the shutdown steps have finished, the bot ends its own process with exit
-code 0. A step that fails is logged and does not change the exit code. The bot
-does not depend on the signal
-ending the process, because Linux ignores that when Node is the container's
-first process, as it is under Docker Compose.
+Once the shutdown steps have finished, the bot ends its own process with
+exit code 0. A step that fails is logged and does not change the exit code.
+The bot does not depend on the signal ending the process, because Linux
+ignores that when Node is the container's first process, as it is under
+Docker Compose.
 
 A deploy can therefore take up to five minutes longer while imports run.
 A crash, an out-of-memory kill or a lost leader lock ends the process with

@@ -184,6 +184,11 @@ export class LeaderElectionService implements OnApplicationBootstrap {
     } catch (error) {
       // Shutdown disconnects Discord, which can fail a step still running.
       if (this.lock.isClosed()) {
+        this.errorLog.logWarn(
+          this.logger,
+          'Startup stopped by shutdown',
+          error,
+        );
         return false;
       }
       this.errorLog.logError(
