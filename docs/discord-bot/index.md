@@ -193,6 +193,14 @@ Configuration is supplied through an environment file in the app directory.
      positive whole number of at most 8760 (one year) makes the bot fail to
      start. Changing it does not move a grace period that has already started.
      See [Season MVP nominations](nominations.md).
+   - `NOMINATION_VOTING_PERIOD_HOURS`, `NOMINATION_REVOTE_PERIOD_HOURS` —
+     optional, 24 each by default. How many hours coaches can vote for a
+     Season MVP, and how many a re-vote between tied players lasts. Validated
+     like the grace period, and changing them does not move a running
+     deadline. See [Season MVP nominations](nominations.md).
+   - `NOMINATION_VOTER_DISCORD_ROLE_ID` — optional, and unset by default. The
+     ID of the Discord role whose members may vote for a Season MVP. Left
+     unset, everyone who can see the ballot can vote.
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any

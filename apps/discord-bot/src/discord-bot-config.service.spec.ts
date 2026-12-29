@@ -471,4 +471,39 @@ describe('DiscordBotConfigService', () => {
       );
     },
   );
+
+  describe.each([
+    ['NOMINATION_VOTING_PERIOD_HOURS', 'getNominationVotingPeriodHours'],
+    ['NOMINATION_REVOTE_PERIOD_HOURS', 'getNominationRevotePeriodHours'],
+  ] as const)('%s', (key, getter) => {
+    it.each([
+      [undefined, 24],
+      ['', 24],
+      ['1', 1],
+      ['8760', 8760],
+    ])('reads %j as %i hours', (value, hours) => {
+      vi.mocked(configService.get).mockReturnValue(value);
+      expect(service[getter]()).toBe(hours);
+      expect(configService.get).toHaveBeenCalledWith(key);
+    });
+
+    it.each(['0', '-1', '1.5', 'two', '8761'])('rejects %j', (value) => {
+      vi.mocked(configService.get).mockReturnValue(value);
+      expect(() => service[getter]()).toThrow(
+        `${key} must be a positive whole number of at most 8760`,
+      );
+    });
+  });
+
+  it.each([
+    ['940000000000000000', '940000000000000000'],
+    ['', undefined],
+    [undefined, undefined],
+  ])('reads the voter role %j as %j', (value, role) => {
+    vi.mocked(configService.get).mockReturnValue(value);
+    expect(service.getNominationVoterDiscordRoleId()).toBe(role);
+    expect(configService.get).toHaveBeenCalledWith(
+      'NOMINATION_VOTER_DISCORD_ROLE_ID',
+    );
+  });
 });

@@ -3,8 +3,12 @@ import { ConfigService } from '@nestjs/config';
 
 /** The grace period's length when the variable is not set. */
 const DEFAULT_NOMINATION_GRACE_PERIOD_HOURS = 2;
+/** How long a Season MVP voting round lasts when the variable is not set. */
+const DEFAULT_NOMINATION_VOTING_PERIOD_HOURS = 24;
+/** How long a re-vote between tied players lasts when the variable is not set. */
+const DEFAULT_NOMINATION_REVOTE_PERIOD_HOURS = 24;
 /** One year; a far larger number would put the deadline past any valid date. */
-const MAX_NOMINATION_GRACE_PERIOD_HOURS = 8760;
+const MAX_NOMINATION_PERIOD_HOURS = 8760;
 
 @Injectable()
 export class DiscordBotConfigService {
@@ -138,22 +142,39 @@ export class DiscordBotConfigService {
    * keeps its stored deadline.
    */
   getNominationGracePeriodHours(): number {
-    const key = 'NOMINATION_GRACE_PERIOD_HOURS';
-    const value = this.getOptional(key);
-    if (value === undefined) {
-      return DEFAULT_NOMINATION_GRACE_PERIOD_HOURS;
-    }
-    const hours = Number(value);
-    if (
-      !Number.isSafeInteger(hours) ||
-      hours < 1 ||
-      hours > MAX_NOMINATION_GRACE_PERIOD_HOURS
-    ) {
-      throw new Error(
-        `${key} must be a positive whole number of at most ${MAX_NOMINATION_GRACE_PERIOD_HOURS}`,
-      );
-    }
-    return hours;
+    return this.getPeriodHours(
+      'NOMINATION_GRACE_PERIOD_HOURS',
+      DEFAULT_NOMINATION_GRACE_PERIOD_HOURS,
+    );
+  }
+
+  /**
+   * How many hours people can vote for a Season MVP. Optional, 24 by default,
+   * and validated like the grace period. A round already running keeps its
+   * stored deadline.
+   */
+  getNominationVotingPeriodHours(): number {
+    return this.getPeriodHours(
+      'NOMINATION_VOTING_PERIOD_HOURS',
+      DEFAULT_NOMINATION_VOTING_PERIOD_HOURS,
+    );
+  }
+
+  /** The same for a re-vote between tied players. */
+  getNominationRevotePeriodHours(): number {
+    return this.getPeriodHours(
+      'NOMINATION_REVOTE_PERIOD_HOURS',
+      DEFAULT_NOMINATION_REVOTE_PERIOD_HOURS,
+    );
+  }
+
+  /**
+   * Discord role id whose members may vote for a Season MVP. Optional: unset
+   * or empty opens voting to everyone who can see the ballot, which is a
+   * choice a league can make and nothing to warn about.
+   */
+  getNominationVoterDiscordRoleId(): string | undefined {
+    return this.getOptional('NOMINATION_VOTER_DISCORD_ROLE_ID');
   }
 
   getRandomInsightsCron(): string {
@@ -191,6 +212,28 @@ export class DiscordBotConfigService {
   private getOptional(key: string): string | undefined {
     const value = this.configService.get<string>(key);
     return value === '' ? undefined : value;
+  }
+
+  /**
+   * A period length in hours, or the default when the variable is unset or
+   * empty; anything but a positive whole number of at most 8760 throws.
+   */
+  private getPeriodHours(key: string, defaultHours: number): number {
+    const value = this.getOptional(key);
+    if (value === undefined) {
+      return defaultHours;
+    }
+    const hours = Number(value);
+    if (
+      !Number.isSafeInteger(hours) ||
+      hours < 1 ||
+      hours > MAX_NOMINATION_PERIOD_HOURS
+    ) {
+      throw new Error(
+        `${key} must be a positive whole number of at most ${MAX_NOMINATION_PERIOD_HOURS}`,
+      );
+    }
+    return hours;
   }
 
   /** An integer percentage (0-100); anything else fails fast at startup. */

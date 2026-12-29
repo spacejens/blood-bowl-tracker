@@ -53,9 +53,11 @@ export class NominationStageCheckService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    // Read the setting now, so an invalid one fails startup rather than
+    // Read the settings now, so an invalid one fails startup rather than
     // every check.
     this.config.getNominationGracePeriodHours();
+    this.config.getNominationVotingPeriodHours();
+    this.config.getNominationRevotePeriodHours();
   }
 
   /**

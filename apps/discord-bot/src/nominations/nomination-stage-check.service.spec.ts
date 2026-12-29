@@ -59,15 +59,21 @@ describe('NominationStageCheckService', () => {
     vi.restoreAllMocks();
   });
 
-  it('reads the grace period setting when the module starts', () => {
+  const periods = [
+    'getNominationGracePeriodHours',
+    'getNominationVotingPeriodHours',
+    'getNominationRevotePeriodHours',
+  ] as const;
+
+  it.each(periods)('reads %s when the module starts', (getter) => {
     service.onModuleInit();
 
-    expect(config.getNominationGracePeriodHours).toHaveBeenCalledTimes(1);
+    expect(config[getter]).toHaveBeenCalledTimes(1);
   });
 
-  it('fails startup on an invalid grace period setting', () => {
+  it.each(periods)('fails startup when %s is invalid', (getter) => {
     const error = new Error('invalid setting');
-    config.getNominationGracePeriodHours.mockImplementation(() => {
+    config[getter].mockImplementation(() => {
       throw error;
     });
 
