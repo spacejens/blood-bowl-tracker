@@ -39,7 +39,7 @@ describe('NominationDebugReporterService', () => {
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
-  it('logs a failed post and resolves', async () => {
+  it('logs a failed post with the dropped line and resolves', async () => {
     const error = new Error('down');
     channelMessages.postMessage.mockRejectedValue(error);
 
@@ -47,7 +47,7 @@ describe('NominationDebugReporterService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to report to the debug channel 555',
+      'Failed to report to the debug channel 555; the dropped line was: line',
       error,
     );
   });

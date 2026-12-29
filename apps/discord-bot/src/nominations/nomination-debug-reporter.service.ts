@@ -7,7 +7,8 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 /**
  * Posts a line about nominations or voting that a maintainer or league
  * administrator should know of to the debug channel. Never rejects: a failed
- * post is logged and dropped.
+ * post is logged, with the line so that it can still be read there, and not
+ * tried again.
  */
 @Injectable()
 export class NominationDebugReporterService {
@@ -29,7 +30,7 @@ export class NominationDebugReporterService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        `Failed to report to the debug channel ${channelId}`,
+        `Failed to report to the debug channel ${channelId}; the dropped line was: ${line}`,
         error,
       );
     }
