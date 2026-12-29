@@ -53,14 +53,9 @@ describe('NominationBallotsService', () => {
     records = mock<NominationBallotRecordsService>();
     records.list.mockResolvedValue([pending]);
     records.start.mockResolvedValue(true);
-    records.addMessage.mockImplementation((added) =>
-      Promise.resolve({
-        id: added.position + 1,
-        position: added.position,
-        discordMessageId: added.discordMessageId,
-        contentHash: added.contentHash,
-      }),
-    );
+    records.addMessage
+      .mockResolvedValueOnce(message(0))
+      .mockResolvedValueOnce(message(1));
     content = mock<NominationBallotContentService>();
     content.read.mockResolvedValue({
       ...round,
