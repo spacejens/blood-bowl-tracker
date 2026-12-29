@@ -45,11 +45,12 @@ what the player deepdive shows about advancements:
 `CharacteristicAdvancementsQueriesService` (characteristic increases),
 `PlayerPricingModelService` (how the player's era prices advancements) and
 `PlayerUnspentSppService` (`game-data`'s modelled unspent SPP, settled against
-the stored figure). `src/nominations/` holds what the
-[nomination](../discord-bot/nominations.md) commands read:
+the stored figure). `src/nominations/` holds the reads behind
+[nominations](../discord-bot/nominations.md):
 `NominationCandidatesService` (who can be nominated now, and for which matches)
-and `NominationsQueriesService` (stored nominations). `src/shared/` holds the read
-helpers only these queries use, such as `MatchEventCountsService`,
+and `NominationsQueriesService` (stored nominations, for the nomination
+commands, and their counts, for the `stats` insight). `src/shared/` holds the
+read helpers only these queries use, such as `MatchEventCountsService`,
 `PerMatchAverageSqlService` and `LikePatternService`.
 
 ## Played and upcoming matches

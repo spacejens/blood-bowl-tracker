@@ -6,6 +6,7 @@ import {
   competitions,
   competitionTeams,
   eq,
+  eras,
   matches,
   matchEvents,
   nominations,
@@ -268,7 +269,9 @@ describe('nominations queries (real Postgres)', () => {
   });
 
   /** Another competition of the same group. */
-  async function otherCompetition(): Promise<number> {
+  async function otherCompetition(
+    overrides: Partial<typeof competitions.$inferInsert> = {},
+  ): Promise<number> {
     const current = defined((await db.select().from(competitions))[0]);
     const competition = await insertOne(
       db
@@ -279,6 +282,7 @@ describe('nominations queries (real Postgres)', () => {
           eraId: league.eraId,
           competitionGroupId: current.competitionGroupId,
           startDate: '2020-03-01',
+          ...overrides,
         })
         .returning(),
     );
@@ -427,6 +431,64 @@ describe('nominations queries (real Postgres)', () => {
         .set({ removedAt: new Date() })
         .where(eq(nominations.id, id));
       await expect(queries.searchCompetitions('', 25)).resolves.toEqual([]);
+    });
+
+    it('counts standing nominations by users and by the bot in each scope', async () => {
+      const sameEra = await otherCompetition();
+      const laterEra = await insertOne(
+        db
+          .insert(eras)
+          .values({
+            name: 'Era A 2',
+            leagueId: league.leagueId,
+            startDate: '2021-01-01',
+          })
+          .returning(),
+      );
+      const laterCompetition = await otherCompetition({
+        name: 'Season A 3',
+        eraId: laterEra.id,
+        startDate: '2021-02-01',
+      });
+      const otherLeague = await seedLeague(db, 'B');
+      await nominate('user 1');
+      await nominate('user 2');
+      // The same Discord id as the users: only by_bot tells them apart.
+      await nominate('bot', { byBot: true });
+      await nominate('removed', { removedAt: new Date() });
+      await nominate('removed bot', { byBot: true, removedAt: new Date() });
+      await nominate('same era', { competitionId: sameEra });
+      await nominate('later era', {
+        competitionId: laterCompetition,
+        byBot: true,
+      });
+      await nominate('other league', {
+        competitionId: otherLeague.competitionId,
+      });
+      await setStage('awarded');
+
+      await expect(queries.countByNominator()).resolves.toEqual({
+        byUsers: 4,
+        byBot: 2,
+      });
+      await expect(
+        queries.countByNominator({ leagueId: league.leagueId }),
+      ).resolves.toEqual({ byUsers: 3, byBot: 2 });
+      await expect(
+        queries.countByNominator({ eraId: league.eraId }),
+      ).resolves.toEqual({ byUsers: 3, byBot: 1 });
+      await expect(
+        queries.countByNominator({ competitionId: league.competitionId }),
+      ).resolves.toEqual({ byUsers: 2, byBot: 1 });
+    });
+
+    it('counts zero when there are no standing nominations', async () => {
+      await nominate('removed', { removedAt: new Date() });
+
+      await expect(queries.countByNominator()).resolves.toEqual({
+        byUsers: 0,
+        byBot: 0,
+      });
     });
   });
 });
