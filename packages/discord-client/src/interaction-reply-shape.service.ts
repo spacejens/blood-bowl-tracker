@@ -111,7 +111,7 @@ export class InteractionReplyShapeService {
   /**
    * A reply reshaped for `editReply`: a deferred reply's visibility was
    * fixed when it was deferred and `editReply` does not take reply-only
-   * flags, so only the message body is kept. A missing `content` is sent as
+   * flags, so only the message body and its limit on mentions are kept. A missing `content` is sent as
    * `null` so it clears text the reply showed before (such as a deferred
    * reply's underway text) instead of leaving it in place. A reply's
    * `channelReply` is not part of the body, so it is dropped too. The share
@@ -137,6 +137,9 @@ export class InteractionReplyShapeService {
       content: body.content ?? null,
       ...(body.embeds !== undefined && { embeds: body.embeds }),
       ...(components !== undefined && { components }),
+      ...(body.allowedMentions !== undefined && {
+        allowedMentions: body.allowedMentions,
+      }),
     };
   }
 

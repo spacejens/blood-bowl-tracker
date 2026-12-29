@@ -264,6 +264,15 @@ describe('InteractionReplyShapeService', () => {
       ).toEqual({ content: 'text', embeds, components });
     });
 
+    it("keeps the reply's limit on mentions", () => {
+      expect(
+        service.toEditReply(
+          { content: '@everyone', allowedMentions: { parse: [] } },
+          DM,
+        ),
+      ).toEqual({ content: '@everyone', allowedMentions: { parse: [] } });
+    });
+
     it("ignores the reply's channel version", () => {
       expect(
         service.toEditReply({ content: 'detail', channelReply: 'generic' }, DM),

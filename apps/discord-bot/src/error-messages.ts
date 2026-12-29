@@ -557,3 +557,14 @@ export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
 // Shown while a Dismiss button waits for the give-up; the result replaces it.
 export const GIVE_UP_DISMISS_DEFERRED_MESSAGE =
   'Dismissing the give-up. The result will appear here in a moment.';
+
+// --- Season MVP voting (nominations/nomination-vote-handler.service.ts) ---
+export const VOTE_NOT_ALLOWED_MESSAGE =
+  'Only coaches with the voter role have a vote here.';
+export const VOTE_NOT_STARTED_MESSAGE =
+  'The ballot is still being handed out. Try again in a moment.';
+export const VOTE_CLOSED_MESSAGE = 'Voting is over on that ballot.';
+export const VOTE_NOT_CANDIDATE_MESSAGE =
+  'That player is no longer a candidate. Press Vote again and pick someone else.';
+export const VOTE_NO_CANDIDATES_MESSAGE =
+  'Every nomination has been taken back, so there is nobody to vote for.';
