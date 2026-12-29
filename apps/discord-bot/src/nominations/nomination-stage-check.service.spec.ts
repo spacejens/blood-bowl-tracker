@@ -369,12 +369,23 @@ describe('NominationStageCheckService', () => {
 
   describe('season leaders', () => {
     it('nominates after grace periods start and before voting does', async () => {
-      await service.check();
+      const starting = Promise.withResolvers<number[]>();
+      const nominating = Promise.withResolvers<'done'>();
+      stages.startGracePeriods.mockReturnValue(starting.promise);
+      leaders.nominateDue.mockReturnValue(nominating.promise);
 
-      expect(stages.startGracePeriods).toHaveBeenCalledBefore(
-        leaders.nominateDue,
-      );
-      expect(leaders.nominateDue).toHaveBeenCalledBefore(stages.startVoting);
+      const checked = service.check();
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(stages.startGracePeriods).toHaveBeenCalled();
+      expect(leaders.nominateDue).not.toHaveBeenCalled();
+      starting.resolve([]);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(leaders.nominateDue).toHaveBeenCalled();
+      expect(stages.startVoting).not.toHaveBeenCalled();
+      nominating.resolve('done');
+      await checked;
+
+      expect(stages.startVoting).toHaveBeenCalled();
     });
 
     it('posts them after the announcements', async () => {
