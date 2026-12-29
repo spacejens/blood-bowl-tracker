@@ -4,6 +4,7 @@ import { NominationAnnouncementRecordsService } from '@blood-bowl-tracker/game-d
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
@@ -15,14 +16,21 @@ import { NominationAnnouncementMessageService } from './nomination-announcement-
 export type AnnouncementsOutcome = 'done' | 'failed';
 
 /**
+ * How long a run waits for the one before it. Longer than a send takes even
+ * with every retry, so only a run that is stuck is left behind.
+ */
+const TURN_TIME_LIMIT_MS = 10 * 60 * 1000;
+
+/**
  * Tells the nominations channel when nominations open and when they are about
  * to close. Each message is claimed before it is sent, so concurrent runs
  * never both post it; a process killed in between loses it. One that cannot be
  * sent is released, for a later run to try again. A release that fails is
- * kept, and tried again by the next run.
+ * kept in memory, and tried again by the next run; a restart before then loses
+ * the message.
  *
  * Runs take turns, so none announces a grace period while an earlier one is
- * still sending the same competition's opening.
+ * still sending the same competition's opening. At most one waits its turn.
  *
  * Once shutdown has begun nothing more is claimed, so the next active machine
  * sends what is left, and `settle` lets the shutdown wait for a send already
@@ -38,6 +46,8 @@ export class NominationAnnouncementsService {
   private readonly unreleased = new Set<DueNominationAnnouncement>();
   /** Settles when the last requested run has ended. */
   private latest: Promise<unknown> = Promise.resolve();
+  /** The run still waiting its turn, if any. */
+  private waiting: Promise<AnnouncementsOutcome> | undefined;
   private stopping = false;
 
   constructor(
@@ -47,11 +57,17 @@ export class NominationAnnouncementsService {
     private readonly message: NominationAnnouncementMessageService,
     private readonly clock: ClockService,
     private readonly errorLog: ErrorLogService,
+    private readonly databaseTimeout: DatabaseTimeoutService,
   ) {}
 
   /** Sends every due message. Failures are logged and reported, not thrown. */
   announceDue(): Promise<AnnouncementsOutcome> {
-    const run = this.latest.then(() => this.sendDue());
+    // A run not yet started reads what is due later, so it serves this too.
+    if (this.waiting !== undefined) {
+      return this.waiting;
+    }
+    const run = this.takeTurn(this.latest);
+    this.waiting = run;
     // The next run takes its turn however this one ends.
     this.latest = run.catch(() => undefined);
     this.inFlight.add(run);
@@ -78,9 +94,21 @@ export class NominationAnnouncementsService {
     return this.stopping;
   }
 
+  private async takeTurn(
+    previous: Promise<unknown>,
+  ): Promise<AnnouncementsOutcome> {
+    await this.databaseTimeout.run(previous, undefined, TURN_TIME_LIMIT_MS);
+    this.waiting = undefined;
+    return this.sendDue();
+  }
+
   private async sendDue(): Promise<AnnouncementsOutcome> {
     for (const announcement of this.unreleased) {
       await this.release(announcement);
+    }
+    // Nothing more will be claimed, so there is nothing to look for.
+    if (this.isStopping()) {
+      return 'done';
     }
     let due: DueNominationAnnouncement[];
     try {

@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
@@ -33,6 +34,7 @@ describe('NominationAnnouncementsService', () => {
   let channelMessages: MockProxy<ChannelMessageService>;
   let errorLog: MockProxy<ErrorLogService>;
   let service: NominationAnnouncementsService;
+  let timeLimit: MockProxy<DatabaseTimeoutService>;
 
   beforeEach(async () => {
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -45,6 +47,8 @@ describe('NominationAnnouncementsService', () => {
     channelMessages = mock<ChannelMessageService>();
     channelMessages.postMessage.mockResolvedValue('900');
     errorLog = mock<ErrorLogService>();
+    timeLimit = mock<DatabaseTimeoutService>();
+    timeLimit.run.mockImplementation((work) => work);
     const clock = mock<ClockService>();
     clock.now.mockReturnValue(now);
     const moduleRef = await Test.createTestingModule({
@@ -57,6 +61,7 @@ describe('NominationAnnouncementsService', () => {
         { provide: ChannelMessageService, useValue: channelMessages },
         { provide: ClockService, useValue: clock },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: DatabaseTimeoutService, useValue: timeLimit },
       ],
     }).compile();
     service = moduleRef.get(NominationAnnouncementsService);
@@ -168,7 +173,9 @@ describe('NominationAnnouncementsService', () => {
   it('starts a run only once the one before it has ended', async () => {
     const sending = Promise.withResolvers<string>();
     channelMessages.postMessage.mockReturnValueOnce(sending.promise);
-    const runs = [service.announceDue(), service.announceDue()];
+    const runs = [service.announceDue()];
+    await new Promise((resolve) => setImmediate(resolve));
+    runs.push(service.announceDue());
     await new Promise((resolve) => setImmediate(resolve));
     expect(records.due).toHaveBeenCalledTimes(1);
 
@@ -176,6 +183,40 @@ describe('NominationAnnouncementsService', () => {
     await Promise.all(runs);
 
     expect(records.due).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets later requests share the one run still waiting its turn', async () => {
+    const sending = Promise.withResolvers<string>();
+    channelMessages.postMessage.mockReturnValueOnce(sending.promise);
+    const first_ = service.announceDue();
+    await new Promise((resolve) => setImmediate(resolve));
+    const waiting = service.announceDue();
+
+    expect(service.announceDue()).toBe(waiting);
+    expect(waiting).not.toBe(first_);
+
+    sending.resolve('900');
+    await Promise.all([first_, waiting]);
+    expect(records.due).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops waiting its turn for a run that stays stalled', async () => {
+    channelMessages.postMessage.mockReturnValueOnce(
+      Promise.withResolvers<never>().promise,
+    );
+    void service.announceDue();
+    await new Promise((resolve) => setImmediate(resolve));
+    timeLimit.run.mockImplementationOnce((_work, fallback) =>
+      Promise.resolve(fallback),
+    );
+
+    await expect(service.announceDue()).resolves.toBe('done');
+
+    expect(timeLimit.run).toHaveBeenLastCalledWith(
+      expect.any(Promise),
+      undefined,
+      600_000,
+    );
   });
 
   it('posts nothing when claiming fails', async () => {
@@ -241,7 +282,9 @@ describe('NominationAnnouncementsService', () => {
     it('settles only once the runs in flight have ended', async () => {
       const sending = Promise.withResolvers<string>();
       channelMessages.postMessage.mockReturnValue(sending.promise);
-      const runs = [service.announceDue(), service.announceDue()];
+      const runs = [service.announceDue()];
+      await new Promise((resolve) => setImmediate(resolve));
+      runs.push(service.announceDue());
       let settled = false;
       const settling = service.settle().then(() => {
         settled = true;

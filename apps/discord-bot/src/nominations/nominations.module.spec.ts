@@ -137,7 +137,7 @@ describe('NominationsModule across a deploy', () => {
     announcer.stopClaiming();
     await stageCheck.check();
 
-    expect(announcements.due).toHaveBeenCalledTimes(1);
+    expect(announcements.due).not.toHaveBeenCalled();
     expect(announcements.claim).not.toHaveBeenCalled();
     await moduleRef.close();
   });
