@@ -93,7 +93,9 @@ describe('NominationImportService', () => {
     async (slug) => {
       await service.afterImport(slug, [8, 7]);
 
-      expect(botNominations.nominateFrom.mock.calls).toEqual([[[8, 7]]]);
+      expect(botNominations.nominateFrom.mock.calls).toEqual([
+        [[8, 7], { keepMarkWhenClosed: false }],
+      ]);
     },
   );
 
@@ -137,6 +139,9 @@ describe('NominationImportService', () => {
         error,
       );
       expect(stages.openAfterImport).not.toHaveBeenCalled();
+      expect(botNominations.nominateFrom).toHaveBeenCalledWith([], {
+        keepMarkWhenClosed: true,
+      });
       expect(steps).toEqual(['nominate', 'check']);
     },
   );
@@ -152,6 +157,9 @@ describe('NominationImportService', () => {
       'Failed to open nominations after importing s30',
       error,
     );
+    expect(botNominations.nominateFrom).toHaveBeenCalledWith([], {
+      keepMarkWhenClosed: true,
+    });
     expect(steps).toEqual(['nominate', 'check']);
   });
 

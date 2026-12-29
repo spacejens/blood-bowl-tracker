@@ -123,18 +123,18 @@ events, and nominates only if the competition takes nominations at that time. A
 competition the same import opened counts. Bulk imports never lead to
 nominations.
 
-| Feat                   | Rule                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| Carried the win        | Earned all of the winning team's SPP, at least 6                                        |
-| Big haul               | Earned at least 12 SPP                                                                  |
-| Touchdowns             | Scored 4 or more                                                                        |
-| Casualties             | Caused 4 or more, fouls not counted                                                     |
-| Kills                  | Killed 2 or more opponents                                                              |
-| All-rounder            | Scored a touchdown, completed a pass and caused a casualty                              |
-| Interception and score | Made an interception (a deflection is not one) and scored a touchdown                   |
-| Died a hero            | Died in the match after earning at least 5 SPP in it                                    |
-| Veteran slayer         | Killed an opponent who is known to have earned at least 31 SPP before the match         |
-| Star slayer            | Killed an opposing star player                                                          |
+| Feat                   | Rule                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| Carried the win        | Earned all of the winning team's SPP, at least 6                                |
+| Big haul               | Earned at least 12 SPP                                                          |
+| Touchdowns             | Scored 4 or more                                                                |
+| Casualties             | Caused 4 or more, fouls not counted                                             |
+| Kills                  | Killed 2 or more opponents                                                      |
+| All-rounder            | Scored a touchdown, completed a pass and caused a casualty                      |
+| Interception and score | Made an interception (a deflection is not one) and scored a touchdown           |
+| Died a hero            | Died in the match after earning at least 5 SPP in it                            |
+| Veteran slayer         | Killed an opponent who is known to have earned at least 31 SPP before the match |
+| Star slayer            | Killed an opposing star player                                                  |
 
 - SPP earned in the match leaves out the MVP award, which is given afterwards.
 - SPP of the winning team that belongs to a star player or to no known player
@@ -151,7 +151,10 @@ make it again.
 
 Each match is dealt with once, also when nobody was nominated or the competition
 took no nominations. A match already recorded as played is not looked at again,
-except one whose events are still incomplete (see [Known limits](#known-limits)).
+except one whose events are still incomplete or whose nominating failed (see
+[Known limits](#known-limits)). When opening the competition failed, a match
+whose competition takes no nominations is not yet dealt with, so a later live
+import of it can still nominate once the competition is open.
 Anyone can add a nomination the bot missed with
 [`/nominate`](slash-commands/nominate.md).
 
@@ -202,6 +205,9 @@ report a failure.
   once a live import of that match, or of its competition with every completed
   match (such as its scores page), succeeds. An event whose player is not known
   counts as missing.
+- A failure while nominating (a database error, or the bot's user id not yet
+  known) also leaves the match without its remaining nominations until it is
+  live imported again.
 - A feat added to the bot later does not apply to matches already dealt with.
 - An old season with no imported final and no recorded award could be opened by
   a live re-import.

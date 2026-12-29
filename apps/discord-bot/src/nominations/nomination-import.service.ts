@@ -40,14 +40,21 @@ export class NominationImportService {
     tournamentSlug: string | undefined,
     matchIds: readonly number[],
   ): Promise<void> {
-    if (tournamentSlug !== undefined) {
-      await this.openIfDue(tournamentSlug);
-    }
-    await this.botNominations.nominateFrom(matchIds);
+    const opening =
+      tournamentSlug === undefined
+        ? { failed: false }
+        : await this.openIfDue(tournamentSlug);
+    // A competition that failed to open looks closed, but a later import may
+    // open it, so its matches must still be nominated from then.
+    await this.botNominations.nominateFrom(matchIds, {
+      keepMarkWhenClosed: opening.failed,
+    });
     await this.stageCheck.check();
   }
 
-  private async openIfDue(tournamentSlug: string): Promise<void> {
+  private async openIfDue(
+    tournamentSlug: string,
+  ): Promise<{ failed: boolean }> {
     try {
       // Every TP competition import records the slug as a TP external id.
       // ExternalSystemsService has no lookup that does not create, and the
@@ -63,12 +70,14 @@ export class NominationImportService {
       ) {
         this.logger.log(`Opened nominations for competition ${competition.id}`);
       }
+      return { failed: false };
     } catch (error) {
       this.errorLog.logError(
         this.logger,
         `Failed to open nominations after importing ${tournamentSlug}`,
         error,
       );
+      return { failed: true };
     }
   }
 }

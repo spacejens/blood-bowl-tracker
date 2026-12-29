@@ -25,6 +25,8 @@ const VARAG: PlayerMatchFeats = {
   ],
 };
 
+const SETTLED = { keepMarkWhenClosed: false };
+
 describe('BotMatchNominationsService', () => {
   let service: BotMatchNominationsService;
   let feats: MockProxy<MatchFeatsService>;
@@ -71,7 +73,7 @@ describe('BotMatchNominationsService', () => {
   });
 
   it('nominates each player in its own name, then clears the mark', async () => {
-    await service.nominateFrom([7]);
+    await service.nominateFrom([7], SETTLED);
 
     expect(feats.findByMatch).toHaveBeenCalledWith(7);
     expect(posts.nominate.mock.calls).toEqual([
@@ -110,7 +112,7 @@ describe('BotMatchNominationsService', () => {
       return Promise.resolve({ competitionId: 5, players: [GRIFF] });
     });
 
-    await service.nominateFrom([8, 7]);
+    await service.nominateFrom([8, 7], SETTLED);
 
     expect(steps).toEqual([
       'read 8',
@@ -125,16 +127,36 @@ describe('BotMatchNominationsService', () => {
   it('nominates nobody else of a match whose competition is closed, and clears the mark', async () => {
     posts.nominate.mockResolvedValue({ outcome: 'closed' });
 
-    await service.nominateFrom([7]);
+    await service.nominateFrom([7], SETTLED);
 
     expect(posts.nominate).toHaveBeenCalledTimes(1);
     expect(steps).toEqual(['clear 7']);
   });
 
+  it('keeps the mark of a closed match when asked to', async () => {
+    posts.nominate.mockResolvedValue({ outcome: 'closed' });
+
+    await service.nominateFrom([7], { keepMarkWhenClosed: true });
+
+    expect(posts.nominate).toHaveBeenCalledTimes(1);
+    expect(steps).toEqual([]);
+    expect(errorLog.logError).not.toHaveBeenCalled();
+  });
+
+  it('clears the mark of a match that is not closed, also when asked to keep closed ones', async () => {
+    await service.nominateFrom([7], { keepMarkWhenClosed: true });
+
+    expect(steps).toEqual([
+      'nominate 21 for 7',
+      'nominate 22 for 7',
+      'clear 7',
+    ]);
+  });
+
   it('goes on with the next player when one was nominated already', async () => {
     posts.nominate.mockResolvedValueOnce({ outcome: 'duplicate' });
 
-    await service.nominateFrom([7]);
+    await service.nominateFrom([7], SETTLED);
 
     expect(steps).toEqual(['nominate 22 for 7', 'clear 7']);
   });
@@ -146,7 +168,7 @@ describe('BotMatchNominationsService', () => {
       channel: 'failed',
     });
 
-    await service.nominateFrom([7]);
+    await service.nominateFrom([7], SETTLED);
 
     expect(posts.nominate).toHaveBeenCalledTimes(2);
     expect(steps).toEqual(['clear 7']);
@@ -158,7 +180,7 @@ describe('BotMatchNominationsService', () => {
   ])('only clears the mark when %s', async (_, found) => {
     feats.findByMatch.mockResolvedValue(found);
 
-    await service.nominateFrom([7]);
+    await service.nominateFrom([7], SETTLED);
 
     expect(posts.nominate).not.toHaveBeenCalled();
     expect(steps).toEqual(['clear 7']);
@@ -195,7 +217,9 @@ describe('BotMatchNominationsService', () => {
       const error = new Error('down');
       fail(error);
 
-      await expect(service.nominateFrom([7, 8])).resolves.toBeUndefined();
+      await expect(
+        service.nominateFrom([7, 8], SETTLED),
+      ).resolves.toBeUndefined();
 
       expect(errorLog.logError.mock.calls).toEqual([
         [expect.anything(), 'Failed to nominate players for match 7', error],
@@ -213,7 +237,7 @@ describe('BotMatchNominationsService', () => {
   );
 
   it('does nothing without matches', async () => {
-    await service.nominateFrom([]);
+    await service.nominateFrom([], SETTLED);
 
     expect(feats.findByMatch).not.toHaveBeenCalled();
     expect(steps).toEqual([]);
