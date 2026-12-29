@@ -36,7 +36,7 @@ interface CheckRun {
  * nominations, in that order, so the last call comes first. Also run by the
  * daily clock, after each live import and after `/opennominations`; a check or
  * announcement that fails or stalls is logged and retried, never thrown, so it
- * cannot fail any of them.
+ * cannot fail any of them. A leader's post is not retried.
  *
  * Only a check arms the timer, and checks run on the active machine only.
  */
@@ -97,6 +97,8 @@ export class NominationStageCheckService implements OnModuleInit {
         'Failed to check nomination stages',
         error,
       );
+      // Not waited for: the failure may last, and must be told about.
+      void this.leaders.sendReports();
       return;
     }
     await this.announceWithTimeLimit();

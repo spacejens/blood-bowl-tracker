@@ -17,10 +17,17 @@ import { SeasonLeaderNominationsService } from './season-leader-nominations.serv
 import { SeasonLeaderReasonService } from './season-leader-reason.service';
 
 const now = new Date('2026-12-29T12:00:00Z');
+const failureReport =
+  'The bot failed to nominate the season leaders of competition 5. It retries until it succeeds, and voting does not start before then; see the logs.';
+const listingReport =
+  'The bot failed to check which competitions need their season leaders nominated. It retries until it succeeds, and no competition moves to voting before then; see the logs.';
 const touchdowns: SeasonLeaderCategory = {
   trophyName: 'Top Scorer',
   kind: 'max_count',
   types: { actionTypes: ['touchdown'], consequenceTypes: [] },
+  excludedTypes: { actionTypes: [], consequenceTypes: [] },
+  role: 'acting',
+  restrictsPositions: false,
   figure: 7,
   playerIds: [21, 22],
 };
@@ -28,6 +35,9 @@ const spp: SeasonLeaderCategory = {
   trophyName: 'Most SPP',
   kind: 'max_spp_sum',
   types: { actionTypes: [], consequenceTypes: [] },
+  excludedTypes: { actionTypes: [], consequenceTypes: [] },
+  role: 'acting',
+  restrictsPositions: false,
   figure: 42,
   playerIds: [22],
 };
@@ -136,11 +146,7 @@ describe('SeasonLeaderNominationsService', () => {
       await service.sendPending();
       await service.sendPending();
 
-      expect(failures.report.mock.calls).toEqual([
-        [
-          'The bot failed to nominate the season leaders of competition 5. It tries again in a few minutes, and voting does not start before it succeeds; see the logs.',
-        ],
-      ]);
+      expect(failures.report.mock.calls).toEqual([[failureReport]]);
     });
 
     it('lets a failure to find due competitions fail the caller', async () => {
@@ -148,6 +154,88 @@ describe('SeasonLeaderNominationsService', () => {
       records.due.mockRejectedValue(error);
 
       await expect(service.nominateDue(now)).rejects.toBe(error);
+    });
+
+    it('reports a lasting failure once, and again only after a success', async () => {
+      const error = new Error('db down');
+      seasonLeaders.find.mockRejectedValue(error);
+
+      await service.nominateDue(now);
+      await service.sendPending();
+      await service.nominateDue(now);
+      await service.sendPending();
+
+      expect(errorLog.logError).toHaveBeenCalledTimes(2);
+      expect(failures.report.mock.calls).toEqual([[failureReport]]);
+
+      seasonLeaders.find.mockResolvedValueOnce([]);
+      records.store.mockResolvedValueOnce([]);
+      await service.nominateDue(now);
+      await service.nominateDue(now);
+      await service.sendPending();
+
+      expect(failures.report.mock.calls).toEqual([
+        [failureReport],
+        [failureReport],
+      ]);
+    });
+
+    it('reports a lasting failure to find due competitions once', async () => {
+      const error = new Error('db down');
+      records.due.mockRejectedValue(error);
+
+      await expect(service.nominateDue(now)).rejects.toBe(error);
+      await service.sendReports();
+      await expect(service.nominateDue(now)).rejects.toBe(error);
+      await service.sendReports();
+
+      expect(failures.report.mock.calls).toEqual([[listingReport]]);
+
+      records.due.mockResolvedValueOnce([]);
+      await service.nominateDue(now);
+      await expect(service.nominateDue(now)).rejects.toBe(error);
+      await service.sendReports();
+
+      expect(failures.report.mock.calls).toEqual([
+        [listingReport],
+        [listingReport],
+      ]);
+    });
+  });
+
+  describe('settle', () => {
+    it('waits for a post already under way', async () => {
+      const posting: PromiseWithResolvers<'updated'> = Promise.withResolvers();
+      records.store.mockResolvedValue([50]);
+      posts.post.mockReturnValue(posting.promise);
+      await service.nominateDue(now);
+      const sending = service.sendPending();
+      let settled = false;
+
+      const settling = service.settle().then(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(settled).toBe(false);
+      posting.resolve('updated');
+      await Promise.all([sending, settling]);
+
+      expect(settled).toBe(true);
+    });
+
+    it('posts what is still waiting', async () => {
+      await service.nominateDue(now);
+
+      await service.settle();
+
+      expect(posts.post.mock.calls).toEqual([[50], [51]]);
+    });
+
+    it('never rejects', async () => {
+      posts.post.mockRejectedValue(new Error('boom'));
+      await service.nominateDue(now);
+
+      await expect(service.settle()).resolves.toBeUndefined();
     });
   });
 

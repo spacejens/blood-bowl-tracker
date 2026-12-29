@@ -37,6 +37,7 @@ describe('NominationStageCheckService', () => {
     leaders = mock<SeasonLeaderNominationsService>();
     leaders.nominateDue.mockResolvedValue('done');
     leaders.sendPending.mockResolvedValue(undefined);
+    leaders.sendReports.mockResolvedValue(undefined);
     config = mock<DiscordBotConfigService>();
     config.getNominationGracePeriodHours.mockReturnValue(6);
     const clock = mock<ClockService>();
@@ -437,6 +438,24 @@ describe('NominationStageCheckService', () => {
         300_000,
         expect.any(Function),
       );
+    });
+
+    it('sends the waiting reports after a failed check, but no posts', async () => {
+      leaders.nominateDue.mockRejectedValue(new Error('db down'));
+
+      await service.check();
+
+      expect(leaders.sendReports).toHaveBeenCalledTimes(1);
+      expect(leaders.sendPending).not.toHaveBeenCalled();
+    });
+
+    it('does not wait for the reports of a failed check', async () => {
+      stages.startVoting.mockRejectedValueOnce(new Error('db down'));
+      leaders.sendReports.mockReturnValueOnce(
+        Promise.withResolvers<never>().promise,
+      );
+
+      await expect(service.check()).resolves.toBeUndefined();
     });
 
     it('stops waiting for posts that take too long', async () => {

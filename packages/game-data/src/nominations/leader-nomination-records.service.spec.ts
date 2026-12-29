@@ -1,4 +1,10 @@
-import { competitionNominations, DB, eq, isNull } from '@blood-bowl-tracker/db';
+import {
+  asc,
+  competitionNominations,
+  DB,
+  eq,
+  isNull,
+} from '@blood-bowl-tracker/db';
 import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
@@ -46,6 +52,9 @@ describe('LeaderNominationRecordsService', () => {
     const where = firstCallArg(defined(chains[0]).where);
     expect(containsCondition(where, inGrace)).toBe(true);
     expect(containsCondition(where, unmarked)).toBe(true);
+    expect(defined(chains[0]).orderBy).toHaveBeenCalledWith(
+      asc(competitionNominations.competitionId),
+    );
   });
 
   it('stores all nominations and the mark in the transaction that holds the stage', async () => {

@@ -12,6 +12,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { NominationAnnouncementsService } from './nominations/nomination-announcements.service';
+import { SeasonLeaderNominationsService } from './nominations/season-leader-nominations.service';
 import {
   SHUTDOWN_FEED_SETTLE_TIMEOUT_MS,
   ShutdownDrainService,
@@ -50,6 +51,7 @@ describe('ShutdownDrainService', () => {
   let tpImportShutdown: MockProxy<TpImportShutdownService>;
   let feedListener: MockProxy<TpFeedListenerService>;
   let announcements: MockProxy<NominationAnnouncementsService>;
+  let leaders: MockProxy<SeasonLeaderNominationsService>;
   let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
@@ -69,6 +71,8 @@ describe('ShutdownDrainService', () => {
       destroyed.push('stop claiming');
     });
     announcements.settle.mockResolvedValue(undefined);
+    leaders = mock<SeasonLeaderNominationsService>();
+    leaders.settle.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
@@ -80,6 +84,7 @@ describe('ShutdownDrainService', () => {
           provide: NominationAnnouncementsService,
           useValue: announcements,
         },
+        { provide: SeasonLeaderNominationsService, useValue: leaders },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
@@ -121,6 +126,7 @@ describe('ShutdownDrainService', () => {
           provide: NominationAnnouncementsService,
           useValue: announcements,
         },
+        { provide: SeasonLeaderNominationsService, useValue: leaders },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
@@ -255,6 +261,53 @@ describe('ShutdownDrainService', () => {
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
       'Failed to wait for the nomination announcements',
+      error,
+    );
+  });
+
+  it('waits for the season leader posts in flight, only after the drain', async () => {
+    const drained: PromiseWithResolvers<void> = Promise.withResolvers();
+    const posting: PromiseWithResolvers<void> = Promise.withResolvers();
+    tpImportShutdown.drain.mockReturnValue(drained.promise);
+    leaders.settle.mockReturnValue(posting.promise);
+    let done = false;
+
+    const destroying = service.onModuleDestroy().then(() => {
+      done = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(leaders.settle).not.toHaveBeenCalled();
+    drained.resolve();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(done).toBe(false);
+    posting.resolve();
+    await destroying;
+
+    expect(done).toBe(true);
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting for the season leader posts at the bound', async () => {
+    vi.useFakeTimers();
+    leaders.settle.mockReturnValue(new Promise<void>(() => undefined));
+
+    const destroying = service.onModuleDestroy();
+    await vi.advanceTimersByTimeAsync(SHUTDOWN_FEED_SETTLE_TIMEOUT_MS);
+    await destroying;
+
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      `Posting the season leader nominations did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
+    );
+  });
+
+  it('never rejects when waiting for the season leader posts fails', async () => {
+    const error = new Error('boom');
+    leaders.settle.mockRejectedValue(error);
+
+    await expect(service.onModuleDestroy()).resolves.toBeUndefined();
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to wait for the season leader nominations',
       error,
     );
   });

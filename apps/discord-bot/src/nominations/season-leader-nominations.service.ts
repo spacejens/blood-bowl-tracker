@@ -21,14 +21,21 @@ export type LeaderNominationsOutcome = 'done' | 'failed';
  *
  * Storing and posting are apart, so the caller can announce the grace period in
  * between and slow Discord calls do not hold up the stages. What is still to be
- * posted or reported is kept in memory, so stopping the process loses it; the
- * nominations themselves stand.
+ * posted or reported is kept in memory, so a process that stops before sending
+ * it loses it; the nominations themselves stand.
+ *
+ * A failure that lasts is logged every time but reported only once, until it
+ * has succeeded in between.
  */
 @Injectable()
 export class SeasonLeaderNominationsService {
   private readonly logger = new Logger(SeasonLeaderNominationsService.name);
   private readonly unpostedNominationIds: number[] = [];
   private readonly unsentReports: string[] = [];
+  private readonly inFlight = new Set<Promise<void>>();
+  /** The competitions whose present failure has been reported. */
+  private readonly reportedCompetitions = new Set<number>();
+  private listingFailureReported = false;
 
   constructor(
     private readonly records: LeaderNominationRecordsService,
@@ -42,13 +49,15 @@ export class SeasonLeaderNominationsService {
 
   /**
    * Stores the nominations of every due competition. One that fails is logged
-   * and stays due, and does not stop the others.
+   * and stays due, and does not stop the others. Rejects when the due
+   * competitions cannot be listed.
    */
   async nominateDue(now: Date): Promise<LeaderNominationsOutcome> {
     let outcome: LeaderNominationsOutcome = 'done';
-    for (const competitionId of await this.records.due()) {
+    for (const competitionId of await this.listDue()) {
       try {
         await this.nominateFor(competitionId, now);
+        this.reportedCompetitions.delete(competitionId);
       } catch (error) {
         outcome = 'failed';
         this.errorLog.logError(
@@ -56,9 +65,12 @@ export class SeasonLeaderNominationsService {
           `Failed to nominate the season leaders of competition ${competitionId}`,
           error,
         );
-        this.unsentReports.push(
-          `The bot failed to nominate the season leaders of competition ${competitionId}. It tries again in a few minutes, and voting does not start before it succeeds; see the logs.`,
-        );
+        if (!this.reportedCompetitions.has(competitionId)) {
+          this.reportedCompetitions.add(competitionId);
+          this.unsentReports.push(
+            `The bot failed to nominate the season leaders of competition ${competitionId}. It retries until it succeeds, and voting does not start before then; see the logs.`,
+          );
+        }
       }
     }
     return outcome;
@@ -69,7 +81,18 @@ export class SeasonLeaderNominationsService {
    * one. Each is taken off its list first, so overlapping calls send nothing
    * twice.
    */
-  async sendPending(): Promise<void> {
+  sendPending(): Promise<void> {
+    const sending = this.send();
+    this.inFlight.add(sending);
+    const forget = () => {
+      this.inFlight.delete(sending);
+    };
+    void sending.then(forget, forget);
+    return sending;
+  }
+
+  /** Sends the waiting reports only; never rejects. */
+  async sendReports(): Promise<void> {
     for (
       let line = this.unsentReports.shift();
       line !== undefined;
@@ -77,6 +100,20 @@ export class SeasonLeaderNominationsService {
     ) {
       await this.failures.report(line);
     }
+  }
+
+  /**
+   * Sends what is waiting and resolves once every send in flight has ended, so
+   * a shutdown can wait for the posts; never rejects.
+   */
+  async settle(): Promise<void> {
+    // Adds itself to the ones in flight, and is awaited with them.
+    void this.sendPending().catch(() => undefined);
+    await Promise.allSettled(this.inFlight);
+  }
+
+  private async send(): Promise<void> {
+    await this.sendReports();
     for (
       let id = this.unpostedNominationIds.shift();
       id !== undefined;
@@ -88,6 +125,24 @@ export class SeasonLeaderNominationsService {
         );
       }
     }
+  }
+
+  private async listDue(): Promise<number[]> {
+    let due: number[];
+    try {
+      due = await this.records.due();
+    } catch (error) {
+      if (!this.listingFailureReported) {
+        this.listingFailureReported = true;
+        this.unsentReports.push(
+          'The bot failed to check which competitions need their season leaders nominated. It retries until it succeeds, and no competition moves to voting before then; see the logs.',
+        );
+      }
+      // The stage check that asked logs it.
+      throw error;
+    }
+    this.listingFailureReported = false;
+    return due;
   }
 
   private async nominateFor(competitionId: number, at: Date): Promise<void> {

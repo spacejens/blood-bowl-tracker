@@ -192,7 +192,12 @@ They are computed from match events; a trophy award recorded some other way is
 not looked at.
 
 A player gets one nomination, whose reason lists everything they lead with the
-figure, such as "Season leader: most touchdowns (7), most SPP (42)." It is made
+figure, such as "Season leader: most touchdowns (7), most SPP (42)." A category
+is worded like that only when its trophy's rule is plain: it counts what players
+did, in any position, with no consequence required and nothing excluded, and
+there is a word for what it counts (SPP from every event, or touchdowns,
+completions, fouls, kills or casualties). Otherwise the trophy's name stands in
+its place. The nomination is made
 in the bot's own name, with no match, and is separate from any nomination for a
 match.
 
@@ -201,11 +206,13 @@ there was nobody to nominate. All of a competition's leader nominations are
 stored together or not at all. A league administrator can remove one, and the
 bot does not make it again.
 
-If nominating for a competition fails, that is logged and reported in the debug
-channel, and tried again after five minutes, also after the deadline. Voting for
-that competition waits for it. A failure to find which competitions are due
-fails the whole [stage check](#stages), which is only logged and retried. A post
-that fails is reported in the debug channel, but not retried.
+If nominating for a competition fails, that is logged and tried again after
+five minutes, also after the deadline. Voting for that competition waits for it.
+A failure to find which competitions are due fails the whole
+[stage check](#stages), which is logged and retried, and no competition moves to
+voting meanwhile. Either failure is reported in the debug channel once, and
+again only if it returns after succeeding, or after a restart. A post that fails
+is reported in the debug channel, but not retried.
 
 ## Nominations channel
 
@@ -317,6 +324,7 @@ setting it later posts no old announcements.
   and a later correction changes no nomination.
 - A competition that reaches its grace period while no trophy is marked for it
   gets no season leader nominations, also not once one is.
-- A crash or restart between storing the season leaders' nominations and posting
-  them loses those posts, since shutdown does not wait for them. The nominations
-  stand.
+- A season leader nomination is posted only by the process that stored it. A
+  deploy or restart waits up to 5 seconds, after any running TP imports, for the
+  posts still to be made. A crash, a kill or posts that outlast that wait lose
+  them. The nominations stand.

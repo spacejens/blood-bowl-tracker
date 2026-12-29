@@ -18,13 +18,13 @@ import { SeasonLeaderReasonService } from './season-leader-reason.service';
 
 /**
  * The nomination stage check with its announcements and its nominations of
- * season leaders, for whatever needs to run it. The root module also stops and
- * awaits the announcements at shutdown. The clock that runs the check on a
- * schedule is provided by the root module instead, where the scheduler
- * registry is available. What a live import does for nominations is in
- * `NominationImportModule`. `ChannelMessageService`, `BotIdentityService` and
- * `DiscordBotConfigService` come from `@Global()` modules `AppModule`
- * registers.
+ * season leaders, for whatever needs to run it. The root module also stops the
+ * announcements at shutdown, and awaits them and the leaders' posts. The clock
+ * that runs the check on a schedule is provided by the root module instead,
+ * where the scheduler registry is available. What a live import does for
+ * nominations is in `NominationImportModule`. `ChannelMessageService`,
+ * `BotIdentityService` and `DiscordBotConfigService` come from `@Global()`
+ * modules `AppModule` registers.
  */
 @Module({
   imports: [
@@ -44,6 +44,10 @@ import { SeasonLeaderReasonService } from './season-leader-reason.service';
     DatabaseTimeoutService,
     ErrorLogService,
   ],
-  exports: [NominationStageCheckService, NominationAnnouncementsService],
+  exports: [
+    NominationStageCheckService,
+    NominationAnnouncementsService,
+    SeasonLeaderNominationsService,
+  ],
 })
 export class NominationsModule {}

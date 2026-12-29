@@ -1,3 +1,4 @@
+import type { TrophyAwardRuleRole } from '@blood-bowl-tracker/domain-enums';
 import { Injectable } from '@nestjs/common';
 
 import { MaxTrophyLeadersService } from './max-trophy-leaders.service';
@@ -10,8 +11,14 @@ export interface SeasonLeaderCategory {
   kind: MaxTrophyRule['awardRuleKind'];
   /** The event types counted; both lists empty means every event. */
   types: TrophyRuleEventTypes;
+  /** The event types left out of what is counted. */
+  excludedTypes: TrophyRuleEventTypes;
+  /** Whether the players who did it or those it happened to are counted. */
+  role: TrophyAwardRuleRole;
+  /** Whether only players in some positions can lead. */
+  restrictsPositions: boolean;
   figure: number;
-  /** Never empty; several when tied. */
+  /** Never empty; several when tied, in id order. */
   playerIds: number[];
 }
 
@@ -61,8 +68,14 @@ export class SeasonLeadersService {
           trophyName: rule.name,
           kind: rule.awardRuleKind,
           types: curation.types,
+          excludedTypes: curation.excludedTypes,
+          // As `MaxTrophyLeadersService` counts a rule without a role.
+          role: rule.awardRuleRole ?? 'acting',
+          restrictsPositions: curation.eligiblePositionIds !== undefined,
           figure: first.figure,
-          playerIds: leaders.map((leader) => leader.playerId),
+          playerIds: leaders
+            .map((leader) => leader.playerId)
+            .toSorted((a, b) => a - b),
         });
       }
     }

@@ -70,6 +70,9 @@ describe('SeasonLeadersService', () => {
         trophyName: 'Top Scorer',
         kind: 'max_count',
         types: touchdowns.types,
+        excludedTypes: NO_TYPES,
+        role: 'acting',
+        restrictsPositions: false,
         figure: 7,
         playerIds: [5, 6],
       },
@@ -77,6 +80,9 @@ describe('SeasonLeadersService', () => {
         trophyName: 'Most SPP',
         kind: 'max_spp_sum',
         types: NO_TYPES,
+        excludedTypes: NO_TYPES,
+        role: 'acting',
+        restrictsPositions: false,
         figure: 42,
         playerIds: [5],
       },
@@ -88,6 +94,37 @@ describe('SeasonLeadersService', () => {
       [{ rule: scorer, curation: touchdowns, competitionId: 3 }],
       [{ rule: spp, curation: everything, competitionId: 3 }],
     ]);
+  });
+
+  it('says whom and what the rule leaves out', async () => {
+    const excludedTypes = {
+      actionTypes: ['foul'],
+      consequenceTypes: [],
+    } as const;
+    rules.loadCurations.mockResolvedValue([
+      {
+        rule: { ...scorer, awardRuleRole: 'consequence' },
+        curation: { ...touchdowns, excludedTypes, eligiblePositionIds: [] },
+      },
+    ]);
+    maxLeaders.compute.mockResolvedValue([
+      { playerId: 5, teamEraId: 50, figure: 7 },
+    ]);
+
+    await expect(service.find(3)).resolves.toMatchObject([
+      { role: 'consequence', excludedTypes, restrictsPositions: true },
+    ]);
+  });
+
+  it('lists tied players in id order, however they were found', async () => {
+    maxLeaders.compute.mockResolvedValueOnce([
+      { playerId: 10, teamEraId: 100, figure: 7 },
+      { playerId: 9, teamEraId: 90, figure: 7 },
+    ]);
+
+    const [category] = await service.find(3);
+
+    expect(category?.playerIds).toEqual([9, 10]);
   });
 
   it('leaves out a category nobody wins', async () => {

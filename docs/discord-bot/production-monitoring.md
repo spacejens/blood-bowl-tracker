@@ -69,6 +69,10 @@ to Discord; exiting`** — a step after a successful gateway connection
   are still recorded, but not posted until it is fixed.
   [Announcements](nominations.md#announcements) are retried every five minutes
   (see [Season MVP nominations](nominations.md#nominations-channel)).
+- **`failed to nominate the season leaders` in the debug channel** — voting is
+  held for that competition until nominating succeeds, which the bot retries
+  every five minutes. The line is posted once, while the logs show every
+  attempt (see [Season leaders](nominations.md#season-leaders)).
 - **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and

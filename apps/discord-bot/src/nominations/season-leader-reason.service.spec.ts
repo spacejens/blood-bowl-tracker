@@ -12,6 +12,9 @@ const category = (
   trophyName: 'The Trophy',
   kind: 'max_count',
   types: { actionTypes, consequenceTypes: [] },
+  excludedTypes: { actionTypes: [], consequenceTypes: [] },
+  role: 'acting',
+  restrictsPositions: false,
   figure: 7,
   playerIds: [5],
   ...overrides,
@@ -50,6 +53,39 @@ describe('SeasonLeaderReasonService', () => {
       category(['foul'], {
         types: { actionTypes: ['foul'], consequenceTypes: ['casualty'] },
       }),
+    ],
+    ['events a player suffered', category(['death'], { role: 'consequence' })],
+    [
+      'only some positions',
+      category(['touchdown'], { restrictsPositions: true }),
+    ],
+    [
+      'excluded action types',
+      category([], {
+        kind: 'max_spp_sum',
+        excludedTypes: { actionTypes: ['foul'], consequenceTypes: [] },
+      }),
+    ],
+    [
+      'excluded consequence types',
+      category(['touchdown'], {
+        excludedTypes: { actionTypes: [], consequenceTypes: ['casualty'] },
+      }),
+    ],
+    [
+      'SPP from some events only',
+      category(['mvp_award'], { kind: 'max_spp_sum' }),
+    ],
+    [
+      'SPP that needs a consequence',
+      category([], {
+        kind: 'max_spp_sum',
+        types: { actionTypes: [], consequenceTypes: ['casualty'] },
+      }),
+    ],
+    [
+      'casualties counted together with something else',
+      category(['casualty', 'touchdown']),
     ],
   ])('names the trophy for %s', (_name, led) => {
     expect(service.reason([led])).toBe('Season leader: The Trophy (7).');

@@ -1,5 +1,6 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  competitionGroups,
   competitions,
   DB,
   eq,
@@ -132,6 +133,7 @@ describe('season leaders (real Postgres)', () => {
       tieCutoff?: number;
       actionType?: ActionType;
       nominates?: boolean;
+      leagueId?: number;
     },
   ): Promise<void> => {
     const trophy = await insertOne(
@@ -141,7 +143,9 @@ describe('season leaders (real Postgres)', () => {
           name,
           recipientKind: 'player',
           sortOrder: values.sortOrder,
-          competitionGroupId,
+          ...(values.leagueId === undefined
+            ? { competitionGroupId }
+            : { leagueId: values.leagueId }),
           awardRuleKind:
             values.actionType === undefined ? 'max_spp_sum' : 'max_count',
           awardProcedure: null,
@@ -172,6 +176,25 @@ describe('season leaders (real Postgres)', () => {
     await expect(service.find(competitionId)).resolves.toMatchObject([
       { trophyName: 'Top Scorer', figure: 2, playerIds: [scorer] },
       { trophyName: 'Most SPP', figure: 9, playerIds: [thrower] },
+    ]);
+  });
+
+  it('counts a flagged trophy awarded across the whole league', async () => {
+    const group = await insertOne(
+      db
+        .select()
+        .from(competitionGroups)
+        .where(eq(competitionGroups.id, competitionGroupId)),
+    );
+    await addTrophy('League Scorer', {
+      sortOrder: 10,
+      actionType: 'touchdown',
+      leagueId: group.leagueId,
+    });
+    const scorer = await addPlayer('Scorer', 'touchdown', [3]);
+
+    await expect(service.find(competitionId)).resolves.toMatchObject([
+      { trophyName: 'League Scorer', figure: 1, playerIds: [scorer] },
     ]);
   });
 

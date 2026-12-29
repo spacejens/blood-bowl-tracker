@@ -2,13 +2,14 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
 import { NominationAnnouncementsService } from './nominations/nomination-announcements.service';
+import { SeasonLeaderNominationsService } from './nominations/season-leader-nominations.service';
 import { TpFeedListenerService } from './tp-feed/tp-feed-listener.service';
 import { TpImportShutdownService } from './tp-import/tp-import-shutdown.service';
 
 /**
  * The longest a shutdown waits, after the TP import drain, for the TP feed
  * to post the lines its finished imports still owe, and for the nomination
- * announcements in flight (both at once). With the drain's 285 s at most, a
+ * announcements and season leader posts in flight (all at once). With the drain's 285 s at most, a
  * shutdown lasts at most 290 s, inside `fly.toml`'s `kill_timeout` (300 s).
  */
 export const SHUTDOWN_FEED_SETTLE_TIMEOUT_MS = 5_000;
@@ -28,8 +29,8 @@ interface SettlingWork {
  * claimed message that the process stops before sending is lost, while an
  * unclaimed one is sent by the next active machine's startup check.
  *
- * After the drain, the TP feed's message handling and the announcements still
- * in flight are given up to `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an
+ * After the drain, the TP feed's message handling, the announcements still in
+ * flight and the season leader nominations still to be posted are given up to `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an
  * import that finished during the wait, and the queued jobs refused behind it,
  * have their failure lines and reactions posted by the feed listener, not by
  * the drain. A failing or hanging wait is logged and never stops the shutdown.
@@ -52,6 +53,7 @@ export class ShutdownDrainService implements OnModuleDestroy {
     private readonly tpImportShutdown: TpImportShutdownService,
     private readonly feedListener: TpFeedListenerService,
     private readonly announcements: NominationAnnouncementsService,
+    private readonly leaders: SeasonLeaderNominationsService,
     private readonly errorLog: ErrorLogService,
   ) {}
 
@@ -68,6 +70,11 @@ export class ShutdownDrainService implements OnModuleDestroy {
         work: this.announcements.settle(),
         timeoutWarning: `Sending the nomination announcements did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
         failureMessage: 'Failed to wait for the nomination announcements',
+      }),
+      this.settle({
+        work: this.leaders.settle(),
+        timeoutWarning: `Posting the season leader nominations did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
+        failureMessage: 'Failed to wait for the season leader nominations',
       }),
     ]);
   }
