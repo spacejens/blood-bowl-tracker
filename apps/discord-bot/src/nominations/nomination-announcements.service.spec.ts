@@ -97,6 +97,9 @@ describe('NominationAnnouncementsService', () => {
     expect(records.claim).toHaveBeenCalledWith(first, now);
     expect(channelMessages.postMessage).not.toHaveBeenCalled();
     expect(records.release).not.toHaveBeenCalled();
+    expect(Logger.prototype.log).toHaveBeenCalledWith(
+      'Nomination announcement for competition 32 (opening) recorded as sent without posting: no nominations channel is configured',
+    );
   });
 
   it('releases a message it could not post, and still posts the next', async () => {

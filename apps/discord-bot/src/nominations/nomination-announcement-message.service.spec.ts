@@ -44,4 +44,16 @@ describe('NominationAnnouncementMessageService', () => {
       });
     },
   );
+
+  it('keeps a competition name from rendering as a disguised link', () => {
+    expect(
+      service.build({
+        kind: 'opening',
+        competitionId: 32,
+        competitionName: '[a](https://a.example) [b](https://b.example)',
+      }).content,
+    ).toBe(
+      'Nominations for **\\[a](https://a.example) \\[b](https://b.example)** are now open. Nominate a player with `/nominate`.',
+    );
+  });
 });

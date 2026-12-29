@@ -99,20 +99,26 @@ export class NominationStageCheckService implements OnModuleInit {
 
   /**
    * Announcements that outlast the limit carry on by themselves. That is safe
-   * next to a later check, since each message is claimed before it is sent.
+   * next to a later check, since each message is claimed before it is sent. A
+   * retry is armed at the limit, and again by the work itself if it fails: a
+   * later check may have replaced the first one while the message was still
+   * claimed.
    */
   private async announceWithTimeLimit(): Promise<void> {
     try {
+      const work = this.announcements.announceDue().then((result) => {
+        if (result === 'failed') {
+          this.armRetry();
+        }
+        return result;
+      });
       const outcome = await this.databaseTimeout.run<
         AnnouncementsOutcome | 'timed_out'
-      >(this.announcements.announceDue(), 'timed_out', ANNOUNCE_TIME_LIMIT_MS);
+      >(work, 'timed_out', ANNOUNCE_TIME_LIMIT_MS);
       if (outcome === 'timed_out') {
         throw new Error(
           `Nomination announcements did not finish within ${ANNOUNCE_TIME_LIMIT_MS} ms`,
         );
-      }
-      if (outcome === 'failed') {
-        this.armRetry();
       }
     } catch (error) {
       this.armRetry();

@@ -37,7 +37,8 @@ deliberate exception (see Rules).
 - **Nomination announcements.** `NominationAnnouncementRecordsService` lists the
   messages about nominations opening and closing soon that are still to be
   sent, from stored state. The caller claims one before sending it and releases
-  it if sending fails, so none is sent twice. Also exported through
+  it if sending fails, so concurrent runs never both send it. Also exported
+  through
   `NominationStagesModule`.
 - **Nominations.** `NominationRecordsService` stores and removes nominations and
   records the id of each one's post in the nominations channel. It decides by

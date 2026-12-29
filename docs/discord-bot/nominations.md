@@ -40,7 +40,9 @@ run one at a time, and neither a live import nor
 [`/opennominations`](slash-commands/open-nominations.md) waits for them.
 
 After each successful check the bot sends the
-[announcements](#announcements) that are due.
+[announcements](#announcements) that are due. They get 60 seconds, and later
+checks wait for them up to that; slower ones carry on by themselves, and the
+check is retried as above.
 
 ## Opening automatically
 
@@ -180,7 +182,8 @@ before sending it (`open_announced_at` and `grace_announced_at`). If sending
 fails, it takes that back, logs the error and runs the check again after five
 minutes, or sooner if one is already due, for as long as the stage lasts. A bot
 stopped between recording and sending loses that message, which is preferred
-over posting it twice.
+over posting it twice. It can still be repeated if Discord creates it but the
+response is lost, since that counts as a failure to send.
 
 Without `NOMINATIONS_DISCORD_CHANNEL_ID`, messages are recorded as sent, so
 setting it later posts no old announcements.

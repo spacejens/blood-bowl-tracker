@@ -22,14 +22,19 @@ export class NominationTextService {
     return reason.replace(/\s+/gv, ' ').trim();
   }
 
-  /**
-   * A reason for text that renders markdown, shown as it was written. Every
-   * `[` is escaped, so none of it becomes a link disguised by other text
-   * (`escapeMarkdown`'s own `maskedLink` misses all but the first of several).
-   * At most twice as long as the reason.
-   */
+  /** A reason for text that renders markdown, shown as it was written. */
   markdownReason(reason: string): string {
-    return escapeMarkdown(this.reason(reason)).replaceAll('[', '\\[');
+    return this.literalMarkdown(this.reason(reason));
+  }
+
+  /**
+   * Text for where markdown renders, shown as it was written. Every `[` is
+   * escaped, so none of it becomes a link disguised by other text
+   * (`escapeMarkdown`'s own `maskedLink` misses all but the first of several).
+   * At most twice as long as the text.
+   */
+  literalMarkdown(text: string): string {
+    return escapeMarkdown(text).replaceAll('[', '\\[');
   }
 
   /** A match by its name and the UTC date it was played. */

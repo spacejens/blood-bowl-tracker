@@ -337,5 +337,26 @@ describe('NominationStageCheckService', () => {
         expect.any(Function),
       );
     });
+
+    it('arms a retry when announcements fail after the time limit', async () => {
+      const late = Promise.withResolvers<'failed'>();
+      announcements.announceDue.mockReturnValueOnce(late.promise);
+      databaseTimeout.run.mockImplementationOnce(async (work) => work);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+      await service.check();
+      // A later check replaces the retry armed at the time limit.
+      await service.check();
+      expect(timer.clear).toHaveBeenCalledTimes(2);
+      timer.armIfSooner.mockClear();
+
+      late.resolve('failed');
+
+      await vi.waitFor(() => {
+        expect(timer.armIfSooner).toHaveBeenCalledWith(
+          300_000,
+          expect.any(Function),
+        );
+      });
+    });
   });
 });

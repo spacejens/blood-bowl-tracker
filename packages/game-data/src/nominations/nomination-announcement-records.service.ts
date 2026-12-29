@@ -39,8 +39,8 @@ interface AnnouncedColumns {
 
 /**
  * Finds the nomination messages still to be sent and records which are. They
- * follow from stored state, not from which stage change just happened, so
- * none is lost to a restart.
+ * follow from stored state, not from which stage change just happened, so a
+ * stage change missed during a restart is still announced.
  *
  * A message is claimed before it is sent and released if sending fails. The
  * claim is conditional, so concurrent callers never send one twice.

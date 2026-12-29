@@ -13,9 +13,9 @@ export type AnnouncementsOutcome = 'done' | 'failed';
 
 /**
  * Tells the nominations channel when nominations open and when they are about
- * to close. Each message is claimed before it is sent, so none is posted
- * twice; a process killed in between loses it. One that cannot be sent is
- * released, for a later run to try again.
+ * to close. Each message is claimed before it is sent, so concurrent runs
+ * never both post it; a process killed in between loses it. One that cannot be
+ * sent is released, for a later run to try again.
  *
  * Without a nominations channel a message is claimed all the same, so setting
  * the channel later posts no old announcements.
@@ -73,6 +73,9 @@ export class NominationAnnouncementsService {
     }
     const channelId = this.config.getNominationsDiscordChannelId();
     if (channelId === undefined) {
+      this.logger.log(
+        `Nomination announcement for competition ${competitionId} (${announcement.kind}) recorded as sent without posting: no nominations channel is configured`,
+      );
       return 'done';
     }
     try {

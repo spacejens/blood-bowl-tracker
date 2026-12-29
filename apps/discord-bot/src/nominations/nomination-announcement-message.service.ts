@@ -1,7 +1,7 @@
 import type { DueNominationAnnouncement } from '@blood-bowl-tracker/game-data';
 import { Injectable } from '@nestjs/common';
 import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
-import { escapeMarkdown, time, TimestampStyles } from 'discord.js';
+import { time, TimestampStyles } from 'discord.js';
 
 import { NominationTextService } from './nomination-text.service';
 
@@ -36,7 +36,7 @@ export class NominationAnnouncementMessageService {
   }
 
   private news(announcement: DueNominationAnnouncement): string {
-    const name = `**${escapeMarkdown(announcement.competitionName)}**`;
+    const name = `**${this.text.literalMarkdown(announcement.competitionName)}**`;
     switch (announcement.kind) {
       case 'opening':
         return `Nominations for ${name} are now open.`;
