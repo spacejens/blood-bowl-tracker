@@ -11,8 +11,8 @@ which describes how a fact path is chosen and which scope options apply.
   coaches, competitions (with a season/cup breakdown), competition groups,
   trophies, [Season MVP nominations](../nominations.md) (with a breakdown into
   those made by users and by the bot), teams, players, matches, and match
-  events. Removed nominations are not counted; the others count whatever stage
-  their competition is in.
+  events. Season MVP nominations are counted whatever stage their competition
+  is in, except removed ones, which are never counted.
   When an era is selected the title gains the usual `— <era>` suffix and the
   body changes: Leagues and Eras both read 1 (intentionally kept, rather than
   dropped, for a consistent line set between all-time and era-scoped output);
@@ -24,7 +24,9 @@ which describes how a fact path is chosen and which scope options apply.
   itself; Rules sets becomes the count of the era's own rules sets (not a
   name list); and Races, Positions, Skills, Keywords, Coaches, Competitions,
   Competition groups, Trophies, Season MVP nominations, Teams, Players, Matches,
-  and Match events are each scoped to the selected era.
+  and Match events are each scoped to the selected era. The league and
+  competition views count the same things scoped to the selected league or
+  competition.
 
 ## Coaches
 
