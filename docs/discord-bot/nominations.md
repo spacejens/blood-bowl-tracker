@@ -324,11 +324,12 @@ setting it later posts no old announcements.
   places is unknown: TP gives no single number, or the competition has not been
   imported from TP since the bot began storing it. BBL has no such number, so it
   is unknown for every season only BBL describes.
-- Season leaders are nominated from what is stored when the grace period starts.
-  A match whose events were incomplete then counts as far as it was imported,
-  and a later correction changes no nomination.
-- A competition that reaches its grace period while no trophy is marked for it
-  gets no season leader nominations, also not once one is.
+- Season leaders are nominated from what is stored when their nominations are
+  successfully stored, which is normally when the grace period starts; a retry
+  finds them again. A match whose events are incomplete then counts as far as it
+  was imported, and a later correction changes no nomination.
+- A competition whose season leaders are dealt with while no trophy is marked
+  for it gets no season leader nominations, also not once one is.
 - A season leader nomination is posted only by the process that stored it. A
   deploy or restart waits up to 5 seconds, after any running TP imports, for the
   nominations being stored and the posts still to be made. A crash, a kill or

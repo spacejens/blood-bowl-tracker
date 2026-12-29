@@ -333,8 +333,9 @@ in step with batch 001. It applies after batch 024, in a plain `apply`.
 Marks six Major Season trophies as ones whose leaders the bot
 [nominates](../discord-bot/nominations.md) when the grace period starts
 (`nominatesSeasonLeaders`): Top Scorer, Most Violent Player, Deadliest Player,
-Top Fouler, Top Thrower and Most SPP. A competition that reaches its grace
-period before this batch is applied gets no such nominations, then or later.
+Top Fouler, Top Thrower and Most SPP. A competition whose season
+leaders the bot has already dealt with (normally when its grace period started)
+before this batch is applied gets no such nominations, then or later.
 The entries restate batch 001's, award rules and external ids included, because
 the processor writes an omitted rule column as null, and state no sort order, so
 the ones batch 019 curates stay; `curated-data-batch-026.spec.ts` keeps them in
