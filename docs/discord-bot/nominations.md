@@ -34,15 +34,23 @@ the meantime, sets the timer again for one still running, and covers a 01:00 UTC
 run that the deployment spanned. A stopping machine cancels its timer and sets no
 new one.
 
+Each check does this in order:
+
+1. starts the grace periods that are due
+2. [nominates the season leaders](#season-leaders) of each competition in
+   `grace` where that is not done yet
+3. starts voting where the grace period is over and step 2 is done
+
 A check that fails, or takes longer than 30 seconds, is logged and retried after
 five minutes, or sooner if the timer is already set to run before that. Checks
 run one at a time, and neither a live import nor
 [`/opennominations`](slash-commands/open-nominations.md) waits for them.
 
 After each successful check the bot sends the
-[announcements](#announcements) that are due. They get 60 seconds, and later
-checks wait for them up to that; slower ones carry on by themselves, and the
-check is retried as above.
+[announcements](#announcements) that are due, and then posts the season leaders'
+nominations. Each of the two gets 60 seconds, and later checks wait for them up
+to that; slower ones carry on by themselves. Slow announcements also have the
+check retried as above.
 
 ## Opening automatically
 
@@ -96,8 +104,9 @@ a match missing from the database never moves on without it.
 The deadline is the time the check notices this plus
 `NOMINATION_GRACE_PERIOD_HOURS` (a positive whole number of at most 8760, 2 by
 default). It is stored, so changing the setting does not move a grace period
-that has already started. When the deadline is reached, the bot moves the
-competition to `voting`.
+that has already started. When the deadline is reached, people can no longer
+nominate, and the bot moves the competition to `voting` once its
+[season leaders](#season-leaders) are nominated.
 
 ## Nominating
 
@@ -121,12 +130,12 @@ A star player never can. Any other player can when either holds:
 
 ## Nominations by the bot
 
-The bot nominates players who did something rare in a match. It looks at each
-match that a live import newly records as played: one not stored before, or one
-stored as planned. It waits until an import has brought all of the match's
-events, and nominates only if the competition takes nominations at that time. A
-competition the same import opened counts. Bulk imports never lead to
-nominations.
+The bot nominates players who did something rare in a match, and the
+[season leaders](#season-leaders). For the former it looks at each match that a
+live import newly records as played: one not stored before, or one stored as
+planned. It waits until an import has brought all of the match's events, and
+nominates only if the competition takes nominations at that time. A competition
+the same import opened counts. Bulk imports never lead to these nominations.
 
 | Feat                   | Rule                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------- |
@@ -166,6 +175,37 @@ Anyone can add a nomination the bot missed with
 A nomination the bot fails to make, or makes but cannot post, is reported in
 the debug channel. A match that did not import all its events is not reported
 there; the import itself reports its errors.
+
+### Season leaders
+
+When a competition's grace period starts, the bot also nominates the players who
+led it. Which categories count is curated: those of the trophies marked
+`nominatesSeasonLeaders` (see
+[Trophies section](../import-manual/trophies.md)) that are scoped to the
+competition's group or league. For Major Season they are touchdowns, casualties,
+kills, fouls, completions and SPP.
+
+The leaders are found by the rules that award those trophies, so the two agree:
+star players do not count, and a category where nobody has anything, or where
+more players tie than the trophy allows (4 for those above), nominates nobody.
+They are computed from match events; a trophy award recorded some other way is
+not looked at.
+
+A player gets one nomination, whose reason lists everything they lead with the
+figure, such as "Season leader: most touchdowns (7), most SPP (42)." It is made
+in the bot's own name, with no match, and is separate from any nomination for a
+match.
+
+This happens once per competition, recorded in `leaders_nominated_at`, also when
+there was nobody to nominate. All of a competition's leader nominations are
+stored together or not at all. A league administrator can remove one, and the
+bot does not make it again.
+
+If nominating for a competition fails, that is logged and reported in the debug
+channel, and tried again after five minutes, also after the deadline. Voting for
+that competition waits for it. A failure to find which competitions are due
+fails the whole [stage check](#stages), which is only logged and retried. A post
+that fails is reported in the debug channel, but not retried.
 
 ## Nominations channel
 
@@ -272,3 +312,11 @@ setting it later posts no old announcements.
   places is unknown: TP gives no single number, or the competition has not been
   imported from TP since the bot began storing it. BBL has no such number, so it
   is unknown for every season only BBL describes.
+- Season leaders are nominated from what is stored when the grace period starts.
+  A match whose events were incomplete then counts as far as it was imported,
+  and a later correction changes no nomination.
+- A competition that reaches its grace period while no trophy is marked for it
+  gets no season leader nominations, also not once one is.
+- A crash or restart between storing the season leaders' nominations and posting
+  them loses those posts, since shutdown does not wait for them. The nominations
+  stand.
