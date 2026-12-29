@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { NominationAnnouncementsService } from './nominations/nomination-announcements.service';
 import {
   SHUTDOWN_FEED_SETTLE_TIMEOUT_MS,
   ShutdownDrainService,
@@ -48,6 +49,7 @@ describe('ShutdownDrainService', () => {
   let service: ShutdownDrainService;
   let tpImportShutdown: MockProxy<TpImportShutdownService>;
   let feedListener: MockProxy<TpFeedListenerService>;
+  let announcements: MockProxy<NominationAnnouncementsService>;
   let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
@@ -62,6 +64,11 @@ describe('ShutdownDrainService', () => {
       destroyed.push('feed settled');
       return Promise.resolve();
     });
+    announcements = mock<NominationAnnouncementsService>();
+    announcements.stopClaiming.mockImplementation(() => {
+      destroyed.push('stop claiming');
+    });
+    announcements.settle.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const moduleRef = await Test.createTestingModule({
@@ -69,6 +76,10 @@ describe('ShutdownDrainService', () => {
         ShutdownDrainService,
         { provide: TpImportShutdownService, useValue: tpImportShutdown },
         { provide: TpFeedListenerService, useValue: feedListener },
+        {
+          provide: NominationAnnouncementsService,
+          useValue: announcements,
+        },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
@@ -106,6 +117,10 @@ describe('ShutdownDrainService', () => {
         ShutdownDrainService,
         { provide: TpImportShutdownService, useValue: tpImportShutdown },
         { provide: TpFeedListenerService, useValue: feedListener },
+        {
+          provide: NominationAnnouncementsService,
+          useValue: announcements,
+        },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
@@ -114,6 +129,7 @@ describe('ShutdownDrainService', () => {
     await moduleRef.close();
 
     expect(destroyed).toEqual([
+      'stop claiming',
       'drain',
       'feed settled',
       'leader lock',
@@ -192,6 +208,53 @@ describe('ShutdownDrainService', () => {
     expect(errorLog.logError).toHaveBeenCalledWith(
       service['logger'],
       "Failed to wait for the TP feed's last lines",
+      error,
+    );
+  });
+
+  it('waits for the announcements in flight', async () => {
+    const sending: PromiseWithResolvers<void> = Promise.withResolvers();
+    announcements.settle.mockReturnValue(sending.promise);
+    let done = false;
+
+    const destroying = service.onModuleDestroy().then(() => {
+      done = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(done).toBe(false);
+    sending.resolve();
+    await destroying;
+
+    expect(done).toBe(true);
+    expect(Logger.prototype.warn).not.toHaveBeenCalled();
+  });
+
+  it('waits for the feed and the announcements within one shared bound', async () => {
+    vi.useFakeTimers();
+    feedListener.settle.mockReturnValue(new Promise<void>(() => undefined));
+    announcements.settle.mockReturnValue(new Promise<void>(() => undefined));
+    let done = false;
+
+    const destroying = service.onModuleDestroy().then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(SHUTDOWN_FEED_SETTLE_TIMEOUT_MS);
+    await destroying;
+
+    expect(done).toBe(true);
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      `Sending the nomination announcements did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
+    );
+  });
+
+  it('never rejects when waiting for the announcements fails', async () => {
+    const error = new Error('boom');
+    announcements.settle.mockRejectedValue(error);
+
+    await expect(service.onModuleDestroy()).resolves.toBeUndefined();
+    expect(errorLog.logError).toHaveBeenCalledWith(
+      service['logger'],
+      'Failed to wait for the nomination announcements',
       error,
     );
   });

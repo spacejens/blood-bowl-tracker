@@ -162,4 +162,71 @@ describe('NominationAnnouncementsService', () => {
       failure,
     );
   });
+
+  describe('at shutdown', () => {
+    it('claims nothing once shutdown has begun', async () => {
+      service.stopClaiming();
+
+      await expect(service.announceDue()).resolves.toBe('done');
+
+      expect(records.claim).not.toHaveBeenCalled();
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+
+    it('claims no further message once shutdown begins during a send', async () => {
+      records.due.mockResolvedValue([first, second]);
+      channelMessages.postMessage.mockImplementationOnce(() => {
+        service.stopClaiming();
+        return Promise.resolve('900');
+      });
+
+      await expect(service.announceDue()).resolves.toBe('done');
+
+      expect(records.claim.mock.calls).toEqual([[first, now]]);
+      expect(records.release).not.toHaveBeenCalled();
+    });
+
+    it('releases a message claimed while shutdown began', async () => {
+      records.claim.mockImplementationOnce(() => {
+        service.stopClaiming();
+        return Promise.resolve(true);
+      });
+
+      await expect(service.announceDue()).resolves.toBe('done');
+
+      expect(records.release.mock.calls).toEqual([[first]]);
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+
+    it('settles only once the runs in flight have ended', async () => {
+      const sending = Promise.withResolvers<string>();
+      channelMessages.postMessage.mockReturnValue(sending.promise);
+      const runs = [service.announceDue(), service.announceDue()];
+      let settled = false;
+      const settling = service.settle().then(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(settled).toBe(false);
+
+      sending.resolve('900');
+      await settling;
+
+      await expect(Promise.all(runs)).resolves.toEqual(['done', 'done']);
+    });
+
+    it('settles without rejecting when a run rejects', async () => {
+      const error = new Error('log down');
+      records.due.mockRejectedValue(failure);
+      errorLog.logError.mockImplementation(() => {
+        throw error;
+      });
+      const run = service.announceDue();
+
+      await expect(service.settle()).resolves.toBeUndefined();
+      await expect(run).rejects.toBe(error);
+    });
+  });
 });

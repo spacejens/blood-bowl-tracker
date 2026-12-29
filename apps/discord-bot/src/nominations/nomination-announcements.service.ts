@@ -17,12 +17,18 @@ export type AnnouncementsOutcome = 'done' | 'failed';
  * never both post it; a process killed in between loses it. One that cannot be
  * sent is released, for a later run to try again.
  *
+ * Once shutdown has begun nothing more is claimed, so the next active machine
+ * sends what is left, and `settle` lets the shutdown wait for a send already
+ * under way.
+ *
  * Without a nominations channel a message is claimed all the same, so setting
  * the channel later posts no old announcements.
  */
 @Injectable()
 export class NominationAnnouncementsService {
   private readonly logger = new Logger(NominationAnnouncementsService.name);
+  private readonly inFlight = new Set<Promise<AnnouncementsOutcome>>();
+  private stopping = false;
 
   constructor(
     private readonly config: DiscordBotConfigService,
@@ -34,7 +40,33 @@ export class NominationAnnouncementsService {
   ) {}
 
   /** Sends every due message. Failures are logged and reported, not thrown. */
-  async announceDue(): Promise<AnnouncementsOutcome> {
+  announceDue(): Promise<AnnouncementsOutcome> {
+    const run = this.sendDue();
+    this.inFlight.add(run);
+    const forget = () => {
+      this.inFlight.delete(run);
+    };
+    void run.then(forget, forget);
+    return run;
+  }
+
+  /** Claims nothing from now on, for the rest of the process's life. */
+  stopClaiming(): void {
+    this.stopping = true;
+  }
+
+  /** Resolves once the runs now in flight have ended; never rejects. */
+  async settle(): Promise<void> {
+    await Promise.allSettled(this.inFlight);
+  }
+
+  // A method, so the compiler does not take the flag to be unchanged across
+  // an await.
+  private isStopping(): boolean {
+    return this.stopping;
+  }
+
+  private async sendDue(): Promise<AnnouncementsOutcome> {
     let due: DueNominationAnnouncement[];
     try {
       due = await this.records.due(this.clock.now());
@@ -59,6 +91,9 @@ export class NominationAnnouncementsService {
     announcement: DueNominationAnnouncement,
   ): Promise<AnnouncementsOutcome> {
     const { competitionId } = announcement;
+    if (this.isStopping()) {
+      return 'done';
+    }
     try {
       if (!(await this.records.claim(announcement, this.clock.now()))) {
         return 'done';
@@ -76,6 +111,11 @@ export class NominationAnnouncementsService {
       this.logger.log(
         `Nomination announcement for competition ${competitionId} (${announcement.kind}) recorded as sent without posting: no nominations channel is configured`,
       );
+      return 'done';
+    }
+    // Shutdown may have begun during the claim, leaving too little time to send.
+    if (this.isStopping()) {
+      await this.release(announcement);
       return 'done';
     }
     try {

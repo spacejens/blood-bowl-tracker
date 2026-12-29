@@ -17,7 +17,8 @@ import { NominationTextService } from './nomination-text.service';
 
 /**
  * The nomination stage check with its announcements, for whatever needs to run
- * it, and what a live import does for nominations. The clock that runs the
+ * it, and what a live import does for nominations. The root module also stops
+ * and awaits the announcements at shutdown. The clock that runs the
  * check on a schedule is provided by the root module instead, where the
  * scheduler registry is available. `ChannelMessageService` and
  * `DiscordBotConfigService` come from `@Global()` modules `AppModule`
@@ -36,6 +37,10 @@ import { NominationTextService } from './nomination-text.service';
     DatabaseTimeoutService,
     ErrorLogService,
   ],
-  exports: [NominationStageCheckService, NominationImportService],
+  exports: [
+    NominationStageCheckService,
+    NominationImportService,
+    NominationAnnouncementsService,
+  ],
 })
 export class NominationsModule {}

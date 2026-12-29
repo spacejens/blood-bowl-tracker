@@ -13,6 +13,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
+import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationsModule } from './nominations.module';
 
@@ -65,6 +66,15 @@ describe('NominationsModule across a deploy', () => {
         StubDiscordClientModule,
         NominationsModule,
       ],
+      providers: [
+        // Resolves only what the module exports, as the root module does.
+        {
+          provide: 'ROOT_ANNOUNCEMENTS',
+          useFactory: (announcements: NominationAnnouncementsService) =>
+            announcements,
+          inject: [NominationAnnouncementsService],
+        },
+      ],
     })
       .overrideProvider(DB)
       .useValue(mockDb().db)
@@ -77,6 +87,8 @@ describe('NominationsModule across a deploy', () => {
     return {
       moduleRef,
       stageCheck: moduleRef.get(NominationStageCheckService),
+      announcer:
+        moduleRef.get<NominationAnnouncementsService>('ROOT_ANNOUNCEMENTS'),
     };
   }
 
@@ -113,6 +125,20 @@ describe('NominationsModule across a deploy', () => {
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     expect(announcements.due).toHaveBeenCalledTimes(2);
+    await moduleRef.close();
+  });
+
+  it('claims nothing in a check once the root has stopped claiming', async () => {
+    announcements.due.mockResolvedValue([
+      { kind: 'opening', competitionId: 32, competitionName: 'Season 32' },
+    ]);
+    const { moduleRef, stageCheck, announcer } = await start();
+
+    announcer.stopClaiming();
+    await stageCheck.check();
+
+    expect(announcements.due).toHaveBeenCalledTimes(1);
+    expect(announcements.claim).not.toHaveBeenCalled();
     await moduleRef.close();
   });
 
