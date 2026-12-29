@@ -17,6 +17,7 @@ import {
   KeywordsQueriesModule,
   LeaguesQueriesModule,
   MatchesQueriesModule,
+  NominationsQueriesModule,
   OnThisDateModule,
   OnThisDateScheduledMatchesModule,
   PlayerContextNamesModule,
@@ -109,6 +110,7 @@ const GAME_DATA_MODULES = [
   KeywordsQueriesModule,
   ExternalSystemsQueriesModule,
   MatchesQueriesModule,
+  NominationsQueriesModule,
   RulesSetsQueriesModule,
   TrophiesQueriesModule,
 ];

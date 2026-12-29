@@ -1,5 +1,6 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { CompetitionsService } from '@blood-bowl-tracker/game-data';
+import type { NominationCounts } from '@blood-bowl-tracker/game-data-queries';
 import {
   CoachesQueriesService,
   CompetitionGroupsQueriesService,
@@ -9,6 +10,7 @@ import {
   KeywordsQueriesService,
   LeaguesQueriesService,
   MatchesQueriesService,
+  NominationsQueriesService,
   PlayersQueriesService,
   PositionsQueriesService,
   RacesQueriesService,
@@ -54,6 +56,7 @@ interface StatsSummaryValues {
    */
   competitionGroups: number;
   trophies: number;
+  nominations: NominationCounts;
   teams: number;
   players: number;
   matches: number;
@@ -69,6 +72,7 @@ interface ScopedCounts {
   keywords: number;
   coaches: number;
   trophies: number;
+  nominations: NominationCounts;
   teams: number;
   players: number;
   matches: number;
@@ -117,6 +121,7 @@ export class StatsSummaryFactsService {
     private readonly competitionsQueries: CompetitionsQueriesService,
     private readonly competitionGroupsQueries: CompetitionGroupsQueriesService,
     private readonly trophiesQueries: TrophiesQueriesService,
+    private readonly nominationsQueries: NominationsQueriesService,
     private readonly teamsQueries: TeamsQueriesService,
     private readonly playersQueries: PlayersQueriesService,
     private readonly matchesQueries: MatchesQueriesService,
@@ -131,6 +136,11 @@ export class StatsSummaryFactsService {
     cups: number,
   ): string {
     return `${this.numbers.count(total)} (${this.numbers.counted(seasons, 'season')}, ${this.numbers.counted(cups, 'cup')})`;
+  }
+
+  /** `12 (8 by users, 4 by the bot)`. */
+  private nominationsLine({ byUsers, byBot }: NominationCounts): string {
+    return `${this.numbers.count(byUsers + byBot)} (${this.numbers.count(byUsers)} by users, ${this.numbers.count(byBot)} by the bot)`;
   }
 
   async resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
@@ -161,6 +171,7 @@ export class StatsSummaryFactsService {
       `Competitions: ${values.competitions}`,
       `Competition groups: ${this.numbers.count(values.competitionGroups)}`,
       `Trophies: ${this.numbers.count(values.trophies)}`,
+      `Season MVP nominations: ${this.nominationsLine(values.nominations)}`,
       `Teams: ${this.numbers.count(values.teams)}`,
       `Players: ${this.numbers.count(values.players)}`,
       `Matches: ${this.numbers.count(values.matches)}`,
@@ -186,6 +197,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -205,6 +217,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup'),
       this.competitionGroupsQueries.countAll(),
       this.trophiesQueries.countAll(),
+      this.nominationsQueries.countByNominator(),
       this.teamsQueries.countAll(),
       this.playersQueries.countAll(),
       this.matchesQueries.countAll(),
@@ -225,6 +238,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -268,6 +282,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -285,6 +300,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup', eraId),
       this.competitionGroupsQueries.countByEra(eraId),
       this.trophiesQueries.countByEra(eraId),
+      this.nominationsQueries.countByNominator({ eraId }),
       this.teamsQueries.countByEra(eraId),
       this.playersQueries.countByEra(eraId),
       this.matchesQueries.countByEra(eraId),
@@ -303,6 +319,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -347,6 +364,7 @@ export class StatsSummaryFactsService {
       keywords,
       coaches,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -360,6 +378,9 @@ export class StatsSummaryFactsService {
       this.keywordsQueries.countByCompetition(competition.id),
       this.coachesQueries.countByCompetition(competition.id),
       this.trophiesQueries.countByCompetition(competition.id),
+      this.nominationsQueries.countByNominator({
+        competitionId: competition.id,
+      }),
       this.teamsQueries.countByCompetition(competition.id),
       this.playersQueries.countByCompetition(competition.id),
       this.matchesQueries.countByCompetition(competition.id),
@@ -374,6 +395,7 @@ export class StatsSummaryFactsService {
       keywords,
       coaches,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -429,6 +451,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,
@@ -447,6 +470,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup', undefined, leagueId),
       this.competitionGroupsQueries.countByLeague(leagueId),
       this.trophiesQueries.countByLeague(leagueId),
+      this.nominationsQueries.countByNominator({ leagueId }),
       this.teamsQueries.countByLeague(leagueId),
       this.playersQueries.countByLeague(leagueId),
       this.matchesQueries.countByLeague(leagueId),
@@ -466,6 +490,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      nominations,
       teams,
       players,
       matches,

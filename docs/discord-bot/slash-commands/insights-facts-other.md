@@ -7,8 +7,12 @@ which describes how a fact path is chosen and which scope options apply.
 ## Stats
 
 - `stats` — a combined embed of entity counts (title "Statistics"): leagues,
-  eras, external systems, rules sets, races, positions, coaches, competitions
-  (with a season/cup breakdown), teams, players, matches, and match events.
+  eras, external systems, rules sets, races, positions, skills, keywords,
+  coaches, competitions (with a season/cup breakdown), competition groups,
+  trophies, [Season MVP nominations](../nominations.md) (with a breakdown into
+  those made by users and by the bot), teams, players, matches, and match
+  events. Removed nominations are not counted; the others count whatever stage
+  their competition is in.
   When an era is selected the title gains the usual `— <era>` suffix and the
   body changes: Leagues and Eras both read 1 (intentionally kept, rather than
   dropped, for a consistent line set between all-time and era-scoped output);
@@ -18,9 +22,9 @@ which describes how a fact path is chosen and which scope options apply.
   `Name` system, and excluding systems only referenced through a coach (e.g.
   a coach's [NAF](../../glossary.md#naf) number), since those describe the coach rather than the era
   itself; Rules sets becomes the count of the era's own rules sets (not a
-  name list); and Races, Positions,
-  Coaches, Competitions, Teams, Players, Matches, and Match events are each
-  scoped to the selected era.
+  name list); and Races, Positions, Skills, Keywords, Coaches, Competitions,
+  Competition groups, Trophies, Season MVP nominations, Teams, Players, Matches,
+  and Match events are each scoped to the selected era.
 
 ## Coaches
 
