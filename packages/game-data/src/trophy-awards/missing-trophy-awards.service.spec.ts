@@ -69,13 +69,7 @@ async function makeService(
   });
   mocks.rules.findComputable.mockResolvedValue([...applicable]);
   mocks.rules.loadCurations.mockResolvedValue(
-    applicable
-      .filter(
-        ({ id, awardRuleKind }) =>
-          awardRuleKind === 'career_threshold' ||
-          !awardedTrophyIds.includes(id),
-      )
-      .map((rule) => ({ rule, curation })),
+    applicable.map((rule) => ({ rule, curation })),
   );
   mocks.maxLeaders.compute.mockResolvedValue([]);
   mocks.careerThreshold.compute.mockResolvedValue([]);
@@ -175,6 +169,9 @@ describe('MissingTrophyAwardsService', () => {
       [maxRule, careerRule],
       [10, 12],
     );
+    mocks.rules.loadCurations.mockResolvedValue([
+      { rule: careerRule, curation },
+    ]);
 
     await service.computeMissingAwards(3);
 
@@ -211,6 +208,32 @@ describe('MissingTrophyAwardsService', () => {
     } as never);
 
     await expect(service.computeMissingAwards(3)).resolves.toEqual(nothing);
+  });
+
+  it('accumulates the count and lists only the trophies that created awards, in order', async () => {
+    const otherMaxRule: MaxTrophyRule = { ...maxRule, id: 11 };
+    const { service, mocks } = await makeService([
+      maxRule,
+      otherMaxRule,
+      careerRule,
+    ]);
+    mocks.maxLeaders.compute
+      .mockResolvedValueOnce([{ playerId: 5, teamEraId: 50, figure: 7 }])
+      .mockResolvedValueOnce([{ playerId: 6, teamEraId: 60, figure: 4 }]);
+    mocks.careerThreshold.compute.mockResolvedValue([
+      { playerId: 7, teamEraId: 70 },
+      { playerId: 8, teamEraId: 80 },
+    ]);
+    mocks.trophyAwards.upsert.mockResolvedValueOnce({
+      trophyAward: { id: 1 },
+      created: false,
+    } as never);
+
+    await expect(service.computeMissingAwards(3)).resolves.toEqual({
+      competitionId: 3,
+      createdAwardCount: 3,
+      awardedTrophyIds: [11, 12],
+    });
   });
 
   it('does nothing for a competition that does not exist', async () => {

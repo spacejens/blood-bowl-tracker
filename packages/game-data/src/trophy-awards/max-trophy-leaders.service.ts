@@ -44,11 +44,18 @@ export class MaxTrophyLeadersService {
       eligiblePositionIds: curation.eligiblePositionIds,
       tieCutoff: rule.awardRuleTieCutoff ?? 1,
     };
-    return rule.awardRuleKind === 'max_count'
-      ? this.maxCount.compute(options)
-      : this.maxSppSum.compute({
+    switch (rule.awardRuleKind) {
+      case 'max_count':
+        return this.maxCount.compute(options);
+      case 'max_spp_sum':
+        return this.maxSppSum.compute({
           ...options,
           excludedTypes: curation.excludedTypes,
         });
+      default: {
+        const unreachable: never = rule.awardRuleKind;
+        throw new Error(`Unknown max rule kind: ${String(unreachable)}`);
+      }
+    }
   }
 }
