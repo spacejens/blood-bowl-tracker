@@ -101,6 +101,18 @@ describe('NominationBallotMessageService', () => {
     expect(text).not.toContain('custom_id');
   });
 
+  it('says on every part that voting is over', () => {
+    const parts = service
+      .build(long, { status: 'over' })
+      .map((b) => JSON.stringify(b));
+
+    expect(parts.length).toBeGreaterThan(1);
+    for (const part of parts) {
+      expect(part).toContain('**Voting is over.**');
+      expect(part).not.toContain('custom_id');
+    }
+  });
+
   it('numbers the parts and puts the button on the last one only', () => {
     const parts = service.build(long, running).map((b) => JSON.stringify(b));
 
@@ -108,6 +120,7 @@ describe('NominationBallotMessageService', () => {
     for (const [index, part] of parts.entries()) {
       expect(part).toContain(`Part ${index + 1} of ${parts.length}`);
       expect(part.includes('custom_id')).toBe(index === parts.length - 1);
+      expect(part.includes('Voting closes')).toBe(index === parts.length - 1);
     }
   });
 

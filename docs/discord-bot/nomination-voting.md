@@ -23,7 +23,8 @@ The bot compares every ballot with what is stored at each check:
 - Removing a nomination updates the ballot shortly afterwards. A player with no
   nominations left stops being a candidate, votes for them stop counting, and
   those voters can vote again.
-- When a round ends, its ballot loses the button and says that voting is over.
+- When a round ends, its ballot loses the button, and every message of it says
+  that voting is over.
 - When a message of a running ballot has been deleted by hand, the bot notices
   only once it has to change that message. It then posts the whole ballot
   again, with the same deadline.

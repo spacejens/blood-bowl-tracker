@@ -28,8 +28,8 @@ const VOTE_BUTTON_LABEL = 'Vote 🗳️';
 
 /**
  * A round's ballot as Components V2 messages: as many parts as Discord's
- * limits require, the last of which says when voting closes and has the Vote
- * button. Nobody is notified.
+ * limits require. While voting runs, the last one says when it closes and has
+ * the Vote button; once it is over, every one says so. Nobody is notified.
  *
  * Pure formatting whose collaborators are a pure chain, so specs pass them
  * real.
@@ -73,7 +73,11 @@ export class NominationBallotMessageService {
             },
             { type: ComponentType.Separator },
             { type: ComponentType.TextDisplay, content: page },
-            ...(index === pages.length - 1 ? this.ending(content, ending) : []),
+            // A partly rebuilt ballot may be left with any of its parts, so
+            // every one of them says that voting is over.
+            ...(ending.status === 'over' || index === pages.length - 1
+              ? this.ending(content, ending)
+              : []),
           ],
         },
       ],
