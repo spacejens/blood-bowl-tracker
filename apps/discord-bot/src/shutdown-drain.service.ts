@@ -9,8 +9,9 @@ import { TpImportShutdownService } from './tp-import/tp-import-shutdown.service'
 /**
  * The longest a shutdown waits, after the TP import drain, for the TP feed
  * to post the lines its finished imports still owe, and for the nomination
- * announcements and season leader posts in flight (all at once). With the drain's 285 s at most, a
- * shutdown lasts at most 290 s, inside `fly.toml`'s `kill_timeout` (300 s).
+ * announcements and season leader posts in flight (all at once). With the
+ * drain's 285 s at most, a shutdown lasts at most 290 s, inside `fly.toml`'s
+ * `kill_timeout` (300 s).
  */
 export const SHUTDOWN_FEED_SETTLE_TIMEOUT_MS = 5_000;
 
@@ -30,10 +31,11 @@ interface SettlingWork {
  * unclaimed one is sent by the next active machine's startup check.
  *
  * After the drain, the TP feed's message handling, the announcements still in
- * flight and the season leader nominations still to be posted are given up to `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an
- * import that finished during the wait, and the queued jobs refused behind it,
- * have their failure lines and reactions posted by the feed listener, not by
- * the drain. A failing or hanging wait is logged and never stops the shutdown.
+ * flight and the season leader nominations still to be posted are given up to
+ * `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an import that finished during
+ * the wait, and the queued jobs refused behind it, have their failure lines and
+ * reactions posted by the feed listener, not by the drain. A failing or hanging
+ * wait is logged and never stops the shutdown.
  *
  * Provided in `AppModule` itself, deliberately, and as `onModuleDestroy`
  * rather than `beforeApplicationShutdown`. Nest runs every
