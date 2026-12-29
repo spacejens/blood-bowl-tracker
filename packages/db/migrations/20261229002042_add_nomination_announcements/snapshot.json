@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "849bc23f-8027-4a60-a697-4d6b668f65b3",
+  "prevIds": [
+    "6e3e4c20-ea01-4a5b-85da-bc31c4f75224"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "open_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.open_announced_at",
+        "n|col|game_data.competition_nominations.open_announced_at",
+        "e|col|game_data.competition_nominations.open_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "grace_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.grace_announced_at",
+        "n|col|game_data.competition_nominations.grace_announced_at",
+        "e|col|game_data.competition_nominations.grace_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "open_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.open_announced_at",
+        "n|col|game_data.competition_nominations_history.open_announced_at",
+        "e|col|game_data.competition_nominations_history.open_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "grace_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.grace_announced_at",
+        "n|col|game_data.competition_nominations_history.grace_announced_at",
+        "e|col|game_data.competition_nominations_history.grace_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "open_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "grace_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "open_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "grace_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

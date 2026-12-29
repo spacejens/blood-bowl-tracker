@@ -84,6 +84,8 @@ export {
   PlannedMatchesService,
   SurplusMatchTeamsError,
 } from './matches/planned-matches.service';
+export type { DueNominationAnnouncement } from './nominations/nomination-announcement-records.service';
+export { NominationAnnouncementRecordsService } from './nominations/nomination-announcement-records.service';
 export { NominationRecordsModule } from './nominations/nomination-records.module';
 export type {
   CreateNominationResult,

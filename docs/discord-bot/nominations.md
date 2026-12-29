@@ -39,6 +39,11 @@ five minutes, or sooner if the timer is already set to run before that. Checks
 run one at a time, and neither a live import nor
 [`/opennominations`](slash-commands/open-nominations.md) waits for them.
 
+After each successful check the bot sends the
+[announcements](#announcements) that are due. They get 60 seconds, and later
+checks wait for them up to that; slower ones carry on by themselves, and the
+check is retried as above.
+
 ## Opening automatically
 
 After each live TP import in the bot (the [TP feed](tp-feed.md) or
@@ -191,6 +196,49 @@ Pointing the setting at another channel leaves posts already in the old channel
 in place. Removing such a nomination still deletes its post when both channels
 are forum or media channels. Otherwise the post stays, and the reply does not
 report a failure.
+
+## Announcements
+
+The bot also tells the nominations channel when people can nominate:
+
+| When                                        | Message                                                   |
+| ------------------------------------------- | --------------------------------------------------------- |
+| A competition is `open`                     | Nominations are open                                      |
+| It is in `grace`                            | Last call, with the time voting starts                    |
+| It is in `grace`, its opening not announced | Nominations are open but not for long, with the same time |
+
+Each names the competition and `/nominate`, and notifies nobody. The time shows
+in the reader's own time zone. In a forum channel each message is its own post.
+
+The [stage check](#stages) sends them, from what is stored rather than from
+which change just happened:
+
+- A bulk import opens nothing, so it causes no opening message. When the daily
+  or startup check starts a grace period because a bulk import added the
+  deciding match, that is announced, since people need the deadline.
+- An `open` competition whose deciding matches are all played is not announced
+  as open. The next check starts its grace period, which gets the single
+  combined message.
+- A grace period whose deadline has passed, and any later stage, is not
+  announced.
+
+Each message is sent once per competition. The bot records it as sent just
+before sending it (`open_announced_at` and `grace_announced_at`). If sending
+fails, it takes that back, logs the error and runs the check again after five
+minutes, or sooner if one is already due, for as long as the stage lasts. If
+taking it back fails too, the next run tries that again first, and a restart
+before it succeeds loses the message. Sending runs take turns, so a grace
+period is never announced while the opening is still being sent. A bot stopped
+between recording and sending loses that message, which is preferred over
+posting it twice. A deploy or restart normally does not do that: once shutting
+down, the bot records no more messages, takes back one it was still recording,
+and waits up to 5 seconds for one being sent. The next active machine's startup
+check sends what is left. A message is still lost to a crash or kill, or to a
+send that outlasts that wait. It can also be repeated if Discord creates it but
+the response is lost, since that counts as a failure to send.
+
+Without `NOMINATIONS_DISCORD_CHANNEL_ID`, messages are recorded as sent, so
+setting it later posts no old announcements.
 
 ## Known limits
 

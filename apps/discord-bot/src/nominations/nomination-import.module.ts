@@ -17,10 +17,10 @@ import { NominationsModule } from './nominations.module';
 /**
  * What a live import does for nominations: opening its competition,
  * nominating from its matches and checking the stages. Apart from
- * `NominationsModule`, which needs nothing from Discord, since the bot's own
- * nominations are posted. `BotIdentityService` comes from the `@Global()`
+ * `NominationsModule`, whose stage check needs neither the match feats nor the
+ * nomination posts this does. `BotIdentityService` comes from the `@Global()`
  * `DiscordClientModule` that `AppModule` registers, and `NominationTextService`
- * from `NominationPostsModule`.
+ * through `NominationPostsModule`.
  */
 @Module({
   imports: [

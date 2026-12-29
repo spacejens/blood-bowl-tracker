@@ -34,7 +34,8 @@ bounties are still recorded but never announced. See
 `NOMINATIONS_DISCORD_CHANNEL_ID` is optional. In production it points at the
 league's nominations channel, where the bot needs **View Channel** and **Send
 Messages**, or in a forum **View Channel**, **Create Posts** and **Manage
-Threads**. Left unset, nominations are still recorded but never posted. See
+Threads**. Left unset, nominations are still recorded, but neither they nor
+[announcements](nominations.md#announcements) are posted. See
 [Season MVP nominations](nominations.md#nominations-channel).
 
 `DEBUG_DISCORD_CHANNEL_ID` is mandatory: without it the bot cannot become

@@ -9,13 +9,13 @@ import { Module } from '@nestjs/common';
 import { InsightsModule } from '../insights/insights.module';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationPostsService } from './nomination-posts.service';
-import { NominationTextService } from './nomination-text.service';
+import { NominationTextModule } from './nomination-text.module';
 
 /**
  * Making and removing nominations, with their posts in the nominations
- * channel. Apart from `NominationsModule`, whose stage check needs nothing
- * from Discord. `ChannelMessageService` and `DiscordBotConfigService` come
- * from `@Global()` modules `AppModule` registers. `InsightsModule` supplies the
+ * channel. Apart from `NominationsModule`, whose stage check needs none of
+ * this. `ChannelMessageService` and `DiscordBotConfigService` come from
+ * `@Global()` modules `AppModule` registers. `InsightsModule` supplies the
  * post's drill-down button.
  */
 @Module({
@@ -24,13 +24,13 @@ import { NominationTextService } from './nomination-text.service';
     NominationsQueriesModule,
     PlayerContextNamesModule,
     InsightsModule,
+    NominationTextModule,
   ],
   providers: [
     NominationPostsService,
     NominationMessageService,
-    NominationTextService,
     ErrorLogService,
   ],
-  exports: [NominationPostsService, NominationTextService],
+  exports: [NominationPostsService, NominationTextModule],
 })
 export class NominationPostsModule {}

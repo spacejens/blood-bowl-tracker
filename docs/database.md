@@ -308,7 +308,9 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   when unknown. Only [TP imports](import-tp-server/competition-import.md#competition)
   record it, and none clears it.
 - `competition_nominations` — each competition's
-  [nomination stage](discord-bot/nominations.md) and grace deadline.
+  [nomination stage](discord-bot/nominations.md), grace deadline, and when the
+  messages announcing its opening and grace period were claimed for sending
+  (null when not claimed).
 - `nominations` — the players nominated in each competition, with the reason,
   the match if any, the nominator's Discord user id and the post in the
   nominations channel. `by_bot`, not that id, says whether the bot made a
