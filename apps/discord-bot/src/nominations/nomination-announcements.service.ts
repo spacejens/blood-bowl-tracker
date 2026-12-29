@@ -18,7 +18,11 @@ export type AnnouncementsOutcome = 'done' | 'failed';
  * Tells the nominations channel when nominations open and when they are about
  * to close. Each message is claimed before it is sent, so concurrent runs
  * never both post it; a process killed in between loses it. One that cannot be
- * sent is released, for a later run to try again.
+ * sent is released, for a later run to try again. A release that fails is
+ * kept, and tried again by the next run.
+ *
+ * Runs take turns, so none announces a grace period while an earlier one is
+ * still sending the same competition's opening.
  *
  * Once shutdown has begun nothing more is claimed, so the next active machine
  * sends what is left, and `settle` lets the shutdown wait for a send already
@@ -31,6 +35,9 @@ export type AnnouncementsOutcome = 'done' | 'failed';
 export class NominationAnnouncementsService {
   private readonly logger = new Logger(NominationAnnouncementsService.name);
   private readonly inFlight = new Set<Promise<AnnouncementsOutcome>>();
+  private readonly unreleased = new Set<DueNominationAnnouncement>();
+  /** Settles when the last requested run has ended. */
+  private latest: Promise<unknown> = Promise.resolve();
   private stopping = false;
 
   constructor(
@@ -44,7 +51,9 @@ export class NominationAnnouncementsService {
 
   /** Sends every due message. Failures are logged and reported, not thrown. */
   announceDue(): Promise<AnnouncementsOutcome> {
-    const run = this.sendDue();
+    const run = this.latest.then(() => this.sendDue());
+    // The next run takes its turn however this one ends.
+    this.latest = run.catch(() => undefined);
     this.inFlight.add(run);
     const forget = () => {
       this.inFlight.delete(run);
@@ -70,6 +79,9 @@ export class NominationAnnouncementsService {
   }
 
   private async sendDue(): Promise<AnnouncementsOutcome> {
+    for (const announcement of this.unreleased) {
+      await this.release(announcement);
+    }
     let due: DueNominationAnnouncement[];
     try {
       due = await this.records.due(this.clock.now());
@@ -81,7 +93,9 @@ export class NominationAnnouncementsService {
       );
       return 'failed';
     }
-    let outcome: AnnouncementsOutcome = 'done';
+    // A message still claimed is not among the due ones, so ask to be run again.
+    let outcome: AnnouncementsOutcome =
+      this.unreleased.size > 0 ? 'failed' : 'done';
     for (const announcement of due) {
       if ((await this.announce(announcement)) === 'failed') {
         outcome = 'failed';
@@ -155,10 +169,12 @@ export class NominationAnnouncementsService {
   ): Promise<void> {
     try {
       await this.records.release(announcement);
+      this.unreleased.delete(announcement);
     } catch (error) {
+      this.unreleased.add(announcement);
       this.errorLog.logError(
         this.logger,
-        `Failed to release the nomination announcement for competition ${announcement.competitionId}; it will not be sent again`,
+        `Failed to release the nomination announcement for competition ${announcement.competitionId}; the next run tries again`,
         error,
       );
     }

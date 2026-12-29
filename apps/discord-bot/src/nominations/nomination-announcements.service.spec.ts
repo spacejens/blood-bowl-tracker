@@ -2,6 +2,7 @@ import { ChannelMessageService } from '@blood-bowl-tracker/discord-client';
 import type { DueNominationAnnouncement } from '@blood-bowl-tracker/game-data';
 import { NominationAnnouncementRecordsService } from '@blood-bowl-tracker/game-data';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,7 +120,7 @@ describe('NominationAnnouncementsService', () => {
     expect(channelMessages.postMessage).toHaveBeenCalledTimes(2);
   });
 
-  it('says that a message it could not release is lost', async () => {
+  it('says that it could not release a message', async () => {
     const releaseFailure = new Error('db down');
     channelMessages.postMessage.mockRejectedValue(failure);
     records.release.mockRejectedValue(releaseFailure);
@@ -129,7 +130,7 @@ describe('NominationAnnouncementsService', () => {
     expect(errorLog.logError.mock.calls).toEqual([
       [
         service['logger'],
-        'Failed to release the nomination announcement for competition 32; it will not be sent again',
+        'Failed to release the nomination announcement for competition 32; the next run tries again',
         releaseFailure,
       ],
       [
@@ -138,6 +139,43 @@ describe('NominationAnnouncementsService', () => {
         failure,
       ],
     ]);
+  });
+
+  it('releases a message it could not release before looking for due ones', async () => {
+    channelMessages.postMessage.mockRejectedValueOnce(failure);
+    records.release.mockRejectedValueOnce(new Error('db down'));
+    await service.announceDue();
+
+    await expect(service.announceDue()).resolves.toBe('done');
+
+    expect(records.release.mock.calls).toEqual([[first], [first]]);
+    expect(records.release.mock.invocationCallOrder[1]).toBeLessThan(
+      defined(records.due.mock.invocationCallOrder[1]),
+    );
+    await service.announceDue();
+    expect(records.release).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks to be run again while a message stays unreleased', async () => {
+    channelMessages.postMessage.mockRejectedValueOnce(failure);
+    records.release.mockRejectedValue(new Error('db down'));
+    await service.announceDue();
+    records.due.mockResolvedValue([]);
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+  });
+
+  it('starts a run only once the one before it has ended', async () => {
+    const sending = Promise.withResolvers<string>();
+    channelMessages.postMessage.mockReturnValueOnce(sending.promise);
+    const runs = [service.announceDue(), service.announceDue()];
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(records.due).toHaveBeenCalledTimes(1);
+
+    sending.resolve('900');
+    await Promise.all(runs);
+
+    expect(records.due).toHaveBeenCalledTimes(2);
   });
 
   it('posts nothing when claiming fails', async () => {
