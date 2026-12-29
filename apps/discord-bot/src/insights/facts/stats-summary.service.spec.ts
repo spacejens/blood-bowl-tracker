@@ -3,6 +3,7 @@ import {
   CompetitionsService,
   FACT_SCOPE_ALL_TIME,
 } from '@blood-bowl-tracker/game-data';
+import type { NominationCounts } from '@blood-bowl-tracker/game-data-queries';
 import {
   CoachesQueriesService,
   CompetitionGroupsQueriesService,
@@ -24,7 +25,7 @@ import {
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MockProxy } from 'vitest-mock-extended';
+import { mock, type MockProxy } from 'vitest-mock-extended';
 
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import {
@@ -42,6 +43,14 @@ import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { StatsSummaryFactsService } from './stats-summary.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
+function nominationsReturning(
+  counts: NominationCounts,
+): MockProxy<NominationsQueriesService> {
+  const nominations = mock<NominationsQueriesService>();
+  nominations.countByNominator.mockResolvedValue(counts);
+  return nominations;
+}
+
 interface ServiceOverrides {
   leagues?: Partial<Record<string, unknown>>;
   externalSystems?: Partial<Record<string, unknown>>;
@@ -56,7 +65,7 @@ interface ServiceOverrides {
   competitionsQueries?: Partial<Record<string, unknown>>;
   competitionGroupsQueries?: Partial<Record<string, unknown>>;
   trophies?: Partial<Record<string, unknown>>;
-  nominations?: Partial<Record<string, unknown>>;
+  nominations?: MockProxy<NominationsQueriesService>;
   teams?: Partial<Record<string, unknown>>;
   players?: Partial<Record<string, unknown>>;
   matches?: Partial<Record<string, unknown>>;
@@ -130,7 +139,7 @@ async function makeService(
       },
       {
         provide: NominationsQueriesService,
-        useValue: overrides.nominations ?? {},
+        useValue: overrides.nominations ?? mock<NominationsQueriesService>(),
       },
       {
         provide: TeamsQueriesService,
@@ -171,9 +180,7 @@ function makeAllTimeService(
     },
     competitionGroupsQueries: { countAll: vi.fn().mockResolvedValue(14) },
     trophies: { countAll: vi.fn().mockResolvedValue(58) },
-    nominations: {
-      countByNominator: vi.fn().mockResolvedValue({ byUsers: 8, byBot: 4 }),
-    },
+    nominations: nominationsReturning({ byUsers: 8, byBot: 4 }),
     teams: { countAll: vi.fn().mockResolvedValue(87) },
     players: { countAll: vi.fn().mockResolvedValue(640) },
     matches: {
@@ -272,9 +279,7 @@ function makeEraService(
     },
     competitionGroupsQueries: { countByEra: vi.fn().mockResolvedValue(4) },
     trophies: { countByEra: vi.fn().mockResolvedValue(13) },
-    nominations: {
-      countByNominator: vi.fn().mockResolvedValue({ byUsers: 6, byBot: 3 }),
-    },
+    nominations: nominationsReturning({ byUsers: 6, byBot: 3 }),
     teams: { countByEra: vi.fn().mockResolvedValue(12) },
     players: { countByEra: vi.fn().mockResolvedValue(140) },
     matches: {
@@ -400,9 +405,7 @@ function makeCompetitionService(
     },
     competitionGroupsQueries: {},
     trophies: { countByCompetition: vi.fn().mockResolvedValue(11) },
-    nominations: {
-      countByNominator: vi.fn().mockResolvedValue({ byUsers: 2, byBot: 1 }),
-    },
+    nominations: nominationsReturning({ byUsers: 2, byBot: 1 }),
     teams: { countByCompetition: vi.fn().mockResolvedValue(8) },
     players: { countByCompetition: vi.fn().mockResolvedValue(90) },
     matches: {
@@ -550,9 +553,7 @@ function makeLeagueService(
     },
     competitionGroupsQueries: { countByLeague: vi.fn().mockResolvedValue(5) },
     trophies: { countByLeague: vi.fn().mockResolvedValue(21) },
-    nominations: {
-      countByNominator: vi.fn().mockResolvedValue({ byUsers: 7, byBot: 0 }),
-    },
+    nominations: nominationsReturning({ byUsers: 7, byBot: 0 }),
     teams: { countByLeague: vi.fn().mockResolvedValue(22) },
     players: { countByLeague: vi.fn().mockResolvedValue(260) },
     matches: {
@@ -691,14 +692,12 @@ describe('StatsSummaryFactsService.resolve nominations', () => {
   ])(
     'counts nominations in the scope of the $view view',
     async ({ make, scope, expectedArgs }) => {
-      const countByNominator = vi
-        .fn()
-        .mockResolvedValue({ byUsers: 1, byBot: 1 });
-      const service = await make({ nominations: { countByNominator } });
+      const nominations = nominationsReturning({ byUsers: 1, byBot: 1 });
+      const service = await make({ nominations });
 
       await service.resolve(scope);
 
-      expect(countByNominator.mock.calls).toEqual([expectedArgs]);
+      expect(nominations.countByNominator.mock.calls).toEqual([expectedArgs]);
     },
   );
 
@@ -713,7 +712,7 @@ describe('StatsSummaryFactsService.resolve nominations', () => {
     },
   ])('renders "$line"', async ({ counts, line }) => {
     const service = await makeAllTimeService({
-      nominations: { countByNominator: vi.fn().mockResolvedValue(counts) },
+      nominations: nominationsReturning(counts),
     });
 
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
