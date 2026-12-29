@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { GRIFF_CONTEXT } from './nomination.test-helpers';
 import {
   MAX_NOMINATION_REASON_LENGTH,
   NominationTextService,
@@ -80,6 +81,23 @@ describe('NominationTextService', () => {
     expect(service.announcementTitle('Last call', 'S')).toBe('Last call: S');
     expect(service.announcementTitle('Last call', 'x'.repeat(100))).toBe(
       `Last call: ${'x'.repeat(88)}…`,
+    );
+  });
+
+  it('shows a deadline in the reader’s own time zone', () => {
+    expect(service.deadline(new Date('2026-12-29T12:00:00Z'))).toBe(
+      '<t:1798545600:f> (<t:1798545600:R>)',
+    );
+  });
+
+  it('cuts a menu text to what Discord allows', () => {
+    expect(service.optionText('x'.repeat(100))).toBe('x'.repeat(100));
+    expect(service.optionText('x'.repeat(101))).toBe(`${'x'.repeat(99)}…`);
+  });
+
+  it('places a player by position and team', () => {
+    expect(service.playerContext(GRIFF_CONTEXT)).toBe(
+      'Blitzer, Reikland Reavers',
     );
   });
 });

@@ -1,7 +1,6 @@
 import type { DueNominationAnnouncement } from '@blood-bowl-tracker/game-data';
 import { Injectable } from '@nestjs/common';
 import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
-import { time, TimestampStyles } from 'discord.js';
 
 import { NominationTextService } from './nomination-text.service';
 
@@ -41,13 +40,9 @@ export class NominationAnnouncementMessageService {
       case 'opening':
         return `Nominations for ${name} are now open.`;
       case 'last_call':
-        return `Last call for ${name} nominations: get your final ones in before voting starts ${this.deadline(announcement.graceEndsAt)}.`;
+        return `Last call for ${name} nominations: get your final ones in before voting starts ${this.text.deadline(announcement.graceEndsAt)}.`;
       case 'late_opening':
-        return `Nominations for ${name} are now open, but not for long: voting starts ${this.deadline(announcement.graceEndsAt)}.`;
+        return `Nominations for ${name} are now open, but not for long: voting starts ${this.text.deadline(announcement.graceEndsAt)}.`;
     }
-  }
-
-  private deadline(at: Date): string {
-    return `${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)})`;
   }
 }
