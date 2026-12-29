@@ -59,12 +59,11 @@ A round ends at its deadline.
 The last two need no deadline for a round whose ballot was never posted: it
 ends at the next check.
 
-The award is recorded for every trophy that takes the competition's nominations.
-The bot then announces the winner with the candidates' vote counts, once,
-[like its other announcements](nominations.md#announcements). The announcement
-is a single message, so a very long list of candidates ends with how many were
-left out. Admins are told in the
-debug channel.
+The award is recorded for every trophy that takes the competition's
+nominations. The bot then announces the winner with the candidates' vote
+counts, once, [like its other announcements](nominations.md#announcements). The
+announcement is a single message, so a very long list of candidates ends with
+how many were left out. Admins are told in the debug channel.
 
 ## Settings
 

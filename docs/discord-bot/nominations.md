@@ -239,19 +239,19 @@ which change just happened:
 
 Each message is sent once per competition. The bot records it as sent just
 before sending it (`open_announced_at`, `grace_announced_at` and
-`result_announced_at`). If sending
-fails, it takes that back, logs the error and runs the check again after five
-minutes, or sooner if one is already due, for as long as the stage lasts. If
-taking it back fails too, the next run tries that again first, and a restart
-before it succeeds loses the message. Sending runs take turns, so a grace
-period is never announced while the opening is still being sent. A bot stopped
-between recording and sending loses that message, which is preferred over
-posting it twice. A deploy or restart normally does not do that: once shutting
-down, the bot records no more messages, takes back one it was still recording,
-and waits up to 5 seconds for one being sent. The next active machine's startup
-check sends what is left. A message is still lost to a crash or kill, or to a
-send that outlasts that wait. It can also be repeated if Discord creates it but
-the response is lost, since that counts as a failure to send.
+`result_announced_at`). If sending fails, it takes that back, logs the error
+and runs the check again after five minutes, or sooner if one is already due,
+for as long as the stage lasts. If taking it back fails too, the next run tries
+that again first, and a restart before it succeeds loses the message. Sending
+runs take turns, so a grace period is never announced while the opening is
+still being sent. A bot stopped between recording and sending loses that
+message, which is preferred over posting it twice. A deploy or restart normally
+does not do that: once shutting down, the bot records no more messages, takes
+back one it was still recording, and waits up to 5 seconds for one being sent.
+The next active machine's startup check sends what is left. A message is still
+lost to a crash or kill, or to a send that outlasts that wait. It can also be
+repeated if Discord creates it but the response is lost, since that counts as a
+failure to send.
 
 Without `NOMINATIONS_DISCORD_CHANNEL_ID`, messages are recorded as sent, so
 setting it later posts no old announcements.

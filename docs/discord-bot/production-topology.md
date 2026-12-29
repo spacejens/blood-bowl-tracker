@@ -124,12 +124,10 @@ machine's process. When Fly stops that machine for a deploy or a restart,
 it sends SIGINT and waits up to `kill_timeout` (300 seconds, Fly's maximum,
 set in `fly.toml`) before killing the process. The bot uses that time:
 
-- With no TP import running the import wait is skipped and returns at
-  once. The shutdown can still take a few seconds more: the TP feed's
-  last lines and any
+- With no TP import running the import wait is skipped and returns at once. The
+  shutdown can still take a few seconds more: the TP feed's last lines and any
   [nomination announcement](nominations.md#announcements) or ballot being sent
-  are
-  given up to 5 seconds between them, and releasing the leader lock and
+  are given up to 5 seconds between them, and releasing the leader lock and
   disconnecting from Discord follow with no time limit of their own.
 - Otherwise it keeps the leader lock and its Discord connection, so the
   standby does not take over yet, and waits up to 270 seconds for the

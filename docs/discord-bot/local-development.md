@@ -84,6 +84,8 @@ but with the dev application's and dev server's values:
   server, so nominations made while testing locally are never posted in the
   production server. [Ballots](nomination-voting.md) are posted to the same
   channel.
+- `NOMINATION_VOTER_DISCORD_ROLE_ID`, if set at all — a role id from the dev
+  server. Leave it unset to let anyone [vote](nomination-voting.md#settings).
 - `DEFAULT_LEAGUE_NAME`, if set at all — the name of a league that exists in
   your local database (after a local import), or the bot reports it as
   missing in the debug channel.

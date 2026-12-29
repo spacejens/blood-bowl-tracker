@@ -35,20 +35,19 @@ deliberate exception (see Rules).
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
-- **Nomination announcements.** `NominationAnnouncementRecordsService` lists the
-  messages about nominations opening and closing soon, and about vote results,
-  that are still to be sent, from stored state. The caller claims one before sending it and releases
-  it if sending fails, so concurrent runs never both send it. Also exported
-  through
-  `NominationStagesModule`.
-- **Nominations.** `NominationRecordsService` stores and removes nominations and
-  records the id of each one's post in the nominations channel. It decides by
-  the competition's stage in the transaction that writes: a nominator may remove
-  their own while nominations are taken, an administrator anyone's until
-  voting is over, with or without an award. It answers `duplicate`, storing nothing, when the bot
-  has already nominated the player for the match, even if that nomination has
-  been removed since; people are not limited. Exported through
-  `NominationRecordsModule`.
+- **Nomination announcements.** `NominationAnnouncementRecordsService` lists
+  the messages about nominations opening and closing soon, and about vote
+  results, that are still to be sent, from stored state. The caller claims one
+  before sending it and releases it if sending fails, so concurrent runs never
+  both send it. Also exported through `NominationStagesModule`.
+- **Nominations.** `NominationRecordsService` stores and removes nominations
+  and records the id of each one's post in the nominations channel. It decides
+  by the competition's stage in the transaction that writes: a nominator may
+  remove their own while nominations are taken, an administrator anyone's until
+  voting is over, with or without an award. It answers `duplicate`, storing
+  nothing, when the bot has already nominated the player for the match, even if
+  that nomination has been removed since; people are not limited. Exported
+  through `NominationRecordsModule`.
 - **Votes.** `NominationVotesService` stores one vote per voter and round,
   refusing one outside the round's deadline or for a player who is no
   candidate. `NominationVoteTallyService` lists a round's candidates (players

@@ -74,6 +74,10 @@ to Discord; exiting`** — a step after a successful gateway connection
   nominations channel is not configured, so no ballot can be posted. Set
   `NOMINATIONS_DISCORD_CHANNEL_ID` and restart the bot (see
   [voting settings](nomination-voting.md#settings)).
+- **`Failed to close the Season MVP vote for competition ...` in the logs**,
+  repeating every five minutes — the vote is over but cannot be closed. The
+  usual cause is that no trophy takes nominations for the competition any
+  more, so there is nothing to award. The line ends with the underlying error.
 - **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and
