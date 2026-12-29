@@ -1,13 +1,13 @@
 import type {
   ImportError,
   ImportResult,
-  TpMatchImportResult,
 } from '@blood-bowl-tracker/api-contract';
 import { ImportResultService } from '@blood-bowl-tracker/import-shared';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { Injectable } from '@nestjs/common';
 
+import type { TpMatchCoreImportResult } from '../match/tp-match-import.service';
 import { TpMatchImportService } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpFetchCache } from './tp-fetch-cache';
@@ -79,7 +79,7 @@ export interface ImportMatchDataOptions extends ImportMatchTeamsOptions {
 }
 
 /** What importing one match's data did: both teams, then the match's own stages. */
-export interface TpMatchDataImportResult extends TpMatchImportResult {
+export interface TpMatchDataImportResult extends TpMatchCoreImportResult {
   homeTeam: TpFetchTeamImportResult;
   awayTeam: TpFetchTeamImportResult;
 }
@@ -183,17 +183,22 @@ export class TpMatchDataImportService {
     };
   }
 
-  /** Write the match through the shared core, under its bracket's competition. */
+  /**
+   * Write the match through the shared core, under its bracket's competition.
+   * Every live import of a played match goes through here, so this is what
+   * marks newly played matches for bot nominations.
+   */
   writeMatch({
     match,
     bracket,
-  }: WriteTpMatchOptions): Promise<TpMatchImportResult> {
+  }: WriteTpMatchOptions): Promise<TpMatchCoreImportResult> {
     return this.matchImport.importMatch({
       match,
       bracket: bracket.matches,
       playoffPlaces: bracket.tournament.playoffPlaces,
       stagesUncertain: bracket.stagesUncertain,
       competitionTpId: bracket.tournament.id,
+      markForBotNominations: true,
     });
   }
 

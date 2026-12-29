@@ -5,6 +5,7 @@ import {
 } from '@blood-bowl-tracker/import-shared';
 import type { TpMatch } from '@blood-bowl-tracker/parse-tp';
 import { MatchParserService } from '@blood-bowl-tracker/parse-tp';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -20,6 +21,7 @@ import {
   unplayedTpMatch,
 } from './tp-match.test-helpers';
 import { TpMatchContextService } from './tp-match-context.service';
+import type { ImportMatchOptions } from './tp-match-import.service';
 import { TpMatchImportService } from './tp-match-import.service';
 import { TpMatchOutcomeService } from './tp-match-outcome.service';
 import { TpMatchUpsertService } from './tp-match-upsert.service';
@@ -55,7 +57,10 @@ describe('TpMatchImportService', () => {
     eventsUpsert = mock<TpMatchEventsUpsertService>();
     outcome = mock<TpMatchOutcomeService>();
     context.resolve.mockResolvedValue(matchContext());
-    matchUpsert.upsertMatch.mockResolvedValue(MATCH_DB_ID);
+    matchUpsert.upsertMatch.mockResolvedValue({
+      matchId: MATCH_DB_ID,
+      awaitsBotNominations: false,
+    });
     matchUpsert.syncParticipation.mockResolvedValue(true);
     eventsUpsert.upsertEvents.mockResolvedValue(14);
     outcome.resolveOutcome.mockResolvedValue(true);
@@ -80,8 +85,11 @@ describe('TpMatchImportService', () => {
   });
 
   const bracket = [bracketMatch()];
-  const importMatch = () =>
+  const importMatch = (
+    options: Pick<ImportMatchOptions, 'markForBotNominations'> = {},
+  ) =>
     service.importMatch({
+      ...options,
       match: tpMatch(),
       bracket,
       playoffPlaces: 6,
@@ -324,6 +332,90 @@ describe('TpMatchImportService', () => {
     await importMatch();
 
     expect(plannedMatches.importPlannedMatch).not.toHaveBeenCalled();
+  });
+
+  describe('marking the match for bot nominations', () => {
+    const MARK = { markForBotNominations: true };
+
+    beforeEach(() => {
+      matchUpsert.upsertMatch.mockResolvedValue({
+        matchId: MATCH_DB_ID,
+        awaitsBotNominations: true,
+      });
+    });
+
+    it('is asked of the match upsert, and gives the id of a marked match', async () => {
+      const result = await importMatch(MARK);
+
+      expect(matchUpsert.upsertMatch).toHaveBeenCalledWith(
+        expect.objectContaining(MARK),
+      );
+      expect(result.awaitingNominationsMatchId).toBe(MATCH_DB_ID);
+    });
+
+    it('gives no id for a match that is not marked', async () => {
+      matchUpsert.upsertMatch.mockResolvedValue({
+        matchId: MATCH_DB_ID,
+        awaitsBotNominations: false,
+      });
+
+      expect(await importMatch(MARK)).not.toHaveProperty(
+        'awaitingNominationsMatchId',
+      );
+    });
+
+    it('gives no id when not asked for, even for a marked match', async () => {
+      expect(await importMatch()).not.toHaveProperty(
+        'awaitingNominationsMatchId',
+      );
+    });
+
+    it('still gives the id when participation failed', async () => {
+      matchUpsert.syncParticipation.mockResolvedValue(false);
+
+      const result = await importMatch(MARK);
+
+      expect(result.participation.imported).toBe(0);
+      expect(result.awaitingNominationsMatchId).toBe(MATCH_DB_ID);
+    });
+
+    it('is not asked for a planned match, which gives no id', async () => {
+      plannedMatches.importPlannedMatch.mockResolvedValue({
+        match: nothing,
+        participation: nothing,
+      });
+
+      const result = await service.importMatch({
+        match: unplayedTpMatch(),
+        bracket,
+        playoffPlaces: 6,
+        stagesUncertain: true,
+        competitionTpId: COMPETITION_TP_ID,
+        ...MARK,
+      });
+
+      expect(
+        defined(plannedMatches.importPlannedMatch.mock.calls[0]?.[0]),
+      ).not.toHaveProperty('markForBotNominations');
+      expect(result).not.toHaveProperty('awaitingNominationsMatchId');
+    });
+
+    it('is never asked for by a raw match import', async () => {
+      parser.parse.mockReturnValue(tpMatch());
+
+      const result = await service.importRawMatch({
+        content: {},
+        bracket,
+        playoffPlaces: 6,
+        stagesUncertain: true,
+        competitionTpId: COMPETITION_TP_ID,
+      });
+
+      expect(
+        defined(matchUpsert.upsertMatch.mock.calls[0]?.[0]),
+      ).not.toHaveProperty('markForBotNominations');
+      expect(result).not.toHaveProperty('awaitingNominationsMatchId');
+    });
   });
 
   describe('importRawMatch', () => {

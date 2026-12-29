@@ -71,4 +71,32 @@ describe('TpMatchEventsImportedService', () => {
       }),
     ).toBe(false);
   });
+
+  it('gives a marked match whose events were imported', () => {
+    expect(
+      service.matchIdToNominateFrom({
+        match: one,
+        participation: one,
+        events,
+        awaitingNominationsMatchId: 7,
+      }),
+    ).toBe(7);
+  });
+
+  it('gives nothing for a marked match with event errors', () => {
+    expect(
+      service.matchIdToNominateFrom({
+        match: one,
+        participation: one,
+        events: failed,
+        awaitingNominationsMatchId: 7,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('gives nothing for a match that is not marked', () => {
+    expect(
+      service.matchIdToNominateFrom({ match: one, participation: one, events }),
+    ).toBeUndefined();
+  });
 });

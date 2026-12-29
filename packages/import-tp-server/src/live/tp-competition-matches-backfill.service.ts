@@ -67,6 +67,12 @@ export interface MatchesBackfillOutcome {
    * leaves the match itself imported, so it does not set this.
    */
   awardsBlocked: boolean;
+  /**
+   * Database ids of the matches the bot should nominate players from: newly
+   * recorded as played by a live import, not dealt with yet, and imported with
+   * all their events. Left out when there are none.
+   */
+  matchIdsToNominateFrom?: number[];
 }
 
 /**
@@ -112,6 +118,7 @@ export class TpCompetitionMatchesBackfillService {
     const errors: ImportError[] = [];
     const sppPlayers: TpPlayerSppFacts[] = [];
     const eventFailed = new Set<number>();
+    const matchIdsToNominateFrom: number[] = [];
     let awardsBlocked = false;
     const total = completed.length;
     onProgress?.({ stage: 'matches', done: 0, total });
@@ -139,6 +146,11 @@ export class TpCompetitionMatchesBackfillService {
         if (!this.eventsImported.eventsImported(result)) {
           matchPlayers.forEach(({ playerId }) => eventFailed.add(playerId));
         }
+        const toNominateFrom =
+          this.eventsImported.matchIdToNominateFrom(result);
+        if (toNominateFrom !== undefined) {
+          matchIdsToNominateFrom.push(toNominateFrom);
+        }
       } catch (error) {
         if (error instanceof TpBlockedError) {
           throw error;
@@ -159,6 +171,7 @@ export class TpCompetitionMatchesBackfillService {
       sppPlayers,
       eventFailedPlayerIds: [...eventFailed],
       awardsBlocked,
+      ...(matchIdsToNominateFrom.length > 0 && { matchIdsToNominateFrom }),
     };
   }
 
