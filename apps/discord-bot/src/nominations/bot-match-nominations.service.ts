@@ -72,7 +72,7 @@ export class BotMatchNominationsService {
     if (found === undefined) {
       return { closed: false };
     }
-    for (const { playerId, feats } of found.players) {
+    for (const [index, { playerId, feats }] of found.players.entries()) {
       const result = await this.posts.nominate({
         competitionId: found.competitionId,
         playerId,
@@ -82,6 +82,13 @@ export class BotMatchNominationsService {
         byBot: true,
       });
       if (result.outcome === 'closed') {
+        // Closed from the first player on is a competition that takes no
+        // nominations, which is normal and not worth a line per match.
+        if (index > 0) {
+          await this.failures.report(
+            `Nominations closed while the bot was nominating from match ${matchId}, so some of its players were not nominated.`,
+          );
+        }
         return { closed: true };
       }
       if (result.outcome === 'created' && result.channel === 'failed') {

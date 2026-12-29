@@ -138,6 +138,32 @@ describe('BotMatchNominationsService', () => {
     expect(steps).toEqual(['clear 7']);
   });
 
+  it('reports a match whose nominations closed partway through', async () => {
+    posts.nominate.mockResolvedValueOnce({
+      outcome: 'created',
+      nominationId: 1,
+      channel: 'updated',
+    });
+    posts.nominate.mockResolvedValueOnce({ outcome: 'closed' });
+
+    await service.nominateFrom([7], SETTLED);
+
+    expect(steps).toEqual(['clear 7']);
+    expect(failures.report.mock.calls).toEqual([
+      [
+        'Nominations closed while the bot was nominating from match 7, so some of its players were not nominated.',
+      ],
+    ]);
+  });
+
+  it('reports nothing for a match of a competition that takes no nominations', async () => {
+    posts.nominate.mockResolvedValue({ outcome: 'closed' });
+
+    await service.nominateFrom([7], SETTLED);
+
+    expect(failures.report).not.toHaveBeenCalled();
+  });
+
   it('keeps the mark of a closed match when asked to', async () => {
     posts.nominate.mockResolvedValue({ outcome: 'closed' });
 
