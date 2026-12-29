@@ -2,6 +2,7 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   competitionNominations,
   DB,
+  eq,
   matches,
   nominations,
   players,
@@ -157,7 +158,9 @@ describe('nomination records (real Postgres)', () => {
     await expect(service.create(byBot)).resolves.toEqual({
       outcome: 'duplicate',
     });
-    await service.remove(first.nominationId, admin);
+    await expect(
+      service.remove(first.nominationId, admin),
+    ).resolves.toMatchObject({ outcome: 'removed' });
     await expect(service.create(byBot)).resolves.toEqual({
       outcome: 'duplicate',
     });
@@ -172,6 +175,25 @@ describe('nomination records (real Postgres)', () => {
     await service.create(byPerson);
 
     await expect(db.select().from(nominations)).resolves.toHaveLength(2);
+  });
+
+  it('lets the bot nominate the same player for another match', async () => {
+    await setStage('open');
+    const [match] = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.id, matchId));
+    const { id: _id, ...columns } = defined(match);
+    const other = await insertOne(
+      db.insert(matches).values(columns).returning(),
+    );
+    const byBot = { ...input, matchId, byBot: true };
+
+    await service.create(byBot);
+
+    await expect(
+      service.create({ ...byBot, matchId: other.id }),
+    ).resolves.toMatchObject({ outcome: 'created' });
   });
 
   it('lets the bot nominate another player for the same match', async () => {
