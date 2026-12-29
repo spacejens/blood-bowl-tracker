@@ -6,7 +6,7 @@ import {
 } from '@blood-bowl-tracker/game-data';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -203,7 +203,81 @@ describe('SeasonLeaderNominationsService', () => {
     });
   });
 
+  describe('stopNominating', () => {
+    it('stores nothing more once called, and calls that no failure', async () => {
+      service.stopNominating();
+
+      await expect(service.nominateDue(now)).resolves.toBe('done');
+      await service.sendPending();
+
+      expect(records.store).not.toHaveBeenCalled();
+      expect(failures.report).not.toHaveBeenCalled();
+    });
+
+    it('stores nothing for leaders found after it was called', async () => {
+      const finding: PromiseWithResolvers<SeasonLeaderCategory[]> =
+        Promise.withResolvers();
+      records.due.mockResolvedValue([5, 6]);
+      seasonLeaders.find.mockReturnValue(finding.promise);
+      const nominating = service.nominateDue(now);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      service.stopNominating();
+      finding.resolve([touchdowns]);
+
+      await expect(nominating).resolves.toBe('done');
+      expect(seasonLeaders.find).toHaveBeenCalledTimes(1);
+      expect(records.store).not.toHaveBeenCalled();
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+  });
+
   describe('settle', () => {
+    it('waits for nominations being stored, and posts them', async () => {
+      const storing: PromiseWithResolvers<number[]> = Promise.withResolvers();
+      records.store.mockReturnValue(storing.promise);
+      const nominating = service.nominateDue(now);
+      await new Promise((resolve) => setImmediate(resolve));
+      let settled = false;
+
+      const settling = service.settle().then(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(settled).toBe(false);
+      storing.resolve([50]);
+      await Promise.all([nominating, settling]);
+
+      expect(posts.post.mock.calls).toEqual([[50]]);
+    });
+
+    it('posts what is queued while other nomination work hangs', async () => {
+      records.due.mockResolvedValue([5, 6]);
+      seasonLeaders.find
+        .mockResolvedValueOnce([touchdowns])
+        .mockReturnValue(new Promise(() => undefined));
+      void service.nominateDue(now);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      void service.settle();
+
+      await vi.waitFor(() => {
+        expect(posts.post.mock.calls).toEqual([[50], [51]]);
+      });
+    });
+
+    it('never rejects when nomination work in flight fails', async () => {
+      const listing: PromiseWithResolvers<number[]> = Promise.withResolvers();
+      records.due.mockReturnValue(listing.promise);
+      const nominating = service.nominateDue(now);
+      const settling = service.settle();
+
+      listing.reject(new Error('db down'));
+
+      await expect(nominating).rejects.toThrow('db down');
+      await expect(settling).resolves.toBeUndefined();
+    });
+
     it('waits for a post already under way', async () => {
       const posting: PromiseWithResolvers<'updated'> = Promise.withResolvers();
       records.store.mockResolvedValue([50]);

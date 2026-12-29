@@ -24,6 +24,10 @@ export type LeaderNominationsOutcome = 'done' | 'failed';
  * posted or reported is kept in memory, so a process that stops before sending
  * it loses it; the nominations themselves stand.
  *
+ * Once shutdown has begun no further competition's nominations are stored, so
+ * the next active machine nominates and posts them. `settle` lets the shutdown
+ * wait for the work already under way.
+ *
  * A failure that lasts is logged every time but reported only once, until it
  * has succeeded in between.
  */
@@ -32,10 +36,12 @@ export class SeasonLeaderNominationsService {
   private readonly logger = new Logger(SeasonLeaderNominationsService.name);
   private readonly unpostedNominationIds: number[] = [];
   private readonly unsentReports: string[] = [];
+  private readonly nominating = new Set<Promise<LeaderNominationsOutcome>>();
   private readonly inFlight = new Set<Promise<void>>();
   /** The competitions whose present failure has been reported. */
   private readonly reportedCompetitions = new Set<number>();
   private listingFailureReported = false;
+  private stopping = false;
 
   constructor(
     private readonly records: LeaderNominationRecordsService,
@@ -52,9 +58,21 @@ export class SeasonLeaderNominationsService {
    * and stays due, and does not stop the others. Rejects when the due
    * competitions cannot be listed.
    */
-  async nominateDue(now: Date): Promise<LeaderNominationsOutcome> {
+  nominateDue(now: Date): Promise<LeaderNominationsOutcome> {
+    return this.track(this.nominating, this.nominateAll(now));
+  }
+
+  /** Stores nothing from now on, for the rest of the process's life. */
+  stopNominating(): void {
+    this.stopping = true;
+  }
+
+  private async nominateAll(now: Date): Promise<LeaderNominationsOutcome> {
     let outcome: LeaderNominationsOutcome = 'done';
     for (const competitionId of await this.listDue()) {
+      if (this.isStopping()) {
+        break;
+      }
       try {
         await this.nominateFor(competitionId, now);
         this.reportedCompetitions.delete(competitionId);
@@ -82,13 +100,7 @@ export class SeasonLeaderNominationsService {
    * twice.
    */
   sendPending(): Promise<void> {
-    const sending = this.send();
-    this.inFlight.add(sending);
-    const forget = () => {
-      this.inFlight.delete(sending);
-    };
-    void sending.then(forget, forget);
-    return sending;
+    return this.track(this.inFlight, this.send());
   }
 
   /** Sends the waiting reports only; never rejects. */
@@ -103,13 +115,32 @@ export class SeasonLeaderNominationsService {
   }
 
   /**
-   * Sends what is waiting and resolves once every send in flight has ended, so
-   * a shutdown can wait for the posts; never rejects.
+   * Sends what is waiting, also what nominations in flight add to it, and
+   * resolves once every send has ended, so a shutdown can wait for the posts;
+   * never rejects.
    */
   async settle(): Promise<void> {
-    // Adds itself to the ones in flight, and is awaited with them.
+    // Each send adds itself to the ones in flight, and is awaited with them.
+    // What is queued already does not wait for the nominations, which may hang.
+    void this.sendPending().catch(() => undefined);
+    await Promise.allSettled(this.nominating);
     void this.sendPending().catch(() => undefined);
     await Promise.allSettled(this.inFlight);
+  }
+
+  private track<T>(set: Set<Promise<T>>, work: Promise<T>): Promise<T> {
+    set.add(work);
+    const forget = () => {
+      set.delete(work);
+    };
+    void work.then(forget, forget);
+    return work;
+  }
+
+  // A method, so the compiler does not take the flag to be unchanged across
+  // an await.
+  private isStopping(): boolean {
+    return this.stopping;
   }
 
   private async send(): Promise<void> {
@@ -147,6 +178,11 @@ export class SeasonLeaderNominationsService {
 
   private async nominateFor(competitionId: number, at: Date): Promise<void> {
     const led = this.byPlayer(await this.seasonLeaders.find(competitionId));
+    // Shutdown may have begun during the search, leaving too little time to
+    // post. The competition stays unmarked for the next active machine.
+    if (this.isStopping()) {
+      return;
+    }
     const nominationIds = await this.records.store({
       competitionId,
       leaders: [...led].map(([playerId, categories]) => ({

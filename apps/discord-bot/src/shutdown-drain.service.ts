@@ -28,10 +28,13 @@ interface SettlingWork {
  *
  * Before the drain, the nomination announcements stop claiming messages: a
  * claimed message that the process stops before sending is lost, while an
- * unclaimed one is sent by the next active machine's startup check.
+ * unclaimed one is sent by the next active machine's startup check. Likewise no
+ * more season leader nominations are stored, since only the process that stored
+ * one posts it, and an unstored one is made by the next active machine.
  *
  * After the drain, the TP feed's message handling, the announcements still in
- * flight and the season leader nominations still to be posted are given up to
+ * flight and the season leader nominations still being stored or waiting to be
+ * posted are given up to
  * `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an import that finished during
  * the wait, and the queued jobs refused behind it, have their failure lines and
  * reactions posted by the feed listener, not by the drain. A failing or hanging
@@ -60,6 +63,7 @@ export class ShutdownDrainService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     this.announcements.stopClaiming();
+    this.leaders.stopNominating();
     await this.tpImportShutdown.drain();
     await Promise.all([
       this.settle({

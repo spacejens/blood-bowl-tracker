@@ -214,6 +214,11 @@ voting meanwhile. Either failure is reported in the debug channel once, and
 again only if it returns after succeeding, or after a restart. A post that fails
 is reported in the debug channel, but not retried.
 
+Once shutting down, the bot stores no more leader nominations, also for a
+search for leaders already under way, and waits up to 5 seconds for the ones
+being stored or posted. A competition left unstored is not reported as a
+failure; the next active machine nominates it.
+
 ## Nominations channel
 
 With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that
@@ -326,5 +331,6 @@ setting it later posts no old announcements.
   gets no season leader nominations, also not once one is.
 - A season leader nomination is posted only by the process that stored it. A
   deploy or restart waits up to 5 seconds, after any running TP imports, for the
-  posts still to be made. A crash, a kill or posts that outlast that wait lose
-  them. The nominations stand.
+  nominations being stored and the posts still to be made. A crash, a kill or
+  work that outlasts that wait loses the posts. A nomination already stored
+  stands.

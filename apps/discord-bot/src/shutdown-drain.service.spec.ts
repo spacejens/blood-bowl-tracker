@@ -72,6 +72,9 @@ describe('ShutdownDrainService', () => {
     });
     announcements.settle.mockResolvedValue(undefined);
     leaders = mock<SeasonLeaderNominationsService>();
+    leaders.stopNominating.mockImplementation(() => {
+      destroyed.push('stop nominating');
+    });
     leaders.settle.mockResolvedValue(undefined);
     errorLog = mock<ErrorLogService>();
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -136,6 +139,7 @@ describe('ShutdownDrainService', () => {
 
     expect(destroyed).toEqual([
       'stop claiming',
+      'stop nominating',
       'drain',
       'feed settled',
       'leader lock',
