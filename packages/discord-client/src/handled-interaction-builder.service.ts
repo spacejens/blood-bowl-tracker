@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
+  Interaction,
   StringSelectMenuInteraction,
 } from 'discord.js';
 
+import type { ComponentDetails, MatchedHandler } from './component-handler';
 import type {
   HandledInteraction,
   HandledInteractionParameter,
@@ -79,6 +81,49 @@ export class HandledInteractionBuilderService {
   }
 
   /**
+   * The details of a button click. A private handler's name only its matched
+   * prefix, so the rest of the customId is neither logged nor recorded.
+   */
+  buttonDetails(
+    interaction: ButtonInteraction,
+    { prefix, isPrivate }: MatchedHandler<unknown>,
+  ): ComponentDetails {
+    return {
+      description: `button ${isPrivate ? prefix : interaction.customId}`,
+      kind: 'button',
+      name: prefix,
+      parameters: isPrivate
+        ? []
+        : this.componentIdParameters(interaction.customId, prefix),
+      isPrivate,
+    };
+  }
+
+  /**
+   * The select-menu equivalent of `buttonDetails`; a private handler's selected
+   * values are left out too.
+   */
+  selectMenuDetails(
+    interaction: StringSelectMenuInteraction,
+    { prefix, isPrivate }: MatchedHandler<unknown>,
+  ): ComponentDetails {
+    return {
+      description: isPrivate
+        ? `select menu ${prefix}`
+        : `select menu ${interaction.customId} (${interaction.values.join(', ')})`,
+      kind: 'select_menu',
+      name: prefix,
+      parameters: isPrivate
+        ? []
+        : [
+            ...this.componentIdParameters(interaction.customId, prefix),
+            ...interaction.values.map((value) => ({ key: 'value', value })),
+          ],
+      isPrivate,
+    };
+  }
+
+  /**
    * The dynamic remainder of a component's customId after the prefix that
    * matched it — the per-instance payload the handler routes on. A customId
    * that is exactly the prefix carries no payload and yields no parameter.
@@ -89,6 +134,22 @@ export class HandledInteractionBuilderService {
   ): HandledInteractionParameter[] {
     const remainder = customId.slice(prefix.length);
     return remainder === '' ? [] : [{ key: 'id', value: remainder }];
+  }
+
+  /** Any interaction by its id, its command or component, and its channel. */
+  describeInteraction(interaction: Interaction): string {
+    const source =
+      'commandName' in interaction
+        ? `/${interaction.commandName}`
+        : interaction.customId;
+    return `interaction ${interaction.id} (${source}) in channel ${interaction.channelId ?? 'unknown'}`;
+  }
+
+  describeChannel(interaction: Interaction): string {
+    if (interaction.channel && 'name' in interaction.channel) {
+      return interaction.channel.name ?? 'unknown channel';
+    }
+    return 'unknown channel';
   }
 
   /**

@@ -78,11 +78,13 @@ export class InteractionReplyShapeService {
    * reply already carries (such as `SuppressEmbeds`) rather than replacing
    * them. The reply's `channelReply` is dropped: it is not a Discord field
    * and is read only by the channel post. The share button is appended
-   * where it applies (see the class comment).
+   * where it applies (see the class comment). `shareable` is false for a
+   * private handler's reply, which never gets the share button.
    */
   toReply(
     content: CommandReply,
     interaction: RepliableInteraction,
+    shareable = true,
   ): InteractionReplyOptions {
     const reply: InteractionReplyOptions =
       typeof content === 'string'
@@ -96,7 +98,7 @@ export class InteractionReplyShapeService {
     const flags: ReplyFlags =
       ((reply.flags as ReplyFlags | undefined) ?? MessageFlags.Ephemeral) |
       MessageFlags.Ephemeral;
-    if (!this.offersShare(reply.components, interaction)) {
+    if (!shareable || !this.offersShare(reply.components, interaction)) {
       return { ...reply, flags };
     }
     return {
@@ -114,15 +116,17 @@ export class InteractionReplyShapeService {
    * reply's underway text) instead of leaving it in place. A reply's
    * `channelReply` is not part of the body, so it is dropped too. The share
    * button is appended where it applies (see the class comment), turning
-   * plain text into a body that carries it.
+   * plain text into a body that carries it. `shareable` is false for a
+   * private handler's reply, which never gets the share button.
    */
   toEditReply(
     content: CommandReply,
     interaction: RepliableInteraction,
+    shareable = true,
   ): string | InteractionEditReplyOptions {
     const body: InteractionReplyOptions =
       typeof content === 'string' ? { content } : content;
-    const offered = this.offersShare(body.components, interaction);
+    const offered = shareable && this.offersShare(body.components, interaction);
     if (typeof content === 'string' && !offered) {
       return content;
     }

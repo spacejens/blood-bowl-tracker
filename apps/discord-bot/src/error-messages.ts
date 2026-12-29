@@ -392,6 +392,8 @@ export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
 export const DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE =
   'That command acts in the name of whoever runs it, so it cannot be run again from here.';
+export const DEBUG_RETRIGGER_PRIVATE_MESSAGE =
+  'That was a private choice of whoever clicked, so it cannot be made again from here.';
 export const DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE =
   'That button no longer does anything - its handler has been renamed or removed.';
 export const DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE =

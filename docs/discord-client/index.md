@@ -36,6 +36,22 @@ on what that user may do, sets `actsAsInvoker` on its `SlashCommandDefinition`.
 It may then read the interaction's user and member, and `/debuginteractions`
 refuses to run it again.
 
+## Private handlers
+
+A button or select-menu handler that acts on a secret choice of the user, such
+as a vote, is registered with `{ isPrivate: true }`. For such a handler:
+
+- its replies get no "Share publicly" button and no share prompt;
+- interaction-handled listeners get its matched prefix with no parameters, so
+  neither the rest of the customId nor the selected values are recorded, and
+  the "Handled" log line names only the prefix;
+- a failure is reported to the listeners with a fixed message instead of the
+  error's own, which may hold the choice. The error itself is still logged;
+- `DiscordClientService.isPrivateComponent(customId)` is true, and
+  `/debuginteractions` refuses to run it again.
+
+It may read the interaction's user.
+
 ## Reply visibility
 
 Every reply to an interaction is ephemeral: only the user who ran the
@@ -68,6 +84,7 @@ deferred reply, progress edits included. That covers command, button and
 select-menu replies, the access-denied refusal and the generic failure reply.
 The button is left off:
 
+- on every reply of a [private handler](#private-handlers);
 - in a direct message, where there is no one to share with;
 - on a reply that already has five action rows, Discord's limit, where a
   share prompt is offered instead (below);

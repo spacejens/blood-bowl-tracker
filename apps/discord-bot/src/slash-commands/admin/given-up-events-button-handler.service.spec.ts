@@ -110,7 +110,11 @@ describe('GivenUpEventsButtonHandlerService', () => {
 
       service.onModuleInit();
 
-      const handlers = new Map(discordClient.registerButtonHandler.mock.calls);
+      const handlers = new Map(
+        discordClient.registerButtonHandler.mock.calls.map(
+          ([prefix, handler]) => [prefix, handler],
+        ),
+      );
       expect(handlers.keys().toArray()).toEqual([
         GIVE_UP_REPLAY_CUSTOM_ID_PREFIX,
         GIVE_UP_DISMISS_CUSTOM_ID_PREFIX,

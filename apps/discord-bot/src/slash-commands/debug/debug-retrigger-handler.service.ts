@@ -20,6 +20,7 @@ import {
   DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+  DEBUG_RETRIGGER_PRIVATE_MESSAGE,
   DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
@@ -42,7 +43,9 @@ import { DEBUG_RETRIGGER_CUSTOM_ID_PREFIX } from './debug-custom-ids';
  * button would let anyone who can click it run a restricted command.
  *
  * A command with `actsAsInvoker` is refused: the recorded user is not here to
- * act for, and the maintainer who clicked must not act instead.
+ * act for, and the maintainer who clicked must not act instead. A private
+ * component (see `DiscordClientService.isPrivateComponent`) is refused for the
+ * same reason.
  *
  * A command with `deferEphemeral` defers the real button interaction through
  * `CommandDeferralService`, not the synthetic object passed to `execute`,
@@ -87,6 +90,9 @@ export class DebugRetriggerHandlerService implements OnModuleInit {
     }
     if (event.kind === 'command') {
       return this.retriggerCommand(event, interaction);
+    }
+    if (this.discordClient.isPrivateComponent(this.componentCustomId(event))) {
+      return this.ephemeral(DEBUG_RETRIGGER_PRIVATE_MESSAGE);
     }
     if (event.kind === 'button') {
       return this.retriggerButton(event, interaction);

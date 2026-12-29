@@ -7,6 +7,7 @@ export type {
 } from './channel-setup-check.service';
 export { ChannelSetupCheckService } from './channel-setup-check.service';
 export { CommandDeferralService } from './command-deferral.service';
+export type { ComponentHandlerOptions } from './component-handler';
 export { DiscordClientModule } from './discord-client.module';
 export type {
   MessageHandler,

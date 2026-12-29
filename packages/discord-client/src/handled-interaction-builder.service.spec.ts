@@ -2,6 +2,8 @@ import { Test } from '@nestjs/testing';
 import type {
   ButtonInteraction,
   ChatInputCommandInteraction,
+  Interaction,
+  StringSelectMenuInteraction,
 } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -50,6 +52,66 @@ describe('HandledInteractionBuilderService', () => {
       providers: [HandledInteractionBuilderService],
     }).compile();
     builder = moduleRef.get(HandledInteractionBuilderService);
+  });
+
+  it('describes a channel by name, or as unknown', () => {
+    expect(
+      builder.describeChannel({
+        channel: { name: 'general' },
+      } as unknown as Interaction),
+    ).toBe('general');
+    expect(
+      builder.describeChannel({ channel: null } as unknown as Interaction),
+    ).toBe('unknown channel');
+  });
+
+  it('names only the prefix of a private button or select menu', () => {
+    const match = { prefix: 'vote:', handler: undefined, isPrivate: true };
+    const button = { customId: 'vote:32' } as unknown as ButtonInteraction;
+    const menu = {
+      customId: 'vote:32:1',
+      values: ['777'],
+    } as unknown as StringSelectMenuInteraction;
+
+    expect(builder.buttonDetails(button, match)).toEqual({
+      description: 'button vote:',
+      kind: 'button',
+      name: 'vote:',
+      parameters: [],
+      isPrivate: true,
+    });
+    expect(builder.selectMenuDetails(menu, match)).toEqual({
+      description: 'select menu vote:',
+      kind: 'select_menu',
+      name: 'vote:',
+      parameters: [],
+      isPrivate: true,
+    });
+  });
+
+  it('names the whole customId and selection of an ordinary select menu', () => {
+    const menu = {
+      customId: 'pick:1',
+      values: ['7', '9'],
+    } as unknown as StringSelectMenuInteraction;
+
+    expect(
+      builder.selectMenuDetails(menu, {
+        prefix: 'pick:',
+        handler: undefined,
+        isPrivate: false,
+      }),
+    ).toEqual({
+      description: 'select menu pick:1 (7, 9)',
+      kind: 'select_menu',
+      name: 'pick:',
+      parameters: [
+        { key: 'id', value: '1' },
+        { key: 'value', value: '7' },
+        { key: 'value', value: '9' },
+      ],
+      isPrivate: false,
+    });
   });
 
   describe('build', () => {
