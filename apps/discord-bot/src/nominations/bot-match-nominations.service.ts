@@ -4,6 +4,7 @@ import { MatchFeatsService } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { BotNominationReasonService } from './bot-nomination-reason.service';
 import { NominationPostsService } from './nomination-posts.service';
 
@@ -12,7 +13,8 @@ import { NominationPostsService } from './nomination-posts.service';
  * matches a live import has newly recorded as played. Each match is dealt with
  * once: afterwards its mark is cleared, also when nobody was nominated or its
  * competition takes no nominations, unless the caller says a closed one may
- * still open. One that fails keeps its mark.
+ * still open. One that fails keeps its mark. Whatever is missed or not shown is
+ * reported to the debug channel.
  *
  * Call it only once the whole import has finished: the feats read players'
  * career SPP, which an import settles last.
@@ -28,6 +30,7 @@ export class BotMatchNominationsService {
     private readonly reasons: BotNominationReasonService,
     private readonly identity: BotIdentityService,
     private readonly errorLog: ErrorLogService,
+    private readonly failures: BotNominationFailureReporterService,
   ) {}
 
   /**
@@ -42,7 +45,11 @@ export class BotMatchNominationsService {
     for (const matchId of matchIds) {
       try {
         const { closed } = await this.nominateForMatch(matchId);
-        if (!(closed && keepMarkWhenClosed)) {
+        if (closed && keepMarkWhenClosed) {
+          await this.failures.report(
+            `The bot could not nominate from match ${matchId}: opening its competition failed. It is tried again when the match is imported live again.`,
+          );
+        } else {
           await this.matches.clearAwaitsBotNominations(matchId);
         }
       } catch (error) {
@@ -50,6 +57,9 @@ export class BotMatchNominationsService {
           this.logger,
           `Failed to nominate players for match ${matchId}`,
           error,
+        );
+        await this.failures.report(
+          `The bot failed to nominate players for match ${matchId}. It is tried again when the match is imported live again; see the logs.`,
         );
       }
     }
@@ -63,7 +73,7 @@ export class BotMatchNominationsService {
       return { closed: false };
     }
     for (const { playerId, feats } of found.players) {
-      const { outcome } = await this.posts.nominate({
+      const result = await this.posts.nominate({
         competitionId: found.competitionId,
         playerId,
         matchId,
@@ -71,8 +81,13 @@ export class BotMatchNominationsService {
         nominatorDiscordUserId: this.identity.userId(),
         byBot: true,
       });
-      if (outcome === 'closed') {
+      if (result.outcome === 'closed') {
         return { closed: true };
+      }
+      if (result.outcome === 'created' && result.channel === 'failed') {
+        await this.failures.report(
+          `The bot stored nomination ${result.nominationId} for match ${matchId} but could not post it. The post is not retried.`,
+        );
       }
     }
     return { closed: false };

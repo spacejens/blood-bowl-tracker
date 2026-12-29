@@ -9,6 +9,7 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { BotMatchNominationsService } from './bot-match-nominations.service';
+import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { BotNominationReasonService } from './bot-nomination-reason.service';
 import { NominationPostsService } from './nomination-posts.service';
 import { NominationTextService } from './nomination-text.service';
@@ -34,6 +35,7 @@ describe('BotMatchNominationsService', () => {
   let posts: MockProxy<NominationPostsService>;
   let identity: MockProxy<BotIdentityService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let failures: MockProxy<BotNominationFailureReporterService>;
   let steps: string[];
 
   beforeEach(async () => {
@@ -57,6 +59,7 @@ describe('BotMatchNominationsService', () => {
     identity = mock<BotIdentityService>();
     identity.userId.mockReturnValue('999');
     errorLog = mock<ErrorLogService>();
+    failures = mock<BotNominationFailureReporterService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BotMatchNominationsService,
@@ -67,6 +70,7 @@ describe('BotMatchNominationsService', () => {
         { provide: NominationPostsService, useValue: posts },
         { provide: BotIdentityService, useValue: identity },
         { provide: ErrorLogService, useValue: errorLog },
+        { provide: BotNominationFailureReporterService, useValue: failures },
       ],
     }).compile();
     service = moduleRef.get(BotMatchNominationsService);
@@ -104,6 +108,7 @@ describe('BotMatchNominationsService', () => {
       'clear 7',
     ]);
     expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(failures.report).not.toHaveBeenCalled();
   });
 
   it('finishes each match before the next, in the given order', async () => {
@@ -141,6 +146,11 @@ describe('BotMatchNominationsService', () => {
     expect(posts.nominate).toHaveBeenCalledTimes(1);
     expect(steps).toEqual([]);
     expect(errorLog.logError).not.toHaveBeenCalled();
+    expect(failures.report.mock.calls).toEqual([
+      [
+        'The bot could not nominate from match 7: opening its competition failed. It is tried again when the match is imported live again.',
+      ],
+    ]);
   });
 
   it('clears the mark of a match that is not closed, also when asked to keep closed ones', async () => {
@@ -172,6 +182,11 @@ describe('BotMatchNominationsService', () => {
 
     expect(posts.nominate).toHaveBeenCalledTimes(2);
     expect(steps).toEqual(['clear 7']);
+    expect(failures.report.mock.calls).toEqual(
+      [1, 1].map((id) => [
+        `The bot stored nomination ${id} for match 7 but could not post it. The post is not retried.`,
+      ]),
+    );
   });
 
   it.each([
@@ -223,6 +238,11 @@ describe('BotMatchNominationsService', () => {
 
       expect(errorLog.logError.mock.calls).toEqual([
         [expect.anything(), 'Failed to nominate players for match 7', error],
+      ]);
+      expect(failures.report.mock.calls).toEqual([
+        [
+          'The bot failed to nominate players for match 7. It is tried again when the match is imported live again; see the logs.',
+        ],
       ]);
       // The one failure to clear is itself a call; it is not tried again.
       expect(matches.clearAwaitsBotNominations.mock.calls).toEqual(

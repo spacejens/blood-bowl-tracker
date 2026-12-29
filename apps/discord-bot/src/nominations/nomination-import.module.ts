@@ -9,6 +9,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { BotMatchNominationsService } from './bot-match-nominations.service';
+import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { BotNominationReasonService } from './bot-nomination-reason.service';
 import { NominationImportService } from './nomination-import.service';
 import { NominationPostsModule } from './nomination-posts.module';
@@ -36,6 +37,7 @@ import { NominationsModule } from './nominations.module';
     NominationImportService,
     BotMatchNominationsService,
     BotNominationReasonService,
+    BotNominationFailureReporterService,
     ErrorLogService,
   ],
   exports: [NominationImportService],

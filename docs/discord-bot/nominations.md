@@ -163,6 +163,10 @@ import of it can still nominate once the competition is open.
 Anyone can add a nomination the bot missed with
 [`/nominate`](slash-commands/nominate.md).
 
+A nomination the bot fails to make, or makes but cannot post, is reported in
+the debug channel. A match that did not import all its events is not reported
+there; the import itself reports its errors.
+
 ## Nominations channel
 
 With `NOMINATIONS_DISCORD_CHANNEL_ID` set, each nomination is posted in that
