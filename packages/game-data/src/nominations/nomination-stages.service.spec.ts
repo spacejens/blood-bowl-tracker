@@ -11,8 +11,10 @@ import { containsCondition, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 import { DecidingMatchesService } from './deciding-matches.service';
+import { NominatedTrophiesService } from './nominated-trophies.service';
 import { NominationStagesService } from './nomination-stages.service';
 
 const competition = {
@@ -23,7 +25,6 @@ const competition = {
   leagueId: 3,
   stage: null,
 };
-const trophy = [{ id: 4 }];
 const onePlayed = [{ category: 'normal' }];
 const bothDecidingPlayed = [
   { category: 'season_final' },
@@ -31,24 +32,26 @@ const bothDecidingPlayed = [
 ];
 const onlyFinalPlayed = [{ category: 'season_final' }];
 
-/** The rows an opening check reads, where they differ from a due one. */
-interface OpeningRows {
+/** What an opening check reads, where it differs from a due competition's. */
+interface OpeningFacts {
   competition?: readonly object[];
-  trophies?: readonly object[];
-  awards?: readonly object[];
+  trophyIds?: readonly number[];
+  awarded?: boolean;
   matches?: readonly object[];
 }
 
 /** The query outcomes of one opening check, in issue order. */
-const openingQueries = (overrides: OpeningRows = {}): QueryOutcome[] => {
-  const trophies = overrides.trophies ?? trophy;
-  return [
-    [...(overrides.competition ?? [competition])],
-    [...trophies],
-    ...(trophies.length > 0 ? [[...(overrides.awards ?? [])]] : []),
-    [...(overrides.matches ?? onePlayed)],
-  ];
-};
+const openingQueries = (facts: OpeningFacts = {}): QueryOutcome[] => [
+  [...(facts.competition ?? [competition])],
+  [...(facts.matches ?? onePlayed)],
+];
+
+function mockTrophies(facts: OpeningFacts = {}) {
+  const trophies = mock<NominatedTrophiesService>();
+  trophies.acceptingIds.mockResolvedValue([...(facts.trophyIds ?? [4])]);
+  trophies.isAwarded.mockResolvedValue(facts.awarded ?? false);
+  return trophies;
+}
 
 const violation = () =>
   Object.assign(new Error('dup'), {
@@ -57,33 +60,42 @@ const violation = () =>
     constraint_name: 'competition_nominations_competition_id_unique',
   });
 
-async function makeService(...rowsPerQuery: QueryOutcome[]) {
+async function buildService(facts: OpeningFacts, rowsPerQuery: QueryOutcome[]) {
   const mocked = mockDb(...rowsPerQuery);
   const moduleRef = await Test.createTestingModule({
     providers: [
       NominationStagesService,
       DecidingMatchesService,
+      { provide: NominatedTrophiesService, useValue: mockTrophies(facts) },
       { provide: DB, useValue: mocked.db },
     ],
   }).compile();
   return { ...mocked, service: moduleRef.get(NominationStagesService) };
 }
 
+const makeService = (...rowsPerQuery: QueryOutcome[]) =>
+  buildService({}, rowsPerQuery);
+
+const makeServiceWith = (
+  facts: OpeningFacts,
+  ...rowsPerQuery: QueryOutcome[]
+) => buildService(facts, rowsPerQuery);
+
 /** Each case that keeps a competition closed, with the refusal it gets. */
 const refusals = [
   ['unknown competition', 'not_found', { competition: [] }],
-  ['no accepting trophy', 'not_accepting', { trophies: [] }],
+  ['no accepting trophy', 'not_accepting', { trophyIds: [] }],
   [
     'existing stage',
     'already_opened',
     { competition: [{ ...competition, stage: 'open' }] },
   ],
   ['no matches played', 'no_played_match', { matches: [] }],
-  ['award present', 'already_awarded', { awards: [{ id: 9 }] }],
+  ['award present', 'already_awarded', { awarded: true }],
 ] as const;
 
 /** The queries issued by one refused check: an unknown competition issues one. */
-const refusedQueries = (refusal: string, overrides: OpeningRows) =>
+const refusedQueries = (refusal: string, overrides: OpeningFacts) =>
   refusal === 'not_found'
     ? openingQueries(overrides).slice(0, 1)
     : openingQueries(overrides);
@@ -119,7 +131,7 @@ describe('NominationStagesService', () => {
       ] as const,
     ])('stays closed: %s', async (_name, refusal, overrides) => {
       const queries = refusedQueries(refusal, overrides);
-      const { service, chains } = await makeService(...queries);
+      const { service, chains } = await makeServiceWith(overrides, ...queries);
 
       await expect(service.openAfterImport(1)).resolves.toBe(false);
       expect(chains).toHaveLength(queries.length);
@@ -143,7 +155,7 @@ describe('NominationStagesService', () => {
 
       await service.openAfterImport(1);
 
-      const where: unknown = defined(chains[3]).where.mock.calls[0]?.[0];
+      const where: unknown = defined(chains[1]).where.mock.calls[0]?.[0];
       expect(containsCondition(where, isPlayed(matches))).toBe(true);
     });
   });
@@ -151,7 +163,7 @@ describe('NominationStagesService', () => {
   describe('openByHand', () => {
     it.each(refusals)('refuses: %s', async (_name, refusal, overrides) => {
       const queries = refusedQueries(refusal, overrides);
-      const { service, chains } = await makeService(...queries);
+      const { service, chains } = await makeServiceWith(overrides, ...queries);
 
       await expect(service.openByHand(1)).resolves.toEqual({
         outcome: refusal,

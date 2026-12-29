@@ -23,6 +23,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DecidingMatchesService } from '../src/nominations/deciding-matches.service';
+import { NominatedTrophiesService } from '../src/nominations/nominated-trophies.service';
 import { NominationStagesService } from '../src/nominations/nomination-stages.service';
 import { connectTestDb, insertOne } from './e2e-database';
 import type { MatchFixtures } from './match-fixtures.test-helpers';
@@ -106,6 +107,7 @@ describe('nomination stages (real Postgres)', () => {
       providers: [
         NominationStagesService,
         DecidingMatchesService,
+        NominatedTrophiesService,
         { provide: DB, useValue: db },
       ],
     }).compile();

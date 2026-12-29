@@ -16,6 +16,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DecidingMatchesService } from '../src/nominations/deciding-matches.service';
+import { NominatedTrophiesService } from '../src/nominations/nominated-trophies.service';
 import { NominationAnnouncementRecordsService } from '../src/nominations/nomination-announcement-records.service';
 import { NominationStagesService } from '../src/nominations/nomination-stages.service';
 import { connectTestDb } from './e2e-database';
@@ -48,6 +49,7 @@ describe('nomination announcement records (real Postgres)', () => {
         NominationAnnouncementRecordsService,
         NominationStagesService,
         DecidingMatchesService,
+        NominatedTrophiesService,
         { provide: DB, useValue: db },
       ],
     }).compile();

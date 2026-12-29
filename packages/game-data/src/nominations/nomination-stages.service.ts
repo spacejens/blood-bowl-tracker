@@ -8,20 +8,17 @@ import {
   DB,
   eq,
   getTableName,
-  inArray,
   isPlayed,
   isUniqueViolationOn,
   lte,
   matches,
-  or,
-  trophies,
-  trophyAwards,
 } from '@blood-bowl-tracker/db';
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { DecidableCompetition } from './deciding-matches.service';
 import { DecidingMatchesService } from './deciding-matches.service';
+import { NominatedTrophiesService } from './nominated-trophies.service';
 
 /** Why a competition cannot be opened for nominations by hand. */
 export type OpenNominationsRefusal =
@@ -69,6 +66,7 @@ export class NominationStagesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly decidingMatches: DecidingMatchesService,
+    private readonly trophies: NominatedTrophiesService,
   ) {}
 
   /**
@@ -204,29 +202,13 @@ export class NominationStagesService {
     if (competition === undefined) {
       return { name: '', refusal: 'not_found', decided: false };
     }
-    const accepting = await this.db
-      .select({ id: trophies.id })
-      .from(trophies)
-      .where(
-        and(
-          eq(trophies.acceptsNominations, true),
-          or(
-            eq(trophies.competitionGroupId, competition.competitionGroupId),
-            eq(trophies.leagueId, competition.leagueId),
-          ),
-        ),
-      );
-    const awarded =
-      accepting.length > 0 &&
-      (await this.isAwarded(
-        competitionId,
-        accepting.map((trophy) => trophy.id),
-      ));
+    const trophyIds = await this.trophies.acceptingIds(competition);
+    const awarded = await this.trophies.isAwarded(competitionId, trophyIds);
     const played = await this.playedCategories(competitionId);
     return {
       name: competition.name,
       refusal: this.refusalFor({
-        accepting: accepting.length > 0,
+        accepting: trophyIds.length > 0,
         opened: competition.stage !== null,
         played: played.size > 0,
         awarded,
@@ -246,23 +228,6 @@ export class NominationStagesService {
     if (!facts.played) return 'no_played_match';
     if (facts.awarded) return 'already_awarded';
     return undefined;
-  }
-
-  private async isAwarded(
-    competitionId: number,
-    trophyIds: number[],
-  ): Promise<boolean> {
-    const awards = await this.db
-      .select({ id: trophyAwards.id })
-      .from(trophyAwards)
-      .where(
-        and(
-          eq(trophyAwards.competitionId, competitionId),
-          inArray(trophyAwards.trophyId, trophyIds),
-        ),
-      )
-      .limit(1);
-    return awards.length > 0;
   }
 
   /** The category of every played match of the competition. */
