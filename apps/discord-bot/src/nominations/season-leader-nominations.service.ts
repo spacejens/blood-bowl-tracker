@@ -39,7 +39,8 @@ export class SeasonLeaderNominationsService {
   private readonly logger = new Logger(SeasonLeaderNominationsService.name);
   private readonly unpostedNominationIds: number[] = [];
   private readonly unsentReports: string[] = [];
-  private readonly nominating = new Set<Promise<LeaderNominationsOutcome>>();
+  /** The stores under way, each queueing its nominations before it ends. */
+  private readonly storing = new Set<Promise<void>>();
   private readonly inFlight = new Set<Promise<void>>();
   /** The competitions whose present failure has been reported. */
   private readonly reportedCompetitions = new Set<number>();
@@ -62,7 +63,7 @@ export class SeasonLeaderNominationsService {
    * competitions cannot be listed.
    */
   nominateDue(now: Date): Promise<LeaderNominationsOutcome> {
-    return this.track(this.nominating, this.nominateAll(now));
+    return this.nominateAll(now);
   }
 
   /** Stores nothing from now on, for the rest of the process's life. */
@@ -118,15 +119,17 @@ export class SeasonLeaderNominationsService {
   }
 
   /**
-   * Sends what is waiting, also what nominations in flight add to it, and
+   * Sends what is waiting, also what stores under way add to it, and
    * resolves once every send has ended, so a shutdown can wait for the posts;
    * never rejects.
    */
   async settle(): Promise<void> {
     // Each send adds itself to the ones in flight, and is awaited with them.
-    // What is queued already does not wait for the nominations, which may hang.
+    // What is queued already does not wait for the stores. Searches for
+    // leaders are not waited for at all: nothing new is stored once shutdown
+    // has begun, and one may hang.
     void this.sendPending().catch(() => undefined);
-    await Promise.allSettled(this.nominating);
+    await Promise.allSettled(this.storing);
     void this.sendPending().catch(() => undefined);
     await Promise.allSettled(this.inFlight);
   }
@@ -186,6 +189,14 @@ export class SeasonLeaderNominationsService {
     if (this.isStopping()) {
       return;
     }
+    await this.track(this.storing, this.storeAndQueue(competitionId, led, at));
+  }
+
+  private async storeAndQueue(
+    competitionId: number,
+    led: ReadonlyMap<number, SeasonLeaderCategory[]>,
+    at: Date,
+  ): Promise<void> {
     const nominationIds = await this.records.store({
       competitionId,
       leaders: [...led].map(([playerId, categories]) => ({

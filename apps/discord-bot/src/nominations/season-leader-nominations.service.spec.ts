@@ -267,6 +267,25 @@ describe('SeasonLeaderNominationsService', () => {
       });
     });
 
+    it('posts what was being stored without waiting for a hanging search', async () => {
+      const storing: PromiseWithResolvers<number[]> = Promise.withResolvers();
+      records.store.mockReturnValue(storing.promise);
+      seasonLeaders.find
+        .mockReturnValueOnce(new Promise(() => undefined))
+        .mockResolvedValue([touchdowns]);
+      // A check that timed out still searches while the next one stores.
+      void service.nominateDue(now);
+      void service.nominateDue(now);
+      await new Promise((resolve) => setImmediate(resolve));
+
+      service.stopNominating();
+      const settling = service.settle();
+      storing.resolve([50]);
+
+      await expect(settling).resolves.toBeUndefined();
+      expect(posts.post.mock.calls).toEqual([[50]]);
+    });
+
     it('never rejects when nomination work in flight fails', async () => {
       const listing: PromiseWithResolvers<number[]> = Promise.withResolvers();
       records.due.mockReturnValue(listing.promise);
