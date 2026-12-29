@@ -86,6 +86,12 @@ export {
 } from './matches/planned-matches.service';
 export type { DueNominationAnnouncement } from './nominations/nomination-announcement-records.service';
 export { NominationAnnouncementRecordsService } from './nominations/nomination-announcement-records.service';
+export type {
+  Ballot,
+  BallotMessage,
+  NewBallotMessage,
+} from './nominations/nomination-ballot-records.service';
+export { NominationBallotRecordsService } from './nominations/nomination-ballot-records.service';
 export { NominationRecordsModule } from './nominations/nomination-records.module';
 export type {
   CreateNominationResult,
@@ -103,6 +109,8 @@ export type {
   OpenNominationsResult,
 } from './nominations/nomination-stages.service';
 export { NominationStagesService } from './nominations/nomination-stages.service';
+export type { ClosedVote } from './nominations/nomination-vote-closing.service';
+export { NominationVoteClosingService } from './nominations/nomination-vote-closing.service';
 export type {
   CandidateVotes,
   VoteCandidate,

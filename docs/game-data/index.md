@@ -52,8 +52,11 @@ deliberate exception (see Rules).
   refusing one outside the round's deadline or for a player who is no
   candidate. `NominationVoteTallyService` lists a round's candidates (players
   with a standing nomination, in a re-vote those who tied) and counts the votes
-  for them; the counts are secret until the round is closed. Exported through
-  `NominationVotingModule`.
+  for them; the counts are secret until the round is closed.
+  `NominationVoteClosingService` ends a round at its deadline and records the
+  awards in the same transaction. `NominationBallotRecordsService` records which
+  Discord messages show each ballot and starts a round once its ballot is
+  posted. Exported through `NominationVotingModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only
