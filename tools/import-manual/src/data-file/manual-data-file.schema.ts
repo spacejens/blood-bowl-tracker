@@ -327,6 +327,10 @@ const TrophyEntrySchema = z.object({
   // default: an entry that says nothing leaves the stored flag alone, and a
   // new trophy gets the database's default of false.
   acceptsNominations: z.boolean().optional(),
+  // Whether the bot nominates this trophy's leaders when a competition's grace
+  // period starts. Optional with no default, like acceptsNominations. The
+  // database allows it only for `max_count` and `max_spp_sum`.
+  nominatesSeasonLeaders: z.boolean().optional(),
   // Where the trophy sits in trophy lists, ascending (name breaks ties).
   // Optional with no default: an entry that says nothing leaves the stored
   // value alone, and a new trophy starts at its recipient kind's value.

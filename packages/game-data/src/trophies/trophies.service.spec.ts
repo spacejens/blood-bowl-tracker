@@ -191,6 +191,32 @@ describe('TrophiesService', () => {
     );
   });
 
+  it('writes a stated nominatesSeasonLeaders on the update path', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert({ ...baseData, nominatesSeasonLeaders: true });
+
+    expect(firstCallArg(defined(chains[1]).set)).toMatchObject({
+      nominatesSeasonLeaders: true,
+    });
+  });
+
+  it('leaves nominatesSeasonLeaders out of the update when the payload omits it', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],
+      [fakeTrophy],
+    );
+
+    await service.upsert(baseData);
+
+    expect(firstCallArg(defined(chains[1]).set)).not.toHaveProperty(
+      'nominatesSeasonLeaders',
+    );
+  });
+
   it('writes a stated sortOrder on the update path', async () => {
     const { chains } = await build(
       [{ ownerId: 1, externalSystemId: 1, externalId: 'Chaos Cup' }],

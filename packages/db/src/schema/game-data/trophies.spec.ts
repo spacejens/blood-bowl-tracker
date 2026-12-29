@@ -6,11 +6,18 @@ import { trophies } from './trophies';
 
 describe('trophies', () => {
   const config = getTableConfig(trophies);
-  it('declares exactly the group-or-league and award-rule checks', () => {
+  it('declares exactly the group-or-league, award-rule and season-leaders checks', () => {
     expect(config.checks.map((c) => c.name).sort()).toEqual([
       'trophies_award_rule',
       'trophies_group_or_league',
+      'trophies_nominates_season_leaders',
     ]);
+  });
+
+  it('lets only a trophy for the most of something nominate season leaders', () => {
+    expect(checkSql(trophies, 'trophies_nominates_season_leaders')).toBe(
+      'NOT "nominates_season_leaders" OR "award_rule_kind" IN (\'max_count\', \'max_spp_sum\')',
+    );
   });
 
   it('scopes a trophy to exactly one of a competition group and a league', () => {

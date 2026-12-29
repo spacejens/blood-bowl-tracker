@@ -2,7 +2,8 @@
 
 `trophies` entries seed the curated trophy catalog. Each entry is
 `{ name, recipientKind, description?, competitionGroup?, league?, grantsSkill?,
-acceptsNominations?, sortOrder?, externalIds }` plus its award rule:
+acceptsNominations?, nominatesSeasonLeaders?, sortOrder?, externalIds }` plus
+its award rule:
 `recipientKind` is either `team` or `player`, and `competitionGroup` names the
 competition group (see
 [Competition groups](data-file-format.md#competition-groups)) the trophy is
@@ -29,6 +30,12 @@ omitted rule column as null.
 for. A competition takes nominations when such a trophy is scoped to its
 competition group or to that group's league. Omitting it leaves the stored
 value alone, and a new trophy gets `false`.
+
+`nominatesSeasonLeaders` is `true` for a trophy whose leaders the bot
+[nominates](../discord-bot/nominations.md) when a competition's grace period
+starts. The database allows it only for the rule kinds `max_count` and
+`max_spp_sum`. Omitting it leaves the stored value alone, and a new trophy gets
+`false`.
 
 `sortOrder` is an integer giving the trophy's place in trophy lists,
 ascending, with the name breaking ties (see
