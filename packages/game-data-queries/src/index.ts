@@ -58,6 +58,7 @@ export { NominationCandidatesService } from './nominations/nomination-candidates
 export { NominationsQueriesModule } from './nominations/nominations-queries.module';
 export type {
   NominatedCompetition,
+  NominationCounts,
   NominationDetail,
   RemovableNominationSearch,
 } from './nominations/nominations-queries.service';
