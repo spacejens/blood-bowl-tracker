@@ -14,6 +14,7 @@ import {
 } from '../database-timeout-mock.test-helpers';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
+import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 
@@ -25,6 +26,7 @@ describe('NominationStageCheckService', () => {
   let errorLog: MockProxy<ErrorLogService>;
   let timer: MockProxy<NominationStageTimerService>;
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
+  let announcements: MockProxy<NominationAnnouncementsService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
@@ -36,6 +38,8 @@ describe('NominationStageCheckService', () => {
     errorLog = mock<ErrorLogService>();
     timer = mock<NominationStageTimerService>();
     databaseTimeout = mockDatabaseTimeout();
+    announcements = mock<NominationAnnouncementsService>();
+    announcements.announceDue.mockResolvedValue('done');
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationStageCheckService,
@@ -45,6 +49,7 @@ describe('NominationStageCheckService', () => {
         { provide: ErrorLogService, useValue: errorLog },
         { provide: NominationStageTimerService, useValue: timer },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
+        { provide: NominationAnnouncementsService, useValue: announcements },
       ],
     }).compile();
     service = moduleRef.get(NominationStageCheckService);
@@ -269,5 +274,89 @@ describe('NominationStageCheckService', () => {
     // The newer reading is applied last, so the stale one cannot undo it.
     expect(timer.clear).toHaveBeenCalledBefore(timer.arm);
     expect(timer.arm).toHaveBeenCalledWith(3_600_000, expect.any(Function));
+  });
+
+  describe('announcements', () => {
+    it('announces once the timer is set for the next grace period end', async () => {
+      stages.nextGraceEnd.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+
+      await service.check();
+
+      expect(announcements.announceDue).toHaveBeenCalledTimes(1);
+      expect(timer.arm).toHaveBeenCalledBefore(announcements.announceDue);
+      expect(databaseTimeout.run).toHaveBeenLastCalledWith(
+        expect.any(Promise),
+        'timed_out',
+        60_000,
+      );
+      expect(timer.armIfSooner).not.toHaveBeenCalled();
+    });
+
+    it('announces nothing after a failed check', async () => {
+      stages.advance.mockRejectedValue(new Error('db down'));
+
+      await service.check();
+
+      expect(announcements.announceDue).not.toHaveBeenCalled();
+    });
+
+    it('checks again in five minutes when an announcement failed', async () => {
+      announcements.announceDue.mockResolvedValueOnce('failed');
+
+      await service.check();
+
+      expect(timer.armIfSooner).toHaveBeenCalledWith(
+        300_000,
+        expect.any(Function),
+      );
+      // The announcements service has logged the failure itself.
+      expect(errorLog.logError).not.toHaveBeenCalled();
+
+      defined(timer.armIfSooner.mock.calls[0])[1]();
+      await vi.waitFor(() => {
+        expect(announcements.announceDue).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('stops waiting for stalled announcements and arms a retry', async () => {
+      announcements.announceDue.mockReturnValueOnce(
+        Promise.withResolvers<never>().promise,
+      );
+      databaseTimeout.run.mockImplementationOnce(async (work) => work);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+
+      await service.check();
+
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to announce nominations',
+        new Error('Nomination announcements did not finish within 60000 ms'),
+      );
+      expect(timer.armIfSooner).toHaveBeenCalledWith(
+        300_000,
+        expect.any(Function),
+      );
+    });
+
+    it('arms a retry when announcements fail after the time limit', async () => {
+      const late = Promise.withResolvers<'failed'>();
+      announcements.announceDue.mockReturnValueOnce(late.promise);
+      databaseTimeout.run.mockImplementationOnce(async (work) => work);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+      await service.check();
+      // A later check replaces the retry armed at the time limit.
+      await service.check();
+      expect(timer.clear).toHaveBeenCalledTimes(2);
+      timer.armIfSooner.mockClear();
+
+      late.resolve('failed');
+
+      await vi.waitFor(() => {
+        expect(timer.armIfSooner).toHaveBeenCalledWith(
+          300_000,
+          expect.any(Function),
+        );
+      });
+    });
   });
 });

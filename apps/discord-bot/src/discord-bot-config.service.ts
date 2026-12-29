@@ -112,9 +112,9 @@ export class DiscordBotConfigService {
   }
 
   /**
-   * Discord channel id nominations are posted in. Optional: unset or empty
-   * turns posting off, while nominations are still recorded. Never throws,
-   * like the other optional channel getters.
+   * Discord channel id nominations are announced and posted in. Optional:
+   * unset or empty turns posting off, while nominations are still recorded.
+   * Never throws, like the other optional channel getters.
    */
   getNominationsDiscordChannelId(): string | undefined {
     return this.getOptional('NOMINATIONS_DISCORD_CHANNEL_ID');

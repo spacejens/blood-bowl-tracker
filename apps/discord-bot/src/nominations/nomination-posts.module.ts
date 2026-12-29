@@ -13,9 +13,9 @@ import { NominationTextService } from './nomination-text.service';
 
 /**
  * Making and removing nominations, with their posts in the nominations
- * channel. Apart from `NominationsModule`, whose stage check needs nothing
- * from Discord. `ChannelMessageService` and `DiscordBotConfigService` come
- * from `@Global()` modules `AppModule` registers. `InsightsModule` supplies the
+ * channel. Apart from `NominationsModule`, whose stage check needs none of
+ * this. `ChannelMessageService` and `DiscordBotConfigService` come from
+ * `@Global()` modules `AppModule` registers. `InsightsModule` supplies the
  * post's drill-down button.
  */
 @Module({

@@ -66,8 +66,9 @@ to Discord; exiting`** — a step after a successful gateway connection
   (see [Bounty announcements](bounty-announcements.md#startup-check)).
 - **`Configuration problem with NOMINATIONS_DISCORD_CHANNEL_ID` in the logs
   and the debug channel** — the same for the nominations channel. Nominations
-  are still recorded, but not posted until it is fixed (see
-  [Season MVP nominations](nominations.md#nominations-channel)).
+  are still recorded, but not posted until it is fixed.
+  [Announcements](nominations.md#announcements) are retried every five minutes
+  (see [Season MVP nominations](nominations.md#nominations-channel)).
 - **`Configuration problem with DEFAULT_LEAGUE_NAME` in the debug channel**
   (and a `matches no league` warning in the logs) — the configured default
   league name matches no recorded league. The bot keeps running, and

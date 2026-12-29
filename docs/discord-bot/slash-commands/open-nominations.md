@@ -41,4 +41,5 @@ command accepts a competition whose
 [deciding matches](../nominations.md#grace-period) are already played. It
 opens as `open`, and the stage check the command then runs starts a normal
 [grace period](../nominations.md#grace-period) at once, so nominations stay
-possible for the configured number of hours.
+possible for the configured number of hours. The nominations channel then gets
+a single [announcement](../nominations.md#announcements) with the deadline.

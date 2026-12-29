@@ -1,26 +1,38 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 
+import { NominationAnnouncementsService } from './nominations/nomination-announcements.service';
 import { TpFeedListenerService } from './tp-feed/tp-feed-listener.service';
 import { TpImportShutdownService } from './tp-import/tp-import-shutdown.service';
 
 /**
  * The longest a shutdown waits, after the TP import drain, for the TP feed
- * to post the lines its finished imports still owe. With the drain's 285 s
- * at most, a shutdown lasts at most 290 s, inside `fly.toml`'s
- * `kill_timeout` (300 s).
+ * to post the lines its finished imports still owe, and for the nomination
+ * announcements in flight (both at once). With the drain's 285 s at most, a
+ * shutdown lasts at most 290 s, inside `fly.toml`'s `kill_timeout` (300 s).
  */
 export const SHUTDOWN_FEED_SETTLE_TIMEOUT_MS = 5_000;
+
+/** Work a shutdown waits for, and what to log if it does not finish. */
+interface SettlingWork {
+  work: Promise<void>;
+  timeoutWarning: string;
+  failureMessage: string;
+}
 
 /**
  * Lets running TP imports finish when the bot shuts down (`main.ts` enables
  * Nest's shutdown hooks, so SIGINT and SIGTERM start the shutdown).
  *
- * After the drain, the TP feed's message handling still in flight is given
- * up to `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an import that finished
- * during the wait, and the queued jobs refused behind it, have their failure
- * lines and reactions posted by the feed listener, not by the drain. A
- * failing or hanging wait is logged and never stops the shutdown.
+ * Before the drain, the nomination announcements stop claiming messages: a
+ * claimed message that the process stops before sending is lost, while an
+ * unclaimed one is sent by the next active machine's startup check.
+ *
+ * After the drain, the TP feed's message handling and the announcements still
+ * in flight are given up to `SHUTDOWN_FEED_SETTLE_TIMEOUT_MS` to settle: an
+ * import that finished during the wait, and the queued jobs refused behind it,
+ * have their failure lines and reactions posted by the feed listener, not by
+ * the drain. A failing or hanging wait is logged and never stops the shutdown.
  *
  * Provided in `AppModule` itself, deliberately, and as `onModuleDestroy`
  * rather than `beforeApplicationShutdown`. Nest runs every
@@ -39,16 +51,33 @@ export class ShutdownDrainService implements OnModuleDestroy {
   constructor(
     private readonly tpImportShutdown: TpImportShutdownService,
     private readonly feedListener: TpFeedListenerService,
+    private readonly announcements: NominationAnnouncementsService,
     private readonly errorLog: ErrorLogService,
   ) {}
 
   async onModuleDestroy(): Promise<void> {
+    this.announcements.stopClaiming();
     await this.tpImportShutdown.drain();
-    await this.settleFeed();
+    await Promise.all([
+      this.settle({
+        work: this.feedListener.settle(),
+        timeoutWarning: `Posting the TP feed's last lines did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
+        failureMessage: "Failed to wait for the TP feed's last lines",
+      }),
+      this.settle({
+        work: this.announcements.settle(),
+        timeoutWarning: `Sending the nomination announcements did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
+        failureMessage: 'Failed to wait for the nomination announcements',
+      }),
+    ]);
   }
 
-  /** Waits for the TP feed's handling in flight, bounded; never rejects. */
-  private async settleFeed(): Promise<void> {
+  /** Waits for work in flight, bounded; never rejects. */
+  private async settle({
+    work,
+    timeoutWarning,
+    failureMessage,
+  }: SettlingWork): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<'timedOut'>((resolve) => {
       timer = setTimeout(() => {
@@ -57,20 +86,14 @@ export class ShutdownDrainService implements OnModuleDestroy {
     });
     try {
       const outcome = await Promise.race([
-        this.feedListener.settle().then(() => 'done' as const),
+        work.then(() => 'done' as const),
         timedOut,
       ]);
       if (outcome === 'timedOut') {
-        this.logger.warn(
-          `Posting the TP feed's last lines did not finish within ${SHUTDOWN_FEED_SETTLE_TIMEOUT_MS} ms`,
-        );
+        this.logger.warn(timeoutWarning);
       }
     } catch (error) {
-      this.errorLog.logError(
-        this.logger,
-        "Failed to wait for the TP feed's last lines",
-        error,
-      );
+      this.errorLog.logError(this.logger, failureMessage, error);
     } finally {
       clearTimeout(timer);
     }

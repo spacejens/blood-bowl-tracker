@@ -22,6 +22,11 @@ export const nominationStageEnum = gameData.enum(
  * `grace_ends_at` is stored when the grace period starts, so changing the
  * configured length later does not move it. It is kept in later stages and is
  * null only while the competition is `open`.
+ *
+ * `open_announced_at` and `grace_announced_at` say when the bot claimed the
+ * message announcing that stage, just before sending it. Null means it has not
+ * been announced; a failed send makes it null again. One message can announce
+ * both stages, and then sets both.
  */
 const competitionNominationsTable = historyTrackedTable({
   schema: gameData,
@@ -33,6 +38,8 @@ const competitionNominationsTable = historyTrackedTable({
       .notNull(),
     stage: nominationStageEnum('stage').notNull(),
     graceEndsAt: timestamp('grace_ends_at', { withTimezone: true }),
+    openAnnouncedAt: timestamp('open_announced_at', { withTimezone: true }),
+    graceAnnouncedAt: timestamp('grace_announced_at', { withTimezone: true }),
   },
   extraConfig: (t) => ({
     uniqueCompetition: unique(

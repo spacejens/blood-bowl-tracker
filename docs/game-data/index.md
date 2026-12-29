@@ -34,6 +34,12 @@ deliberate exception (see Rules).
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
+- **Nomination announcements.** `NominationAnnouncementRecordsService` lists the
+  messages about nominations opening and closing soon that are still to be
+  sent, from stored state. The caller claims one before sending it and releases
+  it if sending fails, so concurrent runs never both send it. Also exported
+  through
+  `NominationStagesModule`.
 - **Nominations.** `NominationRecordsService` stores and removes nominations and
   records the id of each one's post in the nominations channel. It decides by
   the competition's stage in the transaction that writes: a nominator may remove

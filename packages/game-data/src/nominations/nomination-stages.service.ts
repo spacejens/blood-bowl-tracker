@@ -20,6 +20,7 @@ import {
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { DecidableCompetition } from './deciding-matches.service';
 import { DecidingMatchesService } from './deciding-matches.service';
 
 /** Why a competition cannot be opened for nominations by hand. */
@@ -123,8 +124,7 @@ export class NominationStagesService {
     );
     const graceStarted: number[] = [];
     for (const { id, ...competition } of open) {
-      const played = await this.playedCategories(id);
-      if (!this.decidingMatches.allPlayed(competition, played)) {
+      if (!(await this.isDecided(id, competition))) {
         continue;
       }
       const moved = await this.db
@@ -166,6 +166,17 @@ export class NominationStagesService {
         .limit(1)
     ).at(0);
     return earliest?.graceEndsAt ?? undefined;
+  }
+
+  /** Whether every match that settles the competition has been played. */
+  async isDecided(
+    competitionId: number,
+    competition: DecidableCompetition,
+  ): Promise<boolean> {
+    return this.decidingMatches.allPlayed(
+      competition,
+      await this.playedCategories(competitionId),
+    );
   }
 
   private async openingState(competitionId: number): Promise<OpeningState> {

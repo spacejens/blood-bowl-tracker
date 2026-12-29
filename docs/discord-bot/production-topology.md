@@ -121,7 +121,9 @@ set in `fly.toml`) before killing the process. The bot uses that time:
 
 - With no TP import running the import wait is skipped and returns at
   once. The shutdown can still take a few seconds more: the TP feed's
-  last lines are given up to 5 seconds, and releasing the leader lock and
+  last lines and any
+  [nomination announcement](nominations.md#announcements) being sent are
+  given up to 5 seconds between them, and releasing the leader lock and
   disconnecting from Discord follow with no time limit of their own.
 - Otherwise it keeps the leader lock and its Discord connection, so the
   standby does not take over yet, and waits up to 270 seconds for the
@@ -157,6 +159,8 @@ set in `fly.toml`) before killing the process. The bot uses that time:
 - Finally the TP feed's own failure lines still owed (for an import that
   finished during the wait, or one not run because the bot is restarting)
   are given up to 5 seconds to be posted before Discord disconnects.
+  A nomination announcement being sent shares those 5 seconds; no new one
+  is started once the shutdown has begun.
   The wait, the interruption reports and these last lines together take
   at most 290 seconds, inside `kill_timeout`.
 
