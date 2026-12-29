@@ -2,6 +2,8 @@ import type { Db } from '@blood-bowl-tracker/db';
 import {
   competitionNominations,
   DB,
+  eq,
+  matches,
   nominations,
   players,
   positions,
@@ -11,6 +13,7 @@ import {
   resetGameDataTables,
 } from '@blood-bowl-tracker/db/test-helpers';
 import type { NominationStage } from '@blood-bowl-tracker/domain-enums';
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -32,6 +35,7 @@ describe('nomination records (real Postgres)', () => {
   let db: Db;
   let service: NominationRecordsService;
   let input: NewNominationInput;
+  let matchId: number;
 
   beforeAll(async () => {
     db = await connectTestDb();
@@ -60,6 +64,18 @@ describe('nomination records (real Postgres)', () => {
         })
         .returning(),
     );
+    const match = await insertOne(
+      db
+        .insert(matches)
+        .values({
+          competitionId: fixtures.competitionId,
+          name: 'Round 1',
+          category: 'normal',
+          playedAt: new Date('2027-01-05T21:00:00Z'),
+        })
+        .returning(),
+    );
+    matchId = match.id;
     input = {
       competitionId: fixtures.competitionId,
       playerId: player.id,
@@ -129,6 +145,77 @@ describe('nomination records (real Postgres)', () => {
     await create();
 
     await expect(db.select().from(nominations)).resolves.toHaveLength(2);
+  });
+
+  it("stores the bot's nomination of a player for a match once, even after its removal", async () => {
+    await setStage('open');
+    const byBot = { ...input, matchId, byBot: true };
+    const first = await service.create(byBot);
+    if (first.outcome !== 'created') {
+      throw new Error('The nomination was refused');
+    }
+
+    await expect(service.create(byBot)).resolves.toEqual({
+      outcome: 'duplicate',
+    });
+    await expect(
+      service.remove(first.nominationId, admin),
+    ).resolves.toMatchObject({ outcome: 'removed' });
+    await expect(service.create(byBot)).resolves.toEqual({
+      outcome: 'duplicate',
+    });
+    await expect(db.select().from(nominations)).resolves.toHaveLength(1);
+  });
+
+  it('lets a person nominate a player for the same match twice', async () => {
+    await setStage('open');
+    const byPerson = { ...input, matchId };
+
+    await service.create(byPerson);
+    await service.create(byPerson);
+
+    await expect(db.select().from(nominations)).resolves.toHaveLength(2);
+  });
+
+  it('lets the bot nominate the same player for another match', async () => {
+    await setStage('open');
+    const [match] = await db
+      .select()
+      .from(matches)
+      .where(eq(matches.id, matchId));
+    const { id: _id, ...columns } = defined(match);
+    const other = await insertOne(
+      db.insert(matches).values(columns).returning(),
+    );
+    const byBot = { ...input, matchId, byBot: true };
+
+    await service.create(byBot);
+
+    await expect(
+      service.create({ ...byBot, matchId: other.id }),
+    ).resolves.toMatchObject({ outcome: 'created' });
+  });
+
+  it('lets the bot nominate another player for the same match', async () => {
+    await setStage('open');
+    const [player] = await db.select().from(players);
+    const other = await insertOne(
+      db
+        .insert(players)
+        .values({
+          name: 'Varag',
+          teamEraId: defined(player).teamEraId,
+          positionId: defined(player).positionId,
+        })
+        .returning(),
+    );
+    const byBot = { ...input, matchId, byBot: true };
+
+    await service.create(byBot);
+
+    await expect(
+      service.create({ ...byBot, playerId: other.id }),
+    ).resolves.toMatchObject({ outcome: 'created' });
   });
 
   it('keeps a removed nomination and its post id, and removes it once', async () => {

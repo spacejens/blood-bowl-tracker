@@ -5,6 +5,8 @@ import { escapeMarkdown } from 'discord.js';
 const MAX_POST_TITLE_LENGTH = 100;
 /** Discord's limit on the length of an embed's title. */
 const MAX_EMBED_TITLE_LENGTH = 256;
+/** The longest reason a nomination may have, whoever makes it. */
+export const MAX_NOMINATION_REASON_LENGTH = 500;
 
 /**
  * The wording that nomination posts, lists, labels and replies share.
@@ -20,6 +22,11 @@ export class NominationTextService {
    */
   reason(reason: string): string {
     return reason.replace(/\s+/gv, ' ').trim();
+  }
+
+  /** A reason within the limit people's own reasons have. */
+  cutReason(reason: string): string {
+    return this.cut(reason, MAX_NOMINATION_REASON_LENGTH);
   }
 
   /** A reason for text that renders markdown, shown as it was written. */
@@ -66,10 +73,10 @@ export class NominationTextService {
     );
   }
 
-  private cut(title: string, maxLength: number): string {
-    const characters = Array.from(title);
+  private cut(text: string, maxLength: number): string {
+    const characters = Array.from(text);
     return characters.length <= maxLength
-      ? title
+      ? text
       : `${characters.slice(0, maxLength - 1).join('')}…`;
   }
 }

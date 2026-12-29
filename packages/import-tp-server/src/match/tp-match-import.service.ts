@@ -35,12 +35,32 @@ export interface ImportMatchOptions {
   stagesUncertain: boolean | undefined;
   /** TP's id of the match's competition, which must already be imported. */
   competitionTpId: number;
+  /**
+   * Mark the match as awaiting bot nominations if this import is what records
+   * it as played, and return its id while it is marked. For live imports only.
+   */
+  markForBotNominations?: boolean;
 }
 
-/** Options for {@link TpMatchImportService.importRawMatch}. */
+/**
+ * What importing one match did. Only a live import gets the extra id, so it
+ * is not part of the `tpMatches.import` contract.
+ */
+export interface TpMatchCoreImportResult extends TpMatchImportResult {
+  /**
+   * The match's database id, when it awaits bot nominations. Present only
+   * when `markForBotNominations` was set.
+   */
+  awaitingNominationsMatchId?: number;
+}
+
+/**
+ * Options for {@link TpMatchImportService.importRawMatch}. The bulk import
+ * goes through it, so it cannot mark a match for bot nominations.
+ */
 export interface ImportRawMatchOptions extends Omit<
   ImportMatchOptions,
-  'match'
+  'match' | 'markForBotNominations'
 > {
   /** One TP match exactly as TP's API returns it. */
   content: unknown;
@@ -113,7 +133,8 @@ export class TpMatchImportService {
     playoffPlaces,
     stagesUncertain,
     competitionTpId,
-  }: ImportMatchOptions): Promise<TpMatchImportResult> {
+    markForBotNominations,
+  }: ImportMatchOptions): Promise<TpMatchCoreImportResult> {
     const { playedDate } = match;
     if (playedDate === undefined) {
       const outside = this.matchUpsert.outsideBracketError({ match, bracket });
@@ -146,17 +167,25 @@ export class TpMatchImportService {
       starPlayerHires: hires.result,
       hiredStarPlayers: hires.hiredStarPlayers,
     };
-    const matchId = await this.matchUpsert.upsertMatch({
+    const upserted = await this.matchUpsert.upsertMatch({
       match: played,
       bracket,
       playoffPlaces,
       stagesUncertain,
       context,
       errors: matchErrors,
+      ...(markForBotNominations !== undefined && { markForBotNominations }),
     });
-    if (matchId === undefined) {
+    if (upserted === undefined) {
       return this.notImported({ matchErrors, hires });
     }
+    const { matchId } = upserted;
+    const awaiting = {
+      ...(markForBotNominations === true &&
+        upserted.awaitsBotNominations && {
+          awaitingNominationsMatchId: matchId,
+        }),
+    };
     const matchResult = this.importResults.result({
       imported: 1,
       errors: matchErrors,
@@ -179,6 +208,7 @@ export class TpMatchImportService {
         ...hireStages,
         events: this.nothing(),
         outcome: this.nothing(),
+        ...awaiting,
       };
     }
 
@@ -208,6 +238,7 @@ export class TpMatchImportService {
         imported: resolved ? 1 : 0,
         errors: outcomeErrors,
       }),
+      ...awaiting,
     };
   }
 

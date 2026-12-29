@@ -106,8 +106,8 @@ export interface DispatchTpImportOptions {
  * was never imported (`onlyIfNew`).
  *
  * Game events published by an import carry the `tp-live` origin. Once an
- * import has finished, nominations are told which competition it was for,
- * without the import waiting for them.
+ * import has finished, nominations are told which competition it was for and
+ * which matches to nominate from, without the import waiting for them.
  */
 @Injectable()
 export class TpImportDispatchService {
@@ -133,6 +133,9 @@ export class TpImportDispatchService {
     // rejects.
     void this.nominations.afterImport(
       'tournamentSlug' in outcome ? outcome.tournamentSlug : undefined,
+      outcome.kind === 'competition' || outcome.kind === 'match'
+        ? (outcome.result.matchIdsToNominateFrom ?? [])
+        : [],
     );
     return outcome;
   }

@@ -1,9 +1,11 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   integer,
   serial,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
 
@@ -15,8 +17,9 @@ import { players } from './players';
 
 /**
  * One nomination of a player for the trophy a competition takes nominations
- * for. A player can be nominated any number of times, by the same nominator
- * too, so there is no unique constraint.
+ * for. People can nominate a player any number of times, by the same nominator
+ * too, but the bot does so only once per match, removed nominations included
+ * (`nominations_bot_match_player_unique`).
  *
  * `match_id` is null when the nomination is not about one match.
  *
@@ -51,6 +54,11 @@ const nominationsTable = historyTrackedTable({
     channelMessageId: varchar('channel_message_id', { length: 32 }),
     removedAt: timestamp('removed_at', { withTimezone: true }),
   },
+  extraConfig: (t) => ({
+    botMatchPlayerUnique: uniqueIndex('nominations_bot_match_player_unique')
+      .on(t.matchId, t.playerId)
+      .where(sql`${t.byBot}`),
+  }),
 });
 
 export const nominations = nominationsTable.table;

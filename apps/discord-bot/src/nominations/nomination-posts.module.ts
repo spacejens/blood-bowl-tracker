@@ -9,7 +9,7 @@ import { Module } from '@nestjs/common';
 import { InsightsModule } from '../insights/insights.module';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationPostsService } from './nomination-posts.service';
-import { NominationTextService } from './nomination-text.service';
+import { NominationTextModule } from './nomination-text.module';
 
 /**
  * Making and removing nominations, with their posts in the nominations
@@ -24,13 +24,13 @@ import { NominationTextService } from './nomination-text.service';
     NominationsQueriesModule,
     PlayerContextNamesModule,
     InsightsModule,
+    NominationTextModule,
   ],
   providers: [
     NominationPostsService,
     NominationMessageService,
-    NominationTextService,
     ErrorLogService,
   ],
-  exports: [NominationPostsService, NominationTextService],
+  exports: [NominationPostsService, NominationTextModule],
 })
 export class NominationPostsModule {}

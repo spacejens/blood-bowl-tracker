@@ -36,6 +36,19 @@ export interface UpsertTpMatchOptions {
   stagesUncertain: boolean | undefined;
   context: TpMatchContext;
   errors: ImportError[];
+  /**
+   * Mark the match as awaiting bot nominations if this upsert is what records
+   * it as played. For live imports only.
+   */
+  markForBotNominations?: boolean;
+}
+
+/** A match stored as played. */
+export interface UpsertedTpMatch {
+  /** The match's database id. */
+  matchId: number;
+  /** Whether the bot has yet to nominate players for it. */
+  awaitsBotNominations: boolean;
 }
 
 /** Options for {@link TpMatchUpsertService.classifyMatch}. */
@@ -159,7 +172,8 @@ export class TpMatchUpsertService {
    * when that fails, one error is recorded and the match stays unplayed, so a
    * later import can still correct its teams. A match with surplus teams can
    * never be corrected that way, so it records the error but is still stored
-   * as played. Resolves to the match's database id.
+   * as played. Resolves to the match's database id and whether it awaits bot
+   * nominations.
    */
   async upsertMatch({
     match,
@@ -168,7 +182,8 @@ export class TpMatchUpsertService {
     stagesUncertain,
     context,
     errors,
-  }: UpsertTpMatchOptions): Promise<number | undefined> {
+    markForBotNominations,
+  }: UpsertTpMatchOptions): Promise<UpsertedTpMatch | undefined> {
     const outside = this.outsideBracketError({ match, bracket });
     if (outside !== undefined) {
       errors.push(outside);
@@ -211,18 +226,28 @@ export class TpMatchUpsertService {
             externalIds,
             teamEraIds: [],
           },
-          // More than one id means a stored predecessor is reused: it must
-          // not end up with a TP id it was not sent, such as a second UUID a
-          // concurrent import of another match gave it.
-          externalIds.length > 1
-            ? { exclusiveExternalSystemId: context.tpSystemId }
-            : {},
+          {
+            // More than one id means a stored predecessor is reused: it must
+            // not end up with a TP id it was not sent, such as a second UUID a
+            // concurrent import of another match gave it.
+            ...(externalIds.length > 1 && {
+              exclusiveExternalSystemId: context.tpSystemId,
+            }),
+            ...(markForBotNominations !== undefined && {
+              markForBotNominations,
+            }),
+          },
         ),
       item,
       errors,
       buildErrorMessage,
     });
-    return upserted?.match.id;
+    return (
+      upserted && {
+        matchId: upserted.match.id,
+        awaitsBotNominations: upserted.match.awaitsBotNominations,
+      }
+    );
   }
 
   /**

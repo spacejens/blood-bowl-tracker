@@ -22,6 +22,7 @@ import {
   tpMatch,
   unplayedTpMatch,
 } from '../match/tp-match.test-helpers';
+import type { TpMatchCoreImportResult } from '../match/tp-match-import.service';
 import type { TpBracket } from './tp-bracket-fetch.service';
 import { TpBracketFetchService } from './tp-bracket-fetch.service';
 import { TpCompetitionMatchesBackfillService } from './tp-competition-matches-backfill.service';
@@ -566,6 +567,79 @@ describe('TpFetchMatchImportService', () => {
       expect(result.homeTeam).toEqual(teamImported);
       expect(result.awayTeam).toEqual(teamImported);
     });
+  });
+
+  describe('the matches to nominate from', () => {
+    const AWAITING: TpMatchCoreImportResult = {
+      ...CORE,
+      awaitingNominationsMatchId: 7,
+    };
+    const EVENTS_FAILED: ImportResult = {
+      success: false,
+      imported: 0,
+      errors: [{ item: 1, message: 'unknown player' }],
+    };
+    const backfillReturns = (matchIdsToNominateFrom: number[]) =>
+      matchesBackfill.backfill.mockResolvedValue({
+        result: MATCHES_BACKFILL,
+        sppPlayers: [],
+        eventFailedPlayerIds: [],
+        awardsBlocked: false,
+        matchIdsToNominateFrom,
+      });
+
+    beforeEach(() => {
+      matchData.writeMatch.mockResolvedValue(AWAITING);
+    });
+
+    it('are the requested match alone without a backfill', async () => {
+      const result = await importMatch();
+
+      expect(result.matchIdsToNominateFrom).toEqual([7]);
+      expect(result).not.toHaveProperty('awaitingNominationsMatchId');
+    });
+
+    it('are left out when its events failed to import', async () => {
+      matchData.writeMatch.mockResolvedValue({
+        ...AWAITING,
+        events: EVENTS_FAILED,
+      });
+
+      expect(await importMatch()).not.toHaveProperty('matchIdsToNominateFrom');
+    });
+
+    it("are the backfill's, in bracket order and without repeats", async () => {
+      backfillReturns([6, 7]);
+
+      const result = await importMatch(true);
+
+      expect(result.matchIdsToNominateFrom).toEqual([6, 7]);
+      expect(result).not.toHaveProperty('awaitingNominationsMatchId');
+    });
+
+    it('end with the requested match when the backfill lacks it', async () => {
+      backfillReturns([9]);
+
+      const result = await importMatch(true);
+
+      expect(result.matchIdsToNominateFrom).toEqual([9, 7]);
+    });
+
+    it.each([
+      ['without a backfill', false, [7]],
+      ['after a backfill', true, [6, 7]],
+    ])(
+      'are kept when a later step throws %s',
+      async (_when, forceMatchBackfill, expected) => {
+        backfillReturns([6, 7]);
+        sppAdjustments.settle.mockRejectedValue(new Error('db down'));
+
+        const result = await importMatch(forceMatchBackfill);
+
+        expect(result.match.success).toBe(false);
+        expect(result.matchIdsToNominateFrom).toEqual(expected);
+      },
+    );
   });
 
   describe('SPP adjustments', () => {

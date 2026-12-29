@@ -291,6 +291,54 @@ describe('TpCompetitionMatchesBackfillService', () => {
     });
   });
 
+  describe('the matches to nominate from', () => {
+    const awaiting = (id: number): TpMatchDataImportResult => ({
+      ...IMPORTED,
+      awaitingNominationsMatchId: id,
+    });
+
+    it('are the marked ones, in bracket order', async () => {
+      matchData.importMatchData
+        .mockResolvedValueOnce(awaiting(71))
+        .mockResolvedValueOnce(awaiting(73));
+
+      const { matchIdsToNominateFrom } = await backfill();
+
+      expect(matchIdsToNominateFrom).toEqual([71, 73]);
+    });
+
+    it('leave out one with event errors', async () => {
+      matchData.importMatchData
+        .mockResolvedValueOnce({
+          ...awaiting(71),
+          events: {
+            success: false,
+            imported: 3,
+            errors: [{ item: 1, message: 'unknown player' }],
+          },
+        })
+        .mockResolvedValueOnce(awaiting(73));
+
+      const { matchIdsToNominateFrom } = await backfill();
+
+      expect(matchIdsToNominateFrom).toEqual([73]);
+    });
+
+    it('leave out one that throws', async () => {
+      matchData.importMatchData
+        .mockResolvedValueOnce(awaiting(71))
+        .mockRejectedValueOnce(new Error('db down'));
+
+      const { matchIdsToNominateFrom } = await backfill();
+
+      expect(matchIdsToNominateFrom).toEqual([71]);
+    });
+
+    it('are left out of the outcome when there are none', async () => {
+      expect(await backfill()).not.toHaveProperty('matchIdsToNominateFrom');
+    });
+  });
+
   it('does not report players of a match whose only errors are in other stages', async () => {
     matchData.importMatchData.mockResolvedValue({
       ...IMPORTED,

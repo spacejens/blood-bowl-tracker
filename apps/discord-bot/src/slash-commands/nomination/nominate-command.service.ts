@@ -18,13 +18,11 @@ import {
   NOMINATION_POST_FAILED_NOTE,
 } from '../../error-messages';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
+import { MAX_NOMINATION_REASON_LENGTH } from '../../nominations/nomination-text.service';
 import { OptionIdService } from '../option-id.service';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
 import { NominateAutocompleteService } from './nominate-autocomplete.service';
 import { NominationPlayerOptionService } from './nomination-player-option.service';
-
-/** The longest reason accepted; Discord enforces it on the option. */
-const MAX_REASON_LENGTH = 500;
 
 type NominateRefusal =
   | 'player_not_picked'
@@ -91,7 +89,8 @@ export class NominateCommandService implements OnModuleInit {
           description: 'Why the player deserves it',
           type: ApplicationCommandOptionType.String,
           required: true,
-          maxLength: MAX_REASON_LENGTH,
+          // Discord enforces this on the option.
+          maxLength: MAX_NOMINATION_REASON_LENGTH,
         },
         {
           name: 'match',
@@ -114,7 +113,9 @@ export class NominateCommandService implements OnModuleInit {
       return this.reply(REFUSAL_MESSAGES[checked]);
     }
     const result = await this.posts.nominate(checked.input);
-    if (result.outcome === 'closed') {
+    // `duplicate` only ever answers the bot's own nominations, so anything but
+    // a created one means the competition closed.
+    if (result.outcome !== 'created') {
       return this.reply(REFUSAL_MESSAGES.closed);
     }
     const confirmation = `Nominated ${checked.playerName} for ${checked.competitionName}.`;
