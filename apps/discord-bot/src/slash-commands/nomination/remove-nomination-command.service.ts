@@ -21,6 +21,7 @@ import {
   REMOVE_NOMINATION_UNAWARDED_MESSAGE,
 } from '../../error-messages';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
+import { NominationStageCheckService } from '../../nominations/nomination-stage-check.service';
 import { NominationTextService } from '../../nominations/nomination-text.service';
 import type { AutocompleteChoice } from '../autocomplete-choice-label.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
@@ -65,6 +66,7 @@ export class RemoveNominationCommandService implements OnModuleInit {
     private readonly choiceLabels: AutocompleteChoiceLabelService,
     private readonly text: NominationTextService,
     private readonly nominatorNames: NominatorNamesService,
+    private readonly stageCheck: NominationStageCheckService,
   ) {}
 
   onModuleInit(): void {
@@ -111,6 +113,9 @@ export class RemoveNominationCommandService implements OnModuleInit {
     if (result.outcome !== 'removed') {
       return this.reply(REFUSAL_MESSAGES[result.outcome]);
     }
+    // Takes the nomination off the ballot if voting is under way. Not awaited:
+    // it never rejects, and may have to wait for a check in progress.
+    void this.stageCheck.check();
     const confirmation = `Removed a nomination of ${nomination.playerName} for ${nomination.competitionName}.`;
     return this.reply(
       result.channel === 'failed'

@@ -34,7 +34,7 @@ import { RemoveNominationCommandService } from './remove-nomination-command.serv
  * `CompetitionsQueriesModule` searches them and `NominationsQueriesModule`
  * reads who can be nominated and who has been. `NominationPostsModule` stores
  * and posts nominations, and `NominationsModule` runs the stage check after an
- * opening.
+ * opening or a removal.
  * `InsightsModule` supplies the context and date formatting that
  * `AutocompleteChoiceLabelService` (stateless, so a second instance here is
  * harmless) builds on. `SlashCommandRegistryModule` supplies the shared

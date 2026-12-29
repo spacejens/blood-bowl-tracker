@@ -21,6 +21,7 @@ import {
 } from '../../error-messages';
 import { nominationDetail } from '../../nominations/nomination.test-helpers';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
+import { NominationStageCheckService } from '../../nominations/nomination-stage-check.service';
 import { NominationTextService } from '../../nominations/nomination-text.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
@@ -49,8 +50,8 @@ describe('RemoveNominationCommandService', () => {
   let posts: MockProxy<NominationPostsService>;
   let remover: MockProxy<NominationRemoverService>;
   let choiceLabels: MockProxy<AutocompleteChoiceLabelService>;
-
   let nominatorNames: MockProxy<NominatorNamesService>;
+  let stageCheck: MockProxy<NominationStageCheckService>;
 
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
@@ -65,6 +66,7 @@ describe('RemoveNominationCommandService', () => {
     remover.of.mockReturnValue(caller);
     choiceLabels = mock<AutocompleteChoiceLabelService>();
     nominatorNames = mock<NominatorNamesService>();
+    stageCheck = mock<NominationStageCheckService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         RemoveNominationCommandService,
@@ -76,6 +78,7 @@ describe('RemoveNominationCommandService', () => {
         { provide: NominationRemoverService, useValue: remover },
         { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
         { provide: NominatorNamesService, useValue: nominatorNames },
+        { provide: NominationStageCheckService, useValue: stageCheck },
       ],
     }).compile();
     service = moduleRef.get(RemoveNominationCommandService);
@@ -124,6 +127,23 @@ describe('RemoveNominationCommandService', () => {
         `Removed a nomination of Griff for Major Season 32.\n${REMOVE_NOMINATION_POST_FAILED_NOTE}`,
       ),
     );
+  });
+
+  it('has the ballot updated after a removal, without waiting for it', async () => {
+    stageCheck.check.mockReturnValue(Promise.withResolvers<never>().promise);
+
+    await service.execute(run());
+
+    expect(stageCheck.check).toHaveBeenCalledTimes(1);
+    expect(posts.withdraw).toHaveBeenCalledBefore(stageCheck.check);
+  });
+
+  it('checks nothing when nothing was removed', async () => {
+    posts.withdraw.mockResolvedValue({ outcome: 'closed' });
+
+    await service.execute(run());
+
+    expect(stageCheck.check).not.toHaveBeenCalled();
   });
 
   it('refuses a value that is no id without reading anything', async () => {

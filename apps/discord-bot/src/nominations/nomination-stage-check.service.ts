@@ -31,7 +31,7 @@ interface CheckRun {
  * Moves competitions on to their next nomination stage when due, arms a timer
  * to run again when the next grace period ends, and then announces what is
  * due in the nominations channel. Also run by the daily clock, after each live
- * import and after `/opennominations`; a check or announcement that fails or
+ * import, after `/opennominations` and after `/removenomination`; a check or announcement that fails or
  * stalls is logged and retried, never thrown, so it cannot fail any of them.
  *
  * Only a check arms the timer, and checks run on the active machine only.

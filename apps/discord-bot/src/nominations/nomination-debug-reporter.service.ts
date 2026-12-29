@@ -5,15 +5,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 
 /**
- * Posts a nomination the bot failed to make or show to the debug channel, so a
- * maintainer can add it by hand without having to read the logs. Never
- * rejects: a failed post is logged and dropped.
+ * Posts a line about nominations or voting that a maintainer or league
+ * administrator should know of to the debug channel. Never rejects: a failed
+ * post is logged and dropped.
  */
 @Injectable()
-export class BotNominationFailureReporterService {
-  private readonly logger = new Logger(
-    BotNominationFailureReporterService.name,
-  );
+export class NominationDebugReporterService {
+  private readonly logger = new Logger(NominationDebugReporterService.name);
 
   constructor(
     private readonly config: DiscordBotConfigService,
@@ -31,7 +29,7 @@ export class BotNominationFailureReporterService {
     } catch (error) {
       this.errorLog.logError(
         this.logger,
-        `Failed to report a nomination failure to channel ${channelId}`,
+        `Failed to report to the debug channel ${channelId}`,
         error,
       );
     }
