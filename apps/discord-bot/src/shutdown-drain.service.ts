@@ -40,9 +40,8 @@ interface SettlingWork {
  * module from the root outward, with `@Global()` modules last. So this
  * runs first: before `AdvisoryLockModule` releases the leader lock (which
  * would let the standby open a second Discord session while this machine
- * still answers, and make this machine's lock health check exit it), and
- * before the global `DiscordClientModule` disconnects, so the interrupted
- * imports can still be reported in Discord.
+ * still answers), and before the global `DiscordClientModule` disconnects,
+ * so the interrupted imports can still be reported in Discord.
  */
 @Injectable()
 export class ShutdownDrainService implements OnModuleDestroy {
