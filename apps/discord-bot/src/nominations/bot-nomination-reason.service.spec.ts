@@ -18,7 +18,7 @@ describe('BotNominationReasonService', () => {
   it.each<[MatchFeat, string]>([
     [
       { kind: 'carried_the_win', spp: 9 },
-      'Earned all 9 SPP of the winning team.',
+      'Earned all 9 non-MVP SPP of the winning team.',
     ],
     [{ kind: 'big_haul', spp: 14 }, 'Earned 14 SPP.'],
     [{ kind: 'touchdowns', count: 4 }, 'Scored 4 touchdowns.'],

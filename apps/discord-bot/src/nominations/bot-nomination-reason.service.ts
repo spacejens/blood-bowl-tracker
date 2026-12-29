@@ -19,7 +19,7 @@ export class BotNominationReasonService {
   private phrase(feat: MatchFeat): string {
     switch (feat.kind) {
       case 'carried_the_win':
-        return `earned all ${feat.spp} SPP of the winning team`;
+        return `earned all ${feat.spp} non-MVP SPP of the winning team`;
       case 'big_haul':
         return `earned ${feat.spp} SPP`;
       case 'touchdowns':
