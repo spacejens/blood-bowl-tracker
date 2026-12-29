@@ -208,6 +208,11 @@ report a failure.
 - A failure while nominating (a database error, or the bot's user id not yet
   known) also leaves the match without its remaining nominations until it is
   live imported again.
+- When a match's winner is not recorded at the time it is nominated from, the
+  winning team rule does not apply, and the match is not reconsidered for it.
+- When an import could not settle every player's SPP total, the rule about
+  killing an experienced opponent may use an out of date total, and so nominate
+  wrongly or miss a nomination.
 - A feat added to the bot later does not apply to matches already dealt with.
 - An old season with no imported final and no recorded award could be opened by
   a live re-import.
