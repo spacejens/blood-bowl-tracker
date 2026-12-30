@@ -220,11 +220,10 @@ export class NominationStageCheckService implements OnModuleInit {
 
   /** Posting a ballot starts a round, whose deadline no timer waits for yet. */
   private async armForStartedVotes(): Promise<void> {
-    const now = this.clock.now();
-    const deadline = await this.stages.nextDeadline(now);
+    const deadline = await this.stages.nextDeadline(this.clock.now());
     if (deadline !== undefined) {
       this.timer.armIfSooner(
-        deadline.getTime() - now.getTime(),
+        deadline.getTime() - this.clock.now().getTime(),
         () => void this.check(),
       );
     }

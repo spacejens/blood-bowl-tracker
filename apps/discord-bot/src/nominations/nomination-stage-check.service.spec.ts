@@ -31,6 +31,7 @@ describe('NominationStageCheckService', () => {
   let announcements: MockProxy<NominationAnnouncementsService>;
   let closer: MockProxy<NominationVoteCloserService>;
   let leaders: MockProxy<SeasonLeaderNominationsService>;
+  let clock: MockProxy<ClockService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
@@ -42,7 +43,7 @@ describe('NominationStageCheckService', () => {
     leaders.sendReports.mockResolvedValue(undefined);
     config = mock<DiscordBotConfigService>();
     config.getNominationGracePeriodHours.mockReturnValue(6);
-    const clock = mock<ClockService>();
+    clock = mock<ClockService>();
     clock.now.mockReturnValue(now);
     errorLog = mock<ErrorLogService>();
     timer = mock<NominationStageTimerService>();
@@ -254,6 +255,21 @@ describe('NominationStageCheckService', () => {
       [86_400_000, expect.any(Function)],
     ]);
     expect(announcements.announceDue).toHaveBeenCalledBefore(timer.armIfSooner);
+  });
+
+  it('measures the wait for a new ballot from after reading its deadline', async () => {
+    stages.nextDeadline
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(() => {
+        clock.now.mockReturnValue(new Date('2026-12-28T12:00:30Z'));
+        return Promise.resolve(new Date('2026-12-29T12:00:00Z'));
+      });
+
+    await service.check();
+
+    expect(timer.armIfSooner.mock.calls).toEqual([
+      [86_370_000, expect.any(Function)],
+    ]);
   });
 
   it('limits how long a check may take', async () => {
