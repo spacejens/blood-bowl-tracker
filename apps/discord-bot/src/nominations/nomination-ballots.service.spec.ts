@@ -420,6 +420,54 @@ describe('NominationBallotsService', () => {
       );
     });
 
+    it('posts a part the ballot newly needs before closing it', async () => {
+      messages.build.mockReturnValue([body('one'), body('two'), body('three')]);
+      records.addMessage.mockReset().mockResolvedValue(message(2));
+      channelMessages.postMessage.mockReset().mockResolvedValue('902');
+
+      await expect(service.sync(never)).resolves.toBe('done');
+
+      expect(channelMessages.postMessage.mock.calls).toEqual([
+        ['700', body('three'), expect.objectContaining({ postId: '900' })],
+      ]);
+      expect(records.addMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ position: 2, discordMessageId: '902' }),
+      );
+      expect(records.markClosed).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays open when a newly needed part cannot be posted', async () => {
+      messages.build.mockReturnValue([body('one'), body('two'), body('three')]);
+      channelMessages.postMessage.mockReset().mockRejectedValue(failure);
+
+      await expect(service.sync(never)).resolves.toBe('failed');
+
+      expect(records.markClosed).not.toHaveBeenCalled();
+    });
+
+    it('stays open when shutdown begins before a newly needed part', async () => {
+      messages.build.mockReturnValue([body('one'), body('two'), body('three')]);
+      const stop = vi
+        .fn<() => boolean>()
+        .mockReturnValueOnce(false)
+        .mockReturnValue(true);
+
+      await service.sync(stop);
+
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+      expect(records.markClosed).not.toHaveBeenCalled();
+    });
+
+    it('gets no new part when one of its own was deleted', async () => {
+      messages.build.mockReturnValue([body('one'), body('two'), body('three')]);
+      channelMessages.editMessage.mockResolvedValueOnce(false);
+
+      await expect(service.sync(never)).resolves.toBe('done');
+
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+      expect(records.markClosed).toHaveBeenCalledTimes(1);
+    });
+
     it('says so but stays open until every link could be looked up', async () => {
       content.read
         .mockResolvedValueOnce(reading(true))

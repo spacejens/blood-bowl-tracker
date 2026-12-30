@@ -46,7 +46,9 @@ The bot compares every ballot with what is stored at each check:
 - When a link to TP comes or goes, the ballot is edited in place. Its pages
   leave room for the links they could have, so this normally does not change
   how many messages it takes. Links that need more than that room, such as those
-  of a team with several rosters, can.
+  of a team with several rosters, can. A further message is posted at the end of
+  the channel, also for a ballot whose round has just ended. A finished ballot
+  with a message deleted by hand gets no further one.
 
 ## Voting
 
