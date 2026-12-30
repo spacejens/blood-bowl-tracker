@@ -22,7 +22,7 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
  * under its competition's slug. A competition with more than one distinct
  * slug, or a match with more than one UUID, is ambiguous and gets no link; a
  * team era gets one link per distinct UUID roster. Reads go through
- * `databaseTimeout.run`; a timeout or failure is logged and gives no link
+ * `databaseTimeout.runOrThrow`; a timeout or failure is logged and gives no link
  * rather than failing the message, so no method ever rejects.
  */
 @Injectable()
@@ -66,7 +66,7 @@ export class TpLinksService {
       `match ${matchId}`,
       undefined,
       async () => {
-        const tpIds = await this.read(
+        const tpIds = await this.databaseTimeout.runOrThrow(
           this.matchesQueries.listExternalIds(matchId, TP_EXTERNAL_SYSTEM_NAME),
         );
         if (tpIds.length === 0) {
@@ -104,7 +104,7 @@ export class TpLinksService {
       `team eras ${teamEraIds.join(', ')}`,
       new Map<number, string[]>(),
       async () => {
-        const rows = await this.read(
+        const rows = await this.databaseTimeout.runOrThrow(
           this.teamsQueries.listTeamEraExternalIds(
             teamEraIds,
             TP_EXTERNAL_SYSTEM_NAME,
@@ -139,7 +139,7 @@ export class TpLinksService {
   private async competitionSlug(
     competitionId: number,
   ): Promise<string | undefined> {
-    const tpIds = await this.read(
+    const tpIds = await this.databaseTimeout.runOrThrow(
       this.competitionsQueries.listExternalIds(
         competitionId,
         TP_EXTERNAL_SYSTEM_NAME,
@@ -162,15 +162,6 @@ export class TpLinksService {
 
   private distinct(values: readonly (string | undefined)[]): string[] {
     return [...new Set(values.filter((value) => value !== undefined))];
-  }
-
-  /** `work`'s result; throws when it takes too long, for `safely` to log. */
-  private async read<T>(work: Promise<T[]>): Promise<T[]> {
-    const rows = await this.databaseTimeout.run<T[] | null>(work, null);
-    if (rows === null) {
-      throw new Error('Timed out reading the database');
-    }
-    return rows;
   }
 
   /** `work`'s result, or `fallback` (logged) when it fails. */

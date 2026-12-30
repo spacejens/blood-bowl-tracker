@@ -18,7 +18,7 @@ import { mock } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import {
   mockDatabaseTimeout,
-  stubDatabaseTimeoutOnce,
+  stubDatabaseTimeoutRejectionOnce,
 } from '../database-timeout-mock.test-helpers';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { TpLinksService } from './tp-links.service';
@@ -160,7 +160,7 @@ describe('TpLinksService', () => {
       teams.listTeamEraExternalIds.mockResolvedValue([
         { teamEraId: 5, externalId: UUID_A },
       ]);
-      stubDatabaseTimeoutOnce(databaseTimeout);
+      stubDatabaseTimeoutRejectionOnce(databaseTimeout);
 
       await expect(service.teamEraLinks([5])).resolves.toEqual(new Map());
       expect(errorLog.logError).toHaveBeenCalledWith(
@@ -232,7 +232,7 @@ describe('TpLinksService', () => {
 
     it('links nothing when the lookup times out', async () => {
       competitions.listExternalIds.mockResolvedValue(['tloegbbl-sasong-30']);
-      stubDatabaseTimeoutOnce(databaseTimeout);
+      stubDatabaseTimeoutRejectionOnce(databaseTimeout);
 
       await expect(service.competitionLink(7)).resolves.toBeUndefined();
       expect(errorLog.logError).toHaveBeenCalledWith(
@@ -311,15 +311,35 @@ describe('TpLinksService', () => {
     it.each([
       ['no slug', ['12345']],
       ['two slugs', ['tloegbbl-sasong-30', 'tloegbbl-sasong-31']],
-    ])('links nothing when the competition has %s', async (_label, tpIds) => {
-      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    ])('links nothing when the competition has %s', async (label, tpIds) => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       competitions.listExternalIds.mockResolvedValue(tpIds);
 
       await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+      expect(warn.mock.calls).toEqual(
+        label === 'two slugs'
+          ? [['Competition 7 has 2 different TP slugs; showing no TP link']]
+          : [],
+      );
+    });
+
+    it('logs and links nothing when the slug lookup times out', async () => {
+      databaseTimeout.runOrThrow.mockImplementationOnce(async (work) => work);
+      stubDatabaseTimeoutRejectionOnce(databaseTimeout);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+      expect(competitions.listExternalIds).toHaveBeenCalled();
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to look up the TP links of match 9',
+        new Error('Timed out reading the database'),
+      );
     });
 
     it('logs and links nothing when the lookup times out', async () => {
-      stubDatabaseTimeoutOnce(databaseTimeout);
+      stubDatabaseTimeoutRejectionOnce(databaseTimeout);
 
       await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
       expect(errorLog.logError).toHaveBeenCalledWith(

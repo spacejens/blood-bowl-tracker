@@ -15,7 +15,7 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import {
   mockDatabaseTimeout,
-  stubDatabaseTimeoutOnce,
+  stubDatabaseTimeoutRejectionOnce,
 } from '../database-timeout-mock.test-helpers';
 import { griff } from '../deepdive/facts/player-deepdive.test-helpers';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
@@ -328,9 +328,11 @@ describe('NominationPostsService', () => {
       'logs a %s lookup that times out and posts without the roster',
       async (_label, readsBefore) => {
         for (let read = 0; read < readsBefore; read += 1) {
-          databaseTimeout.run.mockImplementationOnce(async (work) => work);
+          databaseTimeout.runOrThrow.mockImplementationOnce(
+            async (work) => work,
+          );
         }
-        stubDatabaseTimeoutOnce(databaseTimeout);
+        stubDatabaseTimeoutRejectionOnce(databaseTimeout);
 
         await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
         expect(errorLog.logError).toHaveBeenCalledWith(

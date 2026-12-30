@@ -34,4 +34,22 @@ export class DatabaseTimeoutService {
       clearTimeout(timer);
     }
   }
+
+  /**
+   * Like {@link run}, for a caller with no fallback: rejects if `work` does not
+   * settle within `timeoutMs`. Every value `work` resolves with is passed
+   * through, `null` and `undefined` included.
+   */
+  async runOrThrow<T>(work: Promise<T>, timeoutMs?: number): Promise<T> {
+    const timedOut = Symbol('timed out');
+    const result = await this.run<T | typeof timedOut>(
+      work,
+      timedOut,
+      timeoutMs,
+    );
+    if (result === timedOut) {
+      throw new Error('Timed out reading the database');
+    }
+    return result;
+  }
 }

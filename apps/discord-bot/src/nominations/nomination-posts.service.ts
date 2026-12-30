@@ -6,11 +6,7 @@ import type {
   RemoveNominationRefusal,
 } from '@blood-bowl-tracker/game-data';
 import { NominationRecordsService } from '@blood-bowl-tracker/game-data';
-import type {
-  NominationDetail,
-  PlayerDetail,
-  PlayerKillerInfo,
-} from '@blood-bowl-tracker/game-data-queries';
+import type { NominationDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   NominationsQueriesService,
   PlayerContextNamesService,
@@ -178,13 +174,13 @@ export class NominationPostsService {
    */
   private async teamEraOnTp(playerId: number): Promise<number | undefined> {
     try {
-      const player = await this.read<PlayerDetail | undefined>(
+      const player = await this.databaseTimeout.runOrThrow(
         this.players.findById(playerId),
       );
       if (player === undefined) {
         return undefined;
       }
-      const killer = await this.read<PlayerKillerInfo | undefined>(
+      const killer = await this.databaseTimeout.runOrThrow(
         this.playerDeath.getKillerInfo(playerId),
       );
       return this.tpEligibility.isOnTpTeamPage({
@@ -201,15 +197,6 @@ export class NominationPostsService {
       );
       return undefined;
     }
-  }
-
-  /** `work`'s result; throws when it takes too long. */
-  private async read<T>(work: Promise<T>): Promise<T> {
-    const result = await this.databaseTimeout.run<T | null>(work, null);
-    if (result === null) {
-      throw new Error('Timed out reading the database');
-    }
-    return result;
   }
 
   /**

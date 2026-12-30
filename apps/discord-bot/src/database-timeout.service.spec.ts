@@ -47,4 +47,38 @@ describe('DatabaseTimeoutService', () => {
       service.run(Promise.reject(new Error('boom')), 0),
     ).rejects.toThrow('boom');
   });
+
+  describe('runOrThrow', () => {
+    it('resolves with the work result when it settles in time', async () => {
+      await expect(service.runOrThrow(Promise.resolve(42))).resolves.toBe(42);
+    });
+
+    it.each([null, undefined])(
+      'resolves with a work result of %s',
+      async (value) => {
+        await expect(service.runOrThrow(Promise.resolve(value))).resolves.toBe(
+          value,
+        );
+      },
+    );
+
+    it('rejects when work does not settle before the timeout', async () => {
+      vi.useFakeTimers();
+      try {
+        const rejection = expect(
+          service.runOrThrow(new Promise(() => undefined), 2000),
+        ).rejects.toThrow('Timed out reading the database');
+        await vi.advanceTimersByTimeAsync(2000);
+        await rejection;
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('propagates a rejection that beats the timeout', async () => {
+      await expect(
+        service.runOrThrow(Promise.reject(new Error('boom'))),
+      ).rejects.toThrow('boom');
+    });
+  });
 });
