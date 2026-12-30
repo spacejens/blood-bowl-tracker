@@ -108,7 +108,12 @@ retrigger button held from before the role was configured, gets the same
 private "you don't have permission to use this command." reply described
 above, and the command does not run.
 
-Three more things can go wrong, and all also answer with a plain ephemeral
+A private button or select menu, such as the ones used to vote, is listed
+with its name and outcome only: the choice made with it is never recorded, and
+a failure shows a fixed message rather than the error's own. It cannot be
+retriggered.
+
+Four more things can go wrong, and all also answer with a plain ephemeral
 message rather than failing:
 
 - The recorded interaction is no longer in the database.
@@ -116,6 +121,8 @@ message rather than failing:
   was recorded, so nothing is registered to handle it any more.
 - The command acts in the name of whoever runs it, so it is never run again
   from here.
+- The button or select menu is a private one, so it is never run again from
+  here.
 
 An entity referenced by a recorded parameter that has since been deleted
 needs no special handling here: the retriggered command answers with its

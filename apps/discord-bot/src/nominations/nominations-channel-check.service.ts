@@ -13,7 +13,8 @@ const VIEW_CHANNEL = {
 /**
  * What the bot needs in the nominations channel. A forum or media channel
  * calls Send Messages "Create Posts", and deleting a post deletes its thread,
- * which needs Manage Threads.
+ * which needs Manage Threads. A long ballot continues inside its own post,
+ * which needs Send Messages in Posts.
  */
 export const NOMINATIONS_CHANNEL_PERMISSIONS: RequiredChannelPermissions = {
   messages: [
@@ -23,6 +24,10 @@ export const NOMINATIONS_CHANNEL_PERMISSIONS: RequiredChannelPermissions = {
   posts: [
     VIEW_CHANNEL,
     { flag: PermissionFlagsBits.SendMessages, name: 'Create Posts' },
+    {
+      flag: PermissionFlagsBits.SendMessagesInThreads,
+      name: 'Send Messages in Posts',
+    },
     { flag: PermissionFlagsBits.ManageThreads, name: 'Manage Threads' },
   ],
 };

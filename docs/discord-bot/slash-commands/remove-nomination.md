@@ -7,7 +7,7 @@ remove depends on who they are:
 | Who                    | Whose nominations | Until                                    |
 | ---------------------- | ----------------- | ---------------------------------------- |
 | Anyone                 | Their own         | The competition stops taking nominations |
-| A league administrator | Everyone's        | The competition's trophy is awarded      |
+| A league administrator | Everyone's        | Voting is over                           |
 
 A league administrator is a member holding the `ADMIN_COMMAND_DISCORD_ROLE_ID`
 role, and can remove the bot's own nominations too. Where that variable is unset,
@@ -32,7 +32,8 @@ in time, or at all, is left out of its suggestion, and the failure is logged.
 The reply is private (ephemeral). On success it names the player and the
 competition, and the nomination's post in the
 [nominations channel](../nominations.md#nominations-channel) is deleted. If that
-fails, the reply says so; the nomination is removed all the same.
+fails, the reply says so; the nomination is removed all the same. During voting
+the [ballot](../nomination-voting.md#the-ballot) is updated shortly afterwards.
 
 Everything is checked again when the command runs. Otherwise nothing is
 removed, and the reply says why:
@@ -43,6 +44,7 @@ removed, and the reply says why:
 - **Closed:** the competition takes no nominations any more, and the user is not
   an administrator.
 - **Already awarded:** the competition's trophy has been awarded.
+- **Voting is over:** voting ended without the trophy being awarded.
 
 The command acts in the name of whoever runs it, so
 [`/debuginteractions`](debug-interactions.md#retriggering-a-listed-interaction)

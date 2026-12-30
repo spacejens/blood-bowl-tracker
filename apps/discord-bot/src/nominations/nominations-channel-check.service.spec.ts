@@ -39,6 +39,10 @@ describe('NominationsChannelCheckService', () => {
       posts: [
         { flag: PermissionFlagsBits.ViewChannel, name: 'View Channel' },
         { flag: PermissionFlagsBits.SendMessages, name: 'Create Posts' },
+        {
+          flag: PermissionFlagsBits.SendMessagesInThreads,
+          name: 'Send Messages in Posts',
+        },
         { flag: PermissionFlagsBits.ManageThreads, name: 'Manage Threads' },
       ],
     });

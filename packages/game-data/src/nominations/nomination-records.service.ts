@@ -39,7 +39,7 @@ export interface NominationRemover {
 
 /** Why a nomination was not removed. */
 export type RemoveNominationRefusal =
-  'not_found' | 'not_owner' | 'closed' | 'awarded';
+  'not_found' | 'not_owner' | 'closed' | 'awarded' | 'unawarded';
 
 /** What came of removing a nomination. */
 export type RemoveNominationResult =
@@ -124,8 +124,8 @@ export class NominationRecordsService {
 
   /**
    * Removes a nomination, or says why not. Its nominator may while the
-   * competition takes nominations; an admin may remove anyone's until the
-   * trophy is awarded. One already removed counts as not found.
+   * competition takes nominations; an admin may remove anyone's until voting
+   * is over, with or without an award. One already removed counts as not found.
    */
   async remove(
     nominationId: number,
@@ -154,8 +154,8 @@ export class NominationRecordsService {
       if (!by.isAdmin && found.nominatorDiscordUserId !== by.discordUserId) {
         return { outcome: 'not_owner' };
       }
-      if (found.stage === 'awarded') {
-        return { outcome: 'awarded' };
+      if (found.stage === 'awarded' || found.stage === 'unawarded') {
+        return { outcome: found.stage };
       }
       if (!by.isAdmin && !found.takesNominations) {
         return { outcome: 'closed' };

@@ -8,6 +8,7 @@ import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
+import { NominationBallotsService } from './nomination-ballots.service';
 
 /**
  * Whether every due message was dealt with, or left to the next active machine
@@ -22,12 +23,16 @@ export type AnnouncementsOutcome = 'done' | 'failed';
 const TURN_TIME_LIMIT_MS = 10 * 60 * 1000;
 
 /**
- * Tells the nominations channel when nominations open and when they are about
- * to close. Each message is claimed before it is sent, so concurrent runs
- * never both post it; a process killed in between loses it. One that cannot be
- * sent is released, for a later run to try again. A release that fails is
- * kept in memory, and tried again by the next run; a restart before then loses
- * the message.
+ * Tells the nominations channel when nominations open, when they are about to
+ * close and who won the vote. Each message is claimed before it is sent, so
+ * concurrent runs never both post it; a process killed in between loses it.
+ * One that cannot be sent is released, for a later run to try again. A release
+ * that fails is kept in memory, and tried again by the next run; a restart
+ * before then loses the message.
+ *
+ * Each run first brings the voting ballots in line (see
+ * `NominationBallotsService`), so ballots share the turns and the shutdown
+ * handling.
  *
  * Runs take turns, so none announces a grace period while an earlier one is
  * still sending the same competition's opening. At most one waits its turn.
@@ -58,6 +63,7 @@ export class NominationAnnouncementsService {
     private readonly clock: ClockService,
     private readonly errorLog: ErrorLogService,
     private readonly databaseTimeout: DatabaseTimeoutService,
+    private readonly ballots: NominationBallotsService,
   ) {}
 
   /** Sends every due message. Failures are logged and reported, not thrown. */
@@ -110,6 +116,7 @@ export class NominationAnnouncementsService {
     if (this.isStopping()) {
       return 'done';
     }
+    const ballots = await this.ballots.sync(() => this.isStopping());
     let due: DueNominationAnnouncement[];
     try {
       due = await this.records.due(this.clock.now());
@@ -123,7 +130,7 @@ export class NominationAnnouncementsService {
     }
     // A message still claimed is not among the due ones, so ask to be run again.
     let outcome: AnnouncementsOutcome =
-      this.unreleased.size > 0 ? 'failed' : 'done';
+      this.unreleased.size > 0 || ballots === 'failed' ? 'failed' : 'done';
     for (const announcement of due) {
       if ((await this.announce(announcement)) === 'failed') {
         outcome = 'failed';

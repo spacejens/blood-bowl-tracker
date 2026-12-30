@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { GRIFF_CONTEXT } from './nomination.test-helpers';
 import {
   MAX_NOMINATION_REASON_LENGTH,
   NominationTextService,
@@ -33,6 +34,27 @@ describe('NominationTextService', () => {
   ])('keeps %j from rendering as markdown', (reason, escaped) => {
     expect(service.markdownReason(reason)).toBe(escaped);
   });
+
+  it.each([
+    ['# Big hit', '\\# Big hit'],
+    ['### Big hit', '\\### Big hit'],
+    ['-# whispered', '\\-# whispered'],
+    ['> quoted', '\\> quoted'],
+    ['>>> quoted', '\\>>> quoted'],
+    ['- a block', '\\- a block'],
+    ['+ a touchdown', '\\+ a touchdown'],
+    ['1. in the league', '1\\. in the league'],
+    ['\n # Big hit', '\\# Big hit'],
+  ])('shows the leading block marker of %j as written', (reason, escaped) => {
+    expect(service.markdownReason(reason)).toBe(escaped);
+  });
+
+  it.each(['#1 blitzer', '-2 armour', '2.5 kills', 'Scored - twice'])(
+    'leaves %j, which starts no block, as it is',
+    (reason) => {
+      expect(service.markdownReason(reason)).toBe(reason);
+    },
+  );
 
   it('cuts a list title to what an embed allows', () => {
     expect(service.listTitle('S')).toBe('Nominations for S');
@@ -80,6 +102,23 @@ describe('NominationTextService', () => {
     expect(service.announcementTitle('Last call', 'S')).toBe('Last call: S');
     expect(service.announcementTitle('Last call', 'x'.repeat(100))).toBe(
       `Last call: ${'x'.repeat(88)}…`,
+    );
+  });
+
+  it('shows a deadline in the reader’s own time zone', () => {
+    expect(service.deadline(new Date('2026-12-29T12:00:00Z'))).toBe(
+      '<t:1798545600:f> (<t:1798545600:R>)',
+    );
+  });
+
+  it('cuts a menu text to what Discord allows', () => {
+    expect(service.optionText('x'.repeat(100))).toBe('x'.repeat(100));
+    expect(service.optionText('x'.repeat(101))).toBe(`${'x'.repeat(99)}…`);
+  });
+
+  it('places a player by position and team', () => {
+    expect(service.playerContext(GRIFF_CONTEXT)).toBe(
+      'Blitzer, Reikland Reavers',
     );
   });
 });

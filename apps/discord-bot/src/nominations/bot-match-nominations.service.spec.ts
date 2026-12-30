@@ -9,8 +9,8 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { BotMatchNominationsService } from './bot-match-nominations.service';
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { BotNominationReasonService } from './bot-nomination-reason.service';
+import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 import { NominationPostsService } from './nomination-posts.service';
 import { NominationTextService } from './nomination-text.service';
 
@@ -35,7 +35,7 @@ describe('BotMatchNominationsService', () => {
   let posts: MockProxy<NominationPostsService>;
   let identity: MockProxy<BotIdentityService>;
   let errorLog: MockProxy<ErrorLogService>;
-  let failures: MockProxy<BotNominationFailureReporterService>;
+  let failures: MockProxy<NominationDebugReporterService>;
   let steps: string[];
 
   beforeEach(async () => {
@@ -59,7 +59,7 @@ describe('BotMatchNominationsService', () => {
     identity = mock<BotIdentityService>();
     identity.userId.mockReturnValue('999');
     errorLog = mock<ErrorLogService>();
-    failures = mock<BotNominationFailureReporterService>();
+    failures = mock<NominationDebugReporterService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BotMatchNominationsService,
@@ -70,7 +70,7 @@ describe('BotMatchNominationsService', () => {
         { provide: NominationPostsService, useValue: posts },
         { provide: BotIdentityService, useValue: identity },
         { provide: ErrorLogService, useValue: errorLog },
-        { provide: BotNominationFailureReporterService, useValue: failures },
+        { provide: NominationDebugReporterService, useValue: failures },
       ],
     }).compile();
     service = moduleRef.get(BotMatchNominationsService);

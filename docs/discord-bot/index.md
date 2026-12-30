@@ -174,10 +174,12 @@ Configuration is supplied through an environment file in the app directory.
      [Bounty announcements](bounty-announcements.md).
    - `NOMINATIONS_DISCORD_CHANNEL_ID` — optional, and unset by default. The
      channel the bot announces open nominations and their deadline in, and
-     posts each nomination in, deleting it when the nomination is removed. Left
-     unset, nominations are recorded but nothing is posted. The bot needs **View
-     Channel** and **Send Messages** there, or in a forum **View Channel**,
-     **Create Posts** and **Manage Threads**. See
+     posts each nomination in, deleting it when the nomination is removed.
+     [Voting](nomination-voting.md) happens there too, so it needs the channel.
+     Left unset, nominations are recorded but nothing is posted. The bot needs
+     **View Channel** and **Send Messages** there, or in a forum **View
+     Channel**, **Create Posts**, **Send Messages in Posts** and **Manage
+     Threads**. See
      [Season MVP nominations](nominations.md#nominations-channel).
    - `DEFAULT_LEAGUE_NAME` — optional, and unset by default. The name of the
      league (matched case-insensitively) that insights with no league, era,
@@ -194,6 +196,15 @@ Configuration is supplied through an environment file in the app directory.
      positive whole number of at most 8760 (one year) makes the bot fail to
      start. Changing it does not move a grace period that has already started.
      See [Season MVP nominations](nominations.md).
+   - `NOMINATION_VOTING_PERIOD_HOURS`, `NOMINATION_REVOTE_PERIOD_HOURS` —
+     optional, 24 each by default. How many hours people can vote for a
+     Season MVP, and how many a re-vote between tied players lasts. Validated
+     like the grace period, and changing them does not move a running
+     deadline. See [Season MVP voting](nomination-voting.md).
+   - `NOMINATION_VOTER_DISCORD_ROLE_ID` — optional, and unset by default. The
+     ID of the Discord role whose members may vote for a Season MVP. Left
+     unset, everyone who can see the ballot can vote. See
+     [Season MVP voting](nomination-voting.md#voting).
    - `IMPORT_BBL_API_TOKEN`, `IMPORT_TP_API_TOKEN`, `IMPORT_MANUAL_API_TOKEN`
      — the bearer tokens the API accepts on `/rpc`, one per importer tool
      (`tools/import-bbl`, `tools/import-tp`, `tools/import-manual`). Any
@@ -269,7 +280,8 @@ private: only the user who triggered it sees it. A drill-down button on a
 private reply adds a new private reply below it, and one on a scheduled
 random insight, which is public, answers whoever clicked privately. In a
 server channel, each private reply carries a **Share publicly** button
-(unless the user cannot post there): clicking it posts the reply to the
+(unless the user cannot post there, or the reply belongs to
+[Season MVP voting](nomination-voting.md#voting)): clicking it posts the reply to the
 channel, marked as shared by that user without pinging anyone, and removes
 the button from the private reply. Messages the bot posts on its own (the
 startup message, the scheduled random insights and the
@@ -293,7 +305,8 @@ once Discord no longer lets the bot update its private reply; see
   calendar date across every recorded year, and which matches are scheduled for
   it.
 - [`/nominate`](slash-commands/nominate.md) — nominate a player for the
-  [Season MVP](nominations.md) while a competition takes nominations.
+  [Season MVP](nominations.md) while a competition takes nominations; the
+  winner is then [voted for](nomination-voting.md).
 - [`/nominations`](slash-commands/nominations.md) — list a competition's
   nominations.
 - [`/removenomination`](slash-commands/remove-nomination.md) — take back a

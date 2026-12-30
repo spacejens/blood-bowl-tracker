@@ -13,12 +13,14 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { NominationStagesService } from './nomination-stages.service';
+import type { CandidateVotes } from './nomination-vote-tally.service';
+import { NominationVoteTallyService } from './nomination-vote-tally.service';
 
 /**
  * A message about a competition's nominations that is still to be sent:
  * `opening` says that they are open, `last_call` that the grace period runs,
  * and `late_opening` both at once, for a competition whose opening was never
- * announced.
+ * announced. `result` names the winner of a finished vote.
  */
 export type DueNominationAnnouncement =
   | { kind: 'opening'; competitionId: number; competitionName: string }
@@ -27,6 +29,14 @@ export type DueNominationAnnouncement =
       competitionId: number;
       competitionName: string;
       graceEndsAt: Date;
+    }
+  | {
+      kind: 'result';
+      competitionId: number;
+      competitionName: string;
+      afterRevote: boolean;
+      winners: string[];
+      candidates: CandidateVotes[];
     };
 
 type AnnouncementKind = DueNominationAnnouncement['kind'];
@@ -35,6 +45,7 @@ type AnnouncementKind = DueNominationAnnouncement['kind'];
 interface AnnouncedColumns {
   openAnnouncedAt?: Date | null;
   graceAnnouncedAt?: Date | null;
+  resultAnnouncedAt?: Date | null;
 }
 
 /**
@@ -50,6 +61,7 @@ export class NominationAnnouncementRecordsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly stages: NominationStagesService,
+    private readonly votes: NominationVoteTallyService,
   ) {}
 
   /**
@@ -66,17 +78,44 @@ export class NominationAnnouncementRecordsService {
         playoffPlaces: competitions.playoffPlaces,
         graceEndsAt: competitionNominations.graceEndsAt,
         openAnnouncedAt: competitionNominations.openAnnouncedAt,
+        stage: competitionNominations.stage,
+        revoteCandidatePlayerIds:
+          competitionNominations.revoteCandidatePlayerIds,
       })
       .from(competitionNominations)
       .innerJoin(
         competitions,
         eq(competitions.id, competitionNominations.competitionId),
       )
-      .where(or(this.isDue('opening', now), this.isDue('last_call', now)))
+      .where(
+        or(
+          this.isDue('opening', now),
+          this.isDue('last_call', now),
+          this.isDue('result', now),
+        ),
+      )
       .orderBy(asc(competitionNominations.competitionId));
     const due: DueNominationAnnouncement[] = [];
     for (const row of rows) {
       const { competitionId, competitionName, type, playoffPlaces } = row;
+      if (row.stage === 'awarded') {
+        const afterRevote = row.revoteCandidatePlayerIds !== null;
+        const candidates = await this.votes.tally(
+          competitionId,
+          afterRevote ? 'revote' : 'voting',
+        );
+        due.push({
+          kind: 'result',
+          competitionId,
+          competitionName,
+          afterRevote,
+          winners: this.votes
+            .leaders(candidates)
+            .map((winner) => winner.playerName),
+          candidates,
+        });
+        continue;
+      }
       // A check constraint keeps the deadline null exactly while open.
       if (row.graceEndsAt !== null) {
         due.push({
@@ -134,12 +173,22 @@ export class NominationAnnouncementRecordsService {
         return { graceAnnouncedAt: at };
       case 'late_opening':
         return { openAnnouncedAt: at, graceAnnouncedAt: at };
+      case 'result':
+        return { resultAnnouncedAt: at };
     }
   }
 
   private isDue(kind: AnnouncementKind, now: Date): SQL | undefined {
-    const { stage, graceEndsAt, openAnnouncedAt, graceAnnouncedAt } =
-      competitionNominations;
+    const {
+      stage,
+      graceEndsAt,
+      openAnnouncedAt,
+      graceAnnouncedAt,
+      resultAnnouncedAt,
+    } = competitionNominations;
+    if (kind === 'result') {
+      return and(eq(stage, 'awarded'), isNull(resultAnnouncedAt));
+    }
     if (kind === 'opening') {
       return and(eq(stage, 'open'), isNull(openAnnouncedAt));
     }

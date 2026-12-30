@@ -106,7 +106,7 @@ describe('NominationsQueriesService', () => {
     expect(query.limit).toHaveBeenCalledWith(25);
   });
 
-  it("offers an admin everyone's until the trophy is awarded", async () => {
+  it("offers an admin everyone's until voting is over", async () => {
     const { service, chains } = await makeService([nomination]);
 
     await service.searchRemovable({
@@ -120,6 +120,12 @@ describe('NominationsQueriesService', () => {
     expect(
       containsCondition(where, ne(competitionNominations.stage, 'awarded')),
     ).toBe(true);
+    expect(
+      containsCondition(where, ne(competitionNominations.stage, 'unawarded')),
+    ).toBe(true);
+    expect(extractAllFilterValues(where)).toEqual(
+      expect.arrayContaining(['awarded', 'unawarded']),
+    );
   });
 
   it('searches the competitions that have nominations', async () => {

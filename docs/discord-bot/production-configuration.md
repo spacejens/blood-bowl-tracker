@@ -33,9 +33,10 @@ bounties are still recorded but never announced. See
 
 `NOMINATIONS_DISCORD_CHANNEL_ID` is optional. In production it points at the
 league's nominations channel, where the bot needs **View Channel** and **Send
-Messages**, or in a forum **View Channel**, **Create Posts** and **Manage
-Threads**. Left unset, nominations are still recorded, but neither they nor
-[announcements](nominations.md#announcements) are posted. See
+Messages**, or in a forum **View Channel**, **Create Posts**, **Send Messages
+in Posts** and **Manage Threads**. Left unset, nominations are still recorded,
+but neither they nor [announcements](nominations.md#announcements) are posted,
+and [voting](nomination-voting.md) cannot start. See
 [Season MVP nominations](nominations.md#nominations-channel).
 
 `DEBUG_DISCORD_CHANNEL_ID` is mandatory: without it the bot cannot become
@@ -54,6 +55,16 @@ played (the final alone where there is no bronze match). Anything but a
 positive whole number of at most 8760 (one year) makes the bot fail to start,
 and changing it does not move a grace period that has already started. See
 [Season MVP nominations](nominations.md).
+
+`NOMINATION_VOTING_PERIOD_HOURS` and `NOMINATION_REVOTE_PERIOD_HOURS` are
+optional and 24 each when unset. They are how many hours people can vote for
+a Season MVP, and how many a re-vote between tied players lasts. They are
+validated like the grace period, and changing them does not move a running
+deadline. See [Season MVP voting](nomination-voting.md).
+
+`NOMINATION_VOTER_DISCORD_ROLE_ID` is optional. It is the ID of the Discord
+role whose members may vote for a Season MVP. Left unset, everyone who can see
+the ballot can vote. See [Season MVP voting](nomination-voting.md#voting).
 
 `DATABASE_URL` is Neon's **direct** (non-pooled) connection string, not the
 pooled PgBouncer variant Neon also offers. Each of the two always-on

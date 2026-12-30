@@ -1,5 +1,5 @@
 import type { UpsertTrophyAward } from '@blood-bowl-tracker/api-contract';
-import type { Db, TrophyAward } from '@blood-bowl-tracker/db';
+import type { Db, DbOrTx, TrophyAward } from '@blood-bowl-tracker/db';
 import {
   and,
   competitionGroups,
@@ -58,6 +58,13 @@ export class TrophyAwardCompetitionGroupMismatchError extends GameDataError {}
  * already: holding the award is what entitles them to it.
  */
 export class TrophyAwardGrantedSkillError extends GameDataError {}
+
+/** An award not recorded before, to a player and granting no skill. */
+export interface NewPlayerAward {
+  trophyId: number;
+  competitionId: number;
+  playerId: number;
+}
 
 @Injectable()
 export class TrophyAwardsService {
@@ -194,6 +201,29 @@ export class TrophyAwardsService {
   }
 
   /**
+   * Records an award in the caller's transaction, so it stands or falls with
+   * what else that writes. For a caller that has checked that the award is
+   * new: one already recorded fails on the unique constraint, which aborts the
+   * transaction, whereas {@link upsert} would read it back.
+   */
+  async awardNew(tx: DbOrTx, award: NewPlayerAward): Promise<TrophyAward> {
+    const trophy = await this.assertRecipientFitsTrophy(award, tx);
+    await this.assertScopeMatchesTrophy(award, trophy, tx);
+    const teamEraId = await this.resolveTeamEraId(award, tx);
+    const [created] = await tx
+      .insert(trophyAwards)
+      .values({ ...award, teamEraId })
+      .returning();
+    if (created === undefined) {
+      throw new Error(
+        `trophy_awards insert for trophy ${award.trophyId}, competition ` +
+          `${award.competitionId}, player ${award.playerId} returned no row.`,
+      );
+    }
+    return created;
+  }
+
+  /**
    * A granted skill can only sit on a player award, and must name a real
    * skill. Runs only when the caller sends a skill id: an omitted value
    * leaves the stored one alone and `null` clears it, and neither needs
@@ -322,7 +352,10 @@ export class TrophyAwardsService {
    * foreign-key violation on insert rather than as the same clear error every
    * other unknown recipient gets.
    */
-  private async resolveTeamEraId(data: UpsertTrophyAward): Promise<number> {
+  private async resolveTeamEraId(
+    data: UpsertTrophyAward,
+    db: DbOrTx = this.db,
+  ): Promise<number> {
     if (data.playerId === null) {
       if (data.teamEraId !== undefined) {
         return data.teamEraId;
@@ -338,7 +371,7 @@ export class TrophyAwardsService {
       );
     }
     const player = (
-      await this.db
+      await db
         .select({ teamEraId: players.teamEraId })
         .from(players)
         .where(eq(players.id, data.playerId))
@@ -361,9 +394,10 @@ export class TrophyAwardsService {
    */
   private async assertRecipientFitsTrophy(
     data: UpsertTrophyAward,
+    db: DbOrTx = this.db,
   ): Promise<{ competitionGroupId: number | null; leagueId: number | null }> {
     const trophy = (
-      await this.db
+      await db
         .select({
           recipientKind: trophies.recipientKind,
           competitionGroupId: trophies.competitionGroupId,
@@ -404,10 +438,11 @@ export class TrophyAwardsService {
   private async assertScopeMatchesTrophy(
     data: UpsertTrophyAward,
     trophyScope: { competitionGroupId: number | null; leagueId: number | null },
+    db: DbOrTx = this.db,
   ): Promise<void> {
     if (trophyScope.competitionGroupId !== null) {
       const competition = (
-        await this.db
+        await db
           .select({ competitionGroupId: competitions.competitionGroupId })
           .from(competitions)
           .where(eq(competitions.id, data.competitionId))
@@ -431,7 +466,7 @@ export class TrophyAwardsService {
     }
 
     const competitionLeague = (
-      await this.db
+      await db
         .select({ leagueId: competitionGroups.leagueId })
         .from(competitions)
         .innerJoin(

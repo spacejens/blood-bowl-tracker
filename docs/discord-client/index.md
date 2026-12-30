@@ -36,6 +36,22 @@ on what that user may do, sets `actsAsInvoker` on its `SlashCommandDefinition`.
 It may then read the interaction's user and member, and `/debuginteractions`
 refuses to run it again.
 
+## Private handlers
+
+A button or select-menu handler that acts on a secret choice of the user, such
+as a vote, is registered with `{ isPrivate: true }`. For such a handler:
+
+- its replies get no "Share publicly" button and no share prompt;
+- interaction-handled listeners get its matched prefix with no parameters, so
+  neither the rest of the customId nor the selected values are recorded, and
+  the "Handled" log line names only the prefix;
+- a failure is reported to the listeners with a fixed message instead of the
+  error's own, which may hold the choice. The error itself is still logged;
+- `DiscordClientService.isPrivateComponent(customId)` is true, and
+  `/debuginteractions` refuses to run it again.
+
+It may read the interaction's user.
+
 ## Reply visibility
 
 Every reply to an interaction is ephemeral: only the user who ran the
@@ -68,6 +84,7 @@ deferred reply, progress edits included. That covers command, button and
 select-menu replies, the access-denied refusal and the generic failure reply.
 The button is left off:
 
+- on every reply of a [private handler](#private-handlers);
 - in a direct message, where there is no one to share with;
 - on a reply that already has five action rows, Discord's limit, where a
   share prompt is offered instead (below);
@@ -171,31 +188,42 @@ the reply is not final after all, so a later progress update, `replace` or
 channel post still goes ahead. A channel post that failed while being sent
 stays final, since it may have arrived.
 
-## Posting and deleting channel messages
+## Posting, editing and deleting channel messages
 
 `ChannelMessageService` is for a message the bot keeps track of so it can
-take it down later, such as an announcement that is replaced whenever what it
-announces changes. `postMessage(channelId, body, options?)` posts a raw message
+edit or take down later, such as an announcement that is replaced whenever what
+it announces changes. `postMessage(channelId, body, options?)` posts a raw message
 body and resolves to the posted message's id. `options.photo` (a file name and
 its bytes) is uploaded as the message's only file, which a Components V2 body
-shows as `attachment://<name>`. `deleteMessage(channelId, messageId)` deletes
-it. A message that no longer exists, for example because someone deleted it by
-hand, counts as deleted; any other failure is passed to the caller.
+shows as `attachment://<name>`. `editMessage(location, body)` replaces a
+message's body; `location` is a `channelId` and a `messageId`, plus the
+`postId` for a further message in a forum or media post (not needed for the
+post's first message, and ignored in any other channel). It resolves `false`
+when the message, or the post it is in, no longer exists.
+`deleteMessage(channelId, messageId, postId?)` deletes a message. A message
+that no longer exists, for example because someone deleted it by hand, counts
+as deleted. Any other failure from either is passed to the caller.
 
 The channel may be a text channel or a forum or media channel. The service
 asks Discord for the channel's type (`GET /channels/{id}`) once per channel,
-cached together with the guild id, before its first post, delete or read in
-it, text channels included. `findChannel(channelId)` exposes that cached
+cached together with the guild id, before its first post, edit, delete or read
+in it, text channels included. `findChannel(channelId)` exposes that cached
 answer, the guild id and whether the channel holds posts, so a caller can tell
 how to link to a message; `findGuildId` returns just the guild id from the same
 cache. In a forum or media channel `postMessage`
 starts a new post titled `options.title` (required there, ignored elsewhere,
 cut to Discord's 100-character limit) and resolves to the post's id, which is
-its thread's id and its starter message's id. `deleteMessage` deletes that post
-and `readPhoto` reads its starter message from the post's thread; a post that
-no longer exists ("Unknown Channel") counts as deleted and as having no photo.
+its thread's id and its starter message's id. With `options.postId` naming an
+existing post, `postMessage` instead adds the message to that post and resolves
+to the message's own id. `deleteMessage` deletes the whole post when given its
+first message, and only the one message when `postId` names a post that the
+message is a further message of. `readPhoto` reads the starter message from the
+post's thread. A post that no longer exists ("Unknown Channel") counts as
+deleted and as having no photo. An archived post is opened again before a
+message in it is edited, or a further message in it is deleted.
 In a forum, deleting a post needs **Manage Threads**, and starting one needs
-**Send Messages** (shown as **Create Posts**).
+**Send Messages** (shown as **Create Posts**). Adding a further message to a
+post needs **Send Messages in Threads** (shown as **Send Messages in Posts**).
 
 `readPhoto(channelId, messageId)` downloads the first image of a message, so
 a replacement message can upload the same photo again. Discord lists no

@@ -392,6 +392,8 @@ export const DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE =
   'Nothing answers to that any more - it has been renamed or removed.';
 export const DEBUG_RETRIGGER_ACTS_AS_INVOKER_MESSAGE =
   'That command acts in the name of whoever runs it, so it cannot be run again from here.';
+export const DEBUG_RETRIGGER_PRIVATE_MESSAGE =
+  'That was a private choice of whoever clicked, so it cannot be made again from here.';
 export const DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE =
   'That button no longer does anything - its handler has been renamed or removed.';
 export const DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE =
@@ -527,6 +529,8 @@ export const REMOVE_NOMINATION_CLOSED_MESSAGE =
   'Nominations are closed for that competition, so only a league administrator can remove one now.';
 export const REMOVE_NOMINATION_AWARDED_MESSAGE =
   'The trophy has already been awarded for that competition, so its nominations stay.';
+export const REMOVE_NOMINATION_UNAWARDED_MESSAGE =
+  'Voting is over for that competition, so its nominations stay.';
 export const REMOVE_NOMINATION_POST_FAILED_NOTE =
   'Its post in the nominations channel could not be deleted, though.';
 
@@ -553,3 +557,14 @@ export const GIVE_UP_REPLAY_DEFERRED_MESSAGE =
 // Shown while a Dismiss button waits for the give-up; the result replaces it.
 export const GIVE_UP_DISMISS_DEFERRED_MESSAGE =
   'Dismissing the give-up. The result will appear here in a moment.';
+
+// --- Season MVP voting (nominations/nomination-vote-handler.service.ts) ---
+export const VOTE_NOT_ALLOWED_MESSAGE =
+  'Only coaches with the voter role have a vote here.';
+export const VOTE_NOT_STARTED_MESSAGE =
+  'The ballot is still being handed out. Try again in a moment.';
+export const VOTE_CLOSED_MESSAGE = 'Voting is over on that ballot.';
+export const VOTE_NOT_CANDIDATE_MESSAGE =
+  'That player is no longer a candidate. Press Vote again and pick someone else.';
+export const VOTE_NO_CANDIDATES_MESSAGE =
+  'Every nomination has been taken back, so there is nobody to vote for.';

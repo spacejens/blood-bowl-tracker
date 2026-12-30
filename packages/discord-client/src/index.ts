@@ -1,5 +1,5 @@
 export { BotIdentityService } from './bot-identity.service';
-export type { MessagePhoto } from './channel-message.service';
+export type { MessageLocation, MessagePhoto } from './channel-message.service';
 export { ChannelMessageService } from './channel-message.service';
 export type {
   ChannelSetupResult,
@@ -7,6 +7,7 @@ export type {
 } from './channel-setup-check.service';
 export { ChannelSetupCheckService } from './channel-setup-check.service';
 export { CommandDeferralService } from './command-deferral.service';
+export type { ComponentHandlerOptions } from './component-handler';
 export { DiscordClientModule } from './discord-client.module';
 export type {
   MessageHandler,

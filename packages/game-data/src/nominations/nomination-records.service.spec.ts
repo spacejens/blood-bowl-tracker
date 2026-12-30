@@ -215,6 +215,12 @@ describe('NominationRecordsService', () => {
         rows: [{ ...stored, stage: 'awarded', takesNominations: false }],
       },
       {
+        who: 'an admin once voting ended without an award',
+        outcome: 'unawarded',
+        by: admin,
+        rows: [{ ...stored, stage: 'unawarded', takesNominations: false }],
+      },
+      {
         who: 'a nominator once the trophy is awarded',
         outcome: 'awarded',
         by: owner,
