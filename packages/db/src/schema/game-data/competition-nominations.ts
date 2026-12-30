@@ -27,6 +27,11 @@ export const nominationStageEnum = gameData.enum(
  * message announcing that stage, just before sending it. Null means it has not
  * been announced; a failed send makes it null again. One message can announce
  * both stages, and then sets both.
+ *
+ * `leaders_nominated_at` says when the bot dealt with nominating the
+ * competition's statistical leaders, set in the transaction that stores those
+ * nominations and also when there were none. Voting does not start before it is
+ * set.
  */
 const competitionNominationsTable = historyTrackedTable({
   schema: gameData,
@@ -40,6 +45,9 @@ const competitionNominationsTable = historyTrackedTable({
     graceEndsAt: timestamp('grace_ends_at', { withTimezone: true }),
     openAnnouncedAt: timestamp('open_announced_at', { withTimezone: true }),
     graceAnnouncedAt: timestamp('grace_announced_at', { withTimezone: true }),
+    leadersNominatedAt: timestamp('leaders_nominated_at', {
+      withTimezone: true,
+    }),
   },
   extraConfig: (t) => ({
     uniqueCompetition: unique(

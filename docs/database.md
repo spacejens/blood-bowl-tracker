@@ -308,13 +308,15 @@ that instant. In TypeScript the rules live in `EraEndDateService`
   when unknown. Only [TP imports](import-tp-server/competition-import.md#competition)
   record it, and none clears it.
 - `competition_nominations` — each competition's
-  [nomination stage](discord-bot/nominations.md), grace deadline, and when the
+  [nomination stage](discord-bot/nominations.md), grace deadline, when the
   messages announcing its opening and grace period were claimed for sending
-  (null when not claimed).
+  (null when not claimed), and when its statistical leaders were nominated
+  (null when not done yet).
 - `nominations` — the players nominated in each competition, with the reason,
   the match if any, the nominator's Discord user id and the post in the
   nominations channel. `by_bot`, not that id, says whether the bot made a
   nomination, so a database restored under another bot application still tells
-  them apart. The bot gets one nomination per match and player, a removed one
-  included; people can make any number. Removing a nomination sets `removed_at`
-  and keeps the row.
+  them apart. The bot gets one nomination per match and player, and one per
+  competition and player for leading its statistics, removed ones included;
+  people can make any number. Removing a nomination sets `removed_at` and keeps
+  the row.

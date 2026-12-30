@@ -18,8 +18,10 @@ import { players } from './players';
 /**
  * One nomination of a player for the trophy a competition takes nominations
  * for. People can nominate a player any number of times, by the same nominator
- * too, but the bot does so only once per match, removed nominations included
- * (`nominations_bot_match_player_unique`).
+ * too. The bot does so only once per match, removed nominations included
+ * (`nominations_bot_match_player_unique`), and once per competition for
+ * leading its statistics, without a match
+ * (`competition_nominations.leaders_nominated_at`).
  *
  * `match_id` is null when the nomination is not about one match.
  *

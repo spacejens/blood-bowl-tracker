@@ -84,6 +84,11 @@ export {
   PlannedMatchesService,
   SurplusMatchTeamsError,
 } from './matches/planned-matches.service';
+export type {
+  LeaderNomination,
+  StoreLeaderNominationsOptions,
+} from './nominations/leader-nomination-records.service';
+export { LeaderNominationRecordsService } from './nominations/leader-nomination-records.service';
 export type { DueNominationAnnouncement } from './nominations/nomination-announcement-records.service';
 export { NominationAnnouncementRecordsService } from './nominations/nomination-announcement-records.service';
 export { NominationRecordsModule } from './nominations/nomination-records.module';
@@ -97,10 +102,9 @@ export type {
 export { NominationRecordsService } from './nominations/nomination-records.service';
 export { NominationStagesModule } from './nominations/nomination-stages.module';
 export type {
-  AdvancedNominations,
-  AdvanceNominationsOptions,
   OpenNominationsRefusal,
   OpenNominationsResult,
+  StartGracePeriodsOptions,
 } from './nominations/nomination-stages.service';
 export { NominationStagesService } from './nominations/nomination-stages.service';
 export { PlayerFillModule } from './player-fill/player-fill.module';
@@ -200,6 +204,8 @@ export {
   TrophyUpsertConflictError,
 } from './trophies/trophies.service';
 export { MissingTrophyAwardsService } from './trophy-awards/missing-trophy-awards.service';
+export type { SeasonLeaderCategory } from './trophy-awards/season-leaders.service';
+export { SeasonLeadersService } from './trophy-awards/season-leaders.service';
 export { TrophyAwardsModule } from './trophy-awards/trophy-awards.module';
 export {
   TrophyAwardCompetitionGroupMismatchError,

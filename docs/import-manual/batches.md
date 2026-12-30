@@ -36,6 +36,7 @@ tools/import-manual/data/batches/
   023-era-end-dates/
   024-minor-season-25-end-date/
   025-season-mvp-nominations/
+  026-season-leader-nominations/
 ```
 
 A batch directory is named `NNN-<slug>`: a three-digit number and a lowercase

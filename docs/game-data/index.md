@@ -29,7 +29,8 @@ deliberate exception (see Rules).
   [bounty announcements](../discord-bot/bounty-announcements.md#settlement-messages)).
 - **Nomination stages.** `NominationStagesService` opens a competition for
   nominations and moves it on to the grace period and to voting, deciding from
-  stored state only, so a repeated or late run is safe.
+  stored state only, so a repeated or late run is safe. Voting does not start
+  before the competition's season leaders are dealt with.
   `DecidingMatchesService` is the pure rule for whether the matches that settle
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
@@ -48,6 +49,15 @@ deliberate exception (see Rules).
   has already nominated the player for the match, even if that nomination has
   been removed since; people are not limited. Exported through
   `NominationRecordsModule`.
+- **Season leaders.** `SeasonLeadersService` finds who leads a competition in
+  each category whose trophy is marked to nominate them, computed from match
+  events by the rules that award that trophy. Exported through
+  `TrophyAwardsModule`.
+- **Leader nominations.** `LeaderNominationRecordsService` lists the
+  competitions in their grace period whose leaders are still to be nominated,
+  and stores a competition's set and the mark that it is done in one
+  transaction, so the set is never partial or repeated. Exported through
+  `NominationStagesModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

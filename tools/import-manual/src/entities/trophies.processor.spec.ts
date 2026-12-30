@@ -103,6 +103,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 1000,
       createdAt: new Date(),
       created: true,
@@ -168,6 +169,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 2000,
       createdAt: new Date(),
       created: true,
@@ -228,6 +230,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 2000,
       createdAt: new Date(),
       created: true,
@@ -307,6 +310,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 1000,
       createdAt: new Date(),
       created: true,
@@ -375,6 +379,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 1000,
       createdAt: new Date(),
       created: true,
@@ -427,6 +432,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 1000,
       createdAt: new Date(),
       created: true,
@@ -506,6 +512,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: 'spp_sum',
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 2000,
       createdAt: new Date(),
       created: true,
@@ -604,6 +611,7 @@ describe('TrophiesProcessor', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 1000,
       createdAt: new Date(),
       created: true,
@@ -684,6 +692,34 @@ describe('TrophiesProcessor', () => {
 
     expect(
       defined(trophies.upsert.mock.calls[0]?.[0]).acceptsNominations,
+    ).toBeUndefined();
+  });
+
+  it('forwards a stated season leader flag to the trophy upsert', async () => {
+    refResolver.toExternalIds.mockReturnValue([
+      { externalSystemId: 1, externalId: 'Gudarnas Förkämpe' },
+    ]);
+    const data = emptyData();
+    data.trophies = [gudarnas({ nominatesSeasonLeaders: true })];
+
+    await processor.process(makeContext(data));
+
+    expect(trophies.upsert.mock.calls[0]?.[0].nominatesSeasonLeaders).toBe(
+      true,
+    );
+  });
+
+  it('passes an omitted season leader flag through undefined, leaving the stored flag alone', async () => {
+    refResolver.toExternalIds.mockReturnValue([
+      { externalSystemId: 1, externalId: 'Gudarnas Förkämpe' },
+    ]);
+    const data = emptyData();
+    data.trophies = [gudarnas()];
+
+    await processor.process(makeContext(data));
+
+    expect(
+      defined(trophies.upsert.mock.calls[0]?.[0]).nominatesSeasonLeaders,
     ).toBeUndefined();
   });
 

@@ -189,7 +189,8 @@ Configuration is supplied through an environment file in the app directory.
      [`/insights`](slash-commands/insights.md#default-league).
    - `NOMINATION_GRACE_PERIOD_HOURS` — optional, 2 by default. How many hours
      nominations stay open once a competition's final and bronze match are
-     played (the final alone where there is no bronze match). Anything but a
+     played (the final alone where there is no bronze match). The bot nominates
+     the season's statistical leaders when that time starts. Anything but a
      positive whole number of at most 8760 (one year) makes the bot fail to
      start. Changing it does not move a grace period that has already started.
      See [Season MVP nominations](nominations.md).

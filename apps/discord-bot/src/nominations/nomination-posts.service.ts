@@ -50,7 +50,8 @@ interface PostedMessage {
  * Makes and removes nominations and keeps the nominations channel in line:
  * each nomination has a post, deleted when the nomination is removed. Every
  * nomination goes through here, the bot's own included, for which the caller
- * passes the bot's user id and `byBot`.
+ * passes the bot's user id and `byBot`, except the bot's nominations of season
+ * leaders: those are stored as a set and then only posted here.
  *
  * The change is stored first. A post or deletion that then fails does not
  * undo it: it is logged and reported as `failed`. A post whose id could not
@@ -93,7 +94,11 @@ export class NominationPostsService {
       : removed;
   }
 
-  private async post(nominationId: number): Promise<NominationChannelOutcome> {
+  /**
+   * Posts a stored nomination that has no post yet. Never rejects for a
+   * failing post; see {@link NominationChannelOutcome}.
+   */
+  async post(nominationId: number): Promise<NominationChannelOutcome> {
     const channelId = this.config.getNominationsDiscordChannelId();
     if (channelId === undefined) {
       return 'not-configured';

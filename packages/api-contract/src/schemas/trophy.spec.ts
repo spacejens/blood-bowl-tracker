@@ -45,6 +45,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
@@ -68,6 +69,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });
@@ -90,6 +92,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: true,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
@@ -136,6 +139,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: true,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
@@ -165,6 +169,53 @@ describe('trophy schemas', () => {
     ).toBe(false);
   });
 
+  it('requires nominatesSeasonLeaders on a trophy row', () => {
+    const row = {
+      id: 7,
+      name: 'Top Scorer',
+      recipientKind: 'player',
+      description: null,
+      competitionGroupId: 1,
+      leagueId: null,
+      awardRuleKind: 'max_count',
+      awardProcedure: null,
+      awardRuleRole: 'acting',
+      awardRuleTieCutoff: 4,
+      awardRuleThreshold: null,
+      awardRuleMeasure: null,
+      grantsSkill: false,
+      acceptsNominations: false,
+      nominatesSeasonLeaders: true,
+      sortOrder: 10,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    expect(TrophySchema.parse(row).nominatesSeasonLeaders).toBe(true);
+    expect(
+      TrophySchema.safeParse({ ...row, nominatesSeasonLeaders: undefined })
+        .success,
+    ).toBe(false);
+  });
+
+  it('accepts nominatesSeasonLeaders on upsert and leaves it undefined when omitted', () => {
+    const externalIds = [{ externalSystemId: 1, externalId: 'Top Scorer' }];
+    expect(
+      UpsertTrophySchema.parse({ nominatesSeasonLeaders: true, externalIds })
+        .nominatesSeasonLeaders,
+    ).toBe(true);
+    expect(
+      UpsertTrophySchema.parse({ externalIds }).nominatesSeasonLeaders,
+    ).toBeUndefined();
+  });
+
+  it('rejects a null nominatesSeasonLeaders on upsert', () => {
+    expect(
+      UpsertTrophySchema.safeParse({
+        nominatesSeasonLeaders: null,
+        externalIds: [{ externalSystemId: 1, externalId: 'Top Scorer' }],
+      }).success,
+    ).toBe(false);
+  });
+
   it('requires an integer sortOrder on a trophy row', () => {
     const row = {
       id: 7,
@@ -181,6 +232,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     };
@@ -282,6 +334,7 @@ describe('trophy schemas', () => {
       awardRuleMeasure: null,
       grantsSkill: false,
       acceptsNominations: false,
+      nominatesSeasonLeaders: false,
       sortOrder: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     });

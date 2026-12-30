@@ -361,6 +361,13 @@ describe('schema', () => {
     expect(trophies.acceptsNominations.default).toBe(false);
   });
 
+  it('exports trophies.nominates_season_leaders as a not-null boolean defaulting to false', () => {
+    expect(trophies.nominatesSeasonLeaders).toBeDefined();
+    expect(trophies.nominatesSeasonLeaders.getSQLType()).toBe('boolean');
+    expect(trophies.nominatesSeasonLeaders.notNull).toBe(true);
+    expect(trophies.nominatesSeasonLeaders.default).toBe(false);
+  });
+
   it('exports trophies.sort_order as a not-null integer with no default', () => {
     // Curated display order of the trophy catalog. No column default: the
     // seed value depends on recipient_kind, which a column default cannot

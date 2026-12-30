@@ -52,6 +52,7 @@ export const TrophySchema = z.object({
   awardRuleMeasure: TrophyAwardRuleMeasureSchema.nullable(),
   grantsSkill: z.boolean(),
   acceptsNominations: z.boolean(),
+  nominatesSeasonLeaders: z.boolean(),
   sortOrder: z.number(),
   createdAt: z.coerce.date(),
 });
@@ -85,6 +86,10 @@ export const UpsertTrophySchema = z.object({
   // nullable, since the column is NOT NULL: omitting it leaves the stored
   // value alone, and a new trophy gets the column's default of false.
   acceptsNominations: z.boolean().optional(),
+  // Whether the bot nominates this trophy's leaders. Optional but not
+  // nullable, like acceptsNominations. The database allows true only for the
+  // max_count and max_spp_sum rule kinds.
+  nominatesSeasonLeaders: z.boolean().optional(),
   // Where the trophy sits in trophy lists, ascending. Optional but not
   // nullable, since the column is NOT NULL: omitting it leaves the stored
   // value alone, and a new trophy gets its recipient kind's starting value
