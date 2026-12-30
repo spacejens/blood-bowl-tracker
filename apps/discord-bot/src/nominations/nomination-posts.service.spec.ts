@@ -66,7 +66,10 @@ describe('NominationPostsService', () => {
     message.build.mockReturnValue(body);
     errorLog = mock<ErrorLogService>();
     playerRosterUrls = mock<PlayerRosterUrlsService>();
-    playerRosterUrls.forPlayer.mockResolvedValue(['roster-url']);
+    playerRosterUrls.forPlayer.mockResolvedValue({
+      links: ['roster-url'],
+      failed: false,
+    });
     tpLinks = makeTpLinks({ matchLink: 'match-url' });
     const moduleRef = await Test.createTestingModule({
       providers: [

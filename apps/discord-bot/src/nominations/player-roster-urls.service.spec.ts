@@ -19,6 +19,7 @@ import { makeTpLinks } from '../tp-links/tp-links-mock.test-helpers';
 import { PlayerRosterUrlsService } from './player-roster-urls.service';
 
 const failure = new Error('db down');
+const none = { links: [], failed: false };
 
 describe('PlayerRosterUrlsService', () => {
   let service: PlayerRosterUrlsService;
@@ -54,19 +55,35 @@ describe('PlayerRosterUrlsService', () => {
   });
 
   it("gives the roster pages of the player's team, in order", async () => {
-    await expect(service.forPlayer(7)).resolves.toEqual([
-      'roster-a',
-      'roster-b',
-    ]);
+    await expect(service.forPlayer(7)).resolves.toEqual({
+      links: ['roster-a', 'roster-b'],
+      failed: false,
+    });
     expect(players.findById).toHaveBeenCalledWith(7);
     expect(playerDeath.getKillerInfo).toHaveBeenCalledWith(7);
-    expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([70]);
+    expect(tpLinks.lookUpTeamEraLinks).toHaveBeenCalledWith([70]);
   });
 
   it('gives none when the team era has none in TP', async () => {
-    tpLinks.teamEraLinks.mockResolvedValue(new Map());
+    tpLinks.lookUpTeamEraLinks.mockResolvedValue({
+      links: new Map(),
+      failed: false,
+    });
 
-    await expect(service.forPlayer(7)).resolves.toEqual([]);
+    await expect(service.forPlayer(7)).resolves.toEqual(none);
+  });
+
+  it('tells that the roster lookup failed, which is logged there', async () => {
+    tpLinks.lookUpTeamEraLinks.mockResolvedValue({
+      links: new Map(),
+      failed: true,
+    });
+
+    await expect(service.forPlayer(7)).resolves.toEqual({
+      links: [],
+      failed: true,
+    });
+    expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
   it.each(['retired', 'dead'] as const)(
@@ -74,8 +91,8 @@ describe('PlayerRosterUrlsService', () => {
     async (status) => {
       players.findById.mockResolvedValue({ ...griff, status });
 
-      await expect(service.forPlayer(7)).resolves.toEqual([]);
-      expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+      await expect(service.forPlayer(7)).resolves.toEqual(none);
+      expect(tpLinks.lookUpTeamEraLinks).not.toHaveBeenCalled();
     },
   );
 
@@ -85,14 +102,14 @@ describe('PlayerRosterUrlsService', () => {
       viaFoul: false,
     });
 
-    await expect(service.forPlayer(7)).resolves.toEqual([]);
-    expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+    await expect(service.forPlayer(7)).resolves.toEqual(none);
+    expect(tpLinks.lookUpTeamEraLinks).not.toHaveBeenCalled();
   });
 
   it('gives none for a player that is not found', async () => {
     players.findById.mockResolvedValue(undefined);
 
-    await expect(service.forPlayer(7)).resolves.toEqual([]);
+    await expect(service.forPlayer(7)).resolves.toEqual(none);
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
@@ -105,7 +122,10 @@ describe('PlayerRosterUrlsService', () => {
         playerDeath.getKillerInfo.mockRejectedValue(failure);
       }
 
-      await expect(service.forPlayer(7)).resolves.toEqual([]);
+      await expect(service.forPlayer(7)).resolves.toEqual({
+        links: [],
+        failed: true,
+      });
       expect(errorLog.logError.mock.calls).toEqual([
         [
           service['logger'],
@@ -127,7 +147,10 @@ describe('PlayerRosterUrlsService', () => {
       }
       stubDatabaseTimeoutRejectionOnce(databaseTimeout);
 
-      await expect(service.forPlayer(7)).resolves.toEqual([]);
+      await expect(service.forPlayer(7)).resolves.toEqual({
+        links: [],
+        failed: true,
+      });
       expect(errorLog.logError).toHaveBeenCalledWith(
         service['logger'],
         'Failed to look up whether player 7 is on a TP roster',

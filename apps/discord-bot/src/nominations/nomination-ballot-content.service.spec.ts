@@ -42,7 +42,10 @@ describe('NominationBallotContentService', () => {
       new Map([[7, GRIFF_CONTEXT]]),
     );
     playerRosterUrls = mock<PlayerRosterUrlsService>();
-    playerRosterUrls.forPlayer.mockResolvedValue([]);
+    playerRosterUrls.forPlayer.mockResolvedValue({
+      links: [],
+      failed: false,
+    });
     tpLinks = makeTpLinks();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -72,27 +75,31 @@ describe('NominationBallotContentService', () => {
     ]);
 
     await expect(service.read(round)).resolves.toEqual({
-      ...round,
-      candidates: [
-        {
-          playerName: 'Griff',
-          context: 'Blitzer, Reikland Reavers',
-          rosterUrls: [],
-          nominations: [first, second],
-        },
-        {
-          playerName: 'Zara',
-          context: undefined,
-          rosterUrls: [],
-          nominations: [zaras],
-        },
-      ],
+      tpLookupFailed: false,
+      content: {
+        ...round,
+        candidates: [
+          {
+            playerName: 'Griff',
+            context: 'Blitzer, Reikland Reavers',
+            rosterUrls: [],
+            nominations: [first, second],
+          },
+          {
+            playerName: 'Zara',
+            context: undefined,
+            rosterUrls: [],
+            nominations: [zaras],
+          },
+        ],
+      },
     });
     expect(tally.candidates).toHaveBeenCalledWith(32, 'revote');
     expect(playerContext.getPlayerContextNamesByIds).toHaveBeenCalledWith([
       7, 8,
     ]);
-    expect(tpLinks.matchLink).not.toHaveBeenCalled();
+    // Nor is the match of somebody who is no candidate looked up.
+    expect(tpLinks.lookUpMatchLinks).toHaveBeenCalledWith([], 32);
   });
 
   it("adds each candidate's rosters and each nomination's match", async () => {
@@ -102,13 +109,19 @@ describe('NominationBallotContentService', () => {
       nominationDetail({ id: 3, playerId: 8, matchId: 10 }),
     ]);
     playerRosterUrls.forPlayer
-      .mockResolvedValueOnce(['griff-a', 'griff-b'])
-      .mockResolvedValueOnce(['zara']);
-    tpLinks.matchLink
-      .mockResolvedValueOnce('match-9')
-      .mockResolvedValueOnce('match-10');
+      .mockResolvedValueOnce({ links: ['griff-a', 'griff-b'], failed: false })
+      .mockResolvedValueOnce({ links: ['zara'], failed: false });
+    tpLinks.lookUpMatchLinks.mockResolvedValue({
+      links: new Map([
+        [9, 'match-9'],
+        [10, 'match-10'],
+      ]),
+      failed: false,
+    });
 
-    const { candidates } = await service.read(round);
+    const {
+      content: { candidates },
+    } = await service.read(round);
 
     expect(candidates.map((candidate) => candidate.rosterUrls)).toEqual([
       ['griff-a', 'griff-b'],
@@ -120,32 +133,61 @@ describe('NominationBallotContentService', () => {
       ),
     ).toEqual([['match-9', undefined], ['match-10']]);
     expect(playerRosterUrls.forPlayer.mock.calls).toEqual([[7], [8]]);
-    expect(tpLinks.matchLink.mock.calls).toEqual([
-      [9, 32],
-      [10, 32],
-    ]);
+    expect(tpLinks.lookUpMatchLinks.mock.calls).toEqual([[[9, 10], 32]]);
   });
 
-  it.each(['match-9', undefined])(
-    'looks up a match once for all its nominations (%s)',
-    async (url) => {
-      nominations.listByCompetition.mockResolvedValue([
-        nominationDetail({ id: 1, matchId: 9 }),
-        nominationDetail({ id: 2, matchId: 9 }),
-        nominationDetail({ id: 3, playerId: 8, matchId: 9 }),
-      ]);
-      tpLinks.matchLink.mockResolvedValue(url);
+  it('asks for a match once, whoever is nominated for it', async () => {
+    nominations.listByCompetition.mockResolvedValue([
+      nominationDetail({ id: 1, matchId: 9 }),
+      nominationDetail({ id: 2, matchId: 9 }),
+      nominationDetail({ id: 3, playerId: 8, matchId: 9 }),
+    ]);
+    tpLinks.lookUpMatchLinks.mockResolvedValue({
+      links: new Map([[9, 'match-9']]),
+      failed: false,
+    });
 
-      const { candidates } = await service.read(round);
+    const { content } = await service.read(round);
 
-      expect(
-        candidates
-          .flatMap((candidate) => candidate.nominations)
-          .map((nomination) => nomination.matchUrl),
-      ).toEqual([url, url, url]);
-      expect(tpLinks.matchLink).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(
+      content.candidates
+        .flatMap((candidate) => candidate.nominations)
+        .map((nomination) => nomination.matchUrl),
+    ).toEqual(['match-9', 'match-9', 'match-9']);
+    expect(tpLinks.lookUpMatchLinks.mock.calls).toEqual([[[9], 32]]);
+  });
+
+  it('tells when a match lookup failed, keeping the other links', async () => {
+    nominations.listByCompetition.mockResolvedValue([
+      nominationDetail({ id: 1, matchId: 9 }),
+      nominationDetail({ id: 2, matchId: 10 }),
+    ]);
+    tpLinks.lookUpMatchLinks.mockResolvedValue({
+      links: new Map([[10, 'match-10']]),
+      failed: true,
+    });
+
+    const { content, tpLookupFailed } = await service.read(round);
+
+    expect(tpLookupFailed).toBe(true);
+    expect(
+      content.candidates[0]?.nominations.map(({ matchUrl }) => matchUrl),
+    ).toEqual([undefined, 'match-10']);
+  });
+
+  it('tells when any roster lookup failed, keeping the other links', async () => {
+    playerRosterUrls.forPlayer
+      .mockResolvedValueOnce({ links: [], failed: true })
+      .mockResolvedValueOnce({ links: ['zara'], failed: false });
+
+    const { content, tpLookupFailed } = await service.read(round);
+
+    expect(tpLookupFailed).toBe(true);
+    expect(content.candidates.map(({ rosterUrls }) => rosterUrls)).toEqual([
+      [],
+      ['zara'],
+    ]);
+  });
 
   it('looks links up one at a time', async () => {
     nominations.listByCompetition.mockResolvedValue([
@@ -162,17 +204,17 @@ describe('NominationBallotContentService', () => {
     };
     playerRosterUrls.forPlayer.mockImplementation(async () => {
       await lookup();
-      return [];
+      return { links: [], failed: false };
     });
-    tpLinks.matchLink.mockImplementation(async () => {
+    tpLinks.lookUpMatchLinks.mockImplementation(async () => {
       await lookup();
-      return undefined;
+      return { links: new Map(), failed: false };
     });
 
     await service.read(round);
 
     expect(playerRosterUrls.forPlayer).toHaveBeenCalledTimes(2);
-    expect(tpLinks.matchLink).toHaveBeenCalledTimes(2);
+    expect(tpLinks.lookUpMatchLinks).toHaveBeenCalledTimes(1);
     expect(mostAtOnce).toBe(1);
   });
 });

@@ -37,6 +37,25 @@ const long: BallotContent = {
   })),
 };
 
+const TP = 'https://tp.example/blood-bowl/';
+const UUID = 'bdc37d92-e867-4968-b3aa-ced1ff984414';
+/** `rosters` links for each player, and a match link for each nomination. */
+const longWithLinks = (rosters: number): BallotContent => ({
+  ...long,
+  candidates: long.candidates.map((candidate) => ({
+    ...candidate,
+    context: 'Blitzer, Reikland Reavers',
+    rosterUrls: Array.from({ length: rosters }, () => `${TP}roster/${UUID}`),
+    nominations: candidate.nominations.map((nomination) => ({
+      ...nomination,
+      matchId: 9,
+      matchName: 'Reavers vs Orcs',
+      matchPlayedAt: new Date('2026-12-01T12:00:00Z'),
+      matchUrl: `${TP}tloegbbl-sasong-30/match/${UUID}`,
+    })),
+  })),
+});
+
 describe('NominationBallotMessageService', () => {
   let service: NominationBallotMessageService;
 
@@ -128,23 +147,32 @@ describe('NominationBallotMessageService', () => {
     }
   });
 
-  it("keeps every part within Discord's 4000 characters of text", () => {
-    const bodies = service.build(
-      { ...long, competitionName: '*'.repeat(255), round: 'revote' },
-      running,
-    );
+  it.each([
+    ['no links', long],
+    ['links', longWithLinks(1)],
+    ['links to several rosters', longWithLinks(4)],
+  ])(
+    "keeps every part within Discord's 4000 characters of text, with %s",
+    (_label, ballot) => {
+      const bodies = service.build(
+        { ...ballot, competitionName: '*'.repeat(255), round: 'revote' },
+        running,
+      );
 
-    for (const body of bodies) {
-      const [container] = defined(body.components);
-      if (container?.type !== ComponentType.Container) {
-        throw new Error('Expected a container');
+      expect(JSON.stringify(bodies).includes(TP)).toBe(ballot !== long);
+
+      for (const body of bodies) {
+        const [container] = defined(body.components);
+        if (container?.type !== ComponentType.Container) {
+          throw new Error('Expected a container');
+        }
+        const length = container.components
+          .map((c) => (c.type === ComponentType.TextDisplay ? c.content : ''))
+          .join('').length;
+        expect(length).toBeLessThanOrEqual(4000);
       }
-      const length = container.components
-        .map((c) => (c.type === ComponentType.TextDisplay ? c.content : ''))
-        .join('').length;
-      expect(length).toBeLessThanOrEqual(4000);
-    }
-  });
+    },
+  );
 
   it('says that a re-vote is one', () => {
     const revote = { ...content, round: 'revote' } as const;

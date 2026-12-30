@@ -7,6 +7,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
+import type { TpLookup } from '../tp-links/tp-links.service';
 import { TpLinksService } from '../tp-links/tp-links.service';
 
 /**
@@ -28,44 +29,46 @@ export class PlayerRosterUrlsService {
 
   /**
    * The player's team roster pages, in the order to show them; none when TP
-   * does not list the player. Never rejects: a failed lookup is logged and
-   * gives none.
+   * does not list the player. Never rejects: a failed lookup is logged, gives
+   * none and is told as `failed`.
    */
-  async forPlayer(playerId: number): Promise<readonly string[]> {
-    const teamEraId = await this.teamEraOnTp(playerId);
-    return teamEraId === undefined
-      ? []
-      : ((await this.tpLinks.teamEraLinks([teamEraId])).get(teamEraId) ?? []);
-  }
-
-  /**
-   * The player's team era while the player is on its TP team page. A failed
-   * or timed out lookup is logged and gives undefined.
-   */
-  private async teamEraOnTp(playerId: number): Promise<number | undefined> {
+  async forPlayer(playerId: number): Promise<TpLookup<readonly string[]>> {
+    let teamEraId: number | undefined;
     try {
-      const player = await this.databaseTimeout.runOrThrow(
-        this.players.findById(playerId),
-      );
-      if (player === undefined) {
-        return undefined;
-      }
-      const killer = await this.databaseTimeout.runOrThrow(
-        this.playerDeath.getKillerInfo(playerId),
-      );
-      return this.tpEligibility.isOnTpTeamPage({
-        status: player.status,
-        deathRecorded: killer !== undefined,
-      })
-        ? player.teamEraId
-        : undefined;
+      teamEraId = await this.teamEraOnTp(playerId);
     } catch (error) {
       this.errorLog.logError(
         this.logger,
         `Failed to look up whether player ${playerId} is on a TP roster`,
         error,
       );
+      return { links: [], failed: true };
+    }
+    if (teamEraId === undefined) {
+      return { links: [], failed: false };
+    }
+    const { links, failed } = await this.tpLinks.lookUpTeamEraLinks([
+      teamEraId,
+    ]);
+    return { links: links.get(teamEraId) ?? [], failed };
+  }
+
+  /** The player's team era while the player is on its TP team page. */
+  private async teamEraOnTp(playerId: number): Promise<number | undefined> {
+    const player = await this.databaseTimeout.runOrThrow(
+      this.players.findById(playerId),
+    );
+    if (player === undefined) {
       return undefined;
     }
+    const killer = await this.databaseTimeout.runOrThrow(
+      this.playerDeath.getKillerInfo(playerId),
+    );
+    return this.tpEligibility.isOnTpTeamPage({
+      status: player.status,
+      deathRecorded: killer !== undefined,
+    })
+      ? player.teamEraId
+      : undefined;
   }
 }

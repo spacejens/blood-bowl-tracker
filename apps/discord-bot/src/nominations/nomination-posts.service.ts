@@ -145,13 +145,13 @@ export class NominationPostsService {
   private async tpUrls(
     nomination: NominationDetail,
   ): Promise<TpRosterAndMatchUrls> {
-    const [rosterUrls, matchUrl] = await Promise.all([
+    const [rosters, matchUrl] = await Promise.all([
       this.playerRosterUrls.forPlayer(nomination.playerId),
       nomination.matchId === null
         ? undefined
         : this.tpLinks.matchLink(nomination.matchId, nomination.competitionId),
     ]);
-    return { rosterUrls, matchUrl };
+    return { rosterUrls: rosters.links, matchUrl };
   }
 
   /**

@@ -19,8 +19,15 @@ or `Roster A in TP`, `Roster B in TP` and so on for a team with several), and a
 nomination about a match ends with a link to it (`Match in TP`). A link is
 shown or left out by the same rules as in
 [nomination posts](nominations.md#nominations-channel). Unlike a post, a ballot
-is updated when a link becomes available or stops being so. A lookup that fails
-is logged, and the link is back once a later check succeeds.
+is updated by the next [check](nominations.md#stages) after a link becomes
+available or stops being so.
+
+When a link lookup fails or times out, it is logged and the ballot is posted or
+updated without that link. Voting starts all the same. The bot then checks
+again after five minutes, or sooner if another check is due, and repeats that
+until the lookup succeeds and the link is back. A ballot whose round has ended
+says so at once, but gets its last update only when every lookup has succeeded;
+after that it no longer changes.
 
 Voting starts, and its deadline is stored, once the ballot is posted in full. A
 ballot that fails partway is taken down and posted again by a later

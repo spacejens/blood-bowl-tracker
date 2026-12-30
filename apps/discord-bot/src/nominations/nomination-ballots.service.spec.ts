@@ -11,6 +11,7 @@ import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
+import type { BallotReading } from './nomination-ballot-content.service';
 import { NominationBallotContentService } from './nomination-ballot-content.service';
 import { NominationBallotMessageService } from './nomination-ballot-message.service';
 import { NominationBallotsService } from './nomination-ballots.service';
@@ -33,6 +34,20 @@ const message = (position: number, contentHash = 'old'): BallotMessage => ({
   contentHash,
 });
 const never = () => false;
+const reading = (tpLookupFailed = false): BallotReading => ({
+  content: {
+    ...round,
+    candidates: [
+      {
+        playerName: 'Griff',
+        context: undefined,
+        rosterUrls: [],
+        nominations: [],
+      },
+    ],
+  },
+  tpLookupFailed,
+});
 
 describe('NominationBallotsService', () => {
   let service: NominationBallotsService;
@@ -57,17 +72,7 @@ describe('NominationBallotsService', () => {
       .mockResolvedValueOnce(message(0))
       .mockResolvedValueOnce(message(1));
     content = mock<NominationBallotContentService>();
-    content.read.mockResolvedValue({
-      ...round,
-      candidates: [
-        {
-          playerName: 'Griff',
-          context: undefined,
-          rosterUrls: [],
-          nominations: [],
-        },
-      ],
-    });
+    content.read.mockResolvedValue(reading());
     messages = mock<NominationBallotMessageService>();
     messages.title.mockReturnValue('Season MVP vote: Season 32');
     messages.build.mockReturnValue([body('one'), body('two')]);
@@ -148,6 +153,18 @@ describe('NominationBallotsService', () => {
       );
     });
 
+    it('starts its round without a link that could not be looked up, to be tried again', async () => {
+      content.read.mockResolvedValue(reading(true));
+
+      await expect(service.sync(never)).resolves.toBe('failed');
+
+      expect(channelMessages.postMessage).toHaveBeenCalledTimes(2);
+      expect(channelMessages.deleteMessage).not.toHaveBeenCalled();
+      expect(records.start).toHaveBeenCalledTimes(1);
+      // The lookup has logged it already.
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+
     it('is taken down when it cannot be posted in full', async () => {
       channelMessages.postMessage.mockReset();
       channelMessages.postMessage
@@ -208,7 +225,10 @@ describe('NominationBallotsService', () => {
     });
 
     it('is neither posted nor started without candidates', async () => {
-      content.read.mockResolvedValue({ ...round, candidates: [] });
+      content.read.mockResolvedValue({
+        content: { ...round, candidates: [] },
+        tpLookupFailed: false,
+      });
       records.list.mockResolvedValue([{ ...pending, messages: [message(0)] }]);
 
       await expect(service.sync(never)).resolves.toBe('done');
@@ -277,6 +297,16 @@ describe('NominationBallotsService', () => {
         ['700', '902', '900'],
       ]);
       expect(records.markRemoved).toHaveBeenCalledWith(3, NOW);
+    });
+
+    it('is edited, and tried again, when a link could not be looked up', async () => {
+      content.read.mockResolvedValue(reading(true));
+      records.list.mockResolvedValue([running([message(0), message(1)])]);
+
+      await expect(service.sync(never)).resolves.toBe('failed');
+
+      expect(channelMessages.editMessage).toHaveBeenCalledTimes(2);
+      expect(errorLog.logError).not.toHaveBeenCalled();
     });
 
     it('gets a further part when it needs one', async () => {
@@ -353,7 +383,10 @@ describe('NominationBallotsService', () => {
   });
 
   it('still edits a running ballot whose candidates are all gone', async () => {
-    content.read.mockResolvedValue({ ...round, candidates: [] });
+    content.read.mockResolvedValue({
+      content: { ...round, candidates: [] },
+      tpLookupFailed: false,
+    });
     messages.build.mockReturnValue([body('none')]);
     records.list.mockResolvedValue([
       { ...round, status: 'running', endsAt: END, messages: [message(0)] },
@@ -385,6 +418,32 @@ describe('NominationBallotsService', () => {
         expect.objectContaining({ competitionId: 32, round: 'voting' }),
         NOW,
       );
+    });
+
+    it('says so but stays open until every link could be looked up', async () => {
+      content.read
+        .mockResolvedValueOnce(reading(true))
+        .mockResolvedValueOnce(reading());
+
+      await expect(service.sync(never)).resolves.toBe('failed');
+
+      expect(channelMessages.editMessage).toHaveBeenCalledTimes(2);
+      expect(records.markClosed).not.toHaveBeenCalled();
+      expect(errorLog.logError).not.toHaveBeenCalled();
+
+      await expect(service.sync(never)).resolves.toBe('done');
+
+      expect(records.markClosed).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a deleted first part on record while a link is missing', async () => {
+      content.read.mockResolvedValue(reading(true));
+      channelMessages.editMessage.mockResolvedValueOnce(false);
+
+      await expect(service.sync(never)).resolves.toBe('failed');
+
+      // The next check needs its id to find the second part in a forum post.
+      expect(records.markRemoved).not.toHaveBeenCalled();
     });
 
     it('is not posted again when somebody deleted it', async () => {

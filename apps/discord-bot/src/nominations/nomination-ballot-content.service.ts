@@ -8,18 +8,22 @@ import {
 import { Injectable } from '@nestjs/common';
 
 import { TpLinksService } from '../tp-links/tp-links.service';
-import type {
-  BallotCandidate,
-  BallotNomination,
-} from './nomination-ballot-layout.service';
+import type { BallotCandidate } from './nomination-ballot-layout.service';
 import type { BallotContent } from './nomination-ballot-message.service';
 import { NominationTextService } from './nomination-text.service';
 import { PlayerRosterUrlsService } from './player-roster-urls.service';
 
+/** A ballot's content as read just now. */
+export interface BallotReading {
+  content: BallotContent;
+  /** Whether links may be missing because a TP lookup failed. */
+  tpLookupFailed: boolean;
+}
+
 /**
  * Reads who can be voted for in a round, why they were nominated, and where
  * the players and matches are in TP. A TP lookup that fails is logged and
- * leaves out only its own link.
+ * leaves out only the links it was for.
  */
 @Injectable()
 export class NominationBallotContentService {
@@ -36,7 +40,7 @@ export class NominationBallotContentService {
     competitionId,
     round,
     competitionName,
-  }: VotingRound & { competitionName: string }): Promise<BallotContent> {
+  }: VotingRound & { competitionName: string }): Promise<BallotReading> {
     const voteable = await this.tally.candidates(competitionId, round);
     const nominations = Map.groupBy(
       await this.nominations.listByCompetition(competitionId),
@@ -47,39 +51,45 @@ export class NominationBallotContentService {
     );
     // One lookup at a time: a ballot can have many, and starting them all at
     // once would take every connection of the database pool.
-    const matchUrls = new Map<number, string | undefined>();
+    const matches = await this.tpLinks.lookUpMatchLinks(
+      this.matchIds(
+        voteable.flatMap(({ playerId }) => nominations.get(playerId) ?? []),
+      ),
+      competitionId,
+    );
+    let tpLookupFailed = matches.failed;
     const candidates: BallotCandidate[] = [];
     for (const { playerId, playerName } of voteable) {
       const names = context.get(playerId);
-      const rosterUrls = await this.playerRosterUrls.forPlayer(playerId);
-      const linked: BallotNomination[] = [];
-      for (const nomination of nominations.get(playerId) ?? []) {
-        linked.push({
-          ...nomination,
-          matchUrl: await this.matchUrl(nomination, matchUrls),
-        });
-      }
+      const rosters = await this.playerRosterUrls.forPlayer(playerId);
+      tpLookupFailed ||= rosters.failed;
       candidates.push({
         playerName,
         context: names && this.text.playerContext(names),
-        rosterUrls,
-        nominations: linked,
+        rosterUrls: rosters.links,
+        nominations: (nominations.get(playerId) ?? []).map((nomination) => ({
+          ...nomination,
+          matchUrl:
+            nomination.matchId === null
+              ? undefined
+              : matches.links.get(nomination.matchId),
+        })),
       });
     }
-    return { competitionId, round, competitionName, candidates };
+    return {
+      content: { competitionId, round, competitionName, candidates },
+      tpLookupFailed,
+    };
   }
 
-  /** The nomination's match page, looked up unless `known` has the answer. */
-  private async matchUrl(
-    { matchId, competitionId }: NominationDetail,
-    known: Map<number, string | undefined>,
-  ): Promise<string | undefined> {
-    if (matchId === null) {
-      return undefined;
-    }
-    if (!known.has(matchId)) {
-      known.set(matchId, await this.tpLinks.matchLink(matchId, competitionId));
-    }
-    return known.get(matchId);
+  /** The matches the nominations are about, each once. */
+  private matchIds(nominations: readonly NominationDetail[]): number[] {
+    return [
+      ...new Set(
+        nominations
+          .map(({ matchId }) => matchId)
+          .filter((matchId) => matchId !== null),
+      ),
+    ];
   }
 }
