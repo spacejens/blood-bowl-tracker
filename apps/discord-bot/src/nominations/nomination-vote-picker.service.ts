@@ -97,13 +97,19 @@ export class NominationVotePickerService {
     const names = [offered.at(0), offered.at(-1)].flatMap((candidate) =>
       candidate === undefined ? [] : [candidate.playerName],
     );
+    // Decided by the total: a lone menu on a later page still needs its range,
+    // to say which of the candidates that page holds.
+    const placeholder =
+      candidates.length > MENU_SIZE
+        ? this.text.optionText(names.join(' to '))
+        : 'Choose a player';
     return {
       type: ComponentType.ActionRow,
       components: [
         {
           type: ComponentType.StringSelect,
           custom_id: this.ids.menu(round, from / MENU_SIZE + 1),
-          placeholder: this.text.optionText(names.join(' to ')),
+          placeholder,
           options: offered.map(({ playerId, playerName, context }) => ({
             label: this.text.optionText(playerName),
             value: String(playerId),

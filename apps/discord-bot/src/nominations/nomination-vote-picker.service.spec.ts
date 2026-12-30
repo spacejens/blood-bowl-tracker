@@ -74,6 +74,29 @@ describe('NominationVotePickerService', () => {
     expect(second?.components[0]?.options).toHaveLength(1);
   });
 
+  it.each([1, 25])(
+    'asks for a player when all %i candidates fit in one menu',
+    (count) => {
+      expect(rows(request(count))[0]?.components[0]?.placeholder).toBe(
+        'Choose a player',
+      );
+    },
+  );
+
+  it.each([
+    [26, 1, ['Player 1 to Player 25', 'Player 26 to Player 26']],
+    [110, 2, ['Player 101 to Player 110']],
+  ])(
+    'with %i candidates, the menus on page %i say which players they hold',
+    (count, page, expected) => {
+      const placeholders = rows(request(count, { page }))
+        .map((row) => row.components[0]?.placeholder)
+        .filter((placeholder) => placeholder !== undefined);
+
+      expect(placeholders).toEqual(expected);
+    },
+  );
+
   it.each([
     [100, 1, 4],
     [101, 1, 5],
@@ -132,15 +155,18 @@ describe('NominationVotePickerService', () => {
   it('cuts names to what a menu allows', () => {
     const [row] = rows(
       request(0, {
-        candidates: [
-          { playerId: 1, playerName: 'x'.repeat(200), context: undefined },
-        ],
+        candidates: candidates(26).map(({ playerId }) => ({
+          playerId,
+          playerName: 'x'.repeat(200),
+          context: undefined,
+        })),
       }),
     );
     const menu = defined(row?.components[0]);
 
     expect(menu.options?.[0]?.label).toHaveLength(100);
     expect(menu.options?.[0]).not.toHaveProperty('description');
+    expect(menu.placeholder).toMatch(/^x/v);
     expect(defined(menu.placeholder).length).toBeLessThanOrEqual(150);
   });
 });
