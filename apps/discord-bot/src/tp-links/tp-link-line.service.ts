@@ -9,6 +9,13 @@ export interface TpEraLink {
   urls: readonly string[];
 }
 
+/** What a post links to in TP: a team era's roster pages and a match page. */
+export interface TpRosterAndMatchUrls {
+  /** In the order to show them; empty for no roster link. */
+  rosterUrls: readonly string[];
+  matchUrl: string | undefined;
+}
+
 const LINK_TEXT = 'Show in TP';
 const SEPARATOR = ' · ';
 const ALPHABET_LENGTH = 26;
@@ -36,9 +43,22 @@ export class TpLinkLineService {
     if (urls.length === 1) {
       return `[${LINK_TEXT}](${first})`;
     }
-    return this.line(
-      urls.map((url, index) => `[Roster ${this.letters(index)}](${url})`),
-    );
+    return this.line(this.rosterParts(urls));
+  }
+
+  /**
+   * `Show in TP: [Roster](u1) · [Match](u2)`, with only the links there are.
+   * Labelled also when there is one, so a reader knows what it opens.
+   */
+  rosterAndMatch({
+    rosterUrls,
+    matchUrl,
+  }: TpRosterAndMatchUrls): string | undefined {
+    const parts = [
+      ...this.rosterParts(rosterUrls),
+      ...(matchUrl === undefined ? [] : [`[Match](${matchUrl})`]),
+    ];
+    return parts.length === 0 ? undefined : this.line(parts);
   }
 
   /**
@@ -84,6 +104,13 @@ export class TpLinkLineService {
 
   private escapeLabel(label: string): string {
     return label.replaceAll('[', '\\[').replaceAll(']', '\\]');
+  }
+
+  /** One link per roster page, lettered when there are several. */
+  private rosterParts(urls: readonly string[]): string[] {
+    return urls.length === 1
+      ? urls.map((url) => `[Roster](${url})`)
+      : urls.map((url, index) => `[Roster ${this.letters(index)}](${url})`);
   }
 
   private line(parts: readonly string[]): string {

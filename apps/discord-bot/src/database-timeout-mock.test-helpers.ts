@@ -9,14 +9,16 @@ import type { DatabaseTimeoutService } from './database-timeout.service';
  */
 
 /**
- * A `DatabaseTimeoutService` mock whose `run` mirrors the real `run`'s happy
- * path: resolve with `work`, ignore `fallback`/`timeoutMs`. Individual tests
+ * A `DatabaseTimeoutService` mock whose `run` and `runOrThrow` mirror the real
+ * happy path: resolve with `work`, ignore the other arguments. Individual tests
  * that need the timeout branch override this per-call with
- * `stubDatabaseTimeoutOnce` (or `stubDatabaseTimeout` for every call).
+ * `stubDatabaseTimeoutOnce` (or `stubDatabaseTimeout` for every call), or with
+ * `stubDatabaseTimeoutRejectionOnce` for `runOrThrow`.
  */
 export function mockDatabaseTimeout(): MockProxy<DatabaseTimeoutService> {
   const databaseTimeout = mock<DatabaseTimeoutService>();
   databaseTimeout.run.mockImplementation(async (work) => work);
+  databaseTimeout.runOrThrow.mockImplementation(async (work) => work);
   return databaseTimeout;
 }
 
@@ -43,4 +45,13 @@ export function stubDatabaseTimeout(
   databaseTimeout: MockProxy<DatabaseTimeoutService>,
 ): void {
   databaseTimeout.run.mockImplementation(async (_work, fallback) => fallback);
+}
+
+/** Make the next `runOrThrow()` call "time out": reject. */
+export function stubDatabaseTimeoutRejectionOnce(
+  databaseTimeout: MockProxy<DatabaseTimeoutService>,
+): void {
+  databaseTimeout.runOrThrow.mockRejectedValueOnce(
+    new Error('Timed out reading the database'),
+  );
 }

@@ -35,7 +35,11 @@ export interface NominationDetail {
   competitionName: string;
   playerId: number;
   playerName: string;
-  /** Null, with the time it was played, when it is not about one match. */
+  /**
+   * The match it is about. Null, with its name and the time it was played,
+   * when it is about no match or the match does not count as played.
+   */
+  matchId: number | null;
   matchName: string | null;
   matchPlayedAt: Date | null;
   reason: string;
@@ -49,6 +53,7 @@ const NOMINATION_COLUMNS = {
   competitionName: competitions.name,
   playerId: nominations.playerId,
   playerName: players.name,
+  matchId: matches.id,
   matchName: matches.name,
   matchPlayedAt: matches.playedAt,
   reason: nominations.reason,

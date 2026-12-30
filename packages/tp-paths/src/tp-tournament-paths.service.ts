@@ -1,15 +1,13 @@
 import { Injectable } from '@nestjs/common';
 
 import type { TpBaseUrls, TpRequest } from './tp-request';
+import { TP_TOURNAMENT_SLUG } from './tp-tournament-slug';
 
 /** A tournament page path: a non-empty slug, optionally followed by more. */
 const TOURNAMENT_FRONTEND_PATH = /^([^\/]+)(?:\/.*)?$/v;
 
 /** The tournament page listing every phase's fixtures and results. */
 const SCORES_PAGE = 'scores';
-
-/** A TP tournament id of digits only: the numeric id, never a slug. */
-const NUMERIC_TOURNAMENT_ID = /^\d+$/v;
 
 /** One round of one phase, as the frontend's round tabs request it. */
 export interface TpPhaseRound {
@@ -65,11 +63,9 @@ export class TpTournamentPathsService {
    * none.
    */
   pageUrl(frontendBaseUrl: string, tournamentTpId: string): string | undefined {
-    return tournamentTpId === '' ||
-      tournamentTpId.includes('/') ||
-      NUMERIC_TOURNAMENT_ID.test(tournamentTpId)
-      ? undefined
-      : frontendBaseUrl + tournamentTpId;
+    return TP_TOURNAMENT_SLUG.test(tournamentTpId)
+      ? frontendBaseUrl + tournamentTpId
+      : undefined;
   }
 
   /**

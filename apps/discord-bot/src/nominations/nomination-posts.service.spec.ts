@@ -3,6 +3,8 @@ import { NominationRecordsService } from '@blood-bowl-tracker/game-data';
 import {
   NominationsQueriesService,
   PlayerContextNamesService,
+  PlayerDeathService,
+  PlayersQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
@@ -10,7 +12,16 @@ import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 
+import { DatabaseTimeoutService } from '../database-timeout.service';
+import {
+  mockDatabaseTimeout,
+  stubDatabaseTimeoutRejectionOnce,
+} from '../database-timeout-mock.test-helpers';
+import { griff } from '../deepdive/facts/player-deepdive.test-helpers';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
+import { TpLinksService } from '../tp-links/tp-links.service';
+import { makeTpLinks } from '../tp-links/tp-links-mock.test-helpers';
 import { GRIFF_CONTEXT, nominationDetail } from './nomination.test-helpers';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationPostsService } from './nomination-posts.service';
@@ -36,6 +47,10 @@ describe('NominationPostsService', () => {
   let channelMessages: MockProxy<ChannelMessageService>;
   let message: MockProxy<NominationMessageService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let players: MockProxy<PlayersQueriesService>;
+  let playerDeath: MockProxy<PlayerDeathService>;
+  let databaseTimeout: MockProxy<DatabaseTimeoutService>;
+  let tpLinks: MockProxy<TpLinksService>;
   let service: NominationPostsService;
 
   beforeEach(async () => {
@@ -60,6 +75,15 @@ describe('NominationPostsService', () => {
     message = mock<NominationMessageService>();
     message.build.mockReturnValue(body);
     errorLog = mock<ErrorLogService>();
+    players = mock<PlayersQueriesService>();
+    players.findById.mockResolvedValue({ ...griff, status: 'active' });
+    playerDeath = mock<PlayerDeathService>();
+    playerDeath.getKillerInfo.mockResolvedValue(undefined);
+    databaseTimeout = mockDatabaseTimeout();
+    tpLinks = makeTpLinks({
+      teamEraLinks: new Map([[70, ['roster-url']]]),
+      matchLink: 'match-url',
+    });
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationPostsService,
@@ -71,6 +95,12 @@ describe('NominationPostsService', () => {
         { provide: ChannelMessageService, useValue: channelMessages },
         { provide: NominationMessageService, useValue: message },
         { provide: ErrorLogService, useValue: errorLog },
+        // Pure and dependency-free (CLAUDE.md carve-out): passed real.
+        PlayerTpLinkEligibilityService,
+        { provide: PlayersQueriesService, useValue: players },
+        { provide: PlayerDeathService, useValue: playerDeath },
+        { provide: DatabaseTimeoutService, useValue: databaseTimeout },
+        { provide: TpLinksService, useValue: tpLinks },
       ],
     }).compile();
     service = moduleRef.get(NominationPostsService);
@@ -87,6 +117,7 @@ describe('NominationPostsService', () => {
       expect(message.build).toHaveBeenCalledWith(
         nominationDetail(),
         GRIFF_CONTEXT,
+        { rosterUrls: ['roster-url'], matchUrl: undefined },
       );
       expect(channelMessages.postMessage).toHaveBeenCalledWith('700', body, {
         title: 'Griff (Major Season 32)',
@@ -200,6 +231,117 @@ describe('NominationPostsService', () => {
       expect(channelMessages.postMessage).toHaveBeenCalledTimes(1);
       expect(records.setChannelMessageId).toHaveBeenCalledWith(5, '900');
     });
+  });
+
+  describe('TP links', () => {
+    /** The TP URLs the posted message was built with. */
+    async function postedUrls() {
+      await expect(service.post(5)).resolves.toBe('updated');
+      expect(channelMessages.postMessage).toHaveBeenCalledTimes(1);
+      return message.build.mock.calls[0]?.[2];
+    }
+
+    it("links the roster and the nomination's match", async () => {
+      nominations.findById.mockResolvedValue(
+        nominationDetail({
+          matchId: 9,
+          matchName: 'Final',
+          matchPlayedAt: new Date('2026-12-01T18:00:00Z'),
+        }),
+      );
+
+      await expect(postedUrls()).resolves.toEqual({
+        rosterUrls: ['roster-url'],
+        matchUrl: 'match-url',
+      });
+      expect(players.findById).toHaveBeenCalledWith(7);
+      expect(playerDeath.getKillerInfo).toHaveBeenCalledWith(7);
+      expect(tpLinks.teamEraLinks).toHaveBeenCalledWith([70]);
+      expect(tpLinks.matchLink).toHaveBeenCalledWith(9, 32);
+    });
+
+    it('looks up no match for a nomination without one', async () => {
+      await expect(postedUrls()).resolves.toEqual({
+        rosterUrls: ['roster-url'],
+        matchUrl: undefined,
+      });
+      expect(tpLinks.matchLink).not.toHaveBeenCalled();
+    });
+
+    it('links no roster when the team era has none in TP', async () => {
+      tpLinks.teamEraLinks.mockResolvedValue(new Map());
+
+      await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+    });
+
+    it.each(['retired', 'dead'] as const)(
+      'links no roster for a %s player',
+      async (status) => {
+        players.findById.mockResolvedValue({ ...griff, status });
+
+        await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+        expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+      },
+    );
+
+    it('links no roster for a player whose death is recorded in a match', async () => {
+      playerDeath.getKillerInfo.mockResolvedValue({
+        kind: 'unknown',
+        viaFoul: false,
+      });
+
+      await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+      expect(tpLinks.teamEraLinks).not.toHaveBeenCalled();
+    });
+
+    it('links no roster for a player that is not found', async () => {
+      players.findById.mockResolvedValue(undefined);
+
+      await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+      expect(errorLog.logError).not.toHaveBeenCalled();
+    });
+
+    it.each(['player', 'death'])(
+      'logs a failed %s lookup and posts without the roster',
+      async (failing) => {
+        if (failing === 'player') {
+          players.findById.mockRejectedValue(failure);
+        } else {
+          playerDeath.getKillerInfo.mockRejectedValue(failure);
+        }
+
+        await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+        expect(errorLog.logError.mock.calls).toEqual([
+          [
+            service['logger'],
+            'Failed to look up whether player 7 is on a TP roster',
+            failure,
+          ],
+        ]);
+      },
+    );
+
+    it.each([
+      ['player', 0],
+      ['death', 1],
+    ])(
+      'logs a %s lookup that times out and posts without the roster',
+      async (_label, readsBefore) => {
+        for (let read = 0; read < readsBefore; read += 1) {
+          databaseTimeout.runOrThrow.mockImplementationOnce(
+            async (work) => work,
+          );
+        }
+        stubDatabaseTimeoutRejectionOnce(databaseTimeout);
+
+        await expect(postedUrls()).resolves.toMatchObject({ rosterUrls: [] });
+        expect(errorLog.logError).toHaveBeenCalledWith(
+          service['logger'],
+          'Failed to look up whether player 7 is on a TP roster',
+          new Error('Timed out reading the database'),
+        );
+      },
+    );
   });
 
   describe('withdraw', () => {

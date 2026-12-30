@@ -54,6 +54,38 @@ describe('TpLinkLineService', () => {
     });
   });
 
+  describe('rosterAndMatch', () => {
+    it('labels the roster and the match', () => {
+      expect(line.rosterAndMatch({ rosterUrls: ['r'], matchUrl: 'm' })).toBe(
+        'Show in TP: [Roster](r) · [Match](m)',
+      );
+    });
+
+    it('labels a roster on its own', () => {
+      expect(
+        line.rosterAndMatch({ rosterUrls: ['r'], matchUrl: undefined }),
+      ).toBe('Show in TP: [Roster](r)');
+    });
+
+    it('labels a match on its own', () => {
+      expect(line.rosterAndMatch({ rosterUrls: [], matchUrl: 'm' })).toBe(
+        'Show in TP: [Match](m)',
+      );
+    });
+
+    it('letters several rosters, in the given order', () => {
+      expect(
+        line.rosterAndMatch({ rosterUrls: ['r1', 'r2'], matchUrl: 'm' }),
+      ).toBe('Show in TP: [Roster A](r1) · [Roster B](r2) · [Match](m)');
+    });
+
+    it('writes no line without links', () => {
+      expect(
+        line.rosterAndMatch({ rosterUrls: [], matchUrl: undefined }),
+      ).toBeUndefined();
+    });
+  });
+
   describe('perEra', () => {
     it('writes one labelled link per era, in the given order', () => {
       expect(

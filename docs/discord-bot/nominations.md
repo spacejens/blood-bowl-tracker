@@ -237,6 +237,22 @@ notified. Removing a nomination deletes its post.
 Without the setting, nominations are recorded but not posted, and setting it
 later does not post the earlier ones.
 
+The post ends with a `Show in TP` line, so that people can check what a
+nomination is based on. It lists the links there are, and is left out when there
+are none:
+
+- **Roster**: the player's team in TP. A team with several TP rosters gets
+  `Roster A`, `Roster B` and so on. There is no link for a retired or dead
+  player, whom TP's team page does not list, or for a team without a UUID
+  roster id.
+- **Match**: the match the nomination is about. There is no link when TP
+  identifies the match only by number, or when the match has several UUIDs or
+  its competition does not have exactly one TP slug.
+
+A link lookup that fails or times out is logged, and the nomination is posted
+without that link. Posts already in the channel are not changed when a link
+becomes available.
+
 The nomination or removal is stored first. If the post or its deletion then
 fails, the change stands: the failure is logged, the person who made the change
 is told, and nothing is retried. That includes removing a posted nomination

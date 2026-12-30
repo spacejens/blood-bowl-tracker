@@ -1,5 +1,6 @@
 import {
   CompetitionsQueriesModule,
+  MatchesQueriesModule,
   TeamsQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
@@ -12,13 +13,18 @@ import { TpLinkLineService } from './tp-link-line.service';
 import { TpLinksService } from './tp-links.service';
 
 /**
- * "Show in TP" links for deepdives and bounty announcements.
+ * "Show in TP" links for deepdives, bounty announcements and nomination posts.
  * `DiscordBotConfigService` comes from the `@Global()` config module;
  * `DatabaseTimeoutService` and `ErrorLogService` are stateless and
  * dependency-free, so they are provided here.
  */
 @Module({
-  imports: [TeamsQueriesModule, CompetitionsQueriesModule, TpPathsModule],
+  imports: [
+    TeamsQueriesModule,
+    CompetitionsQueriesModule,
+    MatchesQueriesModule,
+    TpPathsModule,
+  ],
   providers: [
     TpLinksService,
     TpLinkLineService,

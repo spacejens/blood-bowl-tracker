@@ -376,6 +376,7 @@ describe('nominations queries (real Postgres)', () => {
         competitionName: 'Season A 1',
         playerId,
         playerName: 'Griff',
+        matchId: match.id,
         matchName: 'Match 1',
         matchPlayedAt: match.playedAt,
         reason: 'first',
@@ -383,6 +384,21 @@ describe('nominations queries (real Postgres)', () => {
         byBot: false,
       });
       await expect(queries.findById(first)).resolves.toEqual(listed[0]);
+    });
+
+    it('shows no match, nor its id, while it is not played', async () => {
+      await planMatch(db, {
+        competitionId: league.competitionId,
+        teamEraIds: [reaversId, gougersId],
+      });
+      const match = defined((await db.select().from(matches))[0]);
+      const id = await nominate('planned', { matchId: match.id });
+
+      await expect(queries.findById(id)).resolves.toMatchObject({
+        matchId: null,
+        matchName: null,
+        matchPlayedAt: null,
+      });
     });
 
     it('offers a nominator their own only while nominations are taken', async () => {
