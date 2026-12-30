@@ -13,6 +13,7 @@ export function nominationDetail(
     competitionName: 'Major Season 32',
     playerId: 7,
     playerName: 'Griff',
+    matchId: null,
     matchName: null,
     matchPlayedAt: null,
     reason: 'Three touchdowns',

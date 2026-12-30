@@ -24,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { mock } from 'vitest-mock-extended';
 
 import { LikePatternService } from '../shared/like-pattern.service';
+import { selectedKeys } from '../shared/select-assertions.test-helpers';
 import { NominationsQueriesService } from './nominations-queries.service';
 
 async function makeService(...rowsPerQuery: QueryOutcome[]) {
@@ -50,6 +51,7 @@ const nomination = {
   competitionName: 'Major Season 32',
   playerId: 7,
   playerName: 'Griff',
+  matchId: null,
   matchName: null,
   matchPlayedAt: null,
   reason: 'Three touchdowns',
@@ -59,9 +61,10 @@ const nomination = {
 
 describe('NominationsQueriesService', () => {
   it('finds a standing nomination, with only a played match', async () => {
-    const { service, chains } = await makeService([nomination]);
+    const { service, chains, db } = await makeService([nomination]);
 
     await expect(service.findById(5)).resolves.toEqual(nomination);
+    expect(selectedKeys(db.select)).toContain('matchId');
     const query = defined(chains[0]);
     const where = firstCallArg(query.where);
     expect(extractAllFilterValues(where)).toEqual([5]);

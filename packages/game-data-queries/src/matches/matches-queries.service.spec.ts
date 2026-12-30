@@ -3,6 +3,7 @@ import { DB, isPlayed, isUpcoming, matches } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
+  extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
   firstCallArg,
@@ -267,6 +268,22 @@ describe('MatchesQueriesService', () => {
         scheduled: 0,
         planned: 0,
       });
+    });
+  });
+
+  describe('listExternalIds', () => {
+    it("returns the match's ids in the named system", async () => {
+      const { chains } = await build([
+        { externalId: '400a295c-6de6-4f14-bea8-422dfd85cf4e' },
+        { externalId: '576264' },
+      ]);
+
+      await expect(service.listExternalIds(9, 'tourplay.net')).resolves.toEqual(
+        ['400a295c-6de6-4f14-bea8-422dfd85cf4e', '576264'],
+      );
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([9, 'tourplay.net']);
     });
   });
 });
