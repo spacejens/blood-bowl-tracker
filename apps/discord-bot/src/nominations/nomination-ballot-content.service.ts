@@ -22,8 +22,9 @@ export interface BallotReading {
 
 /**
  * Reads who can be voted for in a round, why they were nominated, and where
- * the players and matches are in TP. A TP lookup that fails is logged and
- * leaves out only the links it was for.
+ * the players and matches are in TP. A TP lookup that fails is logged and ends
+ * the looking up: the ballot goes with the links found until then, so that a
+ * slow database does not hold up the announcements.
  */
 @Injectable()
 export class NominationBallotContentService {
@@ -61,12 +62,14 @@ export class NominationBallotContentService {
     const candidates: BallotCandidate[] = [];
     for (const { playerId, playerName } of voteable) {
       const names = context.get(playerId);
-      const rosters = await this.playerRosterUrls.forPlayer(playerId);
-      tpLookupFailed ||= rosters.failed;
+      const rosters = tpLookupFailed
+        ? undefined
+        : await this.playerRosterUrls.forPlayer(playerId);
+      tpLookupFailed ||= rosters?.failed === true;
       candidates.push({
         playerName,
         context: names && this.text.playerContext(names),
-        rosterUrls: rosters.links,
+        rosterUrls: rosters?.links ?? [],
         nominations: (nominations.get(playerId) ?? []).map((nomination) => ({
           ...nomination,
           matchUrl:

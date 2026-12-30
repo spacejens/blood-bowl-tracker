@@ -442,34 +442,36 @@ describe('TpLinksService', () => {
       });
     });
 
-    it('still links the other matches when one lookup fails', async () => {
+    it('stops at the first failed lookup, keeping the matches linked so far', async () => {
       matches.listExternalIds.mockReset();
       matches.listExternalIds
-        .mockRejectedValueOnce(error)
-        .mockResolvedValueOnce([UUID_B]);
+        .mockResolvedValueOnce([UUID_A])
+        .mockRejectedValueOnce(error);
 
-      await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
-        links: new Map([[10, linkB]]),
+      await expect(service.lookUpMatchLinks([9, 10, 11], 7)).resolves.toEqual({
+        links: new Map([[9, linkA]]),
         failed: true,
       });
+      expect(matches.listExternalIds).toHaveBeenCalledTimes(2);
       expect(errorLog.logError.mock.calls).toEqual([
-        [expect.anything(), 'Failed to look up the TP links of match 9', error],
+        [
+          expect.anything(),
+          'Failed to look up the TP links of match 10',
+          error,
+        ],
       ]);
     });
 
-    it('logs a failed slug lookup once for all matches', async () => {
+    it('looks up no further match after a failed slug lookup', async () => {
       competitions.listExternalIds.mockRejectedValue(error);
 
       await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
         links: new Map(),
         failed: true,
       });
+      expect(matches.listExternalIds).toHaveBeenCalledTimes(1);
       expect(errorLog.logError.mock.calls).toEqual([
-        [
-          expect.anything(),
-          'Failed to look up the TP links of matches 9, 10',
-          error,
-        ],
+        [expect.anything(), 'Failed to look up the TP links of match 9', error],
       ]);
     });
 

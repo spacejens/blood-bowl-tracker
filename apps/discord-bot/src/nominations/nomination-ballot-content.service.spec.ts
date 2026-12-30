@@ -157,13 +157,13 @@ describe('NominationBallotContentService', () => {
     expect(tpLinks.lookUpMatchLinks.mock.calls).toEqual([[[9], 32]]);
   });
 
-  it('tells when a match lookup failed, keeping the other links', async () => {
+  it('looks up no roster after a failed match lookup, keeping the matches found', async () => {
     nominations.listByCompetition.mockResolvedValue([
       nominationDetail({ id: 1, matchId: 9 }),
       nominationDetail({ id: 2, matchId: 10 }),
     ]);
     tpLinks.lookUpMatchLinks.mockResolvedValue({
-      links: new Map([[10, 'match-10']]),
+      links: new Map([[9, 'match-9']]),
       failed: true,
     });
 
@@ -172,20 +172,32 @@ describe('NominationBallotContentService', () => {
     expect(tpLookupFailed).toBe(true);
     expect(
       content.candidates[0]?.nominations.map(({ matchUrl }) => matchUrl),
-    ).toEqual([undefined, 'match-10']);
+    ).toEqual(['match-9', undefined]);
+    expect(playerRosterUrls.forPlayer).not.toHaveBeenCalled();
+    expect(content.candidates.map(({ rosterUrls }) => rosterUrls)).toEqual([
+      [],
+      [],
+    ]);
   });
 
-  it('tells when any roster lookup failed, keeping the other links', async () => {
+  it('looks up no further roster after a failed one', async () => {
+    tally.candidates.mockResolvedValue([
+      { playerId: 7, playerName: 'Griff' },
+      { playerId: 8, playerName: 'Zara' },
+      { playerId: 9, playerName: 'Varag' },
+    ]);
     playerRosterUrls.forPlayer
-      .mockResolvedValueOnce({ links: [], failed: true })
-      .mockResolvedValueOnce({ links: ['zara'], failed: false });
+      .mockResolvedValueOnce({ links: ['griff'], failed: false })
+      .mockResolvedValueOnce({ links: [], failed: true });
 
     const { content, tpLookupFailed } = await service.read(round);
 
     expect(tpLookupFailed).toBe(true);
+    expect(playerRosterUrls.forPlayer.mock.calls).toEqual([[7], [8]]);
     expect(content.candidates.map(({ rosterUrls }) => rosterUrls)).toEqual([
+      ['griff'],
       [],
-      ['zara'],
+      [],
     ]);
   });
 

@@ -22,10 +22,12 @@ shown or left out by the same rules as in
 is updated by the next [check](nominations.md#stages) after a link becomes
 available or stops being so.
 
-When a link lookup fails or times out, it is logged and the ballot is posted or
-updated without that link. Voting starts all the same. The bot then checks
+When a link lookup fails or times out, it is logged and no more links are looked
+up for that ballot, so that a slow database does not delay announcements. The
+ballot is posted or updated with the links found until then, and without the
+rest, even ones it showed before. Voting starts all the same. The bot then checks
 again after five minutes, or sooner if another check is due, and repeats that
-until the lookup succeeds and the link is back. A ballot whose round has ended
+until the lookups succeed and the links are back. A ballot whose round has ended
 says so at once, but gets its last update only when every lookup has succeeded;
 after that it no longer changes.
 

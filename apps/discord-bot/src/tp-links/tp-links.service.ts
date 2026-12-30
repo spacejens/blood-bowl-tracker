@@ -83,40 +83,46 @@ export class TpLinksService {
   /**
    * The pages of matches, which must all belong to the competition given; a
    * match without a link is absent. Reads one match at a time and the
-   * competition's slug once.
+   * competition's slug once. Stops at the first failed lookup, so that a slow
+   * database costs one timeout however many matches there are.
    */
   async lookUpMatchLinks(
     matchIds: readonly number[],
     competitionId: number,
   ): Promise<TpLookup<Map<number, string>>> {
-    const tpIdsByMatch = new Map<number, string[]>();
-    let failed = false;
+    const links = new Map<number, string>();
+    // Read with the first match that has a TP id.
+    let competition: { slug: string | undefined } | undefined;
     for (const matchId of matchIds) {
-      const tpIds = await this.lookUp<string[]>(`match ${matchId}`, [], () =>
-        this.databaseTimeout.runOrThrow(
-          this.matchesQueries.listExternalIds(matchId, TP_EXTERNAL_SYSTEM_NAME),
-        ),
+      const match = await this.lookUp<string | undefined>(
+        `match ${matchId}`,
+        undefined,
+        async () => {
+          const tpIds = await this.databaseTimeout.runOrThrow(
+            this.matchesQueries.listExternalIds(
+              matchId,
+              TP_EXTERNAL_SYSTEM_NAME,
+            ),
+          );
+          if (tpIds.length === 0) {
+            return undefined;
+          }
+          competition ??= {
+            slug: await this.competitionSlug(competitionId),
+          };
+          return competition.slug === undefined
+            ? undefined
+            : this.matchUrl(matchId, tpIds, competition.slug);
+        },
       );
-      failed ||= tpIds.failed;
-      if (tpIds.links.length > 0) {
-        tpIdsByMatch.set(matchId, tpIds.links);
+      if (match.failed) {
+        return { links, failed: true };
+      }
+      if (match.links !== undefined) {
+        links.set(matchId, match.links);
       }
     }
-    if (tpIdsByMatch.size === 0) {
-      return { links: new Map(), failed };
-    }
-    const ids = tpIdsByMatch.keys().toArray();
-    const urls = await this.lookUp(
-      `${ids.length === 1 ? 'match' : 'matches'} ${ids.join(', ')}`,
-      new Map<number, string>(),
-      async () => {
-        const slug = await this.competitionSlug(competitionId);
-        return slug === undefined
-          ? new Map<number, string>()
-          : this.matchUrls(tpIdsByMatch, slug);
-      },
-    );
-    return { links: urls.links, failed: failed || urls.failed };
+    return { links, failed: false };
   }
 
   /**
@@ -171,26 +177,23 @@ export class TpLinksService {
     );
   }
 
-  /** Each match's page; a match with several UUIDs is warned about instead. */
-  private matchUrls(
-    tpIdsByMatch: ReadonlyMap<number, readonly string[]>,
+  /** The match's page; a match with several UUIDs is warned about instead. */
+  private matchUrl(
+    matchId: number,
+    tpIds: readonly string[],
     slug: string,
-  ): Map<number, string> {
+  ): string | undefined {
     const base = this.config.getTpFrontendBaseUrl();
-    const links = new Map<number, string>();
-    for (const [matchId, tpIds] of tpIdsByMatch) {
-      const [url, ...others] = this.distinct(
-        tpIds.map((tpId) => this.matchPaths.pageUrl(base, slug, tpId)),
+    const [url, ...others] = this.distinct(
+      tpIds.map((tpId) => this.matchPaths.pageUrl(base, slug, tpId)),
+    );
+    if (others.length > 0) {
+      this.logger.warn(
+        `Match ${matchId} has ${others.length + 1} different TP UUIDs; showing no TP link`,
       );
-      if (others.length > 0) {
-        this.logger.warn(
-          `Match ${matchId} has ${others.length + 1} different TP UUIDs; showing no TP link`,
-        );
-      } else if (url !== undefined) {
-        links.set(matchId, url);
-      }
+      return undefined;
     }
-    return links;
+    return url;
   }
 
   /** The competition's one TP slug; undefined, warned about, for several. */
