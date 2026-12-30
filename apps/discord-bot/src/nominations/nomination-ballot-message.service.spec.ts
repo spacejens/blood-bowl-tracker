@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { nominationDetail } from './nomination.test-helpers';
+import { ballotNomination } from './nomination.test-helpers';
 import { NominationBallotLayoutService } from './nomination-ballot-layout.service';
 import type { BallotContent } from './nomination-ballot-message.service';
 import { NominationBallotMessageService } from './nomination-ballot-message.service';
@@ -21,7 +21,8 @@ const content: BallotContent = {
     {
       playerName: 'Griff',
       context: undefined,
-      nominations: [nominationDetail()],
+      rosterUrls: [],
+      nominations: [ballotNomination()],
     },
   ],
 };
@@ -30,7 +31,8 @@ const long: BallotContent = {
   candidates: Array.from({ length: 20 }, (_, index) => ({
     playerName: `Player ${index}`,
     context: undefined,
-    nominations: [nominationDetail({ reason: '*'.repeat(500) })],
+    rosterUrls: [],
+    nominations: [ballotNomination({ reason: '*'.repeat(500) })],
   })),
 };
 

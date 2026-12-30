@@ -4,12 +4,20 @@ import { userMention } from 'discord.js';
 
 import { NominationTextService } from './nomination-text.service';
 
+/** A nomination, as the ballot shows it. */
+export interface BallotNomination extends NominationDetail {
+  /** The match's page in TP; undefined for no link. */
+  matchUrl: string | undefined;
+}
+
 /** A player to vote for, as the ballot shows them. */
 export interface BallotCandidate {
   playerName: string;
   /** Position and team; undefined when unknown. */
   context: string | undefined;
-  nominations: NominationDetail[];
+  /** The player's roster pages in TP, in the order to show them. */
+  rosterUrls: readonly string[];
+  nominations: BallotNomination[];
 }
 
 /**

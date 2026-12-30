@@ -60,7 +60,12 @@ describe('NominationBallotsService', () => {
     content.read.mockResolvedValue({
       ...round,
       candidates: [
-        { playerName: 'Griff', context: undefined, nominations: [] },
+        {
+          playerName: 'Griff',
+          context: undefined,
+          rosterUrls: [],
+          nominations: [],
+        },
       ],
     });
     messages = mock<NominationBallotMessageService>();

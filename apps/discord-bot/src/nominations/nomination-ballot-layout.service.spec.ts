@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { nominationDetail } from './nomination.test-helpers';
+import { ballotNomination } from './nomination.test-helpers';
 import {
   MAX_BALLOT_PAGE_LENGTH,
   NominationBallotLayoutService,
@@ -11,7 +11,8 @@ import { NominationTextService } from './nomination-text.service';
 const griff = {
   playerName: 'Griff',
   context: 'Blitzer, Reavers',
-  nominations: [nominationDetail()],
+  rosterUrls: [],
+  nominations: [ballotNomination()],
 };
 
 describe('NominationBallotLayoutService', () => {
@@ -30,11 +31,11 @@ describe('NominationBallotLayoutService', () => {
         {
           ...griff,
           nominations: [
-            nominationDetail({
+            ballotNomination({
               matchName: 'Final',
               matchPlayedAt: new Date('2026-12-01T18:00:00Z'),
             }),
-            nominationDetail({ reason: '# Big *hit*' }),
+            ballotNomination({ reason: '# Big *hit*' }),
           ],
         },
         { ...griff, playerName: 'Zara', context: undefined },
@@ -60,7 +61,7 @@ describe('NominationBallotLayoutService', () => {
       {
         ...griff,
         nominations: [
-          nominationDetail({ matchName: 'Final', matchPlayedAt: null }),
+          ballotNomination({ matchName: 'Final', matchPlayedAt: null }),
         ],
       },
     ]);
@@ -76,7 +77,7 @@ describe('NominationBallotLayoutService', () => {
     const candidates = Array.from({ length: 20 }, (_, index) => ({
       ...griff,
       playerName: `Player ${index}`,
-      nominations: [nominationDetail({ reason: 'x'.repeat(500) })],
+      nominations: [ballotNomination({ reason: 'x'.repeat(500) })],
     }));
 
     const pages = service.pages(candidates);
@@ -94,7 +95,7 @@ describe('NominationBallotLayoutService', () => {
       {
         ...griff,
         nominations: Array.from({ length: 10 }, () =>
-          nominationDetail({ reason: 'x'.repeat(500) }),
+          ballotNomination({ reason: 'x'.repeat(500) }),
         ),
       },
     ]);
