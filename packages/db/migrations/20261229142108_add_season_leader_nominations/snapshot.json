@@ -1,0 +1,179 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3455418d-b024-4777-97fe-2525b00a5dda",
+  "prevIds": [
+    "0c64b3f7-3f1a-433f-bbc4-4ca9a16feb29"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "leaders_nominated_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.leaders_nominated_at",
+        "n|col|game_data.competition_nominations.leaders_nominated_at",
+        "e|col|game_data.competition_nominations.leaders_nominated_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "leaders_nominated_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.leaders_nominated_at",
+        "n|col|game_data.competition_nominations_history.leaders_nominated_at",
+        "e|col|game_data.competition_nominations_history.leaders_nominated_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies",
+        "nominates_season_leaders"
+      ],
+      "writes": [
+        "s|col|game_data.trophies.nominates_season_leaders",
+        "n|col|game_data.trophies.nominates_season_leaders",
+        "e|col|game_data.trophies.nominates_season_leaders"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "trophies_history",
+        "nominates_season_leaders"
+      ],
+      "writes": [
+        "s|col|game_data.trophies_history.nominates_season_leaders",
+        "n|col|game_data.trophies_history.nominates_season_leaders",
+        "e|col|game_data.trophies_history.nominates_season_leaders"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "trophies"
+      ],
+      "writes": [
+        "s|ck|game_data.trophies.trophies_nominates_season_leaders",
+        "n|ck|game_data.trophies.trophies_nominates_season_leaders",
+        "e|ck|game_data.trophies.trophies_nominates_season_leaders",
+        "n|con|game_data.trophies.trophies_nominates_season_leaders"
+      ],
+      "reads": [
+        "n|tbl|game_data.trophies",
+        "n|sch|game_data",
+        "n|col|game_data.trophies.nominates_season_leaders",
+        "n|col|game_data.trophies.award_rule_kind"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "leaders_nominated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "leaders_nominated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies",
+        "name": "nominates_season_leaders",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies_history",
+        "name": "nominates_season_leaders",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "trophies",
+        "name": "trophies_nominates_season_leaders",
+        "value": "NOT \"nominates_season_leaders\" OR \"award_rule_kind\" IN ('max_count', 'max_spp_sum')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

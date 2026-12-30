@@ -8,6 +8,7 @@ import {
   eq,
   getTableName,
   inArray,
+  isNotNull,
   isPlayed,
   isUniqueViolationOn,
   lte,
@@ -33,16 +34,10 @@ export type OpenNominationsResult =
   | { outcome: 'opened'; competitionName: string }
   | { outcome: OpenNominationsRefusal };
 
-/** When a stage check runs, and how long the grace periods it starts last. */
-export interface AdvanceNominationsOptions {
+/** When grace periods are started, and how long they last. */
+export interface StartGracePeriodsOptions {
   now: Date;
   gracePeriodHours: number;
-}
-
-/** The ids of the competitions a stage check moved on. */
-export interface AdvancedNominations {
-  graceStarted: number[];
-  votingStarted: number[];
 }
 
 /** What decides whether a competition may open for nominations. */
@@ -86,7 +81,7 @@ export class NominationStagesService {
   /**
    * Opens a competition an admin chose, or says why not. Unlike
    * {@link openAfterImport} it accepts one whose deciding matches are played;
-   * the next {@link advance} then starts its grace period.
+   * the next {@link startGracePeriods} then starts its grace period.
    */
   async openByHand(competitionId: number): Promise<OpenNominationsResult> {
     const state = await this.openingState(competitionId);
@@ -100,12 +95,12 @@ export class NominationStagesService {
 
   /**
    * Starts the grace period of every open competition whose deciding matches
-   * are played, and voting for every one whose grace period is over.
+   * are played. Returns the competitions it moved on.
    */
-  async advance({
+  async startGracePeriods({
     now,
     gracePeriodHours,
-  }: AdvanceNominationsOptions): Promise<AdvancedNominations> {
+  }: StartGracePeriodsOptions): Promise<number[]> {
     const open = await this.db
       .select({
         id: competitions.id,
@@ -121,7 +116,7 @@ export class NominationStagesService {
     const graceEndsAt = new Date(
       now.getTime() + gracePeriodHours * MS_PER_HOUR,
     );
-    const graceStarted: number[] = [];
+    const started: number[] = [];
     for (const { id, ...competition } of open) {
       if (!(await this.isDecided(id, competition))) {
         continue;
@@ -136,29 +131,38 @@ export class NominationStagesService {
           ),
         )
         .returning({ competitionId: competitionNominations.competitionId });
-      graceStarted.push(...moved.map((row) => row.competitionId));
+      started.push(...moved.map((row) => row.competitionId));
     }
-    const voting = await this.db
+    return started;
+  }
+
+  /**
+   * Starts voting for every competition whose grace period is over and whose
+   * statistical leaders the bot has dealt with, so they are on the ballot
+   * before it closes. Returns the competitions it moved on.
+   */
+  async startVoting(now: Date): Promise<number[]> {
+    const moved = await this.db
       .update(competitionNominations)
       .set({ stage: 'voting' })
       .where(
         and(
           eq(competitionNominations.stage, 'grace'),
           lte(competitionNominations.graceEndsAt, now),
+          isNotNull(competitionNominations.leadersNominatedAt),
         ),
       )
       .returning({ competitionId: competitionNominations.competitionId });
-    return {
-      graceStarted,
-      votingStarted: voting.map((row) => row.competitionId),
-    };
+    return moved.map((row) => row.competitionId);
   }
 
   /**
-   * The earliest deadline after `now` of a running grace period or round of
-   * voting; undefined with none. One already reached is left out: the check
-   * dealt with it, or failed and is retried on its own schedule. Only a
-   * handful of competitions run at once, so the choice is made here.
+   * The earliest deadline still to act on, of a running grace period or round
+   * of voting; undefined with none. A round's deadline already reached is left
+   * out: the check dealt with it, or failed and is retried on its own schedule.
+   * So is a grace period that is over but waits for its leaders to be
+   * nominated, since its deadline is not what it waits for. Only a handful of
+   * competitions run at once, so the choice is made here.
    */
   async nextDeadline(now: Date): Promise<Date | undefined> {
     const running = await this.db
@@ -167,6 +171,7 @@ export class NominationStagesService {
         graceEndsAt: competitionNominations.graceEndsAt,
         votingEndsAt: competitionNominations.votingEndsAt,
         revoteEndsAt: competitionNominations.revoteEndsAt,
+        leadersNominatedAt: competitionNominations.leadersNominatedAt,
       })
       .from(competitionNominations)
       .where(
@@ -182,7 +187,11 @@ export class NominationStagesService {
           awarded: null,
           unawarded: null,
         }[row.stage];
-        return endsAt !== null && endsAt > now ? [endsAt] : [];
+        const awaitsVoting =
+          row.stage === 'grace' && row.leadersNominatedAt !== null;
+        return endsAt !== null && (endsAt > now || awaitsVoting)
+          ? [endsAt]
+          : [];
       })
       .toSorted((a, b) => a.getTime() - b.getTime())
       .at(0);

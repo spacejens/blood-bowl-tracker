@@ -84,3 +84,27 @@ describe('ManualDataFileSchema trophies sortOrder', () => {
     }
   });
 });
+
+describe('ManualDataFileSchema trophies nominatesSeasonLeaders', () => {
+  it('accepts a trophy stated as nominating season leaders', () => {
+    expect(
+      ManualDataFileSchema.parse({
+        trophies: [{ ...entry, nominatesSeasonLeaders: true }],
+      }).trophies[0]?.nominatesSeasonLeaders,
+    ).toBe(true);
+  });
+
+  it('leaves an omitted flag undefined rather than defaulting it', () => {
+    const parsed = ManualDataFileSchema.parse({ trophies: [entry] });
+
+    expect(defined(parsed.trophies[0]).nominatesSeasonLeaders).toBeUndefined();
+  });
+
+  it('rejects a flag that is not a boolean', () => {
+    expect(
+      ManualDataFileSchema.safeParse({
+        trophies: [{ ...entry, nominatesSeasonLeaders: 'yes' }],
+      }).success,
+    ).toBe(false);
+  });
+});

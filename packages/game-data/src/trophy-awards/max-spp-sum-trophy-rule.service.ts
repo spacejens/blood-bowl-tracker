@@ -25,7 +25,7 @@ import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.s
 import type {
   TrophyRuleEligiblePositions,
   TrophyRuleEventTypes,
-  TrophyRuleWinner,
+  TrophyRuleLeader,
 } from './trophy-rule-types';
 import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
 
@@ -71,7 +71,7 @@ export class MaxSppSumTrophyRuleService {
    * an un-coalesced negation would silently drop every consequence-only event
    * from the sum.
    */
-  async compute(options: MaxSppSumRuleOptions): Promise<TrophyRuleWinner[]> {
+  async compute(options: MaxSppSumRuleOptions): Promise<TrophyRuleLeader[]> {
     const {
       competitionId,
       role,

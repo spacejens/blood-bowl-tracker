@@ -125,10 +125,12 @@ it sends SIGINT and waits up to `kill_timeout` (300 seconds, Fly's maximum,
 set in `fly.toml`) before killing the process. The bot uses that time:
 
 - With no TP import running the import wait is skipped and returns at once. The
-  shutdown can still take a few seconds more: the TP feed's last lines and any
+  shutdown can still take a few seconds more: the TP feed's last lines, any
   [nomination announcement](nominations.md#announcements) or ballot being sent
-  are given up to 5 seconds between them, and releasing the leader lock and
-  disconnecting from Discord follow with no time limit of their own.
+  and any [season leader nominations](nominations.md#season-leaders) still
+  being stored or waiting to be posted are given up to 5 seconds between them,
+  and releasing the leader lock and disconnecting from Discord follow with no
+  time limit of their own.
 - Otherwise it keeps the leader lock and its Discord connection, so the
   standby does not take over yet, and waits up to 270 seconds for the
   running imports to finish. The debug channel gets one line saying
@@ -166,7 +168,9 @@ set in `fly.toml`) before killing the process. The bot uses that time:
   A nomination announcement or [ballot](nomination-voting.md#the-ballot)
   being posted shares those 5 seconds; no new message of either is started
   once the shutdown has begun, and the next active machine starts an
-  unfinished ballot over.
+  unfinished ballot over. The season leader nominations still being stored or
+  waiting to be posted share them too; once the shutdown has begun, no new
+  storing of them is started.
   The wait, the interruption reports and these last lines together take
   at most 290 seconds, inside `kill_timeout`.
 

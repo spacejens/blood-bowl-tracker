@@ -3,7 +3,9 @@ import {
   DB,
   eq,
   inArray,
+  isNotNull,
   isPlayed,
+  lte,
   matches,
 } from '@blood-bowl-tracker/db';
 import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
@@ -195,30 +197,35 @@ describe('NominationStagesService', () => {
     });
   });
 
+  const now = new Date('2026-12-28T12:00:00Z');
+
   describe('nextDeadline', () => {
-    const now = new Date('2026-12-28T12:00:00Z');
     const at = (hour: number) => new Date(Date.UTC(2026, 11, 28, hour));
+    const row = (
+      stage: 'grace' | 'voting' | 'revote',
+      ends: {
+        graceEndsAt: Date;
+        votingEndsAt?: Date;
+        revoteEndsAt?: Date;
+        leadersNominatedAt?: Date;
+      },
+    ) => ({
+      stage,
+      votingEndsAt: null,
+      revoteEndsAt: null,
+      leadersNominatedAt: null,
+      ...ends,
+    });
 
     it('returns the earliest deadline of a running stage', async () => {
       const { service, chains } = await makeService([
-        {
-          stage: 'grace',
-          graceEndsAt: at(16),
-          votingEndsAt: null,
-          revoteEndsAt: null,
-        },
-        {
-          stage: 'voting',
-          graceEndsAt: at(13),
-          votingEndsAt: at(15),
-          revoteEndsAt: null,
-        },
-        {
-          stage: 'revote',
+        row('grace', { graceEndsAt: at(16) }),
+        row('voting', { graceEndsAt: at(13), votingEndsAt: at(15) }),
+        row('revote', {
           graceEndsAt: at(13),
           votingEndsAt: at(13),
           revoteEndsAt: at(14),
-        },
+        }),
       ]);
 
       await expect(service.nextDeadline(now)).resolves.toEqual(at(14));
@@ -230,29 +237,32 @@ describe('NominationStagesService', () => {
 
     it('leaves out deadlines already reached and rounds not started', async () => {
       const { service } = await makeService([
-        {
-          stage: 'voting',
-          graceEndsAt: at(10),
-          votingEndsAt: now,
-          revoteEndsAt: null,
-        },
-        {
-          stage: 'voting',
-          graceEndsAt: at(10),
-          votingEndsAt: null,
-          revoteEndsAt: null,
-        },
+        row('voting', { graceEndsAt: at(10), votingEndsAt: now }),
+        row('voting', { graceEndsAt: at(10) }),
       ]);
 
       await expect(service.nextDeadline(now)).resolves.toBeUndefined();
     });
+
+    it('leaves out a grace period that waits for its leaders', async () => {
+      const { service } = await makeService([
+        row('grace', { graceEndsAt: now }),
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toBeUndefined();
+    });
+
+    it('keeps a grace period that is over and only waits for voting', async () => {
+      const { service } = await makeService([
+        row('grace', { graceEndsAt: at(11), leadersNominatedAt: at(10) }),
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toEqual(at(11));
+    });
   });
 
-  describe('advance', () => {
-    const options = {
-      now: new Date('2026-12-28T12:00:00Z'),
-      gracePeriodHours: 2,
-    };
+  describe('startGracePeriods', () => {
+    const options = { now, gracePeriodHours: 2 };
 
     it('starts the grace period of a decided competition', async () => {
       const { service, chains } = await makeService(
@@ -261,10 +271,7 @@ describe('NominationStagesService', () => {
         [{ competitionId: 1 }],
       );
 
-      await expect(service.advance(options)).resolves.toEqual({
-        graceStarted: [1],
-        votingStarted: [],
-      });
+      await expect(service.startGracePeriods(options)).resolves.toEqual([1]);
       expect(chains[2]?.set).toHaveBeenCalledWith({
         stage: 'grace',
         graceEndsAt: new Date('2026-12-28T14:00:00Z'),
@@ -282,13 +289,9 @@ describe('NominationStagesService', () => {
         onePlayed,
       );
 
-      await expect(service.advance(options)).resolves.toEqual({
-        graceStarted: [],
-        votingStarted: [],
-      });
-      // The open list, the matches and the voting update: no grace update.
-      expect(chains).toHaveLength(3);
-      expect(chains[2]?.set).toHaveBeenCalledWith({ stage: 'voting' });
+      await expect(service.startGracePeriods(options)).resolves.toEqual([]);
+      // The open list and the matches: no update.
+      expect(chains).toHaveLength(2);
     });
 
     it.each([
@@ -304,10 +307,9 @@ describe('NominationStagesService', () => {
           ...(graceStarted.length > 0 ? [[{ competitionId: 1 }]] : []),
         );
 
-        await expect(service.advance(options)).resolves.toEqual({
+        await expect(service.startGracePeriods(options)).resolves.toEqual(
           graceStarted,
-          votingStarted: [],
-        });
+        );
       },
     );
 
@@ -318,22 +320,27 @@ describe('NominationStagesService', () => {
         [],
       );
 
-      await expect(service.advance(options)).resolves.toEqual({
-        graceStarted: [],
-        votingStarted: [],
-      });
+      await expect(service.startGracePeriods(options)).resolves.toEqual([]);
     });
+  });
 
-    it('reports the competitions whose voting started', async () => {
-      const { service } = await makeService(
-        [],
-        [{ competitionId: 5 }, { competitionId: 6 }],
-      );
+  describe('startVoting', () => {
+    it('moves on expired competitions whose leaders are nominated', async () => {
+      const { service, chains } = await makeService([
+        { competitionId: 5 },
+        { competitionId: 6 },
+      ]);
 
-      await expect(service.advance(options)).resolves.toEqual({
-        graceStarted: [],
-        votingStarted: [5, 6],
-      });
+      await expect(service.startVoting(now)).resolves.toEqual([5, 6]);
+      expect(chains[0]?.set).toHaveBeenCalledWith({ stage: 'voting' });
+      const where: unknown = defined(chains[0]).where.mock.calls[0]?.[0];
+      for (const condition of [
+        eq(competitionNominations.stage, 'grace'),
+        lte(competitionNominations.graceEndsAt, now),
+        isNotNull(competitionNominations.leadersNominatedAt),
+      ]) {
+        expect(containsCondition(where, condition)).toBe(true);
+      }
     });
   });
 });

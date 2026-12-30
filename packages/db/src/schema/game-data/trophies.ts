@@ -124,6 +124,13 @@ const trophiesTable = historyTrackedTable({
     // group's league. Curated, with a default of false, so a trophy nobody has
     // curated for this takes none.
     acceptsNominations: boolean('accepts_nominations').notNull().default(false),
+    // Whether the bot nominates this trophy's leaders when a competition's
+    // grace period starts. Curated, with a default of false, and allowed only
+    // on the kinds that rank a competition's players (see
+    // `trophies_nominates_season_leaders`).
+    nominatesSeasonLeaders: boolean('nominates_season_leaders')
+      .notNull()
+      .default(false),
     // Where the trophy sits in every non-chronological trophy list (the
     // trophy catalog, a competition's awards, a group's or league's
     // trophies), ascending, with the name breaking ties; chronological award
@@ -171,6 +178,10 @@ const trophiesTable = historyTrackedTable({
         AND ${t.awardRuleThreshold} IS NOT NULL
         AND ${t.awardRuleMeasure} IS NOT NULL
       )`,
+    ),
+    nominatesSeasonLeaders: check(
+      'trophies_nominates_season_leaders',
+      sql`NOT ${t.nominatesSeasonLeaders} OR ${t.awardRuleKind} IN ('max_count', 'max_spp_sum')`,
     ),
   }),
 });

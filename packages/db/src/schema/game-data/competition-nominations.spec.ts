@@ -62,6 +62,7 @@ describe('competition_nominations', () => {
     'voting_ends_at',
     'revote_ends_at',
     'result_announced_at',
+    'leaders_nominated_at',
   ])('stores %s as a nullable timezone-aware timestamp', (name) => {
     expect(column(name)?.notNull).toBe(false);
     expect(column(name)?.getSQLType()).toBe('timestamp with time zone');

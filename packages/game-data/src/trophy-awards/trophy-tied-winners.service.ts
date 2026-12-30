@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { TrophyRuleWinner } from './trophy-rule-types';
+import type { TrophyRuleLeader } from './trophy-rule-types';
 
 /**
  * One candidate row of a max-style trophy rule. `eventCount` is whatever
@@ -24,7 +24,7 @@ export class TrophyTiedWinnersService {
   select(
     rows: readonly TiedWinnerCandidate[],
     tieCutoff: number,
-  ): TrophyRuleWinner[] {
+  ): TrophyRuleLeader[] {
     const best = rows.at(0);
     if (best === undefined || best.eventCount < 1) {
       return [];
@@ -36,6 +36,7 @@ export class TrophyTiedWinnersService {
     return winners.map((row) => ({
       playerId: row.playerId,
       teamEraId: row.teamEraId,
+      figure: row.eventCount,
     }));
   }
 }

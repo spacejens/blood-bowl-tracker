@@ -97,7 +97,9 @@ describe('MaxCountTrophyRuleService', () => {
       { playerId: 8, teamEraId: 80, eventCount: 4 },
     ];
     const { service, tiedWinners } = await makeService(rows);
-    tiedWinners.select.mockReturnValue([{ playerId: 8, teamEraId: 80 }]);
+    tiedWinners.select.mockReturnValue([
+      { playerId: 8, teamEraId: 80, figure: 4 },
+    ]);
 
     const winners = await service.compute({
       competitionId: 3,
@@ -108,7 +110,7 @@ describe('MaxCountTrophyRuleService', () => {
     });
 
     expect(tiedWinners.select).toHaveBeenCalledWith(rows, 4);
-    expect(winners).toEqual([{ playerId: 8, teamEraId: 80 }]);
+    expect(winners).toEqual([{ playerId: 8, teamEraId: 80, figure: 4 }]);
   });
 
   it('filters on both curated sides of a compound rule, scoped to the competition', async () => {

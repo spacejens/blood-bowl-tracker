@@ -70,6 +70,10 @@ to Discord; exiting`** — a step after a successful gateway connection
   [Announcements](nominations.md#announcements) are retried every five minutes
   (see [Season MVP nominations](nominations.md#nominations-channel)), and so
   are [ballot](nomination-voting.md#the-ballot) updates.
+- **`failed to nominate the season leaders` in the debug channel** — voting is
+  held for that competition until nominating succeeds, which the bot retries
+  every five minutes. The line is posted once, while the logs show every
+  attempt (see [Season leaders](nominations.md#season-leaders)).
 - **`Season MVP voting cannot start for ...` in the debug channel** — the
   nominations channel is not configured, so no ballot can be posted. Set
   `NOMINATIONS_DISCORD_CHANNEL_ID` and restart the bot (see

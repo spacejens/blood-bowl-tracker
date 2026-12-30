@@ -114,6 +114,7 @@ export class TrophiesService {
         awardRuleMeasure: data.awardRuleMeasure,
         grantsSkill: data.grantsSkill,
         acceptsNominations: data.acceptsNominations,
+        nominatesSeasonLeaders: data.nominatesSeasonLeaders,
         sortOrder: data.sortOrder,
       },
       // Only a created trophy gets its recipient kind's starting position;

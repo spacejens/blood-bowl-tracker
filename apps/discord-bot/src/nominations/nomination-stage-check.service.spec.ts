@@ -18,6 +18,7 @@ import { NominationAnnouncementsService } from './nomination-announcements.servi
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 import { NominationVoteCloserService } from './nomination-vote-closer.service';
+import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
 
 describe('NominationStageCheckService', () => {
   const now = new Date('2026-12-28T12:00:00Z');
@@ -29,10 +30,16 @@ describe('NominationStageCheckService', () => {
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
   let announcements: MockProxy<NominationAnnouncementsService>;
   let closer: MockProxy<NominationVoteCloserService>;
+  let leaders: MockProxy<SeasonLeaderNominationsService>;
 
   beforeEach(async () => {
     stages = mock<NominationStagesService>();
-    stages.advance.mockResolvedValue({ graceStarted: [], votingStarted: [] });
+    stages.startGracePeriods.mockResolvedValue([]);
+    stages.startVoting.mockResolvedValue([]);
+    leaders = mock<SeasonLeaderNominationsService>();
+    leaders.nominateDue.mockResolvedValue('done');
+    leaders.sendPending.mockResolvedValue(undefined);
+    leaders.sendReports.mockResolvedValue(undefined);
     config = mock<DiscordBotConfigService>();
     config.getNominationGracePeriodHours.mockReturnValue(6);
     const clock = mock<ClockService>();
@@ -55,6 +62,7 @@ describe('NominationStageCheckService', () => {
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
         { provide: NominationAnnouncementsService, useValue: announcements },
         { provide: NominationVoteCloserService, useValue: closer },
+        { provide: SeasonLeaderNominationsService, useValue: leaders },
       ],
     }).compile();
     service = moduleRef.get(NominationStageCheckService);
@@ -90,20 +98,20 @@ describe('NominationStageCheckService', () => {
   it('advances stages at the current time with the configured hours', async () => {
     await service.check();
 
-    expect(stages.advance).toHaveBeenCalledWith({
+    expect(stages.startGracePeriods).toHaveBeenCalledWith({
       now,
       gracePeriodHours: 6,
     });
+    expect(leaders.nominateDue).toHaveBeenCalledWith(now);
+    expect(stages.startVoting).toHaveBeenCalledWith(now);
+    expect(stages.nextDeadline).toHaveBeenCalledWith(now);
   });
 
   it('logs the competitions whose grace period started', async () => {
     const log = vi
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
-    stages.advance.mockResolvedValue({
-      graceStarted: [3, 4],
-      votingStarted: [],
-    });
+    stages.startGracePeriods.mockResolvedValue([3, 4]);
 
     await service.check();
 
@@ -116,10 +124,7 @@ describe('NominationStageCheckService', () => {
     const log = vi
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
-    stages.advance.mockResolvedValue({
-      graceStarted: [],
-      votingStarted: [5],
-    });
+    stages.startVoting.mockResolvedValue([5]);
 
     await service.check();
 
@@ -141,7 +146,7 @@ describe('NominationStageCheckService', () => {
 
   it('logs a failure instead of throwing', async () => {
     const error = new Error('db down');
-    stages.advance.mockRejectedValue(error);
+    stages.startGracePeriods.mockRejectedValue(error);
 
     await expect(service.check()).resolves.toBeUndefined();
 
@@ -179,10 +184,10 @@ describe('NominationStageCheckService', () => {
       expect(timer.clear).toHaveBeenCalledTimes(1);
     });
 
-    expect(stages.advance).toHaveBeenCalledTimes(2);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(2);
   });
 
-  it.each(['advance', 'nextDeadline'] as const)(
+  it.each(['startGracePeriods', 'startVoting', 'nextDeadline'] as const)(
     'arms a retry in five minutes when %s fails',
     async (method) => {
       stages[method].mockRejectedValue(new Error('db down'));
@@ -203,7 +208,10 @@ describe('NominationStageCheckService', () => {
 
     expect(closer.closeDue).toHaveBeenCalledWith(now);
     expect(stages.nextDeadline).toHaveBeenCalledWith(now);
-    expect(stages.advance).toHaveBeenCalledBefore(closer.closeDue);
+    expect(stages.startGracePeriods).toHaveBeenCalledBefore(closer.closeDue);
+    // So the leaders are candidates when a round is closed or its ballot built.
+    expect(leaders.nominateDue).toHaveBeenCalledBefore(stages.startVoting);
+    expect(stages.startVoting).toHaveBeenCalledBefore(closer.closeDue);
     expect(closer.closeDue).toHaveBeenCalledBefore(stages.nextDeadline);
     // So no ballot is posted for a round that is already over.
     expect(closer.closeDue).toHaveBeenCalledBefore(announcements.announceDue);
@@ -259,7 +267,9 @@ describe('NominationStageCheckService', () => {
   });
 
   it('logs a stalled check as failed and arms a retry', async () => {
-    stages.advance.mockReturnValueOnce(Promise.withResolvers<never>().promise);
+    stages.startGracePeriods.mockReturnValueOnce(
+      Promise.withResolvers<never>().promise,
+    );
     stubDatabaseTimeoutOnce(databaseTimeout);
 
     await service.check();
@@ -276,13 +286,13 @@ describe('NominationStageCheckService', () => {
   });
 
   it('checks again when the retry timer elapses', async () => {
-    stages.advance.mockRejectedValueOnce(new Error('db down'));
+    stages.startGracePeriods.mockRejectedValueOnce(new Error('db down'));
     await service.check();
 
     defined(timer.armIfSooner.mock.calls[0])[1]();
 
     await vi.waitFor(() => {
-      expect(stages.advance).toHaveBeenCalledTimes(2);
+      expect(stages.startGracePeriods).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -305,7 +315,7 @@ describe('NominationStageCheckService', () => {
   );
 
   it('still runs later checks when reporting a failure throws', async () => {
-    stages.advance.mockRejectedValueOnce(new Error('db down'));
+    stages.startGracePeriods.mockRejectedValueOnce(new Error('db down'));
     errorLog.logError.mockImplementationOnce(() => {
       throw new Error('log down');
     });
@@ -313,7 +323,7 @@ describe('NominationStageCheckService', () => {
     await expect(service.check()).resolves.toBeUndefined();
     await service.check();
 
-    expect(stages.advance).toHaveBeenCalledTimes(2);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(2);
     expect(timer.armIfSooner).toHaveBeenCalledTimes(1);
   });
 
@@ -330,7 +340,7 @@ describe('NominationStageCheckService', () => {
       expect(stages.nextDeadline).toHaveBeenCalledTimes(1);
     });
     await new Promise((resolve) => setImmediate(resolve));
-    expect(stages.advance).toHaveBeenCalledTimes(1);
+    expect(stages.startGracePeriods).toHaveBeenCalledTimes(1);
     first.resolve(undefined);
     await Promise.all(checks);
 
@@ -355,7 +365,7 @@ describe('NominationStageCheckService', () => {
     });
 
     it('announces nothing after a failed check', async () => {
-      stages.advance.mockRejectedValue(new Error('db down'));
+      stages.startGracePeriods.mockRejectedValue(new Error('db down'));
 
       await service.check();
 
@@ -419,6 +429,130 @@ describe('NominationStageCheckService', () => {
           expect.any(Function),
         );
       });
+    });
+  });
+
+  describe('season leaders', () => {
+    it('nominates after grace periods start and before voting does', async () => {
+      const starting = Promise.withResolvers<number[]>();
+      const nominating = Promise.withResolvers<'done'>();
+      stages.startGracePeriods.mockReturnValue(starting.promise);
+      leaders.nominateDue.mockReturnValue(nominating.promise);
+
+      const checked = service.check();
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(stages.startGracePeriods).toHaveBeenCalled();
+      expect(leaders.nominateDue).not.toHaveBeenCalled();
+      starting.resolve([]);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(leaders.nominateDue).toHaveBeenCalled();
+      expect(stages.startVoting).not.toHaveBeenCalled();
+      nominating.resolve('done');
+      await checked;
+
+      expect(stages.startVoting).toHaveBeenCalled();
+    });
+
+    it('posts them after the announcements', async () => {
+      const announced = Promise.withResolvers<'done'>();
+      announcements.announceDue.mockReturnValue(announced.promise);
+
+      const checked = service.check();
+      await vi.waitFor(() => {
+        expect(announcements.announceDue).toHaveBeenCalled();
+      });
+      expect(leaders.sendPending).not.toHaveBeenCalled();
+      announced.resolve('done');
+      await checked;
+
+      expect(leaders.sendPending).toHaveBeenCalledTimes(1);
+    });
+
+    it('posts them also when an announcement failed', async () => {
+      announcements.announceDue.mockRejectedValue(new Error('down'));
+
+      await service.check();
+
+      expect(leaders.sendPending).toHaveBeenCalledTimes(1);
+    });
+
+    it('still starts voting for others and retries in five minutes when some failed', async () => {
+      leaders.nominateDue.mockResolvedValueOnce('failed');
+      stages.nextDeadline.mockResolvedValue(new Date('2026-12-28T14:00:00Z'));
+
+      await service.check();
+
+      expect(stages.startVoting).toHaveBeenCalledTimes(1);
+      expect(timer.arm).toHaveBeenCalledBefore(timer.armIfSooner);
+      expect(timer.armIfSooner).toHaveBeenCalledWith(
+        300_000,
+        expect.any(Function),
+      );
+      expect(leaders.sendPending).toHaveBeenCalledTimes(1);
+    });
+
+    it('arms no second retry when a stalled check completes late with a failure', async () => {
+      const stale = Promise.withResolvers<'failed'>();
+      leaders.nominateDue.mockReturnValueOnce(stale.promise);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+      await service.check();
+      expect(timer.armIfSooner).toHaveBeenCalledTimes(1);
+
+      stale.resolve('failed');
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(timer.armIfSooner).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails the check when looking for due competitions fails', async () => {
+      leaders.nominateDue.mockRejectedValue(new Error('db down'));
+
+      await service.check();
+
+      expect(stages.startVoting).not.toHaveBeenCalled();
+      expect(timer.armIfSooner).toHaveBeenCalledWith(
+        300_000,
+        expect.any(Function),
+      );
+    });
+
+    it('sends the waiting reports after a failed check, but no posts', async () => {
+      leaders.nominateDue.mockRejectedValue(new Error('db down'));
+
+      await service.check();
+
+      expect(leaders.sendReports).toHaveBeenCalledTimes(1);
+      expect(leaders.sendPending).not.toHaveBeenCalled();
+    });
+
+    it('does not wait for the reports of a failed check', async () => {
+      stages.startVoting.mockRejectedValueOnce(new Error('db down'));
+      leaders.sendReports.mockReturnValueOnce(
+        Promise.withResolvers<never>().promise,
+      );
+
+      await expect(service.check()).resolves.toBeUndefined();
+    });
+
+    it('stops waiting for posts that take too long', async () => {
+      leaders.sendPending.mockReturnValueOnce(
+        Promise.withResolvers<never>().promise,
+      );
+      databaseTimeout.run
+        .mockImplementationOnce(async (work) => work)
+        .mockImplementationOnce(async (work) => work);
+      stubDatabaseTimeoutOnce(databaseTimeout);
+
+      await service.check();
+
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to post season leader nominations',
+        new Error(
+          'Season leader nominations were not posted within 60000 ms; posting goes on',
+        ),
+      );
+      expect(timer.armIfSooner).not.toHaveBeenCalled();
     });
   });
 });

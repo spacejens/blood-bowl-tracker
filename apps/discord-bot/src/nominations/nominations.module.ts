@@ -1,4 +1,7 @@
-import { NominationVotingModule } from '@blood-bowl-tracker/game-data';
+import {
+  NominationVotingModule,
+  TrophyAwardsModule,
+} from '@blood-bowl-tracker/game-data';
 import {
   NominationsQueriesModule,
   PlayerContextNamesModule,
@@ -15,24 +18,30 @@ import { NominationBallotLayoutService } from './nomination-ballot-layout.servic
 import { NominationBallotMessageService } from './nomination-ballot-message.service';
 import { NominationBallotsService } from './nomination-ballots.service';
 import { NominationDebugReporterService } from './nomination-debug-reporter.service';
+import { NominationPostsModule } from './nomination-posts.module';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 import { NominationTextModule } from './nomination-text.module';
 import { NominationVoteCloserService } from './nomination-vote-closer.service';
+import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
+import { SeasonLeaderReasonService } from './season-leader-reason.service';
 
 /**
- * The nomination stage check with its vote closing, announcements and voting
- * ballots, for whatever needs to run it. The root module also stops and awaits
- * the announcements at shutdown. The clock that runs the check on a schedule is
+ * The nomination stage check with its nominations of season leaders, vote
+ * closing, announcements and voting ballots, for whatever needs to run it. The
+ * root module also stops the announcements and the leaders' nominating at
+ * shutdown, and awaits them. The clock that runs the check on a schedule is
  * provided by the root module instead, where the scheduler registry is
  * available. What a live import does for nominations is in
- * `NominationImportModule`. `ChannelMessageService` and
+ * `NominationImportModule`. `ChannelMessageService`, `BotIdentityService` and
  * `DiscordBotConfigService` come from `@Global()` modules `AppModule`
  * registers.
  */
 @Module({
   imports: [
     NominationVotingModule,
+    TrophyAwardsModule,
+    NominationPostsModule,
     NominationsQueriesModule,
     PlayerContextNamesModule,
     NominationTextModule,
@@ -48,6 +57,8 @@ import { NominationVoteCloserService } from './nomination-vote-closer.service';
     NominationBallotLayoutService,
     NominationDebugReporterService,
     NominationVoteCloserService,
+    SeasonLeaderNominationsService,
+    SeasonLeaderReasonService,
     ClockService,
     DatabaseTimeoutService,
     ErrorLogService,
@@ -56,6 +67,7 @@ import { NominationVoteCloserService } from './nomination-vote-closer.service';
     NominationStageCheckService,
     NominationAnnouncementsService,
     NominationDebugReporterService,
+    SeasonLeaderNominationsService,
   ],
 })
 export class NominationsModule {}

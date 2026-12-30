@@ -68,6 +68,9 @@ export class TrophiesProcessor {
           // Passed through as is, like grantsSkill: an omitted flag must leave
           // the stored value alone.
           acceptsNominations: entry.acceptsNominations,
+          // Passed through as is, like grantsSkill: an omitted flag must leave
+          // the stored value alone.
+          nominatesSeasonLeaders: entry.nominatesSeasonLeaders,
           // Passed through as is, like grantsSkill: an omitted sort order
           // must leave the stored value alone.
           sortOrder: entry.sortOrder,

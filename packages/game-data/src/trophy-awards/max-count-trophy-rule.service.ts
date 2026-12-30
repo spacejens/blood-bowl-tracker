@@ -23,7 +23,7 @@ import { TrophyRulePositionFilterService } from './trophy-rule-position-filter.s
 import type {
   TrophyRuleEligiblePositions,
   TrophyRuleEventTypes,
-  TrophyRuleWinner,
+  TrophyRuleLeader,
 } from './trophy-rule-types';
 import { TrophyTiedWinnersService } from './trophy-tied-winners.service';
 
@@ -71,7 +71,7 @@ export class MaxCountTrophyRuleService {
    * makes an over-cutoff tie detectable without fetching a whole competition's
    * players.
    */
-  async compute(options: MaxCountRuleOptions): Promise<TrophyRuleWinner[]> {
+  async compute(options: MaxCountRuleOptions): Promise<TrophyRuleLeader[]> {
     const { competitionId, role, types, eligiblePositionIds, tieCutoff } =
       options;
     const playerColumn =
