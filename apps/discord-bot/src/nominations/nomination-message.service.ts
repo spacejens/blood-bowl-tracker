@@ -11,13 +11,15 @@ import { ComponentType, MessageFlags, userMention } from 'discord.js';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
+import type { TpRosterAndMatchUrls } from '../tp-links/tp-link-line.service';
+import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import { NominationTextService } from './nomination-text.service';
 
 /**
  * The nominations-channel post of one nomination, as a Components V2 message:
  * the player with their context, the competition, the match if any, the
- * reason and who nominated them; below it, a button opening the player's
- * deepdive. Nobody is notified, whatever a reason says.
+ * reason, who nominated them and links to TP if any; below it, a button
+ * opening the player's deepdive. Nobody is notified, whatever a reason says.
  *
  * Pure formatting whose collaborators are a pure chain, so specs pass them
  * real.
@@ -27,13 +29,16 @@ export class NominationMessageService {
   constructor(
     private readonly text: NominationTextService,
     private readonly entityComponents: EntityComponentsService,
+    private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
   build(
     nomination: NominationDetail,
     context: PlayerContextNames | undefined,
+    tpUrls: TpRosterAndMatchUrls,
   ): RESTPostAPIChannelMessageJSONBody {
     const { matchName, matchPlayedAt } = nomination;
+    const tpLine = this.tpLinkLine.rosterAndMatch(tpUrls);
     const heading = [
       `## Nominated: ${nomination.playerName}`,
       ...(context === undefined
@@ -55,6 +60,7 @@ export class NominationMessageService {
         : [`Match: ${this.text.match(matchName, matchPlayedAt)}`]),
       `Reason: ${this.text.markdownReason(nomination.reason)}`,
       `Nominated by: ${userMention(nomination.nominatorDiscordUserId)}`,
+      ...(tpLine === undefined ? [] : ['', tpLine]),
     ];
     const links = this.entityComponents.buildEntityComponents([
       {
