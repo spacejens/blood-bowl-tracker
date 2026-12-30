@@ -32,6 +32,8 @@ The bot compares every ballot with what is stored at each check:
 ## Voting
 
 **Vote** opens a private picker with menus of 25 players, up to 100 on a page.
+A menu holding all the candidates says "Choose a player"; when there are more
+than 25, each menu instead names the first and last player it holds.
 Everyone has one vote per round and can change it until the deadline.
 
 With `NOMINATION_VOTER_DISCORD_ROLE_ID` set, only members with that role can
