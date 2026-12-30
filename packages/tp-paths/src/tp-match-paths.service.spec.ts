@@ -70,6 +70,29 @@ describe('TpMatchPathsService', () => {
     });
   });
 
+  describe('pageUrl', () => {
+    const BASE = 'https://tp.example/blood-bowl/';
+    const UUID = '400a295c-6de6-4f14-bea8-422dfd85cf4e';
+
+    it("builds a UUID match's page URL under its tournament", () => {
+      expect(paths.pageUrl(BASE, 's30', UUID)).toBe(
+        `https://tp.example/blood-bowl/s30/match/${UUID}`,
+      );
+    });
+
+    it.each([
+      ['a numeric match id', 's30', '576264'],
+      ['an upper-case UUID', 's30', UUID.toUpperCase()],
+      ['a UUID with extra text', 's30', `${UUID}/x`],
+      ['an empty match id', 's30', ''],
+      ['a numeric tournament id', '12345', UUID],
+      ['an empty slug', '', UUID],
+      ['a slug with a slash', 's30/scores', UUID],
+    ])('builds none for %s', (_label, slug, matchId) => {
+      expect(paths.pageUrl(BASE, slug, matchId)).toBeUndefined();
+    });
+  });
+
   it("builds a match's request, sent from its page under its tournament", () => {
     const baseUrls: TpBaseUrls = {
       getBackendBaseUrl: () => 'https://tp.example/api/',

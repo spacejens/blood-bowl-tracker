@@ -31,11 +31,16 @@ classifies a pasted URL for `/importtp` and a notification's link for the
 
 ## Page URLs
 
-The roster and tournament path services also build the full URL of a page
-to link to, given the frontend base URL: a roster page only for a UUID
-roster id (TP does not open one by a numeric id) and a tournament page only
-for its slug (not its numeric id). `apps/discord-bot`'s "Show in TP" links
-use them.
+The roster, tournament and match path services also build the full URL of a
+page to link to, given the frontend base URL:
+
+- a roster page only for a UUID roster id (TP does not open one by a numeric
+  id)
+- a tournament page only for its slug (not its numeric id)
+- a match page only for a UUID match id under a tournament slug (whether TP
+  opens one by a numeric id is not known)
+
+`apps/discord-bot`'s "Show in TP" links use them.
 
 ## Pure and dependency-free
 
