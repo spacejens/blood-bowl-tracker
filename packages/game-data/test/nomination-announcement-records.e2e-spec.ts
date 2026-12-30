@@ -16,8 +16,10 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DecidingMatchesService } from '../src/nominations/deciding-matches.service';
+import { NominatedTrophiesService } from '../src/nominations/nominated-trophies.service';
 import { NominationAnnouncementRecordsService } from '../src/nominations/nomination-announcement-records.service';
 import { NominationStagesService } from '../src/nominations/nomination-stages.service';
+import { NominationVoteTallyService } from '../src/nominations/nomination-vote-tally.service';
 import { connectTestDb } from './e2e-database';
 import { seedMatchFixtures } from './match-fixtures.test-helpers';
 
@@ -34,6 +36,7 @@ interface StoredState {
   graceEndsAt?: Date;
   openAnnouncedAt?: Date;
   graceAnnouncedAt?: Date;
+  resultAnnouncedAt?: Date;
 }
 
 describe('nomination announcement records (real Postgres)', () => {
@@ -48,6 +51,8 @@ describe('nomination announcement records (real Postgres)', () => {
         NominationAnnouncementRecordsService,
         NominationStagesService,
         DecidingMatchesService,
+        NominatedTrophiesService,
+        NominationVoteTallyService,
         { provide: DB, useValue: db },
       ],
     }).compile();
@@ -90,6 +95,13 @@ describe('nomination announcement records (real Postgres)', () => {
     ],
     ['in grace, deadline reached', { stage: 'grace', graceEndsAt: NOW }, []],
     ['in voting', { stage: 'voting', graceEndsAt: GRACE_END }, []],
+    ['awarded', { stage: 'awarded', graceEndsAt: GRACE_END }, ['result']],
+    [
+      'awarded and announced',
+      { stage: 'awarded', graceEndsAt: GRACE_END, resultAnnouncedAt: NOW },
+      [],
+    ],
+    ['unawarded', { stage: 'unawarded', graceEndsAt: GRACE_END }, []],
   ])('a competition %s is due %j', async (_name, state, kinds) => {
     await store(state);
 
@@ -116,6 +128,7 @@ describe('nomination announcement records (real Postgres)', () => {
     { stage: 'open' },
     { stage: 'grace', graceEndsAt: GRACE_END, openAnnouncedAt: NOW },
     { stage: 'grace', graceEndsAt: GRACE_END },
+    { stage: 'awarded', graceEndsAt: GRACE_END },
   ])('claims once, until released: %j', async (state) => {
     await store(state);
     const due = await service.due(NOW);

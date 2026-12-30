@@ -19,6 +19,7 @@ import {
   DEBUG_RETRIGGER_BUTTON_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_EVENT_NOT_FOUND_MESSAGE,
   DEBUG_RETRIGGER_HANDLER_NOT_FOUND_MESSAGE,
+  DEBUG_RETRIGGER_PRIVATE_MESSAGE,
   DEBUG_RETRIGGER_SELECT_MENU_NOT_FOUND_MESSAGE,
 } from '../../error-messages';
 import { SlashCommandRegistryService } from '../slash-command-registry.service';
@@ -811,4 +812,22 @@ describe('DebugRetriggerHandlerService', () => {
     expect(execute).toHaveBeenCalled();
     expect(memberRoleAccess.hasRole).not.toHaveBeenCalled();
   });
+
+  it.each(['button', 'select_menu'] as const)(
+    'refuses to run a private %s again',
+    async (kind) => {
+      events.findById.mockResolvedValue(
+        eventRow({ kind, name: 'vote:', parameters: [] }),
+      );
+      discordClient.isPrivateComponent.mockReturnValue(true);
+
+      expect(await service.handle(click('11'))).toEqual({
+        content: DEBUG_RETRIGGER_PRIVATE_MESSAGE,
+        flags: MessageFlags.Ephemeral,
+      });
+      expect(discordClient.isPrivateComponent).toHaveBeenCalledWith('vote:');
+      expect(discordClient.findButtonHandler).not.toHaveBeenCalled();
+      expect(discordClient.findSelectMenuHandler).not.toHaveBeenCalled();
+    },
+  );
 });

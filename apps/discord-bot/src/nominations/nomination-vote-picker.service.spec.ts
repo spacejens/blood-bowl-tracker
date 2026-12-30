@@ -1,0 +1,146 @@
+import { defined } from '@blood-bowl-tracker/test-support';
+import { Test } from '@nestjs/testing';
+import type { APISelectMenuOption } from 'discord.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { OptionIdService } from '../slash-commands/option-id.service';
+import { NominationTextService } from './nomination-text.service';
+import { NominationVoteIdsService } from './nomination-vote-ids.service';
+import type { VotePickerRequest } from './nomination-vote-picker.service';
+import { NominationVotePickerService } from './nomination-vote-picker.service';
+
+/** The rows of a reply, as far as these tests look. */
+type Rows = {
+  components: {
+    custom_id: string;
+    label?: string;
+    disabled?: boolean;
+    placeholder?: string;
+    options?: APISelectMenuOption[];
+  }[];
+}[];
+
+const candidates = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    playerId: index + 1,
+    playerName: `Player ${index + 1}`,
+    context: 'Blitzer, Reavers',
+  }));
+
+const request = (
+  count: number,
+  overrides: Partial<VotePickerRequest> = {},
+): VotePickerRequest => ({
+  round: { competitionId: 32, round: 'voting' },
+  endsAt: new Date('2026-12-29T12:00:00Z'),
+  candidates: candidates(count),
+  chosenPlayerId: undefined,
+  page: 1,
+  ...overrides,
+});
+
+describe('NominationVotePickerService', () => {
+  let service: NominationVotePickerService;
+
+  beforeEach(async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        NominationVotePickerService,
+        NominationVoteIdsService,
+        NominationTextService,
+        OptionIdService,
+      ],
+    }).compile();
+    service = moduleRef.get(NominationVotePickerService);
+  });
+
+  const rows = (r: VotePickerRequest) =>
+    service.build(r).components as unknown as Rows;
+
+  it('offers the candidates in menus of 25', () => {
+    const [first, second, ...rest] = rows(request(26));
+
+    expect(rest).toEqual([]);
+    const menu = defined(first?.components[0]);
+    expect(menu.custom_id).toBe('nomination-vote:pick:32:voting:1');
+    expect(menu.placeholder).toBe('Player 1 to Player 25');
+    expect(menu.options).toHaveLength(25);
+    expect(menu.options?.[0]).toEqual({
+      label: 'Player 1',
+      value: '1',
+      description: 'Blitzer, Reavers',
+      default: false,
+    });
+    expect(second?.components[0]?.options).toHaveLength(1);
+  });
+
+  it.each([
+    [100, 1, 4],
+    [101, 1, 5],
+    [101, 2, 2],
+  ])('with %i candidates, page %i has %i rows', (count, page, expected) => {
+    expect(rows(request(count, { page }))).toHaveLength(expected);
+  });
+
+  it('has page buttons beyond 100 candidates', () => {
+    const firstPage = defined(rows(request(101)).at(-1));
+    expect(firstPage.components).toMatchObject([
+      { label: 'Previous', disabled: true },
+      {
+        label: 'Next',
+        disabled: false,
+        custom_id: 'nomination-vote:page:32:voting:2',
+      },
+    ]);
+    const lastPage = rows(request(101, { page: 2 }));
+    expect(lastPage[0]?.components[0]?.custom_id).toBe(
+      'nomination-vote:pick:32:voting:5',
+    );
+    expect(lastPage.at(-1)?.components).toMatchObject([
+      { label: 'Previous', disabled: false },
+      { label: 'Next', disabled: true },
+    ]);
+  });
+
+  it('shows the last page when asked for one that is gone', () => {
+    expect(
+      rows(request(101, { page: 9 }))[0]?.components[0]?.options?.[0]?.value,
+    ).toBe('101');
+  });
+
+  it('shows the current choice and preselects it', () => {
+    const reply = service.build(request(3, { chosenPlayerId: 2 }));
+
+    expect(reply.content).toContain('Your vote: **Player 2**.');
+    const [row] = reply.components as unknown as Rows;
+    expect(row?.components[0]?.options?.map((o) => o.default)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it.each([
+    [undefined, 'You have not voted yet.'],
+    [99, 'The player you voted for is no longer a candidate, so vote again.'],
+  ])('with choice %s says %j', (chosenPlayerId, text) => {
+    expect(service.build(request(3, { chosenPlayerId })).content).toContain(
+      text,
+    );
+  });
+
+  it('cuts names to what a menu allows', () => {
+    const [row] = rows(
+      request(0, {
+        candidates: [
+          { playerId: 1, playerName: 'x'.repeat(200), context: undefined },
+        ],
+      }),
+    );
+    const menu = defined(row?.components[0]);
+
+    expect(menu.options?.[0]?.label).toHaveLength(100);
+    expect(menu.options?.[0]).not.toHaveProperty('description');
+    expect(defined(menu.placeholder).length).toBeLessThanOrEqual(150);
+  });
+});

@@ -4,8 +4,8 @@ import { MatchFeatsService } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { BotNominationReasonService } from './bot-nomination-reason.service';
+import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 import { NominationPostsService } from './nomination-posts.service';
 
 /**
@@ -30,7 +30,7 @@ export class BotMatchNominationsService {
     private readonly reasons: BotNominationReasonService,
     private readonly identity: BotIdentityService,
     private readonly errorLog: ErrorLogService,
-    private readonly failures: BotNominationFailureReporterService,
+    private readonly failures: NominationDebugReporterService,
   ) {}
 
   /**

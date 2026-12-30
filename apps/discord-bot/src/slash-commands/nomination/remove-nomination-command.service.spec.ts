@@ -17,9 +17,11 @@ import {
   REMOVE_NOMINATION_NOT_FOUND_MESSAGE,
   REMOVE_NOMINATION_NOT_OWNER_MESSAGE,
   REMOVE_NOMINATION_POST_FAILED_NOTE,
+  REMOVE_NOMINATION_UNAWARDED_MESSAGE,
 } from '../../error-messages';
 import { nominationDetail } from '../../nominations/nomination.test-helpers';
 import { NominationPostsService } from '../../nominations/nomination-posts.service';
+import { NominationStageCheckService } from '../../nominations/nomination-stage-check.service';
 import { NominationTextService } from '../../nominations/nomination-text.service';
 import { AutocompleteChoiceLabelService } from '../autocomplete-choice-label.service';
 import { OptionIdService } from '../option-id.service';
@@ -48,8 +50,8 @@ describe('RemoveNominationCommandService', () => {
   let posts: MockProxy<NominationPostsService>;
   let remover: MockProxy<NominationRemoverService>;
   let choiceLabels: MockProxy<AutocompleteChoiceLabelService>;
-
   let nominatorNames: MockProxy<NominatorNamesService>;
+  let stageCheck: MockProxy<NominationStageCheckService>;
 
   beforeEach(async () => {
     registry = mock<SlashCommandRegistryService>();
@@ -64,6 +66,7 @@ describe('RemoveNominationCommandService', () => {
     remover.of.mockReturnValue(caller);
     choiceLabels = mock<AutocompleteChoiceLabelService>();
     nominatorNames = mock<NominatorNamesService>();
+    stageCheck = mock<NominationStageCheckService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         RemoveNominationCommandService,
@@ -75,6 +78,7 @@ describe('RemoveNominationCommandService', () => {
         { provide: NominationRemoverService, useValue: remover },
         { provide: AutocompleteChoiceLabelService, useValue: choiceLabels },
         { provide: NominatorNamesService, useValue: nominatorNames },
+        { provide: NominationStageCheckService, useValue: stageCheck },
       ],
     }).compile();
     service = moduleRef.get(RemoveNominationCommandService);
@@ -125,6 +129,23 @@ describe('RemoveNominationCommandService', () => {
     );
   });
 
+  it('has the ballot updated after a removal, without waiting for it', async () => {
+    stageCheck.check.mockReturnValue(Promise.withResolvers<never>().promise);
+
+    await service.execute(run());
+
+    expect(stageCheck.check).toHaveBeenCalledTimes(1);
+    expect(posts.withdraw).toHaveBeenCalledBefore(stageCheck.check);
+  });
+
+  it('checks nothing when nothing was removed', async () => {
+    posts.withdraw.mockResolvedValue({ outcome: 'closed' });
+
+    await service.execute(run());
+
+    expect(stageCheck.check).not.toHaveBeenCalled();
+  });
+
   it('refuses a value that is no id without reading anything', async () => {
     await expect(service.execute(run('Griff'))).resolves.toEqual(
       privately(REMOVE_NOMINATION_NOT_FOUND_MESSAGE),
@@ -147,6 +168,7 @@ describe('RemoveNominationCommandService', () => {
     ['not_owner', REMOVE_NOMINATION_NOT_OWNER_MESSAGE],
     ['closed', REMOVE_NOMINATION_CLOSED_MESSAGE],
     ['awarded', REMOVE_NOMINATION_AWARDED_MESSAGE],
+    ['unawarded', REMOVE_NOMINATION_UNAWARDED_MESSAGE],
   ])('explains a %s refusal', async (outcome, content) => {
     posts.withdraw.mockResolvedValue({ outcome });
 

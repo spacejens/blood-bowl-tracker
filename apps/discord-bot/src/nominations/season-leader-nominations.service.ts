@@ -7,7 +7,7 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
+import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 import { NominationPostsService } from './nomination-posts.service';
 import { SeasonLeaderReasonService } from './season-leader-reason.service';
 
@@ -53,7 +53,7 @@ export class SeasonLeaderNominationsService {
     private readonly reasons: SeasonLeaderReasonService,
     private readonly identity: BotIdentityService,
     private readonly posts: NominationPostsService,
-    private readonly failures: BotNominationFailureReporterService,
+    private readonly failures: NominationDebugReporterService,
     private readonly errorLog: ErrorLogService,
   ) {}
 

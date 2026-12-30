@@ -29,26 +29,26 @@ deliberate exception (see Rules).
   [bounty announcements](../discord-bot/bounty-announcements.md#settlement-messages)).
 - **Nomination stages.** `NominationStagesService` opens a competition for
   nominations and moves it on to the grace period and to voting, deciding from
-  stored state only, so a repeated or late run is safe. Voting does not start
-  before the competition's season leaders are dealt with.
+  stored state only, so a repeated or late run is safe, and tells when the next
+  deadline of a grace period or vote is. Voting does not start before the
+  competition's season leaders are dealt with.
   `DecidingMatchesService` is the pure rule for whether the matches that settle
   a competition are played: a cup's final, or a season's final and bronze match
   (the final alone when the season has two playoff places). Both are in
   `src/nominations/`, exported through `NominationStagesModule`.
-- **Nomination announcements.** `NominationAnnouncementRecordsService` lists the
-  messages about nominations opening and closing soon that are still to be
-  sent, from stored state. The caller claims one before sending it and releases
-  it if sending fails, so concurrent runs never both send it. Also exported
-  through
-  `NominationStagesModule`.
-- **Nominations.** `NominationRecordsService` stores and removes nominations and
-  records the id of each one's post in the nominations channel. It decides by
-  the competition's stage in the transaction that writes: a nominator may remove
-  their own while nominations are taken, an administrator anyone's until the
-  trophy is awarded. It answers `duplicate`, storing nothing, when the bot
-  has already nominated the player for the match, even if that nomination has
-  been removed since; people are not limited. Exported through
-  `NominationRecordsModule`.
+- **Nomination announcements.** `NominationAnnouncementRecordsService` lists
+  the messages about nominations opening and closing soon, and about vote
+  results, that are still to be sent, from stored state. The caller claims one
+  before sending it and releases it if sending fails, so concurrent runs never
+  both send it. Also exported through `NominationStagesModule`.
+- **Nominations.** `NominationRecordsService` stores and removes nominations
+  and records the id of each one's post in the nominations channel. It decides
+  by the competition's stage in the transaction that writes: a nominator may
+  remove their own while nominations are taken, an administrator anyone's until
+  voting is over, with or without an award. It answers `duplicate`, storing
+  nothing, when the bot has already nominated the player for the match, even if
+  that nomination has been removed since; people are not limited. Exported
+  through `NominationRecordsModule`.
 - **Season leaders.** `SeasonLeadersService` finds who leads a competition in
   each category whose trophy is marked to nominate them, computed from match
   events by the rules that award that trophy. Exported through
@@ -58,6 +58,15 @@ deliberate exception (see Rules).
   and stores a competition's set and the mark that it is done in one
   transaction, so the set is never partial or repeated. Exported through
   `NominationStagesModule`.
+- **Votes.** `NominationVotesService` stores one vote per voter and round,
+  refusing one outside the round's deadline or for a player who is no
+  candidate. `NominationVoteTallyService` lists a round's candidates (players
+  with a standing nomination, in a re-vote those who tied) and counts the votes
+  for them; the counts are secret until the round is closed.
+  `NominationVoteClosingService` ends a round at its deadline and records the
+  awards in the same transaction. `NominationBallotRecordsService` records which
+  Discord messages show each ballot and starts a round once its ballot is
+  posted. Exported through `NominationVotingModule`.
 - **Server-side only.** Client-side tools reach it through
   `packages/api-client` and the RPC API. The one deliberate
   exception is `tools/import-manual-planner-cli`, a local-only

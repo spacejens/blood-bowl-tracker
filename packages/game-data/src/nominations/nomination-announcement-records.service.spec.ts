@@ -14,6 +14,7 @@ import { mock } from 'vitest-mock-extended';
 import type { DueNominationAnnouncement } from './nomination-announcement-records.service';
 import { NominationAnnouncementRecordsService } from './nomination-announcement-records.service';
 import { NominationStagesService } from './nomination-stages.service';
+import { NominationVoteTallyService } from './nomination-vote-tally.service';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
 const GRACE_END = new Date('2026-12-28T14:00:00Z');
@@ -23,8 +24,10 @@ const openRow = {
   competitionName: 'Major Season 32',
   type: 'season',
   playoffPlaces: 4,
+  stage: 'open',
   graceEndsAt: null,
   openAnnouncedAt: null,
+  revoteCandidatePlayerIds: null,
 };
 const named = { competitionId: 32, competitionName: 'Major Season 32' };
 const opening: DueNominationAnnouncement = { kind: 'opening', ...named };
@@ -38,21 +41,31 @@ const lateOpening: DueNominationAnnouncement = {
   ...named,
   graceEndsAt: GRACE_END,
 };
+const result: DueNominationAnnouncement = {
+  kind: 'result',
+  ...named,
+  afterRevote: false,
+  winners: ['Griff'],
+  candidates: [],
+};
 
 async function makeService(...rowsPerQuery: QueryOutcome[]) {
   const mocked = mockDb(...rowsPerQuery);
   const stages = mock<NominationStagesService>();
   stages.isDecided.mockResolvedValue(false);
+  const tally = mock<NominationVoteTallyService>();
   const moduleRef = await Test.createTestingModule({
     providers: [
       NominationAnnouncementRecordsService,
       { provide: DB, useValue: mocked.db },
       { provide: NominationStagesService, useValue: stages },
+      { provide: NominationVoteTallyService, useValue: tally },
     ],
   }).compile();
   return {
     ...mocked,
     stages,
+    tally,
     service: moduleRef.get(NominationAnnouncementRecordsService),
   };
 }
@@ -90,6 +103,38 @@ describe('NominationAnnouncementRecordsService', () => {
         expect(stages.isDecided).not.toHaveBeenCalled();
       },
     );
+
+    it.each([
+      [null, 'voting', false],
+      [[7, 8], 'revote', true],
+    ] as const)(
+      'announces the result with re-vote candidates %j',
+      async (revoteCandidatePlayerIds, round, afterRevote) => {
+        const griff = { playerId: 7, playerName: 'Griff', votes: 2 };
+        const zara = { playerId: 8, playerName: 'Zara', votes: 1 };
+        const { service, tally } = await makeService([
+          {
+            ...openRow,
+            stage: 'awarded',
+            graceEndsAt: GRACE_END,
+            revoteCandidatePlayerIds,
+          },
+        ]);
+        tally.tally.mockResolvedValue([griff, zara]);
+        tally.leaders.mockReturnValue([griff]);
+
+        await expect(service.due(NOW)).resolves.toEqual([
+          {
+            kind: 'result',
+            ...named,
+            afterRevote,
+            winners: ['Griff'],
+            candidates: [griff, zara],
+          },
+        ]);
+        expect(tally.tally).toHaveBeenCalledWith(32, round);
+      },
+    );
   });
 
   describe('claim', () => {
@@ -97,6 +142,7 @@ describe('NominationAnnouncementRecordsService', () => {
       [opening, 'open', { openAnnouncedAt: NOW }],
       [lastCall, 'grace', { graceAnnouncedAt: NOW }],
       [lateOpening, 'grace', { openAnnouncedAt: NOW, graceAnnouncedAt: NOW }],
+      [result, 'awarded', { resultAnnouncedAt: NOW }],
     ])('claims $kind in stage %s', async (announcement, stage, columns) => {
       const { service, chains } = await makeService([{ id: 1 }]);
 
@@ -121,6 +167,12 @@ describe('NominationAnnouncementRecordsService', () => {
         ),
       ).toBe('graceAnnouncedAt' in columns);
       expect(
+        containsCondition(
+          where,
+          isNull(competitionNominations.resultAnnouncedAt),
+        ),
+      ).toBe('resultAnnouncedAt' in columns);
+      expect(
         containsCondition(where, gt(competitionNominations.graceEndsAt, NOW)),
       ).toBe(stage === 'grace');
     });
@@ -137,6 +189,7 @@ describe('NominationAnnouncementRecordsService', () => {
       [opening, { openAnnouncedAt: null }],
       [lastCall, { graceAnnouncedAt: null }],
       [lateOpening, { openAnnouncedAt: null, graceAnnouncedAt: null }],
+      [result, { resultAnnouncedAt: null }],
     ])('clears what $kind claimed', async (announcement, columns) => {
       const { service, chains } = await makeService([]);
 

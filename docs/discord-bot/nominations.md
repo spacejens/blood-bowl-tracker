@@ -1,20 +1,23 @@
 # Season MVP nominations
 
 The bot records which competitions are open for Season MVP nominations and
-what stage each one is at. A competition takes nominations when a trophy that
-accepts them is scoped to its competition group or to that group's league.
+what stage each one is at, and then has people
+[vote](nomination-voting.md) for the winner. A competition takes nominations
+when a trophy that accepts them is scoped to its competition group or to that
+group's league.
 
 ## Stages
 
 A competition with no stored stage has never been opened for nominations.
 
-| Stage     | Meaning                                                     |
-| --------- | ----------------------------------------------------------- |
-| `open`    | Nominations are allowed.                                    |
-| `grace`   | The deciding matches are played; still allowed for a while. |
-| `voting`  | Nominations are closed.                                     |
-| `revote`  | Defined, but nothing moves a competition to it.             |
-| `awarded` | Defined, but nothing moves a competition to it.             |
+| Stage       | Meaning                                                      |
+| ----------- | ------------------------------------------------------------ |
+| `open`      | Nominations are allowed.                                     |
+| `grace`     | The deciding matches are played; still allowed for a while.  |
+| `voting`    | Nominations are closed; people [vote](nomination-voting.md). |
+| `revote`    | The vote tied and is held again between the tied players.    |
+| `awarded`   | The trophy has been given out.                               |
+| `unawarded` | Voting is over and nothing was given out.                    |
 
 The bot checks for due stage changes on the active machine only (see
 [Production topology](production-topology.md)):
@@ -24,15 +27,17 @@ The bot checks for due stage changes on the active machine only (see
 - after each live import
 - after [`/opennominations`](slash-commands/open-nominations.md) opens a
   competition
-- when the earliest running grace period ends, using a timer that each check
-  sets again
+- after [`/removenomination`](slash-commands/remove-nomination.md) removes a
+  nomination
+- when the earliest running grace period or vote ends, using a timer that each
+  check sets again
 
 The check reads only stored state, and the timer is set from the stored
-deadline, so a deployment or restart does not lose a grace period. The check the
-newly active machine runs at startup closes nominations whose deadline passed in
-the meantime, sets the timer again for one still running, and covers a 01:00 UTC
-run that the deployment spanned. A stopping machine cancels its timer and sets no
-new one.
+deadline, so a deployment or restart does not lose a grace period or a vote. The
+check the newly active machine runs at startup closes nominations and votes
+whose deadline passed in the meantime, sets the timer again for those still
+running, and covers a 01:00 UTC run that the deployment spanned. A stopping
+machine cancels its timer and sets no new one.
 
 Each check does this in order:
 
@@ -40,17 +45,18 @@ Each check does this in order:
 2. [nominates the season leaders](#season-leaders) of each competition in
    `grace` where that is not done yet
 3. starts voting where the grace period is over and step 2 is done
+4. [closes the votes](nomination-voting.md) whose deadline has passed
 
 A check that fails, or takes longer than 30 seconds, is logged and retried after
 five minutes, or sooner if the timer is already set to run before that. Checks
-run one at a time, and neither a live import nor
-[`/opennominations`](slash-commands/open-nominations.md) waits for them.
+run one at a time, and neither a live import nor either command waits for them.
 
-After each successful check the bot sends the
-[announcements](#announcements) that are due, and then posts the season leaders'
-nominations. Each of the two gets 60 seconds, and later checks wait for them up
-to that; slower ones carry on by themselves. Slow announcements also have the
-check retried as above.
+After each successful check the bot brings the
+[ballots](nomination-voting.md#the-ballot) up to date and sends the
+[announcements](#announcements) that are due, and then posts the season
+leaders' nominations. Each of the two gets 60 seconds, and later checks wait
+for them up to that; slower ones carry on by themselves. Slow announcements and
+ballots also have the check retried as above.
 
 ## Opening automatically
 
@@ -106,7 +112,8 @@ The deadline is the time the check notices this plus
 default). It is stored, so changing the setting does not move a grace period
 that has already started. When the deadline is reached, people can no longer
 nominate, and the bot moves the competition to `voting` once its
-[season leaders](#season-leaders) are nominated.
+[season leaders](#season-leaders) are nominated, and
+[posts the ballot](nomination-voting.md).
 
 ## Nominating
 
@@ -116,8 +123,8 @@ while a competition is `open`, or in `grace` with its deadline not passed.
 
 While that lasts, people can take back their own nominations with
 [`/removenomination`](slash-commands/remove-nomination.md). A league
-administrator can remove anyone's until the trophy is awarded, during voting
-too.
+administrator can remove anyone's until voting is over, with or without an
+award.
 
 ### Who can be nominated
 
@@ -253,12 +260,14 @@ while no channel is configured.
 
 The channel may be a text, announcement, forum or media channel. The bot needs:
 
-| Kind of channel      | Permissions                                |
-| -------------------- | ------------------------------------------ |
-| Text or announcement | View Channel, Send Messages                |
-| Forum or media       | View Channel, Create Posts, Manage Threads |
+| Kind of channel      | Permissions                                                        |
+| -------------------- | ------------------------------------------------------------------ |
+| Text or announcement | View Channel, Send Messages                                        |
+| Forum or media       | View Channel, Create Posts, Send Messages in Posts, Manage Threads |
 
 Deleting a forum post deletes its thread, which is what Manage Threads is for.
+A long [ballot](nomination-voting.md#the-ballot) continues inside its post,
+which needs Send Messages in Posts.
 When a machine becomes active the bot checks the channel once and reports a
 problem as it does for the
 [bounties channel](bounty-announcements.md#startup-check), naming
@@ -267,20 +276,24 @@ problem as it does for the
 Pointing the setting at another channel leaves posts already in the old channel
 in place. Removing such a nomination still deletes its post when both channels
 are forum or media channels. Otherwise the post stays, and the reply does not
-report a failure.
+report a failure. For a ballot, see
+[voting settings](nomination-voting.md#settings).
 
 ## Announcements
 
-The bot also tells the nominations channel when people can nominate:
+The bot also tells the nominations channel when people can nominate, and who
+won the vote:
 
 | When                                        | Message                                                   |
 | ------------------------------------------- | --------------------------------------------------------- |
 | A competition is `open`                     | Nominations are open                                      |
 | It is in `grace`                            | Last call, with the time voting starts                    |
 | It is in `grace`, its opening not announced | Nominations are open but not for long, with the same time |
+| It is `awarded` by a vote                   | The winner and the vote counts                            |
 
-Each names the competition and `/nominate`, and notifies nobody. The time shows
-in the reader's own time zone. In a forum channel each message is its own post.
+Each names the competition and notifies nobody, and all but the result name
+`/nominate`. A time shows in the reader's own time zone. In a forum channel
+each message is its own post.
 
 The [stage check](#stages) sends them, from what is stored rather than from
 which change just happened:
@@ -291,23 +304,24 @@ which change just happened:
 - An `open` competition whose deciding matches are all played is not announced
   as open. The next check starts its grace period, which gets the single
   combined message.
-- A grace period whose deadline has passed, and any later stage, is not
-  announced.
+- A grace period whose deadline has passed is not announced, and neither is any
+  later stage apart from a vote's result.
 
 Each message is sent once per competition. The bot records it as sent just
-before sending it (`open_announced_at` and `grace_announced_at`). If sending
-fails, it takes that back, logs the error and runs the check again after five
-minutes, or sooner if one is already due, for as long as the stage lasts. If
-taking it back fails too, the next run tries that again first, and a restart
-before it succeeds loses the message. Sending runs take turns, so a grace
-period is never announced while the opening is still being sent. A bot stopped
-between recording and sending loses that message, which is preferred over
-posting it twice. A deploy or restart normally does not do that: once shutting
-down, the bot records no more messages, takes back one it was still recording,
-and waits up to 5 seconds for one being sent. The next active machine's startup
-check sends what is left. A message is still lost to a crash or kill, or to a
-send that outlasts that wait. It can also be repeated if Discord creates it but
-the response is lost, since that counts as a failure to send.
+before sending it (`open_announced_at`, `grace_announced_at` and
+`result_announced_at`). If sending fails, it takes that back, logs the error
+and runs the check again after five minutes, or sooner if one is already due,
+for as long as the stage lasts. If taking it back fails too, the next run tries
+that again first, and a restart before it succeeds loses the message. Sending
+runs take turns, so a grace period is never announced while the opening is
+still being sent. A bot stopped between recording and sending loses that
+message, which is preferred over posting it twice. A deploy or restart normally
+does not do that: once shutting down, the bot records no more messages, takes
+back one it was still recording, and waits up to 5 seconds for one being sent.
+The next active machine's startup check sends what is left. A message is still
+lost to a crash or kill, or to a send that outlasts that wait. It can also be
+repeated if Discord creates it but the response is lost, since that counts as a
+failure to send.
 
 Without `NOMINATIONS_DISCORD_CHANNEL_ID`, messages are recorded as sent, so
 setting it later posts no old announcements.

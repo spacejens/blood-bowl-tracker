@@ -13,6 +13,7 @@ import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
 import { NominationAnnouncementMessageService } from './nomination-announcement-message.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
+import { NominationBallotsService } from './nomination-ballots.service';
 import { NominationTextService } from './nomination-text.service';
 
 const now = new Date('2026-12-28T12:00:00Z');
@@ -35,6 +36,7 @@ describe('NominationAnnouncementsService', () => {
   let errorLog: MockProxy<ErrorLogService>;
   let service: NominationAnnouncementsService;
   let timeLimit: MockProxy<DatabaseTimeoutService>;
+  let ballots: MockProxy<NominationBallotsService>;
 
   beforeEach(async () => {
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -47,6 +49,8 @@ describe('NominationAnnouncementsService', () => {
     channelMessages = mock<ChannelMessageService>();
     channelMessages.postMessage.mockResolvedValue('900');
     errorLog = mock<ErrorLogService>();
+    ballots = mock<NominationBallotsService>();
+    ballots.sync.mockResolvedValue('done');
     timeLimit = mock<DatabaseTimeoutService>();
     timeLimit.run.mockImplementation((work) => work);
     const clock = mock<ClockService>();
@@ -62,6 +66,7 @@ describe('NominationAnnouncementsService', () => {
         { provide: ClockService, useValue: clock },
         { provide: ErrorLogService, useValue: errorLog },
         { provide: DatabaseTimeoutService, useValue: timeLimit },
+        { provide: NominationBallotsService, useValue: ballots },
       ],
     }).compile();
     service = moduleRef.get(NominationAnnouncementsService);
@@ -87,6 +92,33 @@ describe('NominationAnnouncementsService', () => {
     );
     expect(records.claim).toHaveBeenCalledBefore(channelMessages.postMessage);
     expect(records.release).not.toHaveBeenCalled();
+  });
+
+  it('brings the ballots in line before it announces', async () => {
+    await service.announceDue();
+
+    expect(ballots.sync).toHaveBeenCalledTimes(1);
+    expect(ballots.sync).toHaveBeenCalledBefore(records.due);
+  });
+
+  it('asks to be run again when a ballot failed, and still announces', async () => {
+    ballots.sync.mockResolvedValue('failed');
+
+    await expect(service.announceDue()).resolves.toBe('failed');
+    expect(channelMessages.postMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the ballots when shutdown begins', async () => {
+    ballots.sync.mockImplementation((shouldStop) => {
+      expect(shouldStop()).toBe(false);
+      service.stopClaiming();
+      expect(shouldStop()).toBe(true);
+      return Promise.resolve('done');
+    });
+
+    await service.announceDue();
+
+    expect(records.claim).not.toHaveBeenCalled();
   });
 
   it('posts nothing it could not claim', async () => {

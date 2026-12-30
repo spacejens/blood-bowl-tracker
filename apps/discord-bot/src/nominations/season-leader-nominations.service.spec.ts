@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
+import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 import { NominationPostsService } from './nomination-posts.service';
 import { NominationTextService } from './nomination-text.service';
 import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
@@ -48,7 +48,7 @@ describe('SeasonLeaderNominationsService', () => {
   let seasonLeaders: MockProxy<SeasonLeadersService>;
   let identity: MockProxy<BotIdentityService>;
   let posts: MockProxy<NominationPostsService>;
-  let failures: MockProxy<BotNominationFailureReporterService>;
+  let failures: MockProxy<NominationDebugReporterService>;
   let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
@@ -61,7 +61,7 @@ describe('SeasonLeaderNominationsService', () => {
     identity.userId.mockReturnValue('999');
     posts = mock<NominationPostsService>();
     posts.post.mockResolvedValue('updated');
-    failures = mock<BotNominationFailureReporterService>();
+    failures = mock<NominationDebugReporterService>();
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -72,7 +72,7 @@ describe('SeasonLeaderNominationsService', () => {
         { provide: SeasonLeadersService, useValue: seasonLeaders },
         { provide: BotIdentityService, useValue: identity },
         { provide: NominationPostsService, useValue: posts },
-        { provide: BotNominationFailureReporterService, useValue: failures },
+        { provide: NominationDebugReporterService, useValue: failures },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();

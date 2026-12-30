@@ -1,0 +1,1473 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ed338eb2-8a03-403e-8c15-de9e22f93386",
+  "prevIds": [
+    "3455418d-b024-4777-97fe-2525b00a5dda"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "nomination_vote_round"
+      ],
+      "writes": [
+        "s|enum|game_data.nomination_vote_round",
+        "n|enum|game_data.nomination_vote_round",
+        "e|enum|game_data.nomination_vote_round",
+        "n|type|game_data.nomination_vote_round"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "game_data",
+        "nomination_stage"
+      ],
+      "writes": [
+        "s|enum|game_data.nomination_stage"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_ballot_messages"
+      ],
+      "writes": [
+        "s|tbl|game_data.nomination_ballot_messages",
+        "n|tbl|game_data.nomination_ballot_messages",
+        "e|tbl|game_data.nomination_ballot_messages",
+        "n|rel|game_data.nomination_ballot_messages",
+        "n|type|game_data.nomination_ballot_messages",
+        "n|rel|game_data.nomination_ballot_messages_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data",
+        "n|enum|game_data.nomination_vote_round"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_ballot_messages_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.nomination_ballot_messages_history",
+        "n|tbl|game_data.nomination_ballot_messages_history",
+        "e|tbl|game_data.nomination_ballot_messages_history",
+        "n|rel|game_data.nomination_ballot_messages_history",
+        "n|type|game_data.nomination_ballot_messages_history",
+        "n|rel|game_data.nomination_ballot_messages_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_votes"
+      ],
+      "writes": [
+        "s|tbl|game_data.nomination_votes",
+        "n|tbl|game_data.nomination_votes",
+        "e|tbl|game_data.nomination_votes",
+        "n|rel|game_data.nomination_votes",
+        "n|type|game_data.nomination_votes",
+        "n|rel|game_data.nomination_votes_pkey",
+        "n|rel|game_data.nomination_votes_competition_round_voter_unique"
+      ],
+      "reads": [
+        "n|sch|game_data",
+        "n|enum|game_data.nomination_vote_round"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_votes_history"
+      ],
+      "writes": [
+        "s|tbl|game_data.nomination_votes_history",
+        "n|tbl|game_data.nomination_votes_history",
+        "e|tbl|game_data.nomination_votes_history",
+        "n|rel|game_data.nomination_votes_history",
+        "n|type|game_data.nomination_votes_history",
+        "n|rel|game_data.nomination_votes_history_pkey"
+      ],
+      "reads": [
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "voting_ends_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.voting_ends_at",
+        "n|col|game_data.competition_nominations.voting_ends_at",
+        "e|col|game_data.competition_nominations.voting_ends_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "revote_ends_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.revote_ends_at",
+        "n|col|game_data.competition_nominations.revote_ends_at",
+        "e|col|game_data.competition_nominations.revote_ends_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "revote_candidate_player_ids"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.revote_candidate_player_ids",
+        "n|col|game_data.competition_nominations.revote_candidate_player_ids",
+        "e|col|game_data.competition_nominations.revote_candidate_player_ids"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations",
+        "result_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations.result_announced_at",
+        "n|col|game_data.competition_nominations.result_announced_at",
+        "e|col|game_data.competition_nominations.result_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "voting_ends_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.voting_ends_at",
+        "n|col|game_data.competition_nominations_history.voting_ends_at",
+        "e|col|game_data.competition_nominations_history.voting_ends_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "revote_ends_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.revote_ends_at",
+        "n|col|game_data.competition_nominations_history.revote_ends_at",
+        "e|col|game_data.competition_nominations_history.revote_ends_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "revote_candidate_player_ids"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.revote_candidate_player_ids",
+        "n|col|game_data.competition_nominations_history.revote_candidate_player_ids",
+        "e|col|game_data.competition_nominations_history.revote_candidate_player_ids"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "game_data",
+        "competition_nominations_history",
+        "result_announced_at"
+      ],
+      "writes": [
+        "s|col|game_data.competition_nominations_history.result_announced_at",
+        "n|col|game_data.competition_nominations_history.result_announced_at",
+        "e|col|game_data.competition_nominations_history.result_announced_at"
+      ],
+      "reads": [
+        "n|tbl|game_data.competition_nominations_history",
+        "n|sch|game_data"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "game_data",
+        "nomination_ballot_messages",
+        "nomination_ballot_messages_standing_unique"
+      ],
+      "writes": [
+        "s|idx|game_data.nomination_ballot_messages_standing_unique",
+        "n|idx|game_data.nomination_ballot_messages_standing_unique",
+        "e|idx|game_data.nomination_ballot_messages_standing_unique",
+        "n|rel|game_data.nomination_ballot_messages_standing_unique"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_ballot_messages",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_ballot_messages.competition_id",
+        "n|col|game_data.nomination_ballot_messages.round",
+        "n|col|game_data.nomination_ballot_messages.position"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_ballot_messages"
+      ],
+      "writes": [
+        "s|fk|game_data.nomination_ballot_messages.nomination_ballot_messages_competition_id_competitions_id_fkey",
+        "n|fk|game_data.nomination_ballot_messages.nomination_ballot_messages_competition_id_competitions_id_fkey",
+        "e|fk|game_data.nomination_ballot_messages.nomination_ballot_messages_competition_id_competitions_id_fkey",
+        "n|con|game_data.nomination_ballot_messages.nomination_ballot_messages_competition_id_competitions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_ballot_messages",
+        "n|sch|game_data",
+        "n|tbl|game_data.competitions",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_ballot_messages.competition_id",
+        "n|col|game_data.competitions.id",
+        "e|uniqueness|game_data.competitions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_ballot_messages_history"
+      ],
+      "writes": [
+        "s|fk|game_data.nomination_ballot_messages_history.nomination_ballot_messages_history_5BxnJ2vfSf8K_fkey",
+        "n|fk|game_data.nomination_ballot_messages_history.nomination_ballot_messages_history_5BxnJ2vfSf8K_fkey",
+        "e|fk|game_data.nomination_ballot_messages_history.nomination_ballot_messages_history_5BxnJ2vfSf8K_fkey",
+        "n|con|game_data.nomination_ballot_messages_history.nomination_ballot_messages_history_5BxnJ2vfSf8K_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_ballot_messages_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.nomination_ballot_messages",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_ballot_messages_history.id",
+        "n|col|game_data.nomination_ballot_messages.id",
+        "e|uniqueness|game_data.nomination_ballot_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_votes"
+      ],
+      "writes": [
+        "s|fk|game_data.nomination_votes.nomination_votes_competition_id_competitions_id_fkey",
+        "n|fk|game_data.nomination_votes.nomination_votes_competition_id_competitions_id_fkey",
+        "e|fk|game_data.nomination_votes.nomination_votes_competition_id_competitions_id_fkey",
+        "n|con|game_data.nomination_votes.nomination_votes_competition_id_competitions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_votes",
+        "n|sch|game_data",
+        "n|tbl|game_data.competitions",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_votes.competition_id",
+        "n|col|game_data.competitions.id",
+        "e|uniqueness|game_data.competitions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_votes"
+      ],
+      "writes": [
+        "s|fk|game_data.nomination_votes.nomination_votes_player_id_players_id_fkey",
+        "n|fk|game_data.nomination_votes.nomination_votes_player_id_players_id_fkey",
+        "e|fk|game_data.nomination_votes.nomination_votes_player_id_players_id_fkey",
+        "n|con|game_data.nomination_votes.nomination_votes_player_id_players_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_votes",
+        "n|sch|game_data",
+        "n|tbl|game_data.players",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_votes.player_id",
+        "n|col|game_data.players.id",
+        "e|uniqueness|game_data.players.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "game_data",
+        "nomination_votes_history"
+      ],
+      "writes": [
+        "s|fk|game_data.nomination_votes_history.nomination_votes_history_id_nomination_votes_id_fkey",
+        "n|fk|game_data.nomination_votes_history.nomination_votes_history_id_nomination_votes_id_fkey",
+        "e|fk|game_data.nomination_votes_history.nomination_votes_history_id_nomination_votes_id_fkey",
+        "n|con|game_data.nomination_votes_history.nomination_votes_history_id_nomination_votes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|game_data.nomination_votes_history",
+        "n|sch|game_data",
+        "n|tbl|game_data.nomination_votes",
+        "n|sch|game_data",
+        "n|col|game_data.nomination_votes_history.id",
+        "n|col|game_data.nomination_votes.id",
+        "e|uniqueness|game_data.nomination_votes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_ballot_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_ballot_messages_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_votes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_votes_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "name": "nomination_vote_round",
+        "values": [
+          "voting",
+          "revote"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "voting_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "revote_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "revote_candidate_player_ids",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations",
+        "name": "result_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "voting_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "revote_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "revote_candidate_player_ids",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "competition_nominations_history",
+        "name": "result_announced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "round",
+        "type": "nomination_vote_round",
+        "typeSchema": "game_data",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "discord_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "content_hash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "round",
+        "type": "\"game_data\".\"nomination_vote_round\"",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "discord_message_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "content_hash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "round",
+        "type": "nomination_vote_round",
+        "typeSchema": "game_data",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "voter_discord_user_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "tstzrange(now(), null)",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "competition_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "round",
+        "type": "\"game_data\".\"nomination_vote_round\"",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "voter_discord_user_id",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "player_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "history_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "history_period",
+        "type": "tstzrange",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "nomination_ballot_messages_standing_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "competition_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "round",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"removed_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "nomination_ballot_messages_competition_id_competitions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "competition_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "competitions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "nomination_ballot_messages_history_5BxnJ2vfSf8K_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "nomination_ballot_messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "nomination_votes_competition_id_competitions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "competition_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "competitions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "nomination_votes_player_id_players_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "player_id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "players",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "nomination_votes_history_id_nomination_votes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "schemaTo": "game_data",
+        "tableTo": "nomination_votes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages_history",
+        "name": "nomination_ballot_messages_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes_history",
+        "name": "nomination_votes_history_pkey",
+        "columns": [
+          "id",
+          "history_version"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_ballot_messages",
+        "name": "nomination_ballot_messages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "nomination_votes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "game_data",
+        "table": "nomination_votes",
+        "name": "nomination_votes_competition_round_voter_unique",
+        "nameExplicit": true,
+        "columns": [
+          "competition_id",
+          "round",
+          "voter_discord_user_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"game_data\",\"nomination_stage\"]",
+      "set": {
+        "values": [
+          "open",
+          "grace",
+          "voting",
+          "revote",
+          "awarded",
+          "unawarded"
+        ]
+      }
+    }
+  ]
+}

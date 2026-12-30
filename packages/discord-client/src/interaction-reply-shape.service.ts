@@ -47,8 +47,9 @@ type ReplyFlags = Extract<InteractionReplyOptions['flags'], MessageFlags>;
 /**
  * Builds the dispatcher's own replies, reshapes a command's or component
  * handler's reply for the way it is actually delivered, and recognises when
- * Discord no longer lets an interaction's reply be edited. Pure: its only collaborators are the pure
- * `ShareButtonService` and `ChannelPostPermissionService`.
+ * Discord no longer lets an interaction's reply be edited. Pure: its only
+ * collaborators are the pure `ShareButtonService` and
+ * `ChannelPostPermissionService`.
  *
  * Every reply and every edit of a deferred reply also gets a "Share
  * publicly" button, in its own action row after the reply's own rows, so
@@ -78,11 +79,13 @@ export class InteractionReplyShapeService {
    * reply already carries (such as `SuppressEmbeds`) rather than replacing
    * them. The reply's `channelReply` is dropped: it is not a Discord field
    * and is read only by the channel post. The share button is appended
-   * where it applies (see the class comment).
+   * where it applies (see the class comment). `shareable` is false for a
+   * private handler's reply, which never gets the share button.
    */
   toReply(
     content: CommandReply,
     interaction: RepliableInteraction,
+    shareable = true,
   ): InteractionReplyOptions {
     const reply: InteractionReplyOptions =
       typeof content === 'string'
@@ -96,7 +99,7 @@ export class InteractionReplyShapeService {
     const flags: ReplyFlags =
       ((reply.flags as ReplyFlags | undefined) ?? MessageFlags.Ephemeral) |
       MessageFlags.Ephemeral;
-    if (!this.offersShare(reply.components, interaction)) {
+    if (!shareable || !this.offersShare(reply.components, interaction)) {
       return { ...reply, flags };
     }
     return {
@@ -109,20 +112,22 @@ export class InteractionReplyShapeService {
   /**
    * A reply reshaped for `editReply`: a deferred reply's visibility was
    * fixed when it was deferred and `editReply` does not take reply-only
-   * flags, so only the message body is kept. A missing `content` is sent as
-   * `null` so it clears text the reply showed before (such as a deferred
-   * reply's underway text) instead of leaving it in place. A reply's
-   * `channelReply` is not part of the body, so it is dropped too. The share
-   * button is appended where it applies (see the class comment), turning
-   * plain text into a body that carries it.
+   * flags, so only the message body and its limit on mentions are kept. A
+   * missing `content` is sent as `null` so it clears text the reply showed
+   * before (such as a deferred reply's underway text) instead of leaving it in
+   * place. A reply's `channelReply` is not part of the body, so it is dropped
+   * too. The share button is appended where it applies (see the class
+   * comment), turning plain text into a body that carries it. `shareable` is
+   * false for a private handler's reply, which never gets the share button.
    */
   toEditReply(
     content: CommandReply,
     interaction: RepliableInteraction,
+    shareable = true,
   ): string | InteractionEditReplyOptions {
     const body: InteractionReplyOptions =
       typeof content === 'string' ? { content } : content;
-    const offered = this.offersShare(body.components, interaction);
+    const offered = shareable && this.offersShare(body.components, interaction);
     if (typeof content === 'string' && !offered) {
       return content;
     }
@@ -133,6 +138,9 @@ export class InteractionReplyShapeService {
       content: body.content ?? null,
       ...(body.embeds !== undefined && { embeds: body.embeds }),
       ...(components !== undefined && { components }),
+      ...(body.allowedMentions !== undefined && {
+        allowedMentions: body.allowedMentions,
+      }),
     };
   }
 

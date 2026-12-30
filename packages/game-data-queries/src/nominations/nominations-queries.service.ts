@@ -129,8 +129,8 @@ export class NominationsQueriesService {
 
   /**
    * The nominations `by` may remove, newest first: their own where the
-   * competition takes nominations now, or for an admin anyone's where the
-   * trophy is not awarded yet.
+   * competition takes nominations now, or for an admin anyone's where voting
+   * is not over.
    */
   async searchRemovable({
     prefix,
@@ -147,7 +147,10 @@ export class NominationsQueriesService {
           ilike(players.name, `${this.likePattern.escape(prefix)}%`),
           isNull(nominations.removedAt),
           by.isAdmin
-            ? ne(competitionNominations.stage, 'awarded')
+            ? and(
+                ne(competitionNominations.stage, 'awarded'),
+                ne(competitionNominations.stage, 'unawarded'),
+              )
             : and(
                 eq(nominations.nominatorDiscordUserId, by.discordUserId),
                 takesNominationsNow(competitionNominations),

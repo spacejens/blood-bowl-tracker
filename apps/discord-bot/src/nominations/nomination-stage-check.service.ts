@@ -8,6 +8,7 @@ import { ClockService } from '../shared/clock.service';
 import type { AnnouncementsOutcome } from './nomination-announcements.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
+import { NominationVoteCloserService } from './nomination-vote-closer.service';
 import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
 
 /** How long after a failed check the next one tries again. */
@@ -31,12 +32,13 @@ interface CheckRun {
 /**
  * Moves competitions on to their next nomination stage when due, nominating
  * the statistical leaders of one in its grace period before its voting can
- * start. Then arms a timer to run again when the next grace period ends,
- * announces what is due in the nominations channel and posts the leaders'
- * nominations, in that order, so the last call comes first. Also run by the
- * daily clock, after each live import and after `/opennominations`; a check or
- * announcement that fails or stalls is logged and retried, never thrown, so it
- * cannot fail any of them. A leader's post is not retried.
+ * start, and closes the rounds of voting that are over. Then arms a timer to
+ * run again at the next grace period or voting deadline, announces what is due
+ * in the nominations channel and posts the leaders' nominations, in that
+ * order, so the last call comes first. Also run by the daily clock, after each
+ * live import, after `/opennominations` and after `/removenomination`; a check
+ * or announcement that fails or stalls is logged and retried, never thrown, so
+ * it cannot fail any of them. A leader's post is not retried.
  *
  * Only a check arms the timer, and checks run on the active machine only.
  */
@@ -54,13 +56,16 @@ export class NominationStageCheckService implements OnModuleInit {
     private readonly timer: NominationStageTimerService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly announcements: NominationAnnouncementsService,
+    private readonly closer: NominationVoteCloserService,
     private readonly leaders: SeasonLeaderNominationsService,
   ) {}
 
   onModuleInit(): void {
-    // Read the setting now, so an invalid one fails startup rather than
+    // Read the settings now, so an invalid one fails startup rather than
     // every check.
     this.config.getNominationGracePeriodHours();
+    this.config.getNominationVotingPeriodHours();
+    this.config.getNominationRevotePeriodHours();
   }
 
   /**
@@ -115,10 +120,11 @@ export class NominationStageCheckService implements OnModuleInit {
    */
   private async announceWithTimeLimit(): Promise<void> {
     try {
-      const work = this.announcements.announceDue().then((result) => {
+      const work = this.announcements.announceDue().then(async (result) => {
         if (result === 'failed') {
           this.armRetry();
         }
+        await this.armForStartedVotes();
         return result;
       });
       const outcome = await this.databaseTimeout.run<
@@ -186,26 +192,40 @@ export class NominationStageCheckService implements OnModuleInit {
         `Nominations closed for competition(s) ${votingStarted.join(', ')}`,
       );
     }
-    await this.armForNextGraceEnd(run, now);
+    // Before the announcements, so no ballot is posted for a round that is
+    // already over or has nobody to vote for.
+    const closing = await this.closer.closeDue(now);
+    await this.armForNextDeadline(run, now);
     // After the timer is set, since setting it replaces an earlier retry.
-    if (leaders === 'failed' && !run.abandoned) {
+    if ((leaders === 'failed' || closing === 'failed') && !run.abandoned) {
       this.armRetry();
     }
     return 'done';
   }
 
-  private async armForNextGraceEnd(run: CheckRun, now: Date): Promise<void> {
-    const graceEndsAt = await this.stages.nextGraceEnd(now);
+  private async armForNextDeadline(run: CheckRun, now: Date): Promise<void> {
+    const deadline = await this.stages.nextDeadline(now);
     if (run.abandoned) {
       return;
     }
-    if (graceEndsAt === undefined) {
+    if (deadline === undefined) {
       this.timer.clear();
       return;
     }
     this.timer.arm(
-      graceEndsAt.getTime() - this.clock.now().getTime(),
+      deadline.getTime() - this.clock.now().getTime(),
       () => void this.check(),
     );
+  }
+
+  /** Posting a ballot starts a round, whose deadline no timer waits for yet. */
+  private async armForStartedVotes(): Promise<void> {
+    const deadline = await this.stages.nextDeadline(this.clock.now());
+    if (deadline !== undefined) {
+      this.timer.armIfSooner(
+        deadline.getTime() - this.clock.now().getTime(),
+        () => void this.check(),
+      );
+    }
   }
 }

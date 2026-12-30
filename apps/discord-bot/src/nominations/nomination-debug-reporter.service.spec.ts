@@ -6,10 +6,10 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
+import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 
-describe('BotNominationFailureReporterService', () => {
-  let service: BotNominationFailureReporterService;
+describe('NominationDebugReporterService', () => {
+  let service: NominationDebugReporterService;
   let channelMessages: MockProxy<ChannelMessageService>;
   let errorLog: MockProxy<ErrorLogService>;
 
@@ -20,13 +20,13 @@ describe('BotNominationFailureReporterService', () => {
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
-        BotNominationFailureReporterService,
+        NominationDebugReporterService,
         { provide: DiscordBotConfigService, useValue: config },
         { provide: ChannelMessageService, useValue: channelMessages },
         { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
-    service = moduleRef.get(BotNominationFailureReporterService);
+    service = moduleRef.get(NominationDebugReporterService);
   });
 
   it('posts the line to the debug channel without pinging anyone', async () => {
@@ -39,7 +39,7 @@ describe('BotNominationFailureReporterService', () => {
     expect(errorLog.logError).not.toHaveBeenCalled();
   });
 
-  it('logs a failed post and resolves', async () => {
+  it('logs a failed post with the dropped line and resolves', async () => {
     const error = new Error('down');
     channelMessages.postMessage.mockRejectedValue(error);
 
@@ -47,7 +47,7 @@ describe('BotNominationFailureReporterService', () => {
 
     expect(errorLog.logError).toHaveBeenCalledWith(
       expect.anything(),
-      'Failed to report a nomination failure to channel 555',
+      'Failed to report to the debug channel 555; the dropped line was: line',
       error,
     );
   });

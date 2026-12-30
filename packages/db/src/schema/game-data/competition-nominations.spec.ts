@@ -56,13 +56,22 @@ describe('competition_nominations', () => {
     );
   });
 
-  it.each(['open_announced_at', 'grace_announced_at', 'leaders_nominated_at'])(
-    'stores %s as a nullable timezone-aware timestamp',
-    (name) => {
-      expect(column(name)?.notNull).toBe(false);
-      expect(column(name)?.getSQLType()).toBe('timestamp with time zone');
-    },
-  );
+  it.each([
+    'open_announced_at',
+    'grace_announced_at',
+    'voting_ends_at',
+    'revote_ends_at',
+    'result_announced_at',
+    'leaders_nominated_at',
+  ])('stores %s as a nullable timezone-aware timestamp', (name) => {
+    expect(column(name)?.notNull).toBe(false);
+    expect(column(name)?.getSQLType()).toBe('timestamp with time zone');
+  });
+
+  it('stores the re-vote candidates as nullable json', () => {
+    expect(column('revote_candidate_player_ids')?.notNull).toBe(false);
+    expect(column('revote_candidate_player_ids')?.getSQLType()).toBe('jsonb');
+  });
 
   it('keeps grace_ends_at empty exactly while open', () => {
     expect(

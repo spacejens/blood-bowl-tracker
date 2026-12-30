@@ -8,6 +8,7 @@ import {
   LeaderNominationRecordsService,
   NominationAnnouncementRecordsService,
   NominationStagesService,
+  NominationVoteClosingService,
 } from '@blood-bowl-tracker/game-data';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -17,7 +18,6 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
-import { BotNominationFailureReporterService } from './bot-nomination-failure-reporter.service';
 import { NominationAnnouncementsService } from './nomination-announcements.service';
 import { NominationPostsModule } from './nomination-posts.module';
 import { NominationPostsService } from './nomination-posts.service';
@@ -53,12 +53,8 @@ class StubDiscordClientModule {}
       provide: NominationPostsService,
       useFactory: () => mock<NominationPostsService>(),
     },
-    {
-      provide: BotNominationFailureReporterService,
-      useFactory: () => mock<BotNominationFailureReporterService>(),
-    },
   ],
-  exports: [NominationPostsService, BotNominationFailureReporterService],
+  exports: [NominationPostsService],
 })
 class StubNominationPostsModule {}
 
@@ -71,6 +67,7 @@ class StubNominationPostsModule {}
 describe('NominationsModule across a deploy', () => {
   let stages: MockProxy<NominationStagesService>;
   let announcements: MockProxy<NominationAnnouncementRecordsService>;
+  let closing: MockProxy<NominationVoteClosingService>;
   let leaderRecords: MockProxy<LeaderNominationRecordsService>;
 
   beforeEach(() => {
@@ -82,6 +79,8 @@ describe('NominationsModule across a deploy', () => {
     leaderRecords.due.mockResolvedValue([]);
     announcements = mock<NominationAnnouncementRecordsService>();
     announcements.due.mockResolvedValue([]);
+    closing = mock<NominationVoteClosingService>();
+    closing.dueCompetitionIds.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -117,6 +116,8 @@ describe('NominationsModule across a deploy', () => {
       .useValue(stages)
       .overrideProvider(NominationAnnouncementRecordsService)
       .useValue(announcements)
+      .overrideProvider(NominationVoteClosingService)
+      .useValue(closing)
       .compile();
     await moduleRef.init();
     return {
@@ -128,7 +129,7 @@ describe('NominationsModule across a deploy', () => {
   }
 
   it('re-arms a stored pending deadline on the first check after a start', async () => {
-    stages.nextGraceEnd.mockResolvedValueOnce(new Date(Date.now() + HOUR_MS));
+    stages.nextDeadline.mockResolvedValueOnce(new Date(Date.now() + HOUR_MS));
     const { moduleRef, stageCheck } = await start();
 
     await stageCheck.check();
@@ -168,7 +169,7 @@ describe('NominationsModule across a deploy', () => {
   it('tries failed leader nominations again after five minutes, not at once', async () => {
     leaderRecords.due.mockResolvedValueOnce([32]);
     leaderRecords.store.mockRejectedValueOnce(new Error('db down'));
-    stages.nextGraceEnd.mockResolvedValue(undefined);
+    stages.nextDeadline.mockResolvedValue(undefined);
     const { moduleRef, stageCheck } = await start();
 
     await stageCheck.check();
@@ -195,7 +196,7 @@ describe('NominationsModule across a deploy', () => {
   });
 
   it('cancels the armed timer on shutdown', async () => {
-    stages.nextGraceEnd.mockResolvedValue(new Date(Date.now() + HOUR_MS));
+    stages.nextDeadline.mockResolvedValue(new Date(Date.now() + HOUR_MS));
     const { moduleRef, stageCheck } = await start();
     await stageCheck.check();
     expect(vi.getTimerCount()).toBe(1);
@@ -209,11 +210,11 @@ describe('NominationsModule across a deploy', () => {
     'arms nothing when a check in flight during shutdown %s',
     async (ending) => {
       const reading = Promise.withResolvers<Date>();
-      stages.nextGraceEnd.mockReturnValue(reading.promise);
+      stages.nextDeadline.mockReturnValue(reading.promise);
       const { moduleRef, stageCheck } = await start();
       const checked = stageCheck.check();
       await vi.waitFor(() => {
-        expect(stages.nextGraceEnd).toHaveBeenCalled();
+        expect(stages.nextDeadline).toHaveBeenCalled();
       });
 
       await moduleRef.close();

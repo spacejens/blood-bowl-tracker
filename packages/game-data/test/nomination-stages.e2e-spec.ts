@@ -23,6 +23,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DecidingMatchesService } from '../src/nominations/deciding-matches.service';
+import { NominatedTrophiesService } from '../src/nominations/nominated-trophies.service';
 import { NominationStagesService } from '../src/nominations/nomination-stages.service';
 import { connectTestDb, insertOne } from './e2e-database';
 import type { MatchFixtures } from './match-fixtures.test-helpers';
@@ -119,6 +120,7 @@ describe('nomination stages (real Postgres)', () => {
       providers: [
         NominationStagesService,
         DecidingMatchesService,
+        NominatedTrophiesService,
         { provide: DB, useValue: db },
       ],
     }).compile();
@@ -269,9 +271,9 @@ describe('nomination stages (real Postgres)', () => {
 
     // Voting waits for the leaders to be nominated, and so does the timer.
     expect(await advanceAt(GRACE_END)).toEqual(unmoved);
-    expect(await service.nextGraceEnd(GRACE_END)).toBeUndefined();
+    expect(await service.nextDeadline(GRACE_END)).toBeUndefined();
     await markLeadersNominated();
-    expect(await service.nextGraceEnd(GRACE_END)).toEqual(GRACE_END);
+    expect(await service.nextDeadline(GRACE_END)).toEqual(GRACE_END);
 
     expect(await advanceAt(GRACE_END)).toEqual({
       graceStarted: [],
@@ -284,13 +286,16 @@ describe('nomination stages (real Postgres)', () => {
     expect(await advanceAt(GRACE_END)).toEqual(unmoved);
   });
 
-  it('returns the earliest deadline among the competitions in grace', async () => {
-    expect(await service.nextGraceEnd(NOW)).toBeUndefined();
+  it('returns the earliest deadline of the running grace periods and votes', async () => {
+    expect(await service.nextDeadline(NOW)).toBeUndefined();
 
     const addStage = async (
       name: string,
       stage: NominationStage,
-      graceEndsAt: Date | null,
+      {
+        graceEndsAt = null,
+        votingEndsAt = null,
+      }: { graceEndsAt?: Date | null; votingEndsAt?: Date | null } = {},
     ): Promise<void> => {
       const competition = await insertOne(
         db
@@ -303,17 +308,30 @@ describe('nomination stages (real Postgres)', () => {
           })
           .returning(),
       );
-      await db
-        .insert(competitionNominations)
-        .values({ competitionId: competition.id, stage, graceEndsAt });
+      await db.insert(competitionNominations).values({
+        competitionId: competition.id,
+        stage,
+        graceEndsAt,
+        votingEndsAt,
+      });
     };
-    await addStage('Open', 'open', null);
-    // An earlier deadline outside grace does not count.
-    await addStage('Voting', 'voting', NOW);
-    await addStage('Later', 'grace', new Date('2026-12-28T16:00:00Z'));
-    await addStage('Sooner', 'grace', GRACE_END);
+    await addStage('Open', 'open');
+    // A deadline already reached does not count.
+    await addStage('Due', 'voting', { graceEndsAt: NOW, votingEndsAt: NOW });
+    await addStage('Later', 'grace', {
+      graceEndsAt: new Date('2026-12-28T16:00:00Z'),
+    });
+    await addStage('Sooner', 'grace', { graceEndsAt: GRACE_END });
 
-    expect(await service.nextGraceEnd(NOW)).toEqual(GRACE_END);
+    expect(await service.nextDeadline(NOW)).toEqual(GRACE_END);
+
+    const votingEnd = new Date('2026-12-28T13:00:00Z');
+    await addStage('Voting', 'voting', {
+      graceEndsAt: NOW,
+      votingEndsAt: votingEnd,
+    });
+
+    expect(await service.nextDeadline(NOW)).toEqual(votingEnd);
   });
 
   it('continues a grace period from stored state in a new service', async () => {
@@ -327,7 +345,7 @@ describe('nomination stages (real Postgres)', () => {
 
     const deployed = await buildService();
 
-    expect(await deployed.nextGraceEnd(NOW)).toEqual(GRACE_END);
+    expect(await deployed.nextDeadline(NOW)).toEqual(GRACE_END);
     expect(await advanceAt(GRACE_END, 2, deployed)).toEqual({
       graceStarted: [],
       votingStarted: [fixtures.competitionId],

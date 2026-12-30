@@ -31,6 +31,7 @@ import { LeaderElectionService } from './leader-election/leader-election.service
 import { ProcessExitService } from './leader-election/process-exit.service';
 import { SleepService } from './leader-election/sleep.service';
 import { NominationStageClockService } from './nominations/nomination-stage-clock.service';
+import { NominationVoteModule } from './nominations/nomination-vote.module';
 import { NominationsModule } from './nominations/nominations.module';
 import { NominationsChannelCheckService } from './nominations/nominations-channel-check.service';
 import { ClockService } from './shared/clock.service';
@@ -75,6 +76,7 @@ import { UsageRecordingModule } from './usage/usage-recording.module';
     }),
     InsightsModule,
     NominationsModule,
+    NominationVoteModule,
     SlashCommandsModule,
     TpFeedModule,
     TpImportModule,

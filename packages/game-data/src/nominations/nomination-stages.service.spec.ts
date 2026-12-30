@@ -1,22 +1,22 @@
 import {
-  asc,
   competitionNominations,
   DB,
   eq,
-  gt,
+  inArray,
   isNotNull,
   isPlayed,
   lte,
   matches,
-  or,
 } from '@blood-bowl-tracker/db';
 import type { QueryOutcome } from '@blood-bowl-tracker/db/test-helpers';
 import { containsCondition, mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
+import { mock } from 'vitest-mock-extended';
 
 import { DecidingMatchesService } from './deciding-matches.service';
+import { NominatedTrophiesService } from './nominated-trophies.service';
 import { NominationStagesService } from './nomination-stages.service';
 
 const competition = {
@@ -27,7 +27,6 @@ const competition = {
   leagueId: 3,
   stage: null,
 };
-const trophy = [{ id: 4 }];
 const onePlayed = [{ category: 'normal' }];
 const bothDecidingPlayed = [
   { category: 'season_final' },
@@ -35,24 +34,26 @@ const bothDecidingPlayed = [
 ];
 const onlyFinalPlayed = [{ category: 'season_final' }];
 
-/** The rows an opening check reads, where they differ from a due one. */
-interface OpeningRows {
+/** What an opening check reads, where it differs from a due competition's. */
+interface OpeningFacts {
   competition?: readonly object[];
-  trophies?: readonly object[];
-  awards?: readonly object[];
+  trophyIds?: readonly number[];
+  awarded?: boolean;
   matches?: readonly object[];
 }
 
 /** The query outcomes of one opening check, in issue order. */
-const openingQueries = (overrides: OpeningRows = {}): QueryOutcome[] => {
-  const trophies = overrides.trophies ?? trophy;
-  return [
-    [...(overrides.competition ?? [competition])],
-    [...trophies],
-    ...(trophies.length > 0 ? [[...(overrides.awards ?? [])]] : []),
-    [...(overrides.matches ?? onePlayed)],
-  ];
-};
+const openingQueries = (facts: OpeningFacts = {}): QueryOutcome[] => [
+  [...(facts.competition ?? [competition])],
+  [...(facts.matches ?? onePlayed)],
+];
+
+function mockTrophies(facts: OpeningFacts = {}) {
+  const trophies = mock<NominatedTrophiesService>();
+  trophies.acceptingIds.mockResolvedValue([...(facts.trophyIds ?? [4])]);
+  trophies.isAwarded.mockResolvedValue(facts.awarded ?? false);
+  return trophies;
+}
 
 const violation = () =>
   Object.assign(new Error('dup'), {
@@ -61,33 +62,42 @@ const violation = () =>
     constraint_name: 'competition_nominations_competition_id_unique',
   });
 
-async function makeService(...rowsPerQuery: QueryOutcome[]) {
+async function buildService(facts: OpeningFacts, rowsPerQuery: QueryOutcome[]) {
   const mocked = mockDb(...rowsPerQuery);
   const moduleRef = await Test.createTestingModule({
     providers: [
       NominationStagesService,
       DecidingMatchesService,
+      { provide: NominatedTrophiesService, useValue: mockTrophies(facts) },
       { provide: DB, useValue: mocked.db },
     ],
   }).compile();
   return { ...mocked, service: moduleRef.get(NominationStagesService) };
 }
 
+const makeService = (...rowsPerQuery: QueryOutcome[]) =>
+  buildService({}, rowsPerQuery);
+
+const makeServiceWith = (
+  facts: OpeningFacts,
+  ...rowsPerQuery: QueryOutcome[]
+) => buildService(facts, rowsPerQuery);
+
 /** Each case that keeps a competition closed, with the refusal it gets. */
 const refusals = [
   ['unknown competition', 'not_found', { competition: [] }],
-  ['no accepting trophy', 'not_accepting', { trophies: [] }],
+  ['no accepting trophy', 'not_accepting', { trophyIds: [] }],
   [
     'existing stage',
     'already_opened',
     { competition: [{ ...competition, stage: 'open' }] },
   ],
   ['no matches played', 'no_played_match', { matches: [] }],
-  ['award present', 'already_awarded', { awards: [{ id: 9 }] }],
+  ['award present', 'already_awarded', { awarded: true }],
 ] as const;
 
 /** The queries issued by one refused check: an unknown competition issues one. */
-const refusedQueries = (refusal: string, overrides: OpeningRows) =>
+const refusedQueries = (refusal: string, overrides: OpeningFacts) =>
   refusal === 'not_found'
     ? openingQueries(overrides).slice(0, 1)
     : openingQueries(overrides);
@@ -123,7 +133,7 @@ describe('NominationStagesService', () => {
       ] as const,
     ])('stays closed: %s', async (_name, refusal, overrides) => {
       const queries = refusedQueries(refusal, overrides);
-      const { service, chains } = await makeService(...queries);
+      const { service, chains } = await makeServiceWith(overrides, ...queries);
 
       await expect(service.openAfterImport(1)).resolves.toBe(false);
       expect(chains).toHaveLength(queries.length);
@@ -147,7 +157,7 @@ describe('NominationStagesService', () => {
 
       await service.openAfterImport(1);
 
-      const where: unknown = defined(chains[3]).where.mock.calls[0]?.[0];
+      const where: unknown = defined(chains[1]).where.mock.calls[0]?.[0];
       expect(containsCondition(where, isPlayed(matches))).toBe(true);
     });
   });
@@ -155,7 +165,7 @@ describe('NominationStagesService', () => {
   describe('openByHand', () => {
     it.each(refusals)('refuses: %s', async (_name, refusal, overrides) => {
       const queries = refusedQueries(refusal, overrides);
-      const { service, chains } = await makeService(...queries);
+      const { service, chains } = await makeServiceWith(overrides, ...queries);
 
       await expect(service.openByHand(1)).resolves.toEqual({
         outcome: refusal,
@@ -189,37 +199,65 @@ describe('NominationStagesService', () => {
 
   const now = new Date('2026-12-28T12:00:00Z');
 
-  describe('nextGraceEnd', () => {
-    it('returns the earliest deadline still to act on', async () => {
-      const graceEndsAt = new Date('2026-12-28T14:00:00Z');
-      const { service, chains } = await makeService([{ graceEndsAt }]);
-
-      await expect(service.nextGraceEnd(now)).resolves.toEqual(graceEndsAt);
-      const where: unknown = defined(chains[0]).where.mock.calls[0]?.[0];
-      expect(
-        containsCondition(where, eq(competitionNominations.stage, 'grace')),
-      ).toBe(true);
-      expect(
-        containsCondition(
-          where,
-          defined(
-            or(
-              gt(competitionNominations.graceEndsAt, now),
-              isNotNull(competitionNominations.leadersNominatedAt),
-            ),
-          ),
-        ),
-      ).toBe(true);
-      expect(chains[0]?.orderBy).toHaveBeenCalledWith(
-        asc(competitionNominations.graceEndsAt),
-      );
-      expect(chains[0]?.limit).toHaveBeenCalledWith(1);
+  describe('nextDeadline', () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 28, hour));
+    const row = (
+      stage: 'grace' | 'voting' | 'revote',
+      ends: {
+        graceEndsAt: Date;
+        votingEndsAt?: Date;
+        revoteEndsAt?: Date;
+        leadersNominatedAt?: Date;
+      },
+    ) => ({
+      stage,
+      votingEndsAt: null,
+      revoteEndsAt: null,
+      leadersNominatedAt: null,
+      ...ends,
     });
 
-    it('returns undefined with no such competition', async () => {
-      const { service } = await makeService([]);
+    it('returns the earliest deadline of a running stage', async () => {
+      const { service, chains } = await makeService([
+        row('grace', { graceEndsAt: at(16) }),
+        row('voting', { graceEndsAt: at(13), votingEndsAt: at(15) }),
+        row('revote', {
+          graceEndsAt: at(13),
+          votingEndsAt: at(13),
+          revoteEndsAt: at(14),
+        }),
+      ]);
 
-      await expect(service.nextGraceEnd(now)).resolves.toBeUndefined();
+      await expect(service.nextDeadline(now)).resolves.toEqual(at(14));
+      const where: unknown = defined(chains[0]).where.mock.calls[0]?.[0];
+      expect(where).toEqual(
+        inArray(competitionNominations.stage, ['grace', 'voting', 'revote']),
+      );
+    });
+
+    it('leaves out deadlines already reached and rounds not started', async () => {
+      const { service } = await makeService([
+        row('voting', { graceEndsAt: at(10), votingEndsAt: now }),
+        row('voting', { graceEndsAt: at(10) }),
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toBeUndefined();
+    });
+
+    it('leaves out a grace period that waits for its leaders', async () => {
+      const { service } = await makeService([
+        row('grace', { graceEndsAt: now }),
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toBeUndefined();
+    });
+
+    it('keeps a grace period that is over and only waits for voting', async () => {
+      const { service } = await makeService([
+        row('grace', { graceEndsAt: at(11), leadersNominatedAt: at(10) }),
+      ]);
+
+      await expect(service.nextDeadline(now)).resolves.toEqual(at(11));
     });
   });
 

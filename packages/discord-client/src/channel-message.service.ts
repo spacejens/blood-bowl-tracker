@@ -74,6 +74,18 @@ export interface MessagePhoto {
   data: Buffer;
 }
 
+/** Where a message is that was posted earlier. */
+export interface MessageLocation {
+  channelId: string;
+  messageId: string;
+  /**
+   * The id of the message's post, for a further message in a forum or media
+   * post. Not needed for the post's first message, and ignored in any other
+   * channel.
+   */
+  postId?: string;
+}
+
 /** What a message is posted with besides its body. */
 export interface PostMessageOptions {
   /**
@@ -86,18 +98,25 @@ export interface PostMessageOptions {
    * other; cut to Discord's 100-character limit.
    */
   title?: string;
+  /**
+   * An existing post to add the message to, rather than starting a new one.
+   * Ignored where the channel holds no posts.
+   */
+  postId?: string;
 }
 
 /**
- * Posts a channel message the bot keeps track of, deletes it again, reads
- * its photo back, and looks up which guild a channel is in, over Discord's
+ * Posts a channel message the bot keeps track of, edits it, deletes it again,
+ * reads its photo back, and looks up which guild a channel is in, over Discord's
  * REST API. One REST client per service instance, so every call shares its
  * rate-limit tracking; no gateway session is needed. The body is the raw
  * REST shape, which is what a Components V2 message is written in.
  *
  * The bot's messages may live in a text channel or in a forum or media
- * channel. In the latter, each message is the starter message of its own post,
- * whose thread has the message's id, so the id identifies both.
+ * channel. In the latter, a message is by default the starter message of its
+ * own post, whose thread has the message's id, so the id identifies both.
+ * Further messages can be added to a post; one of those is identified by the
+ * post's id and its own.
  *
  * Errors propagate to the caller, except that a message that no longer
  * exists (Discord's "Unknown Message"), or a post that no longer exists
@@ -122,26 +141,30 @@ export class ChannelMessageService {
    * Posts `body` to the channel and resolves to the posted message's id. In
    * a forum or media channel the body starts a new post titled
    * `options.title`, and the id is the post's (its thread's, which its
-   * starter message shares). With a photo, the message is uploaded with the
-   * photo as its only file.
+   * starter message shares). With `options.postId` naming an existing post,
+   * the message is added to that post instead, and the id is the message's
+   * own. With a photo, the message is uploaded with the photo as its only
+   * file.
    */
   async postMessage(
     channelId: string,
     body: RESTPostAPIChannelMessageJSONBody,
     options: PostMessageOptions = {},
   ): Promise<string> {
-    const { photo, title } = options;
+    const { photo, title, postId } = options;
     const message =
       photo === undefined
         ? body
         : { ...body, attachments: [{ id: 0, filename: photo.name }] };
     const channel = await this.findChannel(channelId);
-    const [route, payload]: [`/${string}`, object] = channel.holdsPosts
-      ? [
-          Routes.threads(channelId),
-          { name: this.postTitle(channelId, title), message },
-        ]
-      : [Routes.channelMessages(channelId), message];
+    const [route, payload]: [`/${string}`, object] = !channel.holdsPosts
+      ? [Routes.channelMessages(channelId), message]
+      : postId !== undefined
+        ? [Routes.channelMessages(postId), message]
+        : [
+            Routes.threads(channelId),
+            { name: this.postTitle(channelId, title), message },
+          ];
     const files =
       photo === undefined
         ? {}
@@ -318,21 +341,75 @@ export class ChannelMessageService {
   }
 
   /**
-   * Deletes the message, or in a forum or media channel the post (thread)
-   * it starts. One that no longer exists counts as deleted.
+   * Replaces a message's body. False when the message, or the post it is in,
+   * no longer exists. An archived post is opened again first.
    */
-  async deleteMessage(channelId: string, messageId: string): Promise<void> {
+  async editMessage(
+    { channelId, messageId, postId }: MessageLocation,
+    body: RESTPostAPIChannelMessageJSONBody,
+  ): Promise<boolean> {
     const channel = await this.findChannel(channelId);
-    const route = channel.holdsPosts
-      ? Routes.channel(messageId)
-      : Routes.channelMessage(channelId, messageId);
+    const location = channel.holdsPosts ? (postId ?? messageId) : channelId;
     try {
-      await this.rest.delete(route);
+      await this.inOpenThread(location, () =>
+        this.rest.patch(Routes.channelMessage(location, messageId), { body }),
+      );
+      return true;
+    } catch (error) {
+      if (this.isGone(error, channel)) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Deletes the message, or in a forum or media channel the post (thread)
+   * it starts. With `postId` naming another message, only the one message
+   * inside that post is deleted. One that no longer exists counts as deleted.
+   */
+  async deleteMessage(
+    channelId: string,
+    messageId: string,
+    postId?: string,
+  ): Promise<void> {
+    const channel = await this.findChannel(channelId);
+    try {
+      if (!channel.holdsPosts) {
+        await this.rest.delete(Routes.channelMessage(channelId, messageId));
+      } else if (postId === undefined || postId === messageId) {
+        await this.rest.delete(Routes.channel(messageId));
+      } else {
+        await this.inOpenThread(postId, () =>
+          this.rest.delete(Routes.channelMessage(postId, messageId)),
+        );
+      }
     } catch (error) {
       if (this.isGone(error, channel)) {
         return;
       }
       throw error;
+    }
+  }
+
+  /** Runs `act`, opening the thread and trying once more if it is archived. */
+  private async inOpenThread(
+    threadId: string,
+    act: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await act();
+    } catch (error) {
+      if (
+        !(error instanceof DiscordAPIError) ||
+        error.code !== RESTJSONErrorCodes.InvalidActionOnArchivedThread
+      ) {
+        throw error;
+      }
+      await this.rest.patch(Routes.channel(threadId), {
+        body: { archived: false },
+      });
+      await act();
     }
   }
 

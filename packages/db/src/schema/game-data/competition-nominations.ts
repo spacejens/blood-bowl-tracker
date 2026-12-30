@@ -1,6 +1,13 @@
 import { NOMINATION_STAGES } from '@blood-bowl-tracker/domain-enums';
 import { sql } from 'drizzle-orm';
-import { check, integer, serial, timestamp, unique } from 'drizzle-orm/pg-core';
+import {
+  check,
+  integer,
+  jsonb,
+  serial,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core';
 
 import { historyTrackedTable } from '../history';
 import { competitions } from './competitions';
@@ -28,6 +35,17 @@ export const nominationStageEnum = gameData.enum(
  * been announced; a failed send makes it null again. One message can announce
  * both stages, and then sets both.
  *
+ * `voting_ends_at` and `revote_ends_at` are the rounds' deadlines, stored once
+ * the round's ballot has been posted in full. Null while a round's stage is
+ * running means that nobody can vote yet.
+ *
+ * `revote_candidate_player_ids` holds the players who tied, null when there
+ * was no re-vote.
+ *
+ * `result_announced_at` works like the other markers, for the message naming
+ * the winner. It is also set when the trophy turned out to be awarded already,
+ * since the vote then has no result to announce.
+ *
  * `leaders_nominated_at` says when the bot dealt with nominating the
  * competition's statistical leaders, set in the transaction that stores those
  * nominations and also when there were none. Voting does not start before it is
@@ -45,6 +63,12 @@ const competitionNominationsTable = historyTrackedTable({
     graceEndsAt: timestamp('grace_ends_at', { withTimezone: true }),
     openAnnouncedAt: timestamp('open_announced_at', { withTimezone: true }),
     graceAnnouncedAt: timestamp('grace_announced_at', { withTimezone: true }),
+    votingEndsAt: timestamp('voting_ends_at', { withTimezone: true }),
+    revoteEndsAt: timestamp('revote_ends_at', { withTimezone: true }),
+    revoteCandidatePlayerIds: jsonb('revote_candidate_player_ids').$type<
+      number[]
+    >(),
+    resultAnnouncedAt: timestamp('result_announced_at', { withTimezone: true }),
     leadersNominatedAt: timestamp('leaders_nominated_at', {
       withTimezone: true,
     }),

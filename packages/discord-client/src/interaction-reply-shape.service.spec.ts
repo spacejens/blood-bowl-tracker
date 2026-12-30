@@ -82,6 +82,14 @@ describe('InteractionReplyShapeService', () => {
     });
   });
 
+  it('leaves the share button off a reply that may not be shared', () => {
+    expect(service.toReply('secret', inGuild(), false)).toEqual({
+      content: 'secret',
+      flags: MessageFlags.Ephemeral,
+    });
+    expect(service.toEditReply('secret', inGuild(), false)).toBe('secret');
+  });
+
   describe('toReply', () => {
     it('sends plain text as a private reply', () => {
       expect(service.toReply('the answer', DM)).toEqual({
@@ -254,6 +262,15 @@ describe('InteractionReplyShapeService', () => {
           DM,
         ),
       ).toEqual({ content: 'text', embeds, components });
+    });
+
+    it("keeps the reply's limit on mentions", () => {
+      expect(
+        service.toEditReply(
+          { content: '@everyone', allowedMentions: { parse: [] } },
+          DM,
+        ),
+      ).toEqual({ content: '@everyone', allowedMentions: { parse: [] } });
     });
 
     it("ignores the reply's channel version", () => {

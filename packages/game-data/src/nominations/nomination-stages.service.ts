@@ -1,29 +1,25 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
-  asc,
   competitionGroups,
   competitionNominations,
   competitions,
   DB,
   eq,
   getTableName,
-  gt,
   inArray,
   isNotNull,
   isPlayed,
   isUniqueViolationOn,
   lte,
   matches,
-  or,
-  trophies,
-  trophyAwards,
 } from '@blood-bowl-tracker/db';
 import type { MatchCategory } from '@blood-bowl-tracker/domain-enums';
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { DecidableCompetition } from './deciding-matches.service';
 import { DecidingMatchesService } from './deciding-matches.service';
+import { NominatedTrophiesService } from './nominated-trophies.service';
 
 /** Why a competition cannot be opened for nominations by hand. */
 export type OpenNominationsRefusal =
@@ -56,15 +52,17 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 
 /**
  * Opens competitions for nominations and moves them on to the grace period
- * and to voting. Everything is decided from stored state, so a run after
- * downtime catches up. Each transition is conditional on the stage it moves
- * from, so repeated or concurrent runs are harmless.
+ * and to voting, and tells when the next deadline is. Everything is decided
+ * from stored state, so a run after downtime catches up. Each transition is
+ * conditional on the stage it moves from, so repeated or concurrent runs are
+ * harmless.
  */
 @Injectable()
 export class NominationStagesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly decidingMatches: DecidingMatchesService,
+    private readonly trophies: NominatedTrophiesService,
   ) {}
 
   /**
@@ -159,28 +157,44 @@ export class NominationStagesService {
   }
 
   /**
-   * When the next grace period ends; undefined with none. One that is over but
-   * waits for its leaders to be nominated is left out: its deadline is not
-   * what it waits for.
+   * The earliest deadline still to act on, of a running grace period or round
+   * of voting; undefined with none. A round's deadline already reached is left
+   * out: the check dealt with it, or failed and is retried on its own schedule.
+   * So is a grace period that is over but waits for its leaders to be
+   * nominated, since its deadline is not what it waits for. Only a handful of
+   * competitions run at once, so the choice is made here.
    */
-  async nextGraceEnd(now: Date): Promise<Date | undefined> {
-    const earliest = (
-      await this.db
-        .select({ graceEndsAt: competitionNominations.graceEndsAt })
-        .from(competitionNominations)
-        .where(
-          and(
-            eq(competitionNominations.stage, 'grace'),
-            or(
-              gt(competitionNominations.graceEndsAt, now),
-              isNotNull(competitionNominations.leadersNominatedAt),
-            ),
-          ),
-        )
-        .orderBy(asc(competitionNominations.graceEndsAt))
-        .limit(1)
-    ).at(0);
-    return earliest?.graceEndsAt ?? undefined;
+  async nextDeadline(now: Date): Promise<Date | undefined> {
+    const running = await this.db
+      .select({
+        stage: competitionNominations.stage,
+        graceEndsAt: competitionNominations.graceEndsAt,
+        votingEndsAt: competitionNominations.votingEndsAt,
+        revoteEndsAt: competitionNominations.revoteEndsAt,
+        leadersNominatedAt: competitionNominations.leadersNominatedAt,
+      })
+      .from(competitionNominations)
+      .where(
+        inArray(competitionNominations.stage, ['grace', 'voting', 'revote']),
+      );
+    return running
+      .flatMap((row) => {
+        const endsAt = {
+          grace: row.graceEndsAt,
+          voting: row.votingEndsAt,
+          revote: row.revoteEndsAt,
+          open: null,
+          awarded: null,
+          unawarded: null,
+        }[row.stage];
+        const awaitsVoting =
+          row.stage === 'grace' && row.leadersNominatedAt !== null;
+        return endsAt !== null && (endsAt > now || awaitsVoting)
+          ? [endsAt]
+          : [];
+      })
+      .toSorted((a, b) => a.getTime() - b.getTime())
+      .at(0);
   }
 
   /** Whether every match that settles the competition has been played. */
@@ -219,29 +233,13 @@ export class NominationStagesService {
     if (competition === undefined) {
       return { name: '', refusal: 'not_found', decided: false };
     }
-    const accepting = await this.db
-      .select({ id: trophies.id })
-      .from(trophies)
-      .where(
-        and(
-          eq(trophies.acceptsNominations, true),
-          or(
-            eq(trophies.competitionGroupId, competition.competitionGroupId),
-            eq(trophies.leagueId, competition.leagueId),
-          ),
-        ),
-      );
-    const awarded =
-      accepting.length > 0 &&
-      (await this.isAwarded(
-        competitionId,
-        accepting.map((trophy) => trophy.id),
-      ));
+    const trophyIds = await this.trophies.acceptingIds(competition);
+    const awarded = await this.trophies.isAwarded(competitionId, trophyIds);
     const played = await this.playedCategories(competitionId);
     return {
       name: competition.name,
       refusal: this.refusalFor({
-        accepting: accepting.length > 0,
+        accepting: trophyIds.length > 0,
         opened: competition.stage !== null,
         played: played.size > 0,
         awarded,
@@ -261,23 +259,6 @@ export class NominationStagesService {
     if (!facts.played) return 'no_played_match';
     if (facts.awarded) return 'already_awarded';
     return undefined;
-  }
-
-  private async isAwarded(
-    competitionId: number,
-    trophyIds: number[],
-  ): Promise<boolean> {
-    const awards = await this.db
-      .select({ id: trophyAwards.id })
-      .from(trophyAwards)
-      .where(
-        and(
-          eq(trophyAwards.competitionId, competitionId),
-          inArray(trophyAwards.trophyId, trophyIds),
-        ),
-      )
-      .limit(1);
-    return awards.length > 0;
   }
 
   /** The category of every played match of the competition. */

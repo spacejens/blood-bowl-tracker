@@ -1,10 +1,13 @@
+import type { PlayerContextNames } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
-import { escapeMarkdown } from 'discord.js';
+import { escapeMarkdown, time, TimestampStyles } from 'discord.js';
 
 /** Discord's limit on the length of a post's title. */
 const MAX_POST_TITLE_LENGTH = 100;
 /** Discord's limit on the length of an embed's title. */
 const MAX_EMBED_TITLE_LENGTH = 256;
+/** Discord's limit on a select option's label and description. */
+const MAX_OPTION_TEXT_LENGTH = 100;
 /** The longest reason a nomination may have, whoever makes it. */
 export const MAX_NOMINATION_REASON_LENGTH = 500;
 
@@ -29,9 +32,15 @@ export class NominationTextService {
     return this.cut(reason, MAX_NOMINATION_REASON_LENGTH);
   }
 
-  /** A reason for text that renders markdown, shown as it was written. */
+  /**
+   * A reason for text that renders markdown, shown as it was written. A marker
+   * it starts with is escaped too, so a reason that begins a line or list item
+   * makes no heading, subtext, quote or list (`escapeMarkdown` leaves those).
+   */
   markdownReason(reason: string): string {
-    return this.literalMarkdown(this.reason(reason));
+    return this.literalMarkdown(this.reason(reason))
+      .replace(/^(?=(?:#{1,3}|-#|>|>>>|[+\-]) )/v, '\\')
+      .replace(/^(\d+)\. /v, '$1\\. ');
   }
 
   /**
@@ -71,6 +80,21 @@ export class NominationTextService {
       `Nominations for ${competitionName}`,
       MAX_EMBED_TITLE_LENGTH,
     );
+  }
+
+  /** A moment as each reader sees it in their own time zone. */
+  deadline(at: Date): string {
+    return `${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)})`;
+  }
+
+  /** A select menu's text, cut to Discord's limit. */
+  optionText(text: string): string {
+    return this.cut(text, MAX_OPTION_TEXT_LENGTH);
+  }
+
+  /** What tells players of the same name apart. */
+  playerContext({ positionName, teamName }: PlayerContextNames): string {
+    return `${positionName}, ${teamName}`;
   }
 
   private cut(text: string, maxLength: number): string {

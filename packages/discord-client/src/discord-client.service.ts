@@ -1,4 +1,3 @@
-import type { InteractionKind } from '@blood-bowl-tracker/domain-enums';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import {
   Inject,
@@ -12,7 +11,6 @@ import type {
   ApplicationCommandOptionChoiceData,
   ApplicationCommandOptionData,
   AutocompleteInteraction,
-  ButtonInteraction,
   ChatInputCommandInteraction,
   Interaction,
   InteractionReplyOptions,
@@ -20,7 +18,6 @@ import type {
   MessageCreateOptions,
   RepliableInteraction,
   RESTPostAPIChannelMessageJSONBody,
-  StringSelectMenuInteraction,
 } from 'discord.js';
 import {
   ApplicationIntegrationType,
@@ -32,12 +29,17 @@ import {
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
 import type { CommandDeferralOptions } from './command-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
+import type {
+  ButtonHandler,
+  ComponentHandlerOptions,
+  MatchedHandler,
+  RegisteredHandler,
+  ReplyWithHandlerOptions,
+  SelectMenuHandler,
+} from './component-handler';
 import { DiscordRestFactoryService } from './discord-rest-factory.service';
 import { DISCORD_GATEWAY_CLIENT } from './gateway-client';
-import type {
-  HandledInteractionParameter,
-  InteractionHandledListener,
-} from './handled-interaction';
+import type { InteractionHandledListener } from './handled-interaction';
 import type { HandledInteractionOptions } from './handled-interaction-builder.service';
 import { HandledInteractionBuilderService } from './handled-interaction-builder.service';
 import {
@@ -75,6 +77,9 @@ const READY_TIMEOUT_MS = 30_000;
 
 /** Reported as the `errorMessage` of a refused restricted-command attempt. */
 const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
+
+/** Recorded instead of a private handler's error, which may hold a secret. */
+const PRIVATE_FAILURE_MESSAGE = 'A private interaction failed; see the log';
 
 /**
  * `execute` should read only `interaction.options` and return its reply
@@ -141,29 +146,6 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
 }
 
 /**
- * Should read only `interaction.customId`, for the same reason described on
- * `SlashCommandDefinition`: the `/debuginteractions` retrigger button calls a
- * registered handler directly with a fabricated interaction exposing only
- * `customId`. Its reply is sent ephemerally as a new message, visible only
- * to whoever clicked, and the message the button is on is left unchanged.
- * The one built-in exception is the share button (`ShareReplyService`), which
- * updates the components of the message it is on to take itself off and
- * returns `ALREADY_ANSWERED_REPLY` so nothing more is sent.
- */
-export type ButtonHandler = (
-  interaction: ButtonInteraction,
-) => Promise<string | InteractionReplyOptions>;
-
-/**
- * Should read only `interaction.customId` and `interaction.values`, for the
- * same reason described on `SlashCommandDefinition`. Its reply is sent
- * ephemerally as a new message, like a button handler's.
- */
-export type SelectMenuHandler = (
-  interaction: StringSelectMenuInteraction,
-) => Promise<string | InteractionReplyOptions>;
-
-/**
  * Receives every message created in a channel the bot can see. Handlers are
  * dispatched in registration order and are independent: one that rejects is
  * logged and does not stop the others. Unlike the interaction handlers there
@@ -173,15 +155,11 @@ export type SelectMenuHandler = (
  */
 export type MessageHandler = (message: Message) => Promise<void>;
 
-interface ReplyWithHandlerOptions {
-  interaction: ButtonInteraction | StringSelectMenuInteraction;
-  handle: () => Promise<string | InteractionReplyOptions>;
-  /** Human-readable description of the component, for the log line. */
-  description: string;
-  kind: Extract<InteractionKind, 'button' | 'select_menu'>;
-  /** The matched customId prefix, which is the catalog entry's name. */
-  name: string;
-  parameters: HandledInteractionParameter[];
+/** What `sendReply` needs to know besides the reply. */
+interface ReplyDelivery {
+  /** Given only for a slash command. */
+  definition?: SlashCommandDefinition;
+  isPrivate?: boolean;
 }
 
 @Injectable()
@@ -192,8 +170,14 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     string,
     NonNullable<SlashCommandDefinition['autocomplete']>
   >();
-  private readonly buttonHandlers = new Map<string, ButtonHandler>();
-  private readonly selectMenuHandlers = new Map<string, SelectMenuHandler>();
+  private readonly buttonHandlers = new Map<
+    string,
+    RegisteredHandler<ButtonHandler>
+  >();
+  private readonly selectMenuHandlers = new Map<
+    string,
+    RegisteredHandler<SelectMenuHandler>
+  >();
   private readonly messageHandlers: MessageHandler[] = [];
   private readonly interactionHandledListeners: InteractionHandledListener[] =
     [];
@@ -218,7 +202,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   ) {
     // The share button every private reply carries. Registered before any
     // host handler so its reserved customId always wins first-match routing.
-    this.buttonHandlers.set(SHARE_BUTTON_CUSTOM_ID, (interaction) =>
+    this.registerButtonHandler(SHARE_BUTTON_CUSTOM_ID, (interaction) =>
       this.shareReply.share(interaction),
     );
   }
@@ -238,7 +222,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       this.handleInteraction(interaction).catch((error: unknown) => {
         this.errorLog.logError(
           this.logger,
-          `Unhandled error in ${this.describeInteraction(interaction)}`,
+          `Unhandled error in ${this.handledInteractionBuilder.describeInteraction(interaction)}`,
           error,
         );
       });
@@ -385,8 +369,12 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * `prefix`. Prefixes are matched with `startsWith`, first match wins, so
    * distinct features must use non-overlapping prefixes (e.g. `deepdive:era:`).
    */
-  registerButtonHandler(prefix: string, handler: ButtonHandler): void {
-    this.buttonHandlers.set(prefix, handler);
+  registerButtonHandler(
+    prefix: string,
+    handler: ButtonHandler,
+    { isPrivate = false }: ComponentHandlerOptions = {},
+  ): void {
+    this.buttonHandlers.set(prefix, { handler, isPrivate });
   }
 
   /**
@@ -396,8 +384,12 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * `<prefix>menu:<index>`, so one feature's buttons and menus route to the
    * same place without a second prefix scheme.
    */
-  registerSelectMenuHandler(prefix: string, handler: SelectMenuHandler): void {
-    this.selectMenuHandlers.set(prefix, handler);
+  registerSelectMenuHandler(
+    prefix: string,
+    handler: SelectMenuHandler,
+    { isPrivate = false }: ComponentHandlerOptions = {},
+  ): void {
+    this.selectMenuHandlers.set(prefix, { handler, isPrivate });
   }
 
   /**
@@ -438,6 +430,17 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     return this.matchHandler(this.selectMenuHandlers, customId)?.handler;
   }
 
+  /**
+   * Whether the component belongs to a private handler, which must not be run
+   * again on someone else's behalf.
+   */
+  isPrivateComponent(customId: string): boolean {
+    return (
+      this.matchHandler(this.buttonHandlers, customId)?.isPrivate === true ||
+      this.matchHandler(this.selectMenuHandlers, customId)?.isPrivate === true
+    );
+  }
+
   private async handleInteraction(interaction: Interaction): Promise<void> {
     if (interaction.isAutocomplete()) {
       const autocomplete = this.autocompleteHandlers.get(
@@ -459,13 +462,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         await this.replyWithHandler({
           interaction,
           handle: () => match.handler(interaction),
-          description: `button ${interaction.customId}`,
-          kind: 'button',
-          name: match.prefix,
-          parameters: this.handledInteractionBuilder.componentIdParameters(
-            interaction.customId,
-            match.prefix,
-          ),
+          ...this.handledInteractionBuilder.buttonDetails(interaction, match),
         });
       }
       return;
@@ -479,16 +476,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         await this.replyWithHandler({
           interaction,
           handle: () => match.handler(interaction),
-          description: `select menu ${interaction.customId} (${interaction.values.join(', ')})`,
-          kind: 'select_menu',
-          name: match.prefix,
-          parameters: [
-            ...this.handledInteractionBuilder.componentIdParameters(
-              interaction.customId,
-              match.prefix,
-            ),
-            ...interaction.values.map((value) => ({ key: 'value', value })),
-          ],
+          ...this.handledInteractionBuilder.selectMenuDetails(
+            interaction,
+            match,
+          ),
         });
       }
       return;
@@ -517,9 +508,9 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
       await this.commandDeferral.defer(interaction, definition);
       const content = await definition.execute(interaction);
       this.logger.log(
-        `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
+        `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.handledInteractionBuilder.describeChannel(interaction)} (${interaction.channelId})`,
       );
-      await this.sendReply(interaction, content, definition);
+      await this.sendReply(interaction, content, { definition });
       await this.shareReply.offerPrompt(interaction, content);
       this.notifyInteractionHandled({
         interaction,
@@ -535,15 +526,15 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Failed to handle /${interaction.commandName} command`,
         error,
       );
-      await this.sendReply(interaction, 'I am badly hurt', definition).catch(
-        (replyError: unknown) => {
-          this.errorLog.logError(
-            this.logger,
-            `Failed to send failure reply for /${interaction.commandName}`,
-            replyError,
-          );
-        },
-      );
+      await this.sendReply(interaction, 'I am badly hurt', {
+        definition,
+      }).catch((replyError: unknown) => {
+        this.errorLog.logError(
+          this.logger,
+          `Failed to send failure reply for /${interaction.commandName}`,
+          replyError,
+        );
+      });
       this.notifyInteractionHandled({
         interaction,
         kind: 'command',
@@ -670,19 +661,22 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * `definition` is given only for a slash command; when it opts into
    * `postToChannelWhenReplyExpires` and the edit fails because the
    * interaction's token expired, the reply goes to the channel instead.
+   * A private handler's reply gets no share button.
    */
   private async sendReply(
     interaction: RepliableInteraction,
     content: CommandReply,
-    definition?: SlashCommandDefinition,
+    { definition, isPrivate = false }: ReplyDelivery = {},
   ): Promise<void> {
     if (!interaction.deferred && !interaction.replied) {
-      await interaction.reply(this.replyShape.toReply(content, interaction));
+      await interaction.reply(
+        this.replyShape.toReply(content, interaction, !isPrivate),
+      );
       return;
     }
     try {
       await interaction.editReply(
-        this.replyShape.toEditReply(content, interaction),
+        this.replyShape.toEditReply(content, interaction, !isPrivate),
       );
     } catch (error) {
       if (
@@ -706,13 +700,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
 
   /** First registered prefix that `customId` starts with, with its handler. */
   private matchHandler<T>(
-    handlers: Map<string, T>,
+    handlers: Map<string, RegisteredHandler<T>>,
     customId: string,
-  ): { prefix: string; handler: T } | undefined {
+  ): MatchedHandler<T> | undefined {
     const entry = handlers
       .entries()
       .find(([prefix]) => customId.startsWith(prefix));
-    return entry ? { prefix: entry[0], handler: entry[1] } : undefined;
+    return entry && { prefix: entry[0], ...entry[1] };
   }
 
   /**
@@ -724,15 +718,17 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   private async replyWithHandler(
     options: ReplyWithHandlerOptions,
   ): Promise<void> {
-    const { interaction, kind, name, parameters } = options;
+    const { interaction, kind, name, parameters, isPrivate } = options;
     try {
       const content = await options.handle();
       this.logger.log(
-        `Handled ${options.description} from ${interaction.user.tag} (${interaction.user.id}) in ${this.describeChannel(interaction)} (${interaction.channelId})`,
+        `Handled ${options.description} from ${interaction.user.tag} (${interaction.user.id}) in ${this.handledInteractionBuilder.describeChannel(interaction)} (${interaction.channelId})`,
       );
       if (content !== ALREADY_ANSWERED_REPLY) {
-        await this.sendReply(interaction, content);
-        await this.shareReply.offerPrompt(interaction, content);
+        await this.sendReply(interaction, content, { isPrivate });
+        if (!isPrivate) {
+          await this.shareReply.offerPrompt(interaction, content);
+        }
       }
       this.notifyInteractionHandled({
         interaction,
@@ -747,39 +743,25 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Failed to handle ${options.description}`,
         error,
       );
-      await this.sendReply(interaction, 'I am badly hurt').catch(
-        (replyError: unknown) => {
-          this.errorLog.logError(
-            this.logger,
-            `Failed to send failure reply for ${options.description}`,
-            replyError,
-          );
-        },
-      );
+      await this.sendReply(interaction, 'I am badly hurt', {
+        isPrivate,
+      }).catch((replyError: unknown) => {
+        this.errorLog.logError(
+          this.logger,
+          `Failed to send failure reply for ${options.description}`,
+          replyError,
+        );
+      });
       this.notifyInteractionHandled({
         interaction,
         kind,
         name,
         parameters,
         outcome: 'failure',
-        errorMessage: this.errorMessage(error),
+        errorMessage: isPrivate
+          ? PRIVATE_FAILURE_MESSAGE
+          : this.errorMessage(error),
       });
     }
-  }
-
-  /** Any interaction by its id, its command or component, and its channel. */
-  private describeInteraction(interaction: Interaction): string {
-    const source =
-      'commandName' in interaction
-        ? `/${interaction.commandName}`
-        : interaction.customId;
-    return `interaction ${interaction.id} (${source}) in channel ${interaction.channelId ?? 'unknown'}`;
-  }
-
-  private describeChannel(interaction: Interaction): string {
-    if (interaction.channel && 'name' in interaction.channel) {
-      return interaction.channel.name ?? 'unknown channel';
-    }
-    return 'unknown channel';
   }
 }
