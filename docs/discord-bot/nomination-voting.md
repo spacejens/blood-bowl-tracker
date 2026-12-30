@@ -14,6 +14,14 @@ messages as Discord's limits require. The last one says when voting closes and
 has the **Vote 🗳️** button. In a forum or media channel the ballot is one post,
 with the further parts inside it. Nobody is notified.
 
+A candidate's team line ends with a link to their roster in TP (`Roster in TP`,
+or `Roster A in TP`, `Roster B in TP` and so on for a team with several), and a
+nomination about a match ends with a link to it (`Match in TP`). A link is
+shown or left out by the same rules as in
+[nomination posts](nominations.md#nominations-channel). Unlike a post, a ballot
+is updated when a link becomes available or stops being so. A lookup that fails
+is logged, and the link is back once a later check succeeds.
+
 Voting starts, and its deadline is stored, once the ballot is posted in full. A
 ballot that fails partway is taken down and posted again by a later
 [check](nominations.md#stages). A round without candidates gets no ballot.
@@ -28,6 +36,10 @@ The bot compares every ballot with what is stored at each check:
 - When a message of a running ballot has been deleted by hand, the bot notices
   only once it has to change that message. It then posts the whole ballot
   again, with the same deadline.
+- When a link to TP comes or goes, the ballot is edited in place. Its pages
+  leave room for the links they could have, so this normally does not change
+  how many messages it takes. Links that need more than that room, such as those
+  of a team with several rosters, can.
 
 ## Voting
 

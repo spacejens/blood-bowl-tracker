@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import { ballotNomination } from './nomination.test-helpers';
 import { NominationBallotLayoutService } from './nomination-ballot-layout.service';
 import type { BallotContent } from './nomination-ballot-message.service';
@@ -45,6 +46,7 @@ describe('NominationBallotMessageService', () => {
         NominationBallotMessageService,
         NominationBallotLayoutService,
         NominationTextService,
+        TpLinkLineService,
       ],
     }).compile();
     service = moduleRef.get(NominationBallotMessageService);

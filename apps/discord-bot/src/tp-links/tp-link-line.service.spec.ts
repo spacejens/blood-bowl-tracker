@@ -86,6 +86,32 @@ describe('TpLinkLineService', () => {
     });
   });
 
+  describe('rosterInTp', () => {
+    it('writes one link for one roster', () => {
+      expect(line.rosterInTp(['r'])).toBe('[Roster in TP](r)');
+    });
+
+    it('letters several rosters, in the given order', () => {
+      expect(line.rosterInTp(['r1', 'r2'])).toBe(
+        '[Roster A in TP](r1) · [Roster B in TP](r2)',
+      );
+    });
+
+    it('writes nothing without rosters', () => {
+      expect(line.rosterInTp([])).toBeUndefined();
+    });
+  });
+
+  describe('matchInTp', () => {
+    it('writes a link', () => {
+      expect(line.matchInTp('m')).toBe('[Match in TP](m)');
+    });
+
+    it('writes nothing without a match page', () => {
+      expect(line.matchInTp(undefined)).toBeUndefined();
+    });
+  });
+
   describe('perEra', () => {
     it('writes one labelled link per era, in the given order', () => {
       expect(
