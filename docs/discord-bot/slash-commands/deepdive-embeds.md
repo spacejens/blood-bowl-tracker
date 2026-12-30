@@ -113,7 +113,7 @@ does not open a roster page by a numeric id). A team era recorded with
 several different UUIDs gets one link per roster, labelled with the era
 name and a letter, ordered by UUID (`Third era (A) · Third era (B)`):
 nothing stored says which roster is which. The line is left out when no
-era is linked, when the lookup times out or fails, or when the description
+era is linked, when the lookup times out or fails (either is logged), or when the description
 has no room left for all of it; it never shows only some of its links.
 
 ## `player`
@@ -310,7 +310,7 @@ offers a drill-up button to the competition's recurring group, last of all.
 The last line, set off by a blank line, is a `Show in TP` link to the
 competition's TP page, shown
 only when the competition is recorded with exactly one TP slug; it is left
-out when the lookup times out or fails, or when the description has no room
+out when the lookup times out or fails (either is logged), or when the description has no room
 left for it.
 
 ## `competition-group`

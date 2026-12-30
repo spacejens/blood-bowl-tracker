@@ -1,9 +1,11 @@
 import {
   CompetitionsQueriesService,
+  MatchesQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import {
+  TpMatchPathsService,
   TpRosterPathsService,
   TpTournamentPathsService,
 } from '@blood-bowl-tracker/tp-paths';
@@ -29,6 +31,7 @@ describe('TpLinksService', () => {
   let service: TpLinksService;
   let teams: MockProxy<TeamsQueriesService>;
   let competitions: MockProxy<CompetitionsQueriesService>;
+  let matches: MockProxy<MatchesQueriesService>;
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
   let errorLog: MockProxy<ErrorLogService>;
 
@@ -39,6 +42,7 @@ describe('TpLinksService', () => {
   beforeEach(async () => {
     teams = mock<TeamsQueriesService>();
     competitions = mock<CompetitionsQueriesService>();
+    matches = mock<MatchesQueriesService>();
     databaseTimeout = mockDatabaseTimeout();
     errorLog = mock<ErrorLogService>();
     const config = mock<DiscordBotConfigService>();
@@ -48,10 +52,12 @@ describe('TpLinksService', () => {
         TpLinksService,
         // Pure and dependency-free (CLAUDE.md carve-out): passed real so the
         // UUID and slug rules are exercised, not re-implemented in a mock.
+        TpMatchPathsService,
         TpRosterPathsService,
         TpTournamentPathsService,
         { provide: TeamsQueriesService, useValue: teams },
         { provide: CompetitionsQueriesService, useValue: competitions },
+        { provide: MatchesQueriesService, useValue: matches },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
         { provide: DiscordBotConfigService, useValue: config },
         { provide: ErrorLogService, useValue: errorLog },
@@ -157,6 +163,11 @@ describe('TpLinksService', () => {
       stubDatabaseTimeoutOnce(databaseTimeout);
 
       await expect(service.teamEraLinks([5])).resolves.toEqual(new Map());
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to look up the TP links of team eras 5',
+        new Error('Timed out reading the database'),
+      );
     });
 
     it('logs and links nothing when the lookup fails', async () => {
@@ -224,6 +235,11 @@ describe('TpLinksService', () => {
       stubDatabaseTimeoutOnce(databaseTimeout);
 
       await expect(service.competitionLink(7)).resolves.toBeUndefined();
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to look up the TP links of competition 7',
+        new Error('Timed out reading the database'),
+      );
     });
 
     it('logs and links nothing when the lookup fails', async () => {
@@ -237,5 +253,96 @@ describe('TpLinksService', () => {
         error,
       );
     });
+  });
+
+  describe('matchLink', () => {
+    beforeEach(() => {
+      matches.listExternalIds.mockResolvedValue([UUID_A]);
+      competitions.listExternalIds.mockResolvedValue([
+        '12345',
+        'tloegbbl-sasong-30',
+      ]);
+    });
+
+    it("links the match under its competition's slug", async () => {
+      await expect(service.matchLink(9, 7)).resolves.toBe(
+        `${BASE}tloegbbl-sasong-30/match/${UUID_A}`,
+      );
+      expect(matches.listExternalIds).toHaveBeenCalledWith(9, 'tourplay.net');
+      expect(competitions.listExternalIds).toHaveBeenCalledWith(
+        7,
+        'tourplay.net',
+      );
+    });
+
+    it('links the UUID of a match that also has a numeric id', async () => {
+      matches.listExternalIds.mockResolvedValue(['576264', UUID_A]);
+
+      await expect(service.matchLink(9, 7)).resolves.toBe(
+        `${BASE}tloegbbl-sasong-30/match/${UUID_A}`,
+      );
+    });
+
+    it('links no match with a numeric id only', async () => {
+      matches.listExternalIds.mockResolvedValue(['576264']);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+    });
+
+    it('asks for no slug when the match has no TP id', async () => {
+      matches.listExternalIds.mockResolvedValue([]);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+      expect(competitions.listExternalIds).not.toHaveBeenCalled();
+    });
+
+    it('warns and links nothing when the match has two UUIDs', async () => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      matches.listExternalIds.mockResolvedValue([UUID_B, UUID_A]);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        'Match 9 has 2 different TP UUIDs; showing no TP link',
+      );
+    });
+
+    it.each([
+      ['no slug', ['12345']],
+      ['two slugs', ['tloegbbl-sasong-30', 'tloegbbl-sasong-31']],
+    ])('links nothing when the competition has %s', async (_label, tpIds) => {
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      competitions.listExternalIds.mockResolvedValue(tpIds);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+    });
+
+    it('logs and links nothing when the lookup times out', async () => {
+      stubDatabaseTimeoutOnce(databaseTimeout);
+
+      await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        expect.anything(),
+        'Failed to look up the TP links of match 9',
+        new Error('Timed out reading the database'),
+      );
+    });
+
+    it.each(['match', 'competition'])(
+      'logs and links nothing when the %s lookup fails',
+      async (failing) => {
+        const error = new Error('boom');
+        const queries = failing === 'match' ? matches : competitions;
+        queries.listExternalIds.mockRejectedValue(error);
+
+        await expect(service.matchLink(9, 7)).resolves.toBeUndefined();
+        expect(errorLog.logError).toHaveBeenCalledWith(
+          expect.anything(),
+          'Failed to look up the TP links of match 9',
+          error,
+        );
+      },
+    );
   });
 });

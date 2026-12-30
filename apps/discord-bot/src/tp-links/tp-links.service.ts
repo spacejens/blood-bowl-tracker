@@ -1,11 +1,12 @@
 import { TP_EXTERNAL_SYSTEM_NAME } from '@blood-bowl-tracker/domain-enums';
-import type { TeamEraExternalIdRow } from '@blood-bowl-tracker/game-data-queries';
 import {
   CompetitionsQueriesService,
+  MatchesQueriesService,
   TeamsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import {
+  TpMatchPathsService,
   TpRosterPathsService,
   TpTournamentPathsService,
 } from '@blood-bowl-tracker/tp-paths';
@@ -15,13 +16,14 @@ import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 
 /**
- * The TP page URLs of competitions and team eras, built only when certain:
- * a competition by its TP slug, a team era by its UUID TP roster ids (TP
- * does not open a roster page by a numeric id). A competition with more
- * than one distinct slug is ambiguous and gets no link; a team era gets
- * one link per distinct UUID roster. Reads go through
- * `databaseTimeout.run`; a timeout or failure gives no link rather than
- * failing the message, so neither method ever rejects.
+ * The TP page URLs of competitions, team eras and matches, built only when
+ * certain: a competition by its TP slug, a team era by its UUID TP roster ids
+ * (TP does not open a roster page by a numeric id), a match by its UUID TP id
+ * under its competition's slug. A competition with more than one distinct
+ * slug, or a match with more than one UUID, is ambiguous and gets no link; a
+ * team era gets one link per distinct UUID roster. Reads go through
+ * `databaseTimeout.run`; a timeout or failure is logged and gives no link
+ * rather than failing the message, so no method ever rejects.
  */
 @Injectable()
 export class TpLinksService {
@@ -30,10 +32,12 @@ export class TpLinksService {
   constructor(
     private readonly teamsQueries: TeamsQueriesService,
     private readonly competitionsQueries: CompetitionsQueriesService,
+    private readonly matchesQueries: MatchesQueriesService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly config: DiscordBotConfigService,
     private readonly rosterPaths: TpRosterPathsService,
     private readonly tournamentPaths: TpTournamentPathsService,
+    private readonly matchPaths: TpMatchPathsService,
     private readonly errorLog: ErrorLogService,
   ) {}
 
@@ -42,20 +46,43 @@ export class TpLinksService {
       `competition ${competitionId}`,
       undefined,
       async () => {
-        const tpIds = await this.databaseTimeout.run<string[]>(
-          this.competitionsQueries.listExternalIds(
-            competitionId,
-            TP_EXTERNAL_SYSTEM_NAME,
-          ),
-          [],
+        const slug = await this.competitionSlug(competitionId);
+        return slug === undefined
+          ? undefined
+          : this.tournamentPaths.pageUrl(
+              this.config.getTpFrontendBaseUrl(),
+              slug,
+            );
+      },
+    );
+  }
+
+  /** The page of a match, which must belong to the competition given. */
+  matchLink(
+    matchId: number,
+    competitionId: number,
+  ): Promise<string | undefined> {
+    return this.safely<string | undefined>(
+      `match ${matchId}`,
+      undefined,
+      async () => {
+        const tpIds = await this.read(
+          this.matchesQueries.listExternalIds(matchId, TP_EXTERNAL_SYSTEM_NAME),
         );
+        if (tpIds.length === 0) {
+          return undefined;
+        }
+        const slug = await this.competitionSlug(competitionId);
+        if (slug === undefined) {
+          return undefined;
+        }
         const base = this.config.getTpFrontendBaseUrl();
-        const urls = this.distinctUrls(
-          tpIds.map((tpId) => this.tournamentPaths.pageUrl(base, tpId)),
+        const urls = this.distinct(
+          tpIds.map((tpId) => this.matchPaths.pageUrl(base, slug, tpId)),
         );
         if (urls.length > 1) {
           this.logger.warn(
-            `Competition ${competitionId} has ${urls.length} different TP slugs; showing no TP link`,
+            `Match ${matchId} has ${urls.length} different TP UUIDs; showing no TP link`,
           );
         }
         return urls.length === 1 ? urls[0] : undefined;
@@ -77,12 +104,11 @@ export class TpLinksService {
       `team eras ${teamEraIds.join(', ')}`,
       new Map<number, string[]>(),
       async () => {
-        const rows = await this.databaseTimeout.run<TeamEraExternalIdRow[]>(
+        const rows = await this.read(
           this.teamsQueries.listTeamEraExternalIds(
             teamEraIds,
             TP_EXTERNAL_SYSTEM_NAME,
           ),
-          [],
         );
         const base = this.config.getTpFrontendBaseUrl();
         const urlsByTeamEra = new Map<number, string[]>();
@@ -101,7 +127,7 @@ export class TpLinksService {
           // UUID, so ordering the URLs orders them by UUID.
           links.set(
             teamEraId,
-            this.distinctUrls(urls).sort((a, b) => (a < b ? -1 : 1)),
+            this.distinct(urls).sort((a, b) => (a < b ? -1 : 1)),
           );
         }
         return links;
@@ -109,8 +135,42 @@ export class TpLinksService {
     );
   }
 
-  private distinctUrls(urls: readonly (string | undefined)[]): string[] {
-    return [...new Set(urls.filter((url) => url !== undefined))];
+  /** The competition's one TP slug; undefined, warned about, for several. */
+  private async competitionSlug(
+    competitionId: number,
+  ): Promise<string | undefined> {
+    const tpIds = await this.read(
+      this.competitionsQueries.listExternalIds(
+        competitionId,
+        TP_EXTERNAL_SYSTEM_NAME,
+      ),
+    );
+    const base = this.config.getTpFrontendBaseUrl();
+    // Only a slug has a tournament page, so this leaves out the numeric id.
+    const slugs = this.distinct(
+      tpIds.filter(
+        (tpId) => this.tournamentPaths.pageUrl(base, tpId) !== undefined,
+      ),
+    );
+    if (slugs.length > 1) {
+      this.logger.warn(
+        `Competition ${competitionId} has ${slugs.length} different TP slugs; showing no TP link`,
+      );
+    }
+    return slugs.length === 1 ? slugs[0] : undefined;
+  }
+
+  private distinct(values: readonly (string | undefined)[]): string[] {
+    return [...new Set(values.filter((value) => value !== undefined))];
+  }
+
+  /** `work`'s result; throws when it takes too long, for `safely` to log. */
+  private async read<T>(work: Promise<T[]>): Promise<T[]> {
+    const rows = await this.databaseTimeout.run<T[] | null>(work, null);
+    if (rows === null) {
+      throw new Error('Timed out reading the database');
+    }
+    return rows;
   }
 
   /** `work`'s result, or `fallback` (logged) when it fails. */

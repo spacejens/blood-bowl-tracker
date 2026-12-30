@@ -13,6 +13,7 @@ export function makeTpLinks(
   options: {
     teamEraLinks?: Map<number, string[]>;
     competitionLink?: string;
+    matchLink?: string;
   } = {},
 ): MockProxy<TpLinksService> {
   const tpLinks = mock<TpLinksService>();
@@ -20,5 +21,6 @@ export function makeTpLinks(
     options.teamEraLinks ?? new Map<number, string[]>(),
   );
   tpLinks.competitionLink.mockResolvedValue(options.competitionLink);
+  tpLinks.matchLink.mockResolvedValue(options.matchLink);
   return tpLinks;
 }

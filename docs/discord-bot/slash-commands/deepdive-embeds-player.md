@@ -284,7 +284,7 @@ era is recorded with a UUID TP roster id (TP does not open a roster page by a
 numeric id). A team era recorded with several different UUIDs gets one link
 per roster, ordered by UUID: `Show in TP: Roster A · Roster B` (nothing
 stored says which roster is which). It is left out when the lookup times out
-or fails, or when the description has no room left for all of it; it never
+or fails (either is logged), or when the description has no room left for all of it; it never
 shows only some of its links and never shortens another line.
 
 ## Button ordering

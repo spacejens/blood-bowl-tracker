@@ -34,8 +34,8 @@ bounties on one player at once still leave exactly one announcement.
   per roster, ordered by UUID: `Show in TP: Roster A · Roster B` (nothing
   stored says which roster is which). It is left out for a retired or dead
   player (TP's team page lists only current players) and when the lookup
-  fails or times out, and it is the first thing left out, whole, when the
-  message has no room for everything.
+  fails or times out (either is logged), and it is the first thing left out,
+  whole, when the message has no room for everything.
 - A photo of the player, under the heading. The admin attaches it to
   `/addbounty` or `/editbounty` (see [Bounty commands](slash-commands/bounties.md)).
 - One line per active bounty, oldest first: the amount, the paying team ("a
