@@ -237,6 +237,11 @@ export class NominationBallotsService {
     wanted: readonly RESTPostAPIChannelMessageJSONBody[],
   ): Promise<boolean> {
     const location = this.postLocation(ballot.messages);
+    // Before adding to a finished ballot, every part is edited, changed or
+    // not: posting into a deleted forum post would fail on every run.
+    const verify =
+      ballot.status === 'over' &&
+      wanted.length > (ballot.messages.at(-1)?.position ?? -1) + 1;
     const surplus: BallotMessage[] = [];
     const gone: BallotMessage[] = [];
     for (const message of ballot.messages) {
@@ -246,7 +251,7 @@ export class NominationBallotsService {
         continue;
       }
       const contentHash = this.hash(body);
-      if (contentHash === message.contentHash) {
+      if (contentHash === message.contentHash && !verify) {
         continue;
       }
       const edited = await this.channelMessages.editMessage(

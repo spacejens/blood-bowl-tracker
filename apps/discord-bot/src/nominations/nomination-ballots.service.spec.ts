@@ -468,6 +468,25 @@ describe('NominationBallotsService', () => {
       expect(records.markClosed).toHaveBeenCalledTimes(1);
     });
 
+    it('finds a deleted post before adding a part to unchanged ones', async () => {
+      await service.sync(never);
+      records.list.mockResolvedValue([
+        {
+          ...round,
+          status: 'over',
+          messages: records.setContentHash.mock.calls.map(
+            ([, contentHash], index) => message(index, contentHash),
+          ),
+        },
+      ]);
+      messages.build.mockReturnValue([body('one'), body('two'), body('three')]);
+      channelMessages.editMessage.mockResolvedValue(false);
+
+      await expect(service.sync(never)).resolves.toBe('done');
+
+      expect(channelMessages.postMessage).not.toHaveBeenCalled();
+    });
+
     it('says so but stays open until every link could be looked up', async () => {
       content.read
         .mockResolvedValueOnce(reading(true))
