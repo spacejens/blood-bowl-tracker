@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
 import { DiscordBotConfigModule } from '../discord-bot-config.module';
+import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
 import { FACT_TREE } from './fact-tree.token';
 import { CoachAverageToplistService } from './facts/coach-average-toplist.service';
 import { CoachToplistService } from './facts/coach-toplist.service';
@@ -61,6 +62,9 @@ describe('InsightsModule', () => {
     );
     expect(moduleRef.get(PlayerContextService)).toBeInstanceOf(
       PlayerContextService,
+    );
+    expect(moduleRef.get(EntityOptionDescriptionsService)).toBeInstanceOf(
+      EntityOptionDescriptionsService,
     );
     expect(moduleRef.get(FACT_TREE)).toBeDefined();
   });

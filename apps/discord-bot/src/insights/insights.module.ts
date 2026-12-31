@@ -37,6 +37,7 @@ import { DatabaseTimeoutService } from '../database-timeout.service';
 import { PlayerKillerInfoFormatterService } from '../deepdive/facts/player-killer-info-formatter.service';
 import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import { EntityComponentsService } from '../entity-components.service';
+import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
 import { ClockService } from '../shared/clock.service';
 import { DateButtonIdService } from '../shared/date-button-id.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
@@ -120,6 +121,7 @@ const GAME_DATA_MODULES = [
   providers: [
     DatabaseTimeoutService,
     EntityComponentsService,
+    EntityOptionDescriptionsService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,
     LeaderboardService,
@@ -175,6 +177,7 @@ const GAME_DATA_MODULES = [
     ...GAME_DATA_MODULES,
     DatabaseTimeoutService,
     EntityComponentsService,
+    EntityOptionDescriptionsService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,
     LeaderboardService,
