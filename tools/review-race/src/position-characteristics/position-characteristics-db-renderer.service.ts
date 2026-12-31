@@ -1,7 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import { DB, inArray, positionRulesSets } from '@blood-bowl-tracker/db';
 import { PLAYER_CHARACTERISTICS } from '@blood-bowl-tracker/domain-enums';
-import type { TableCell, TableRow } from '@blood-bowl-tracker/review-harness';
+import type { TableCell } from '@blood-bowl-tracker/review-harness';
 import {
   CharacteristicFormatService,
   HtmlService,
@@ -92,7 +92,7 @@ export class PositionCharacteristicsDbRendererService {
     // kept only as a defensive default for the Map lookup.
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
-    const rows: TableRow[] = unique
+    const rows = unique
       .entries()
       .filter(
         ([positionId]) =>

@@ -23,7 +23,7 @@ function stringField(value: unknown, key: string): string | undefined {
   if (typeof value !== 'object' || value === null || !(key in value)) {
     return undefined;
   }
-  const field: unknown = (value as Record<string, unknown>)[key];
+  const field = (value as Record<string, unknown>)[key];
   return typeof field === 'string' ? field : undefined;
 }
 

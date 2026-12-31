@@ -10,7 +10,7 @@ export class FactTreeNavigationService {
 
   resolvePath(tree: FactNode, path: string): FactNode | undefined {
     const segments = path.split('.').filter((segment) => segment.length > 0);
-    let current: FactNode = tree;
+    let current = tree;
     for (const segment of segments) {
       if (this.isLeaf(current)) {
         return undefined;

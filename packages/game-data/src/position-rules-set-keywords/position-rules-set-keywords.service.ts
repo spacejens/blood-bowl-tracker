@@ -152,7 +152,7 @@ export class PositionRulesSetKeywordsService {
     // `resultIds` is sized and indexed to `resolved` so the returned ids line
     // up positionally with `data.entries`, whether an entry was pre-existing
     // or newly inserted.
-    const resultIds: number[] = new Array<number>(resolved.length);
+    const resultIds = new Array<number>(resolved.length);
     const toInsert: { index: number; row: NewPositionRulesSetKeyword }[] = [];
     for (const [index, row] of resolved.entries()) {
       const existing = existingIdByKey.get(
