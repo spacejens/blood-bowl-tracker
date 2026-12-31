@@ -6,8 +6,6 @@ export interface Component {
   type: ComponentType;
   content?: string;
   components?: Component[];
-  custom_id?: string;
-  label?: string;
   items?: { media: { url: string } }[];
 }
 
@@ -17,22 +15,6 @@ export function texts(body: RESTPostAPIChannelMessageJSONBody): string[] {
   return (defined(container).components ?? [])
     .filter((component) => component.type === ComponentType.TextDisplay)
     .map((component) => component.content ?? '');
-}
-
-/** The custom ids of every button or select menu below the container. */
-export function linkIds(body: RESTPostAPIChannelMessageJSONBody): string[] {
-  const [, ...rows] = body.components as unknown as Component[];
-  return rows.flatMap((row) =>
-    (row.components ?? []).map((component) => component.custom_id ?? ''),
-  );
-}
-
-/** The labels of every button below the container. */
-export function linkLabels(body: RESTPostAPIChannelMessageJSONBody): string[] {
-  const [, ...rows] = body.components as unknown as Component[];
-  return rows.flatMap((row) =>
-    (row.components ?? []).map((component) => component.label ?? ''),
-  );
 }
 
 /** The types of the components inside the message's container, in order. */

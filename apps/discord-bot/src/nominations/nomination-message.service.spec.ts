@@ -1,10 +1,15 @@
 import { Test } from '@nestjs/testing';
-import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
+import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
 
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
-import { NumberFormatterService } from '../shared/number-formatter.service';
+import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
+} from '../entity-components-mock.test-helpers';
 import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import { GRIFF_CONTEXT, nominationDetail } from './nomination.test-helpers';
 import { NominationMessageService } from './nomination-message.service';
@@ -14,14 +19,15 @@ const NO_TP_URLS = { rosterUrls: [], matchUrl: undefined };
 
 describe('NominationMessageService', () => {
   let service: NominationMessageService;
+  let entityComponents: MockProxy<EntityComponentsService>;
 
   beforeEach(async () => {
+    entityComponents = cannedEntityComponents();
     const moduleRef = await Test.createTestingModule({
       providers: [
         NominationMessageService,
         NominationTextService,
-        EntityComponentsService,
-        NumberFormatterService,
+        { provide: EntityComponentsService, useValue: entityComponents },
         TpLinkLineService,
       ],
     }).compile();
@@ -57,20 +63,16 @@ describe('NominationMessageService', () => {
             },
           ],
         },
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              style: ButtonStyle.Primary,
-              label: 'Griff',
-              custom_id: `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}${nomination.playerId}`,
-              emoji: { name: '🎽' },
-            },
-          ],
-        },
+        ...CANNED_COMPONENTS,
       ],
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(
+        PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        String(nomination.playerId),
+        'Griff',
+      ),
+    ]);
   });
 
   it('leaves out a missing match and missing context', () => {

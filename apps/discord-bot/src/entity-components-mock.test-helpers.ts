@@ -1,10 +1,16 @@
+import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
+import { ButtonStyle, ComponentType } from 'discord.js';
 import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
+import type {
+  EntityComponentEntry,
+  EntityComponents,
+} from './entity-components.service';
 import { EntityComponentsService } from './entity-components.service';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
@@ -88,4 +94,56 @@ export function nullEntityComponents(): MockProxy<EntityComponentsService> {
     overflowNote: undefined,
   });
   return entityComponents;
+}
+
+/**
+ * What `cannedEntityComponents()` returns, for a spec to find again in the
+ * reply. Unrelated to the entries the service under test sends.
+ *
+ * Test-only. Do not import from production code.
+ */
+export const CANNED_COMPONENTS: EntityComponents['components'] = [
+  {
+    type: ComponentType.ActionRow,
+    components: [
+      {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        label: 'canned',
+        custom_id: 'canned',
+        emoji: STUB_BUTTON_EMOJI,
+      },
+    ],
+  },
+];
+
+/**
+ * An `EntityComponentsService` mock that returns `CANNED_COMPONENTS` and no
+ * overflow note, whatever entries it is given.
+ *
+ * Test-only. Do not import from production code.
+ */
+export function cannedEntityComponents(): MockProxy<EntityComponentsService> {
+  const entityComponents = entityComponentsMock();
+  entityComponents.buildEntityComponents.mockReturnValue({
+    components: CANNED_COMPONENTS,
+    overflowNote: undefined,
+  });
+  return entityComponents;
+}
+
+/** An entry a spec expects to be sent to `buildEntityComponents`. */
+export function componentEntry(
+  customIdPrefix: ButtonCustomIdPrefix,
+  entityId: string,
+  label: string,
+): EntityComponentEntry {
+  return { customIdPrefix, entityId, label };
+}
+
+/** The entries sent in the first call to a mock's `buildEntityComponents`. */
+export function sentEntries(
+  entityComponents: MockProxy<EntityComponentsService>,
+): EntityComponentEntry[] {
+  return defined(entityComponents.buildEntityComponents.mock.calls[0])[0];
 }

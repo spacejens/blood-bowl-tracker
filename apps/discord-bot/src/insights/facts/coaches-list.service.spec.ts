@@ -3,7 +3,6 @@ import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { CoachesQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -17,9 +16,11 @@ import { COACH_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids'
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   COACHES_LIST_NO_DATA_MESSAGE,
@@ -85,33 +86,18 @@ describe('CoachesListService.resolve', () => {
   });
 
   it('renders a coach with a deepdive button', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [{ id: 7, name: 'Roze Madder', teamCount: 3 }],
       entityComponents,
     );
     await expect(service.resolve(FACT_SCOPE_ALL_TIME)).resolves.toEqual({
       embeds: [{ title: 'Coaches', description: 'Roze Madder: 3 teams' }],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Roze Madder',
-              custom_id: `${COACH_BUTTON_CUSTOM_ID_PREFIX}7`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  COACH_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(COACH_BUTTON_CUSTOM_ID_PREFIX, '7', 'Roze Madder'),
+    ]);
   });
 
   it('sorts by name, then id, and uses the singular for exactly one team', async () => {

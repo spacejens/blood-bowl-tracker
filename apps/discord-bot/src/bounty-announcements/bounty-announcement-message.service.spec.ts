@@ -3,12 +3,18 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
 
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
+import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
+} from '../entity-components-mock.test-helpers';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import type { BountyAnnouncement } from './bounty-announcement-message.service';
@@ -17,7 +23,6 @@ import { BountyLinesService } from './bounty-lines.service';
 import type { Component } from './bounty-message.test-helpers';
 import {
   containerTypes,
-  linkIds,
   mediaUrls,
   texts,
 } from './bounty-message.test-helpers';
@@ -43,12 +48,14 @@ function bounty(overrides: Partial<ActivePlayerBounty>): ActivePlayerBounty {
 
 describe('BountyAnnouncementMessageService', () => {
   let service: BountyAnnouncementMessageService;
+  let entityComponents: MockProxy<EntityComponentsService>;
 
   beforeEach(async () => {
+    entityComponents = cannedEntityComponents();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BountyAnnouncementMessageService,
-        EntityComponentsService,
+        { provide: EntityComponentsService, useValue: entityComponents },
         NumberFormatterService,
         BountyLinesService,
         BountyPayerService,
@@ -133,9 +140,9 @@ describe('BountyAnnouncementMessageService', () => {
       '- **50,000 gp** from a mysterious stranger: Killed our thrower\n' +
         '- **50,000 gp** from Reavers: Killed our thrower',
     );
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
     ]);
   });
 
@@ -176,18 +183,18 @@ describe('BountyAnnouncementMessageService', () => {
     ]);
   });
 
-  it('links the player and each distinct paying team, once each', () => {
+  it('puts the links to the player and the paying teams below the container', () => {
     const body = build([
       bounty({ id: 1, payingTeamId: 4 }),
       bounty({ id: 2, payingTeamId: 5, payingTeamName: 'Bog Hoppers' }),
-      bounty({ id: 3, payingTeamId: 4 }),
     ]);
 
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}5`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '5', 'Bog Hoppers'),
     ]);
+    expect(body.components?.slice(1)).toEqual(CANNED_COMPONENTS);
   });
 
   describe('at the edge of the length limit', () => {
@@ -226,20 +233,15 @@ describe('BountyAnnouncementMessageService', () => {
   });
 
   it('adds the overflow note when not every link fits', () => {
-    const bounties = Array.from({ length: 130 }, (_, index) =>
-      bounty({
-        id: index + 1,
-        amount: 1,
-        reason: 'x',
-        payingTeamId: index + 100,
-        payingTeamName: `Team ${index}`,
-      }),
-    );
+    entityComponents.buildEntityComponents.mockReturnValue({
+      components: CANNED_COMPONENTS,
+      overflowNote: '…and 30 more without a link.',
+    });
 
-    const total = texts(build(bounties))[2];
+    const total = texts(build([bounty({ id: 1 }), bounty({ id: 2 })]))[2];
 
     expect(total).toBe(
-      '**Total: 130 gp** from 130 bounties\n…and 30 more without a link.',
+      '**Total: 100,000 gp** from 2 bounties\n…and 30 more without a link.',
     );
   });
 

@@ -848,7 +848,7 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
   it('renders the real scheduled match and killer wording', async () => {
     const realOnThisDate = mock<OnThisDateService>();
     const realDatabaseTimeout = mockDatabaseTimeout();
-    const realEntityComponents = nullEntityComponents();
+    const nullComponents = nullEntityComponents();
     const realLeaderboard = mock<LeaderboardService>();
     const realMonthDay = mock<MonthDayService>();
 
@@ -898,7 +898,7 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
         PlayerRowButtonService,
         { provide: OnThisDateService, useValue: realOnThisDate },
         { provide: DatabaseTimeoutService, useValue: realDatabaseTimeout },
-        { provide: EntityComponentsService, useValue: realEntityComponents },
+        { provide: EntityComponentsService, useValue: nullComponents },
         { provide: LeaderboardService, useValue: realLeaderboard },
         { provide: MonthDayService, useValue: realMonthDay },
         ScheduledMatchesSectionService,

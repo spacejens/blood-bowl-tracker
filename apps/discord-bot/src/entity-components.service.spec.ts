@@ -229,6 +229,21 @@ describe('EntityComponentsService', () => {
       'Different prefix',
     ]);
   });
+  it('keeps the order of the entries across kinds, minus duplicates', () => {
+    const { components } = service.buildEntityComponents([
+      ...entries(1, PLAYER_BUTTON_CUSTOM_ID_PREFIX, 2),
+      ...entries(2, TEAM_BUTTON_CUSTOM_ID_PREFIX, 4),
+      ...entries(1, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, 6),
+      ...entries(1, TEAM_BUTTON_CUSTOM_ID_PREFIX, 4),
+    ]);
+    const [row] = components as EntityButtonRow[];
+    expect(row?.components.map((button) => button.custom_id)).toEqual([
+      'deepdive:player:2',
+      'deepdive:team:4',
+      'deepdive:team:5',
+      'deepdive:star-player:6',
+    ]);
+  });
 
   it('still renders buttons at exactly 25 entries', () => {
     const { components, overflowNote } = service.buildEntityComponents(
@@ -454,7 +469,7 @@ describe('EntityComponentsService', () => {
   it('gives each destination type its own select-menu option emoji', () => {
     // 26+ entries forces the select-menu path, and each destination type then
     // gets its own menu. Discord caps a message at five action rows, so the
-    // eight types are checked in two batches rather than one.
+    // types are checked in batches.
     const batches: [ButtonCustomIdPrefix, string][][] = [
       [
         [ERA_BUTTON_CUSTOM_ID_PREFIX, '🕰️'],
@@ -467,6 +482,12 @@ describe('EntityComponentsService', () => {
         [RACE_BUTTON_CUSTOM_ID_PREFIX, '🧬'],
         [COMPETITION_BUTTON_CUSTOM_ID_PREFIX, '🏟️'],
         [TROPHY_BUTTON_CUSTOM_ID_PREFIX, '🏆'],
+      ],
+      [
+        [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, '⭐'],
+        [POSITION_BUTTON_CUSTOM_ID_PREFIX, '🏃'],
+        [LEAGUE_BUTTON_CUSTOM_ID_PREFIX, '🏛️'],
+        [ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX, '📅'],
       ],
     ];
     for (const cases of batches) {

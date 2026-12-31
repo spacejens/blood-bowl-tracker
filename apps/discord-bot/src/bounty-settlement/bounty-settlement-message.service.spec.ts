@@ -3,12 +3,11 @@ import type { SettledPlayerBounty } from '@blood-bowl-tracker/game-data-queries'
 import { Test } from '@nestjs/testing';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
 
 import { BountyLinesService } from '../bounty-announcements/bounty-lines.service';
 import {
   containerTypes,
-  linkIds,
-  linkLabels,
   mediaUrls,
   texts,
 } from '../bounty-announcements/bounty-message.test-helpers';
@@ -20,6 +19,11 @@ import {
 } from '../deepdive/button-custom-ids';
 import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import { EntityComponentsService } from '../entity-components.service';
+import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
+} from '../entity-components-mock.test-helpers';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import type { BountySettlement } from './bounty-settlement-message.service';
 import { BountySettlementMessageService } from './bounty-settlement-message.service';
@@ -48,12 +52,14 @@ function bounty(overrides: Partial<SettledPlayerBounty>): SettledPlayerBounty {
 
 describe('BountySettlementMessageService', () => {
   let service: BountySettlementMessageService;
+  let entityComponents: MockProxy<EntityComponentsService>;
 
   beforeEach(async () => {
+    entityComponents = cannedEntityComponents();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BountySettlementMessageService,
-        EntityComponentsService,
+        { provide: EntityComponentsService, useValue: entityComponents },
         NumberFormatterService,
         BountyLinesService,
         BountyPayerService,
@@ -98,18 +104,13 @@ describe('BountySettlementMessageService', () => {
         'Claimed by **Orc Crushers**, killed by Bruk.',
       ...LINES,
     ]);
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}9`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '9', 'Bruk'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '7', 'Orc Crushers'),
     ]);
-    expect(linkLabels(body)).toEqual([
-      'Grim',
-      'Bruk',
-      'Reavers',
-      'Orc Crushers',
-    ]);
+    expect(body.components?.slice(1)).toEqual(CANNED_COMPONENTS);
   });
 
   it('links a star player killer to the star player view, labelled with the star name', () => {
@@ -130,13 +131,12 @@ describe('BountySettlementMessageService', () => {
     expect(texts(body)[0]).toContain(
       'Claimed by **Orc Crushers**, killed by Morg.',
     );
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}6`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, '6', 'Morg n Thorg'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '7', 'Orc Crushers'),
     ]);
-    expect(linkLabels(body)[1]).toBe('Morg n Thorg');
   });
 
   it('names an unknown payer a mysterious stranger and links no team for it', () => {
@@ -148,9 +148,9 @@ describe('BountySettlementMessageService', () => {
     expect(texts(body)[1]).toBe(
       '- **50,000 gp** from a mysterious stranger: Killed our thrower',
     );
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '7', 'Orc Crushers'),
     ]);
   });
 
@@ -163,10 +163,10 @@ describe('BountySettlementMessageService', () => {
       '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
         'Claimed by **Orc Crushers**.',
     );
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}7`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '7', 'Orc Crushers'),
     ]);
   });
 
@@ -185,9 +185,9 @@ describe('BountySettlementMessageService', () => {
         'Grim is dead. The claimant is not yet known.',
       ...LINES,
     ]);
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
     ]);
   });
 

@@ -3,7 +3,6 @@ import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { ErasQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -17,10 +16,11 @@ import { ERA_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids';
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  type ObservableEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   ERAS_LIST_NO_DATA_MESSAGE,
@@ -60,10 +60,8 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromEras(
   eras: ErasQueriesService,
-  givenEntityComponents?: ObservableEntityComponents,
+  entityComponents: MockProxy<EntityComponentsService> = cannedEntityComponents(),
 ): Promise<ErasListService> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       ErasListService,
@@ -84,7 +82,7 @@ async function makeServiceFromEras(
 
 async function makeService(
   rows: EraRow[],
-  entityComponents?: ObservableEntityComponents,
+  entityComponents?: MockProxy<EntityComponentsService>,
 ): Promise<ErasListService> {
   const eras = mock<ErasQueriesService>();
   eras.listErasWithLeague.mockResolvedValue(rows);
@@ -100,7 +98,7 @@ describe('ErasListService.resolve', () => {
   });
 
   it('renders a single era with a deepdive button and no inline rules', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         {
@@ -122,26 +120,11 @@ describe('ErasListService.resolve', () => {
           description: 'Season 1 (Premier): 2020-01-01 – 2020-12-31',
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Season 1',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '1', 'Season 1'),
+    ]);
     expect(dateRangeFormatter.format).toHaveBeenCalledWith(
       '2020-01-01',
       '2020-12-31',
@@ -149,7 +132,7 @@ describe('ErasListService.resolve', () => {
   });
 
   it('renders an ongoing era with no end date as "present" and still attaches a deepdive button', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         {
@@ -171,31 +154,16 @@ describe('ErasListService.resolve', () => {
           description: 'Season 1 (Premier): 2020-01-01 – present',
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Season 1',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '1', 'Season 1'),
+    ]);
     expect(dateRangeFormatter.format).toHaveBeenCalledWith('2020-01-01', null);
   });
 
   it('lists all eras in flat chronological order across leagues, breaking ties by league then era name', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         // deliberately scrambled input order
@@ -289,115 +257,18 @@ describe('ErasListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'A Season 1',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'B Season 1',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'A Season 2',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'B Season 2',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Zeta',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Alpha',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}6`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Alpha',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}8`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Beta',
-              custom_id: `${ERA_BUTTON_CUSTOM_ID_PREFIX}7`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '1', 'A Season 1'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '2', 'B Season 1'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '3', 'A Season 2'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '4', 'B Season 2'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '5', 'Zeta'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '6', 'Alpha'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '8', 'Alpha'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '7', 'Beta'),
+    ]);
   });
 
   it('falls back to the stunned message when the era query times out', async () => {
