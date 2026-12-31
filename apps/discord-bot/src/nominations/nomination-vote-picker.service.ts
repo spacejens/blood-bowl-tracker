@@ -110,7 +110,7 @@ export class NominationVotePickerService {
     // to say which of the candidates that page holds.
     const placeholder =
       candidates.length > MENU_SIZE
-        ? this.text.optionText(names.join(' to '))
+        ? this.componentText.fitText(names.join(' to '), MAX_OPTION_TEXT_LENGTH)
         : 'Choose a player';
     const emoji = {
       name: this.entityComponents.getEmojiForPrefix(

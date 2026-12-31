@@ -152,9 +152,11 @@ describe('NominationVoteHandlerService', () => {
       chosenPlayerId: 8,
       page: 1,
     });
-    expect(descriptions.linesFor).toHaveBeenCalledWith([
-      { customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX, entityId: '7' },
-    ]);
+    // The click is already deferred, so the lookup gets the standard timeout.
+    expect(descriptions.linesFor).toHaveBeenCalledWith(
+      [{ customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX, entityId: '7' }],
+      2000,
+    );
   });
 
   it('turns the page', async () => {

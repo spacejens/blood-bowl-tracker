@@ -15,6 +15,7 @@ import type {
 } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
+import { DATABASE_TIMEOUT_MS } from '../database-timeout.service';
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
@@ -162,6 +163,8 @@ export class NominationVoteHandlerService implements OnModuleInit {
           customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(playerId),
         })),
+        // The click is deferred, so there is no reply window to fit in.
+        DATABASE_TIMEOUT_MS,
       )
     ).get(PLAYER_BUTTON_CUSTOM_ID_PREFIX);
     return this.picker.build({

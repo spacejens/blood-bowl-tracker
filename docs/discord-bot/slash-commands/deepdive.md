@@ -162,7 +162,7 @@ dropdown menus instead (one menu per linked entity type, 25 entries per menu,
 at most five menus per message), which raises the ceiling to 125 links. Each
 menu's placeholder names the kind of entry it holds, such as "Choose a
 player", with "(part 1 of 2)" added when one type needs several menus.
-Choosing an entry opens the same deepdive its button would have. If even that
+Choosing an entry opens the same deepdive its button would have. If even 125
 is not enough, the remaining items are still listed in the embed text and the
 description ends with a note counting the ones left without a link — the cap
 is visible rather than silent. See

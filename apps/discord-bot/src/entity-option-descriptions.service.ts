@@ -25,10 +25,11 @@ export type EntityOptionDescriptions = ReadonlyMap<
 >;
 
 /**
- * How long to wait for one lookup. `/insights` and `/deepdive` replies are not
- * deferred and have to land inside Discord's ~3 second window, and these lists
- * have already had one database guard of 2 seconds, so a slow lookup is given
- * up on early.
+ * How long to wait for one lookup, unless the caller says otherwise. `/insights`
+ * and `/deepdive` replies are not deferred and have to land inside Discord's ~3
+ * second window, and these lists have already had one database guard of 2
+ * seconds, so a slow lookup is given up on early. A caller that has deferred
+ * its reply can afford to wait longer.
  */
 const OPTION_LINES_TIMEOUT_MS = 800;
 
@@ -61,13 +62,14 @@ export class EntityOptionDescriptionsService {
 
   async linesFor(
     targets: readonly EntityOptionTarget[],
+    timeoutMs: number = OPTION_LINES_TIMEOUT_MS,
   ): Promise<EntityOptionDescriptions> {
     const kinds = Map.groupBy(targets, (target) => target.customIdPrefix);
     const lines = [...kinds].flatMap(([prefix, group]) => {
       const lookup = this.lookups.get(prefix);
       return lookup === undefined
         ? []
-        : [this.linesOfKind(prefix, lookup(this.ids(group)))];
+        : [this.linesOfKind(prefix, lookup(this.ids(group)), timeoutMs)];
     });
     return new Map(await Promise.all(lines));
   }
@@ -79,11 +81,12 @@ export class EntityOptionDescriptionsService {
   private async linesOfKind(
     prefix: ButtonCustomIdPrefix,
     lookup: Promise<Map<number, string>>,
+    timeoutMs: number,
   ): Promise<[ButtonCustomIdPrefix, ReadonlyMap<string, string>]> {
     const lines = await this.databaseTimeout.run(
       lookup,
       new Map<number, string>(),
-      OPTION_LINES_TIMEOUT_MS,
+      timeoutMs,
     );
     return [
       prefix,

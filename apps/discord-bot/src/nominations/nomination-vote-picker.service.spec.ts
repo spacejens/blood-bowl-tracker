@@ -183,6 +183,19 @@ describe('NominationVotePickerService', () => {
     expect(defined(menu.placeholder).length).toBeLessThanOrEqual(150);
   });
 
+  it('cuts a placeholder like the option labels', () => {
+    const [row] = rows(
+      request(0, {
+        candidates: candidates(26).map((candidate) => ({
+          ...candidate,
+          playerName: '🏈'.repeat(60),
+        })),
+      }),
+    );
+
+    expect(row?.components[0]?.placeholder).toBe(`${'🏈'.repeat(49)}…`);
+  });
+
   it('cuts a second line to what a menu allows', () => {
     const [row] = rows(
       request(0, {

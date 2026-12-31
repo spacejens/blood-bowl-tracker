@@ -111,11 +111,6 @@ describe('NominationTextService', () => {
     );
   });
 
-  it('cuts a menu text to what Discord allows', () => {
-    expect(service.optionText('x'.repeat(100))).toBe('x'.repeat(100));
-    expect(service.optionText('x'.repeat(101))).toBe(`${'x'.repeat(99)}…`);
-  });
-
   it('places a player by position and team', () => {
     expect(service.playerContext(GRIFF_CONTEXT)).toBe(
       'Blitzer, Reikland Reavers',
