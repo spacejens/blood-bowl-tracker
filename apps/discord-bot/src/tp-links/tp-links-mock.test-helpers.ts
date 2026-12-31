@@ -17,10 +17,17 @@ export function makeTpLinks(
   } = {},
 ): MockProxy<TpLinksService> {
   const tpLinks = mock<TpLinksService>();
-  tpLinks.teamEraLinks.mockResolvedValue(
-    options.teamEraLinks ?? new Map<number, string[]>(),
-  );
+  const teamEraLinks = options.teamEraLinks ?? new Map<number, string[]>();
+  tpLinks.teamEraLinks.mockResolvedValue(teamEraLinks);
+  tpLinks.lookUpTeamEraLinks.mockResolvedValue({
+    links: teamEraLinks,
+    failed: false,
+  });
   tpLinks.competitionLink.mockResolvedValue(options.competitionLink);
   tpLinks.matchLink.mockResolvedValue(options.matchLink);
+  tpLinks.lookUpMatchLinks.mockResolvedValue({
+    links: new Map(),
+    failed: false,
+  });
   return tpLinks;
 }

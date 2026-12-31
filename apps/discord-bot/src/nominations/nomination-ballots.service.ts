@@ -9,8 +9,9 @@ import type { RESTPostAPIChannelMessageJSONBody } from 'discord.js';
 
 import { DiscordBotConfigService } from '../discord-bot-config.service';
 import { ClockService } from '../shared/clock.service';
+import type { BallotReading } from './nomination-ballot-content.service';
 import { NominationBallotContentService } from './nomination-ballot-content.service';
-import type { BallotContent } from './nomination-ballot-message.service';
+import type { BallotEnding } from './nomination-ballot-message.service';
 import { NominationBallotMessageService } from './nomination-ballot-message.service';
 import { NominationDebugReporterService } from './nomination-debug-reporter.service';
 
@@ -20,23 +21,22 @@ export type BallotsOutcome = 'done' | 'failed';
 const MS_PER_HOUR = 60 * 60 * 1000;
 
 /** One ballot being worked on. */
-interface BallotJob {
+interface BallotJob extends BallotReading {
   ballot: Ballot;
-  content: BallotContent;
   channelId: string;
   shouldStop: () => boolean;
 }
 
-/** Where a ballot's posting goes on from, and which deadline it shows. */
+/** Where a ballot's posting goes on from, and how the ballot ends. */
 interface PostingPlan {
   standing: readonly BallotMessage[];
-  deadline: () => Date;
+  ending: () => BallotEnding;
 }
 
-/** What posting did; without `endsAt` it was cut short by a shutdown. */
+/** What posting did; without `ending` it was cut short by a shutdown. */
 interface PostingResult {
   posted: BallotMessage[];
-  endsAt: Date | undefined;
+  ending: BallotEnding | undefined;
 }
 
 /** Posting failed after some parts were posted. */
@@ -61,6 +61,10 @@ class BallotPostingError extends Error {
  * A round starts, with its deadline, only once its ballot is posted in full. A
  * ballot that cannot be is taken down and posted from the start by a later run.
  * A round without candidates gets no ballot and does not start.
+ *
+ * A failed lookup of links to TP holds up neither the ballot nor its round: the
+ * ballot goes without those links, and the outcome is `failed` so that a run
+ * soon restores them. Until then the ballot of a finished round stays open.
  *
  * `NominationAnnouncementsService`, which calls this, takes turns. Should two
  * runs overlap all the same, only one can store a given part, and the other
@@ -110,8 +114,12 @@ export class NominationBallotsService {
         break;
       }
       try {
-        const content = await this.content.read(ballot);
-        await this.syncOne({ ballot, content, channelId, shouldStop });
+        const reading = await this.content.read(ballot);
+        if (reading.tpLookupFailed) {
+          // Logged by the lookup. Trying again soon restores the links.
+          outcome = 'failed';
+        }
+        await this.syncOne({ ballot, ...reading, channelId, shouldStop });
       } catch (error) {
         outcome = 'failed';
         this.errorLog.logError(
@@ -146,7 +154,10 @@ export class NominationBallotsService {
     try {
       result = await this.postRest(job, {
         standing: [],
-        deadline: () => this.deadlineFromNow(ballot),
+        ending: () => ({
+          status: 'running',
+          endsAt: this.deadlineFromNow(ballot),
+        }),
       });
     } catch (error) {
       if (error instanceof BallotPostingError) {
@@ -154,23 +165,25 @@ export class NominationBallotsService {
       }
       throw error;
     }
-    if (result.endsAt === undefined) {
+    if (result.ending?.status !== 'running') {
       return;
     }
-    if (!(await this.records.start(ballot, result.endsAt))) {
+    const { endsAt } = result.ending;
+    if (!(await this.records.start(ballot, endsAt))) {
       // The round moved on meanwhile. The next run, soon after a failure,
       // brings what was posted in line with that.
       throw new Error('The round was no longer waiting for its ballot');
     }
     this.logger.log(
-      `Posted the ${ballot.round} ballot for competition ${ballot.competitionId}; voting ends ${result.endsAt.toISOString()}`,
+      `Posted the ${ballot.round} ballot for competition ${ballot.competitionId}; voting ends ${endsAt.toISOString()}`,
     );
   }
 
   private async updateRunning(job: BallotJob, endsAt: Date): Promise<void> {
     const { ballot, content, channelId, shouldStop } = job;
-    const wanted = this.messages.build(content, { status: 'running', endsAt });
-    const deadline = () => endsAt;
+    const running: BallotEnding = { status: 'running', endsAt };
+    const wanted = this.messages.build(content, running);
+    const ending = () => running;
     // A gap is left when two runs overlapped on the same ballot.
     const hasGap = ballot.messages.some(
       (message, index) => message.position !== index,
@@ -181,34 +194,54 @@ export class NominationBallotsService {
       }
       // Posting only the missing part would put the parts out of order.
       await this.takeDown(channelId, ballot.messages);
-      await this.postRest(job, { standing: [], deadline });
+      await this.postRest(job, { standing: [], ending });
       return;
     }
     await this.postRest(job, {
       standing: ballot.messages.slice(0, wanted.length),
-      deadline,
+      ending,
     });
   }
 
   private async close(job: BallotJob): Promise<void> {
-    await this.editChanged(
+    const over: BallotEnding = { status: 'over' };
+    const intact = await this.editChanged(
       job,
-      this.messages.build(job.content, { status: 'over' }),
+      this.messages.build(job.content, over),
     );
-    await this.records.markClosed(job.ballot, this.clock.now());
+    // Restored links, or a layout that changed since it was posted, can need
+    // more parts than it has. One that lost a part by hand gets no new ones.
+    if (intact && job.ballot.messages.length > 0) {
+      const { ending } = await this.postRest(job, {
+        standing: job.ballot.messages,
+        ending: () => over,
+      });
+      if (ending === undefined) {
+        return;
+      }
+    }
+    // A closed ballot is never edited again, so its links must be there first.
+    if (!job.tpLookupFailed) {
+      await this.records.markClosed(job.ballot, this.clock.now());
+    }
   }
 
   /**
    * Edits the messages that show something else than `wanted` and deletes those
-   * beyond it. False when a message of a running ballot turned out to have been
-   * deleted: it is then to be posted again. A finished ballot just loses the
-   * message.
+   * beyond it. False when a message turned out to have been deleted: a running
+   * ballot is then to be posted again. A finished ballot just loses the
+   * message, once no further check is needed to restore links.
    */
   private async editChanged(
-    { ballot, channelId }: BallotJob,
+    { ballot, channelId, tpLookupFailed }: BallotJob,
     wanted: readonly RESTPostAPIChannelMessageJSONBody[],
   ): Promise<boolean> {
     const location = this.postLocation(ballot.messages);
+    // Before adding to a finished ballot, every part is edited, changed or
+    // not: posting into a deleted forum post would fail on every run.
+    const verify =
+      ballot.status === 'over' &&
+      wanted.length > (ballot.messages.at(-1)?.position ?? -1) + 1;
     const surplus: BallotMessage[] = [];
     const gone: BallotMessage[] = [];
     for (const message of ballot.messages) {
@@ -218,7 +251,7 @@ export class NominationBallotsService {
         continue;
       }
       const contentHash = this.hash(body);
-      if (contentHash === message.contentHash) {
+      if (contentHash === message.contentHash && !verify) {
         continue;
       }
       const edited = await this.channelMessages.editMessage(
@@ -236,11 +269,13 @@ export class NominationBallotsService {
     // Together, so they go from the end and a failure leaves no gap.
     await this.takeDown(channelId, surplus, location.postId);
     // Only now: the first message's id is needed to find the others in a
-    // forum post, also in a later run if an edit above failed.
-    for (const { id } of gone.toReversed()) {
-      await this.records.markRemoved(id, this.clock.now());
+    // forum post, also in a later run if an edit above or a TP lookup failed.
+    if (!tpLookupFailed) {
+      for (const { id } of gone.toReversed()) {
+        await this.records.markRemoved(id, this.clock.now());
+      }
     }
-    return true;
+    return gone.length === 0;
   }
 
   /**
@@ -250,23 +285,21 @@ export class NominationBallotsService {
    */
   private async postRest(
     { ballot, content, channelId, shouldStop }: BallotJob,
-    { standing, deadline }: PostingPlan,
+    { standing, ending }: PostingPlan,
   ): Promise<PostingResult> {
     const posted: BallotMessage[] = [];
     const title = this.messages.title(ballot);
-    let endsAt = deadline();
-    for (let position = standing.length; ; position++) {
-      const candidate = deadline();
-      const body = this.messages
-        .build(content, { status: 'running', endsAt: candidate })
-        .at(position);
+    let shown = ending();
+    for (let position = (standing.at(-1)?.position ?? -1) + 1; ; position++) {
+      const candidate = ending();
+      const body = this.messages.build(content, candidate).at(position);
       if (body === undefined) {
-        return { posted, endsAt };
+        return { posted, ending: shown };
       }
       if (shouldStop()) {
-        return { posted, endsAt: undefined };
+        return { posted, ending: undefined };
       }
-      endsAt = candidate;
+      shown = candidate;
       const location = this.postLocation([...standing, ...posted]);
       try {
         const discordMessageId = await this.channelMessages.postMessage(

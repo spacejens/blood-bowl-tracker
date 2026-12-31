@@ -365,4 +365,122 @@ describe('TpLinksService', () => {
       },
     );
   });
+
+  describe('lookUpTeamEraLinks', () => {
+    it('tells that nothing failed when there is no link', async () => {
+      teams.listTeamEraExternalIds.mockResolvedValue([]);
+
+      await expect(service.lookUpTeamEraLinks([5])).resolves.toEqual({
+        links: new Map(),
+        failed: false,
+      });
+    });
+
+    it('tells that the lookup failed', async () => {
+      teams.listTeamEraExternalIds.mockRejectedValue(new Error('boom'));
+
+      await expect(service.lookUpTeamEraLinks([5])).resolves.toEqual({
+        links: new Map(),
+        failed: true,
+      });
+      expect(errorLog.logError).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('lookUpMatchLinks', () => {
+    const error = new Error('boom');
+    const linkA = `${BASE}tloegbbl-sasong-30/match/${UUID_A}`;
+    const linkB = `${BASE}tloegbbl-sasong-30/match/${UUID_B}`;
+
+    beforeEach(() => {
+      matches.listExternalIds
+        .mockResolvedValueOnce([UUID_A])
+        .mockResolvedValueOnce([UUID_B]);
+      competitions.listExternalIds.mockResolvedValue(['tloegbbl-sasong-30']);
+    });
+
+    it('links every match, reading the slug once', async () => {
+      await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
+        links: new Map([
+          [9, linkA],
+          [10, linkB],
+        ]),
+        failed: false,
+      });
+      expect(matches.listExternalIds.mock.calls).toEqual([
+        [9, 'tourplay.net'],
+        [10, 'tourplay.net'],
+      ]);
+      expect(competitions.listExternalIds).toHaveBeenCalledTimes(1);
+    });
+
+    it('warns once about an ambiguous competition, which is no failure', async () => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      competitions.listExternalIds.mockResolvedValue(['slug-a', 'slug-b']);
+
+      await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
+        links: new Map(),
+        failed: false,
+      });
+      expect(warn.mock.calls).toEqual([
+        ['Competition 7 has 2 different TP slugs; showing no TP link'],
+      ]);
+    });
+
+    it('does not count an ambiguous match, or one without a TP id, as failed', async () => {
+      vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      matches.listExternalIds.mockReset();
+      matches.listExternalIds
+        .mockResolvedValueOnce([UUID_A, UUID_B])
+        .mockResolvedValueOnce([]);
+
+      await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
+        links: new Map(),
+        failed: false,
+      });
+    });
+
+    it('stops at the first failed lookup, keeping the matches linked so far', async () => {
+      matches.listExternalIds.mockReset();
+      matches.listExternalIds
+        .mockResolvedValueOnce([UUID_A])
+        .mockRejectedValueOnce(error);
+
+      await expect(service.lookUpMatchLinks([9, 10, 11], 7)).resolves.toEqual({
+        links: new Map([[9, linkA]]),
+        failed: true,
+      });
+      expect(matches.listExternalIds).toHaveBeenCalledTimes(2);
+      expect(errorLog.logError.mock.calls).toEqual([
+        [
+          expect.anything(),
+          'Failed to look up the TP links of match 10',
+          error,
+        ],
+      ]);
+    });
+
+    it('looks up no further match after a failed slug lookup', async () => {
+      competitions.listExternalIds.mockRejectedValue(error);
+
+      await expect(service.lookUpMatchLinks([9, 10], 7)).resolves.toEqual({
+        links: new Map(),
+        failed: true,
+      });
+      expect(matches.listExternalIds).toHaveBeenCalledTimes(1);
+      expect(errorLog.logError.mock.calls).toEqual([
+        [expect.anything(), 'Failed to look up the TP links of match 9', error],
+      ]);
+    });
+
+    it('asks nothing for no matches', async () => {
+      await expect(service.lookUpMatchLinks([], 7)).resolves.toEqual({
+        links: new Map(),
+        failed: false,
+      });
+      expect(competitions.listExternalIds).not.toHaveBeenCalled();
+    });
+  });
 });

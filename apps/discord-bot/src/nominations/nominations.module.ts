@@ -22,6 +22,7 @@ import { NominationPostsModule } from './nomination-posts.module';
 import { NominationStageCheckService } from './nomination-stage-check.service';
 import { NominationStageTimerService } from './nomination-stage-timer.service';
 import { NominationTextModule } from './nomination-text.module';
+import { NominationTpLinksModule } from './nomination-tp-links.module';
 import { NominationVoteCloserService } from './nomination-vote-closer.service';
 import { SeasonLeaderNominationsService } from './season-leader-nominations.service';
 import { SeasonLeaderReasonService } from './season-leader-reason.service';
@@ -45,6 +46,7 @@ import { SeasonLeaderReasonService } from './season-leader-reason.service';
     NominationsQueriesModule,
     PlayerContextNamesModule,
     NominationTextModule,
+    NominationTpLinksModule,
   ],
   providers: [
     NominationStageCheckService,

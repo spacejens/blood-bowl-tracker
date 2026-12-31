@@ -13,7 +13,8 @@ import { TpLinkLineService } from './tp-link-line.service';
 import { TpLinksService } from './tp-links.service';
 
 /**
- * "Show in TP" links for deepdives, bounty announcements and nomination posts.
+ * Links to TP for deepdives, bounty announcements, nomination posts and Season
+ * MVP ballots.
  * `DiscordBotConfigService` comes from the `@Global()` config module;
  * `DatabaseTimeoutService` and `ErrorLogService` are stateless and
  * dependency-free, so they are provided here.

@@ -10,19 +10,16 @@ import type { NominationDetail } from '@blood-bowl-tracker/game-data-queries';
 import {
   NominationsQueriesService,
   PlayerContextNamesService,
-  PlayerDeathService,
-  PlayersQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
-import { DatabaseTimeoutService } from '../database-timeout.service';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
-import { PlayerTpLinkEligibilityService } from '../tp-links/player-tp-link-eligibility.service';
 import type { TpRosterAndMatchUrls } from '../tp-links/tp-link-line.service';
 import { TpLinksService } from '../tp-links/tp-links.service';
 import { NominationMessageService } from './nomination-message.service';
 import { NominationTextService } from './nomination-text.service';
+import { PlayerRosterUrlsService } from './player-roster-urls.service';
 
 /**
  * How the nominations channel followed a stored change: `updated` (it is in
@@ -78,11 +75,8 @@ export class NominationPostsService {
     private readonly message: NominationMessageService,
     private readonly text: NominationTextService,
     private readonly errorLog: ErrorLogService,
-    private readonly players: PlayersQueriesService,
-    private readonly playerDeath: PlayerDeathService,
-    private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly tpLinks: TpLinksService,
-    private readonly tpEligibility: PlayerTpLinkEligibilityService,
+    private readonly playerRosterUrls: PlayerRosterUrlsService,
   ) {}
 
   /** The caller has checked that the player and match may be nominated. */
@@ -151,52 +145,13 @@ export class NominationPostsService {
   private async tpUrls(
     nomination: NominationDetail,
   ): Promise<TpRosterAndMatchUrls> {
-    const [rosterUrls, matchUrl] = await Promise.all([
-      this.rosterUrls(nomination.playerId),
+    const [rosters, matchUrl] = await Promise.all([
+      this.playerRosterUrls.forPlayer(nomination.playerId),
       nomination.matchId === null
         ? undefined
         : this.tpLinks.matchLink(nomination.matchId, nomination.competitionId),
     ]);
-    return { rosterUrls, matchUrl };
-  }
-
-  /** The player's team roster pages; none when TP does not list the player. */
-  private async rosterUrls(playerId: number): Promise<readonly string[]> {
-    const teamEraId = await this.teamEraOnTp(playerId);
-    return teamEraId === undefined
-      ? []
-      : ((await this.tpLinks.teamEraLinks([teamEraId])).get(teamEraId) ?? []);
-  }
-
-  /**
-   * The player's team era while the player is on its TP team page. A failed
-   * or timed out lookup is logged and gives undefined.
-   */
-  private async teamEraOnTp(playerId: number): Promise<number | undefined> {
-    try {
-      const player = await this.databaseTimeout.runOrThrow(
-        this.players.findById(playerId),
-      );
-      if (player === undefined) {
-        return undefined;
-      }
-      const killer = await this.databaseTimeout.runOrThrow(
-        this.playerDeath.getKillerInfo(playerId),
-      );
-      return this.tpEligibility.isOnTpTeamPage({
-        status: player.status,
-        deathRecorded: killer !== undefined,
-      })
-        ? player.teamEraId
-        : undefined;
-    } catch (error) {
-      this.errorLog.logError(
-        this.logger,
-        `Failed to look up whether player ${playerId} is on a TP roster`,
-        error,
-      );
-      return undefined;
-    }
+    return { rosterUrls: rosters.links, matchUrl };
   }
 
   /**

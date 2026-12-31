@@ -17,14 +17,17 @@ export interface TpRosterAndMatchUrls {
 }
 
 const LINK_TEXT = 'Show in TP';
-const SEPARATOR = ' · ';
+const IN_TP = ' in TP';
+/** Between links on one line, and between a line's text and its link. */
+export const TP_LINK_SEPARATOR = ' · ';
 const ALPHABET_LENGTH = 26;
 const LETTER_A_CODE = 'A'.charCodeAt(0);
 
 /**
- * The text of a "Show in TP" link and where it goes: always last, and only
+ * The text of links to TP. A "Show in TP" line always goes last, and only
  * when it fits, so it is the first thing left out when space runs out. A
- * line of several links is kept or left out whole. A team era with several
+ * line of several links is kept or left out whole. Links within other text
+ * name TP themselves instead (`Roster in TP`). A team era with several
  * TP rosters gets one link per roster; nothing stored says which roster is
  * which, so they are told apart by letters (A, B, ..., Z, AA, AB, ...) in
  * the order given. Pure and dependency-free.
@@ -59,6 +62,21 @@ export class TpLinkLineService {
       ...(matchUrl === undefined ? [] : [`[Match](${matchUrl})`]),
     ];
     return parts.length === 0 ? undefined : this.line(parts);
+  }
+
+  /**
+   * `[Roster in TP](u)`, or `[Roster A in TP](u1) · [Roster B in TP](u2)` for
+   * several, to end a line of other text.
+   */
+  rosterInTp(urls: readonly string[]): string | undefined {
+    return urls.length === 0
+      ? undefined
+      : this.rosterParts(urls, IN_TP).join(TP_LINK_SEPARATOR);
+  }
+
+  /** `[Match in TP](u)`, to end a line of other text. */
+  matchInTp(url: string | undefined): string | undefined {
+    return url === undefined ? undefined : `[Match${IN_TP}](${url})`;
   }
 
   /**
@@ -107,14 +125,16 @@ export class TpLinkLineService {
   }
 
   /** One link per roster page, lettered when there are several. */
-  private rosterParts(urls: readonly string[]): string[] {
+  private rosterParts(urls: readonly string[], suffix = ''): string[] {
     return urls.length === 1
-      ? urls.map((url) => `[Roster](${url})`)
-      : urls.map((url, index) => `[Roster ${this.letters(index)}](${url})`);
+      ? urls.map((url) => `[Roster${suffix}](${url})`)
+      : urls.map(
+          (url, index) => `[Roster ${this.letters(index)}${suffix}](${url})`,
+        );
   }
 
   private line(parts: readonly string[]): string {
-    return `${LINK_TEXT}: ${parts.join(SEPARATOR)}`;
+    return `${LINK_TEXT}: ${parts.join(TP_LINK_SEPARATOR)}`;
   }
 
   /** The spreadsheet-column letters of a 0-based index: A … Z, AA, AB, …. */

@@ -3,6 +3,8 @@ import type {
   PlayerContextNames,
 } from '@blood-bowl-tracker/game-data-queries';
 
+import type { BallotNomination } from './nomination-ballot-layout.service';
+
 /** A nomination not about any one match, with whatever a test overrides. */
 export function nominationDetail(
   overrides: Partial<NominationDetail> = {},
@@ -30,3 +32,10 @@ export const GRIFF_CONTEXT: PlayerContextNames = {
   eraName: 'BB2020',
   coachName: 'Roze-El',
 };
+
+/** A nomination on a ballot, linking to no match unless a test says so. */
+export function ballotNomination(
+  overrides: Partial<BallotNomination> = {},
+): BallotNomination {
+  return { ...nominationDetail(), matchUrl: undefined, ...overrides };
+}
