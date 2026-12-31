@@ -89,6 +89,7 @@ export type {
   StarPlayerDistinctTeamsHiredCount,
   StarPlayerHire,
   StarPlayerHireCount,
+  StarPlayerHireTotals,
   StarPlayerIdentity,
 } from './players/star-players.service';
 export { StarPlayersService } from './players/star-players.service';

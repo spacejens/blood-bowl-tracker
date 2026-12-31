@@ -40,7 +40,10 @@ totals behind the `/insights` bounty toplists) and `SppInMatchService` (SPP
 gained per player, or per team, in a single match, and players ranked by how
 many matches they gained SPP in, see [star player
 points](../database/star-player-points.md)). `SppToplistService` ranks players
-by SPP earned within a competition or match category. `src/advancements/` holds
+by SPP earned within a competition or match category.
+`StarPlayersService` reads star players by their position: who hired them and
+how often, including the hire totals shown on star player dropdown options.
+`src/advancements/` holds
 what the player deepdive shows about advancements:
 `CharacteristicAdvancementsQueriesService` (characteristic increases),
 `PlayerPricingModelService` (how the player's era prices advancements) and

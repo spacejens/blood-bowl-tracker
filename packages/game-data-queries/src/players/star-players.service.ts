@@ -9,6 +9,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   players,
   positions,
   races,
@@ -70,6 +71,15 @@ export interface StarPlayerDistinctTeamsHiredCount {
   positionId: number;
   name: string;
   count: number;
+}
+
+/**
+ * How often one star has been hired and by how many distinct teams, across
+ * every era. Both are 0 for a star nobody has hired.
+ */
+export interface StarPlayerHireTotals {
+  hireCount: number;
+  teamCount: number;
 }
 
 /**
@@ -252,5 +262,41 @@ export class StarPlayersService {
       .groupBy(positions.id, positions.name)
       .orderBy(desc(countDistinct(teams.id)), asc(positions.name))
       .limit(limit);
+  }
+
+  /**
+   * Hire totals for a batch of stars, keyed by position id. The hires are
+   * outer joined, so a star nobody has hired is reported with zeros, while an
+   * id that is no star position is left out. An empty id list short-circuits
+   * rather than issuing an empty `inArray`.
+   */
+  async getHireTotalsByPositionIds(
+    positionIds: number[],
+  ): Promise<Map<number, StarPlayerHireTotals>> {
+    if (positionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({
+        positionId: positions.id,
+        hireCount: count(players.id),
+        teamCount: countDistinct(teamEras.teamId),
+      })
+      .from(positions)
+      .leftJoin(players, eq(players.positionId, positions.id))
+      .leftJoin(teamEras, eq(teamEras.id, players.teamEraId))
+      .where(
+        and(
+          inArray(positions.id, positionIds),
+          eq(positions.isStarPlayer, true),
+        ),
+      )
+      .groupBy(positions.id);
+    return new Map(
+      rows.map(({ positionId, hireCount, teamCount }) => [
+        positionId,
+        { hireCount, teamCount },
+      ]),
+    );
   }
 }
