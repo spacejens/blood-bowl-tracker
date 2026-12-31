@@ -5,7 +5,7 @@ import { GameEventOriginContextService } from '@blood-bowl-tracker/game-events';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { NestMiddleware } from '@nestjs/common';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isDefinedError } from '@orpc/server';
+import { ORPCError } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/node';
 
 import { ApiTokenAuthService } from './api-token-auth.service';
@@ -34,11 +34,11 @@ export class RpcMiddleware implements NestMiddleware {
             return await opts.next();
           } catch (err) {
             const location = `${opts.request.method} ${opts.request.url.pathname}`;
-            if (isDefinedError(err)) {
+            if (err instanceof ORPCError && err.defined) {
               // Defined errors (e.g. CONFLICT) are expected business
               // outcomes, not bugs — warn with the message, no stack.
               this.logger.warn(
-                `Defined error handling RPC request ${location}: ${(err as Error).message}`,
+                `Defined error handling RPC request ${location}: ${err.message}`,
               );
             } else {
               this.errorLog.logError(

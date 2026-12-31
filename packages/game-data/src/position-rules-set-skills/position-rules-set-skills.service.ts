@@ -206,7 +206,7 @@ export class PositionRulesSetSkillsService {
     // `resultIds` is sized and indexed to `resolved` so the returned ids
     // line up positionally with `data.entries`, regardless of which entries
     // were pre-existing, updated, or newly inserted.
-    const resultIds: number[] = new Array<number>(resolved.length);
+    const resultIds = new Array<number>(resolved.length);
     const toInsert: { index: number; row: NewPositionRulesSetSkill }[] = [];
     const toUpdate: { id: number; attributeValue: string | null }[] = [];
     for (const [index, row] of resolved.entries()) {

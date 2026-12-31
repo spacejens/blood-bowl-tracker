@@ -163,7 +163,7 @@ describe('TpCompetitionsImportService', () => {
 
   it('sends the scheduled date of an unplayed match, and no date for one with none', async () => {
     const unplayed = (id: string, scheduledDate?: Date): TpMatch => {
-      const match: TpMatch = tpMatch(id, '2026-01-10');
+      const match = tpMatch(id, '2026-01-10');
       delete match.playedDate;
       delete match.winner;
       if (scheduledDate !== undefined) {

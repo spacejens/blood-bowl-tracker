@@ -1,4 +1,4 @@
-import type { TableCell, TableRow } from '@blood-bowl-tracker/review-harness';
+import type { TableCell } from '@blood-bowl-tracker/review-harness';
 import { HtmlService } from '@blood-bowl-tracker/review-harness';
 import { Injectable } from '@nestjs/common';
 
@@ -173,7 +173,7 @@ export class RaceIdentityRawRendererService {
     }
     const agrees = this.names.agree(bblName, tpName);
     const cells: TableCell[] = [bblName, tpName, agrees ? 'agree' : 'MISMATCH'];
-    const row: TableRow = agrees ? cells : this.html.highlight(cells, [2]);
+    const row = agrees ? cells : this.html.highlight(cells, [2]);
     return (
       this.html.subheading('BBL / TP name agreement') +
       this.html.table(['BBL name', 'TP name', 'Verdict'], [row])

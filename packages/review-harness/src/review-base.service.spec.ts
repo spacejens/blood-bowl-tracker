@@ -11,7 +11,7 @@ import { HtmlService } from './html.service';
 import { ReportBuilderBase } from './report-builder-base.service';
 import { ReportWriterService } from './report-writer.service';
 import type { Sampled } from './review.types';
-import type { ReviewOutcome, ReviewSampler } from './review-base.service';
+import type { ReviewSampler } from './review-base.service';
 import { ReviewServiceBase } from './review-base.service';
 
 type TestItem = Sampled<{ name: string }>;
@@ -151,7 +151,7 @@ describe('ReviewServiceBase', () => {
   it('writes the built document and reports where it landed', async () => {
     const { service, writer } = await makeService([makeReviewer()]);
 
-    const outcome: ReviewOutcome = await service.run();
+    const outcome = await service.run();
 
     expect(outcome).toEqual({
       reportPath: '/tmp/report-2026-08-26T09-00-00Z.html',
