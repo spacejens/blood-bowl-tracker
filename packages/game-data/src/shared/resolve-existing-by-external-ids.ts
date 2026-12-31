@@ -15,9 +15,10 @@ import { and, eq, or } from '@blood-bowl-tracker/db';
  * they name; the caller decides what that means.
  *
  * Generic over the three column types (rather than typed as the bare `Column`
- * base) so the owner id, external system id and external id keep their real
- * (`number`/`string`) data types through `db.select()` instead of widening to
- * `unknown` — that widening is what would have forced a cast on the return.
+ * base), which keeps the selected fields' types deferred instead of widening
+ * them to `unknown`, so the return needs no cast. The declared `number` and
+ * `string` result types are trusted: the compiler does not check them against
+ * the columns a caller passes.
  *
  * Each `existingRows` entry also carries the `ownerId` of the row it came from.
  * `insertMissingExternalIds` reads only the pair fields;
@@ -81,8 +82,8 @@ export async function resolveExistingByExternalIds<
       ),
     );
 
-  // The row fields have deferred generic types, which the rule resolves to
-  // `never`; each instantiation gives them the columns' real data types.
+  // The row fields' deferred generic types are constrained to `never`, which
+  // is what lets them satisfy the return type and what the rule reports.
   /* eslint-disable @typescript-eslint/no-unsafe-never */
   return {
     ownerIds: [...new Set(rows.map((r) => r.ownerId))],
