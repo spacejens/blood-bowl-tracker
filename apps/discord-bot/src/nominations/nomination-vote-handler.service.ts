@@ -7,7 +7,6 @@ import {
   NominationVotesService,
   NominationVoteTallyService,
 } from '@blood-bowl-tracker/game-data';
-import { PlayerContextNamesService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import type {
   ButtonInteraction,
@@ -16,7 +15,9 @@ import type {
 } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
 import {
   VOTE_CLOSED_MESSAGE,
   VOTE_NO_CANDIDATES_MESSAGE,
@@ -66,7 +67,7 @@ export class NominationVoteHandlerService implements OnModuleInit {
     private readonly roles: MemberRoleAccessService,
     private readonly votes: NominationVotesService,
     private readonly tally: NominationVoteTallyService,
-    private readonly playerContext: PlayerContextNamesService,
+    private readonly optionDescriptions: EntityOptionDescriptionsService,
     private readonly picker: NominationVotePickerService,
     private readonly ids: NominationVoteIdsService,
     private readonly optionId: OptionIdService,
@@ -155,19 +156,21 @@ export class NominationVoteHandlerService implements OnModuleInit {
     if (candidates.length === 0) {
       return VOTE_NO_CANDIDATES_MESSAGE;
     }
-    const context = await this.playerContext.getPlayerContextNamesByIds(
-      candidates.map((candidate) => candidate.playerId),
-    );
+    const lines = (
+      await this.optionDescriptions.linesFor(
+        candidates.map(({ playerId }) => ({
+          customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+          entityId: String(playerId),
+        })),
+      )
+    ).get(PLAYER_BUTTON_CUSTOM_ID_PREFIX);
     return this.picker.build({
       round,
       endsAt: state.endsAt,
-      candidates: candidates.map((candidate) => {
-        const names = context.get(candidate.playerId);
-        return {
-          ...candidate,
-          context: names && this.text.playerContext(names),
-        };
-      }),
+      candidates: candidates.map((candidate) => ({
+        ...candidate,
+        description: lines?.get(String(candidate.playerId)),
+      })),
       chosenPlayerId: await this.votes.currentVote(round, interaction.user.id),
       page,
     });

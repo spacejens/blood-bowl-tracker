@@ -3,6 +3,12 @@ import { Test } from '@nestjs/testing';
 import type { APISelectMenuOption } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
+import { EntityComponentsService } from '../entity-components.service';
+import {
+  entityComponentsMock,
+  stubEntityEmoji,
+} from '../entity-components-mock.test-helpers';
 import { OptionIdService } from '../slash-commands/option-id.service';
 import { NominationTextService } from './nomination-text.service';
 import { NominationVoteIdsService } from './nomination-vote-ids.service';
@@ -24,7 +30,7 @@ const candidates = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     playerId: index + 1,
     playerName: `Player ${index + 1}`,
-    context: 'Blitzer, Reavers',
+    description: 'Blitzer, Reavers, 2026, Jens',
   }));
 
 const request = (
@@ -49,6 +55,10 @@ describe('NominationVotePickerService', () => {
         NominationVoteIdsService,
         NominationTextService,
         OptionIdService,
+        {
+          provide: EntityComponentsService,
+          useValue: entityComponentsMock(),
+        },
       ],
     }).compile();
     service = moduleRef.get(NominationVotePickerService);
@@ -68,7 +78,8 @@ describe('NominationVotePickerService', () => {
     expect(menu.options?.[0]).toEqual({
       label: 'Player 1',
       value: '1',
-      description: 'Blitzer, Reavers',
+      description: 'Blitzer, Reavers, 2026, Jens',
+      emoji: { name: stubEntityEmoji(PLAYER_BUTTON_CUSTOM_ID_PREFIX) },
       default: false,
     });
     expect(second?.components[0]?.options).toHaveLength(1);
@@ -158,7 +169,7 @@ describe('NominationVotePickerService', () => {
         candidates: candidates(26).map(({ playerId }) => ({
           playerId,
           playerName: 'x'.repeat(200),
-          context: undefined,
+          description: undefined,
         })),
       }),
     );
@@ -168,5 +179,19 @@ describe('NominationVotePickerService', () => {
     expect(menu.options?.[0]).not.toHaveProperty('description');
     expect(menu.placeholder).toMatch(/^x/v);
     expect(defined(menu.placeholder).length).toBeLessThanOrEqual(150);
+  });
+
+  it('cuts a second line to what a menu allows', () => {
+    const [row] = rows(
+      request(0, {
+        candidates: [
+          { playerId: 1, playerName: 'Griff', description: 'x'.repeat(200) },
+        ],
+      }),
+    );
+
+    expect(row?.components[0]?.options?.[0]?.description).toBe(
+      `${'x'.repeat(99)}…`,
+    );
   });
 });

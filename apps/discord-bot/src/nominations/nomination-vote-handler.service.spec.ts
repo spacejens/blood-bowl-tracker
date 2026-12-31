@@ -6,7 +6,6 @@ import {
   NominationVotesService,
   NominationVoteTallyService,
 } from '@blood-bowl-tracker/game-data';
-import { PlayerContextNamesService } from '@blood-bowl-tracker/game-data-queries';
 import { Test } from '@nestjs/testing';
 import type {
   ButtonInteraction,
@@ -18,7 +17,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock, mockDeep } from 'vitest-mock-extended';
 
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { DiscordBotConfigService } from '../discord-bot-config.service';
+import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
 import {
   VOTE_CLOSED_MESSAGE,
   VOTE_NO_CANDIDATES_MESSAGE,
@@ -28,7 +29,6 @@ import {
 } from '../error-messages';
 import { ClockService } from '../shared/clock.service';
 import { OptionIdService } from '../slash-commands/option-id.service';
-import { GRIFF_CONTEXT } from './nomination.test-helpers';
 import { NominationTextService } from './nomination-text.service';
 import { NominationVoteHandlerService } from './nomination-vote-handler.service';
 import { NominationVoteIdsService } from './nomination-vote-ids.service';
@@ -62,6 +62,7 @@ describe('NominationVoteHandlerService', () => {
   let votes: MockProxy<NominationVotesService>;
   let tally: MockProxy<NominationVoteTallyService>;
   let pickers: MockProxy<NominationVotePickerService>;
+  let descriptions: MockProxy<EntityOptionDescriptionsService>;
 
   beforeEach(async () => {
     discordClient = mock<DiscordClientService>();
@@ -80,9 +81,14 @@ describe('NominationVoteHandlerService', () => {
     tally.candidates.mockResolvedValue([{ playerId: 7, playerName: 'Griff' }]);
     pickers = mock<NominationVotePickerService>();
     pickers.build.mockReturnValue(picker);
-    const context = mock<PlayerContextNamesService>();
-    context.getPlayerContextNamesByIds.mockResolvedValue(
-      new Map([[7, GRIFF_CONTEXT]]),
+    descriptions = mock<EntityOptionDescriptionsService>();
+    descriptions.linesFor.mockResolvedValue(
+      new Map([
+        [
+          PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+          new Map([['7', 'Blitzer, Reikland Reavers, BB2020, Roze-El']]),
+        ],
+      ]),
     );
     const clock = mock<ClockService>();
     clock.now.mockReturnValue(NOW);
@@ -98,7 +104,7 @@ describe('NominationVoteHandlerService', () => {
         { provide: NominationVotesService, useValue: votes },
         { provide: NominationVoteTallyService, useValue: tally },
         { provide: NominationVotePickerService, useValue: pickers },
-        { provide: PlayerContextNamesService, useValue: context },
+        { provide: EntityOptionDescriptionsService, useValue: descriptions },
         { provide: ClockService, useValue: clock },
       ],
     }).compile();
@@ -140,12 +146,15 @@ describe('NominationVoteHandlerService', () => {
         {
           playerId: 7,
           playerName: 'Griff',
-          context: 'Blitzer, Reikland Reavers',
+          description: 'Blitzer, Reikland Reavers, BB2020, Roze-El',
         },
       ],
       chosenPlayerId: 8,
       page: 1,
     });
+    expect(descriptions.linesFor).toHaveBeenCalledWith([
+      { customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX, entityId: '7' },
+    ]);
   });
 
   it('turns the page', async () => {
@@ -244,14 +253,30 @@ describe('NominationVoteHandlerService', () => {
     expect(votes.cast).not.toHaveBeenCalled();
   });
 
-  it('offers a candidate without known context all the same', async () => {
+  it('offers a candidate without a second line all the same', async () => {
     tally.candidates.mockResolvedValue([{ playerId: 9, playerName: 'Zara' }]);
 
     await service.open(click());
 
     expect(pickers.build).toHaveBeenCalledWith(
       expect.objectContaining({
-        candidates: [{ playerId: 9, playerName: 'Zara', context: undefined }],
+        candidates: [
+          { playerId: 9, playerName: 'Zara', description: undefined },
+        ],
+      }),
+    );
+  });
+
+  it('offers the candidates when no second lines could be read', async () => {
+    descriptions.linesFor.mockResolvedValue(new Map());
+
+    await service.open(click());
+
+    expect(pickers.build).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidates: [
+          { playerId: 7, playerName: 'Griff', description: undefined },
+        ],
       }),
     );
   });
