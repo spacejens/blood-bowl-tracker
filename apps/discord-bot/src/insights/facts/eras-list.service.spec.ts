@@ -296,7 +296,7 @@ describe('ErasListService.resolve', () => {
   // same chronological order used for the embed text.
   it('hands one entry per era to EntityComponentsService, in chronological order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -336,7 +336,7 @@ describe('ErasListService.resolve', () => {
 
   it('appends the overflow note when some eras got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -396,7 +396,7 @@ describe('ErasListService.resolve', () => {
   it('keeps the overflow note in full when the era list must be truncated to fit', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 12345 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

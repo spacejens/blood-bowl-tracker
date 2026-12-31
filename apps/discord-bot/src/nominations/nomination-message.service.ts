@@ -32,11 +32,11 @@ export class NominationMessageService {
     private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
-  build(
+  async build(
     nomination: NominationDetail,
     context: PlayerContextNames | undefined,
     tpUrls: TpRosterAndMatchUrls,
-  ): RESTPostAPIChannelMessageJSONBody {
+  ): Promise<RESTPostAPIChannelMessageJSONBody> {
     const { matchName, matchPlayedAt } = nomination;
     const tpLine = this.tpLinkLine.rosterAndMatch(tpUrls);
     const heading = [
@@ -62,7 +62,7 @@ export class NominationMessageService {
       `Nominated by: ${userMention(nomination.nominatorDiscordUserId)}`,
       ...(tpLine === undefined ? [] : ['', tpLine]),
     ];
-    const links = this.entityComponents.buildEntityComponents([
+    const links = await this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
         entityId: String(nomination.playerId),

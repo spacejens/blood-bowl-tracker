@@ -232,7 +232,7 @@ describe('PlayerDeepdiveService', () => {
         ],
       },
     ];
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });

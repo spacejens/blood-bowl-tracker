@@ -356,7 +356,7 @@ describe('StarPlayerDeepdiveService', () => {
 
   it('appends the overflow note when not every team got a component', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -412,7 +412,7 @@ describe('StarPlayerDeepdiveService', () => {
 
   it('omits the components key when nothing got a component', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });

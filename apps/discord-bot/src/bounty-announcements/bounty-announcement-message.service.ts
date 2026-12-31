@@ -68,9 +68,11 @@ export class BountyAnnouncementMessageService {
     return `Wanted: ${shortened}… (${teamName})`;
   }
 
-  build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
+  async build(
+    announcement: BountyAnnouncement,
+  ): Promise<RESTPostAPIChannelMessageJSONBody> {
     const { player, bounties, photoName, tpUrls } = announcement;
-    const links = this.entityComponents.buildEntityComponents([
+    const links = await this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
         entityId: String(player.id),

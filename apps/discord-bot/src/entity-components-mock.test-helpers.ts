@@ -12,7 +12,7 @@ import type { EntityComponentsService } from './entity-components.service';
 
 /**
  * An arbitrary emoji for the canned component rows a spec hands to
- * `buildEntityComponents.mockReturnValue(...)`. It has no significance: such a
+ * `buildEntityComponents.mockResolvedValue(...)`. It has no significance: such a
  * spec only checks that its canned rows come back unchanged.
  *
  * Test-only. Do not import from production code.
@@ -59,7 +59,7 @@ export function entityComponentsMock(): MockProxy<EntityComponentsService> {
  */
 export function nullEntityComponents(): MockProxy<EntityComponentsService> {
   const entityComponents = entityComponentsMock();
-  entityComponents.buildEntityComponents.mockReturnValue({
+  entityComponents.buildEntityComponents.mockResolvedValue({
     components: [],
     overflowNote: undefined,
   });
@@ -95,7 +95,7 @@ export const CANNED_COMPONENTS: EntityComponents['components'] = [
  */
 export function cannedEntityComponents(): MockProxy<EntityComponentsService> {
   const entityComponents = entityComponentsMock();
-  entityComponents.buildEntityComponents.mockReturnValue({
+  entityComponents.buildEntityComponents.mockResolvedValue({
     components: CANNED_COMPONENTS,
     overflowNote: undefined,
   });

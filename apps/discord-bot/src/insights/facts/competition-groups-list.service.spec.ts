@@ -220,7 +220,7 @@ describe('CompetitionGroupsListService.resolve', () => {
   // group, in the same order used for the embed text.
   it('hands one entry per group to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -248,7 +248,7 @@ describe('CompetitionGroupsListService.resolve', () => {
 
   it('appends the overflow note when some groups got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -309,7 +309,7 @@ describe('CompetitionGroupsListService.resolve', () => {
   it('keeps the overflow note in full when the group list must be truncated to fit', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 12345 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

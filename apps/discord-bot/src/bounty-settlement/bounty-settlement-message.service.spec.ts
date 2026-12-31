@@ -84,8 +84,8 @@ describe('BountySettlementMessageService', () => {
     '**Total: 50,000 gp** from 1 bounty',
   ];
 
-  it('names the claimant team and killer when claimed', () => {
-    const body = build({
+  it('names the claimant team and killer when claimed', async () => {
+    const body = await build({
       claimant: {
         teamId: 7,
         teamName: 'Orc Crushers',
@@ -113,8 +113,8 @@ describe('BountySettlementMessageService', () => {
     expect(body.components?.slice(1)).toEqual(CANNED_COMPONENTS);
   });
 
-  it('links a star player killer to the star player view, labelled with the star name', () => {
-    const body = build({
+  it('links a star player killer to the star player view, labelled with the star name', async () => {
+    const body = await build({
       claimant: {
         teamId: 7,
         teamName: 'Orc Crushers',
@@ -139,8 +139,8 @@ describe('BountySettlementMessageService', () => {
     ]);
   });
 
-  it('names an unknown payer a mysterious stranger and links no team for it', () => {
-    const body = build({
+  it('names an unknown payer a mysterious stranger and links no team for it', async () => {
+    const body = await build({
       bounties: [bounty({ payingTeamId: null, payingTeamName: null })],
       claimant: { teamId: 7, teamName: 'Orc Crushers', player: undefined },
     });
@@ -154,8 +154,8 @@ describe('BountySettlementMessageService', () => {
     ]);
   });
 
-  it('names only the claimant team when the killer is unknown', () => {
-    const body = build({
+  it('names only the claimant team when the killer is unknown', async () => {
+    const body = await build({
       claimant: { teamId: 7, teamName: 'Orc Crushers', player: undefined },
     });
 
@@ -170,15 +170,15 @@ describe('BountySettlementMessageService', () => {
     ]);
   });
 
-  it('says the claimant was not found when claimed without one', () => {
-    expect(texts(build({}))[0]).toBe(
+  it('says the claimant was not found when claimed without one', async () => {
+    expect(texts(await build({}))[0]).toBe(
       '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
         'The claimant could not be found.',
     );
   });
 
-  it('says the claimant is not yet known when killed', () => {
-    const body = build({ outcome: 'killed' });
+  it('says the claimant is not yet known when killed', async () => {
+    const body = await build({ outcome: 'killed' });
 
     expect(texts(body)).toEqual([
       '## Bounties claimed: Grim\nBlitzer, Gouged Eyes\n' +
@@ -191,30 +191,30 @@ describe('BountySettlementMessageService', () => {
     ]);
   });
 
-  it('says the player retired when they escaped by retiring', () => {
-    expect(texts(build({ outcome: 'escaped_retired' }))[0]).toBe(
+  it('says the player retired when they escaped by retiring', async () => {
+    expect(texts(await build({ outcome: 'escaped_retired' }))[0]).toBe(
       '## Grim escaped justice and disappeared\nBlitzer, Gouged Eyes\n' +
         'Retired before anyone could claim the bounty.',
     );
   });
 
-  it('says the era ended when they escaped by the era ending', () => {
-    expect(texts(build({ outcome: 'escaped_era_ended' }))[0]).toBe(
+  it('says the era ended when they escaped by the era ending', async () => {
+    expect(texts(await build({ outcome: 'escaped_era_ended' }))[0]).toBe(
       '## Grim escaped justice and disappeared\nBlitzer, Gouged Eyes\n' +
         'Their era ended with the bounty unclaimed.',
     );
   });
 
-  it('is a Components V2 message that mentions nobody', () => {
-    const body = build({});
+  it('is a Components V2 message that mentions nobody', async () => {
+    const body = await build({});
 
     expect(body.flags).toBe(MessageFlags.IsComponentsV2);
     expect(body.allowed_mentions).toEqual({ parse: [] });
     expect(body.content).toBeUndefined();
   });
 
-  it('keeps a reason mentioning everyone as plain text', () => {
-    const body = build({
+  it('keeps a reason mentioning everyone as plain text', async () => {
+    const body = await build({
       bounties: [bounty({ reason: '@everyone look out' })],
     });
 
@@ -222,18 +222,18 @@ describe('BountySettlementMessageService', () => {
     expect(body.allowed_mentions).toEqual({ parse: [] });
   });
 
-  it('fits very long reasons in the length budget', () => {
+  it('fits very long reasons in the length budget', async () => {
     const bounties = [1, 2, 3, 4, 5].map((id) =>
       bounty({ id, reason: 'x'.repeat(5000) }),
     );
 
-    const total = texts(build({ bounties })).join('').length;
+    const total = texts(await build({ bounties })).join('').length;
 
     expect(total).toBeLessThanOrEqual(3500);
   });
 
-  it('shows the photo directly under the heading', () => {
-    const body = build({ photoName: 'wanted.jpg' });
+  it('shows the photo directly under the heading', async () => {
+    const body = await build({ photoName: 'wanted.jpg' });
 
     expect(containerTypes(body)).toEqual([
       ComponentType.TextDisplay,
@@ -245,8 +245,8 @@ describe('BountySettlementMessageService', () => {
     expect(mediaUrls(body)).toEqual(['attachment://wanted.jpg']);
   });
 
-  it('shows no photo without a photo name', () => {
-    const body = build({});
+  it('shows no photo without a photo name', async () => {
+    const body = await build({});
 
     expect(mediaUrls(body)).toEqual([]);
     expect(containerTypes(body)).toEqual([

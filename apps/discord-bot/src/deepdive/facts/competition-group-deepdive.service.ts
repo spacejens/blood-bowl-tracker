@@ -151,7 +151,7 @@ export class CompetitionGroupDeepdiveService {
       })),
     ];
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(entries);
+      await this.entityComponents.buildEntityComponents(entries);
 
     const description = [
       `League: ${group.leagueName}`,

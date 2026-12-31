@@ -16,6 +16,11 @@ import {
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
+import type {
+  EntityOptionDescriptions,
+  EntityOptionTarget,
+} from './entity-option-descriptions.service';
+import { EntityOptionDescriptionsService } from './entity-option-descriptions.service';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
 /** Discord allows at most 5 buttons per action row and 5 action rows per message. */
@@ -28,9 +33,9 @@ const MAX_BUTTON_ENTRIES = MAX_BUTTONS_PER_ROW * MAX_ACTION_ROWS;
 /** Discord allows at most 25 options in a single string select menu. */
 const MAX_OPTIONS_PER_SELECT = 25;
 
-/** Discord rejects a longer button or select-menu option label. */
+/** Discord rejects a longer button label, or select-menu option label or description. */
 const MAX_BUTTON_LABEL_LENGTH = 80;
-const MAX_OPTION_LABEL_LENGTH = 100;
+const MAX_OPTION_TEXT_LENGTH = 100;
 
 /** Infix that turns a routing prefix into a select menu's own custom id. */
 const SELECT_MENU_CUSTOM_ID_INFIX = 'menu:';
@@ -155,9 +160,7 @@ const SELECT_ENTRY_KIND_BY_PREFIX: Record<ButtonCustomIdPrefix, string> = {
 };
 
 /** One drill-down target: a routing prefix (see `deepdive/button-custom-ids.ts`), the bare entity id, and the text to show. */
-export interface EntityComponentEntry {
-  customIdPrefix: ButtonCustomIdPrefix;
-  entityId: string;
+export interface EntityComponentEntry extends EntityOptionTarget {
   label: string;
 }
 
@@ -178,6 +181,8 @@ export interface EntityButtonRow {
 interface EntitySelectOption {
   label: string;
   value: string;
+  /** The second line, left out when there is nothing to say. */
+  description?: string;
   /** Discord's native option emoji field; `name` is the unicode emoji itself. */
   emoji: { name: string };
 }
@@ -192,6 +197,13 @@ interface EntitySelectMenu {
 export interface EntitySelectRow {
   type: ComponentType.ActionRow;
   components: EntitySelectMenu[];
+}
+
+/** One select menu to render, before its options' second lines are known. */
+interface PlannedMenu {
+  prefix: ButtonCustomIdPrefix;
+  placeholder: string;
+  entries: EntityComponentEntry[];
 }
 
 type EntityComponentRow = EntityButtonRow | EntitySelectRow;
@@ -218,12 +230,21 @@ export interface EntityComponents {
  * `MAX_OPTIONS_PER_SELECT` options, until the 5 action rows are used up.
  * Anything left over is reported through `overflowNote` instead of being
  * dropped silently.
+ *
+ * Select-menu options also get a second line from
+ * `EntityOptionDescriptionsService`, which is asked only about the options that
+ * are rendered. Buttons have no room for one, so they cost no lookup.
  */
 @Injectable()
 export class EntityComponentsService {
-  constructor(private readonly numberFormatter: NumberFormatterService) {}
+  constructor(
+    private readonly numberFormatter: NumberFormatterService,
+    private readonly optionDescriptions: EntityOptionDescriptionsService,
+  ) {}
 
-  buildEntityComponents(entries: EntityComponentEntry[]): EntityComponents {
+  async buildEntityComponents(
+    entries: EntityComponentEntry[],
+  ): Promise<EntityComponents> {
     const resolved = entries.map((entry) => ({
       ...entry,
       label: this.resolveLabel(entry.label),
@@ -235,10 +256,14 @@ export class EntityComponentsService {
         overflowNote: undefined,
       };
     }
-    const { rows, rendered } = this.buildSelectRows(unique);
-    const dropped = unique.length - rendered;
+    const menus = this.planMenus(unique);
+    const rendered = menus.flatMap((menu) => menu.entries);
+    const dropped = unique.length - rendered.length;
     return {
-      components: rows,
+      components: this.buildSelectRows(
+        menus,
+        await this.optionDescriptions.linesFor(rendered),
+      ),
       overflowNote:
         dropped > 0
           ? `…and ${this.numberFormatter.count(dropped)} more without a link.`
@@ -264,20 +289,20 @@ export class EntityComponentsService {
   }
 
   /**
-   * `label` cut to `maxLength` UTF-16 units, ellipsis included, never
+   * `text` cut to `maxLength` UTF-16 units, ellipsis included, never
    * splitting a surrogate pair: a cut that would keep only a pair's first
    * half drops that half too.
    */
-  private fitLabel(label: string, maxLength: number): string {
-    if (label.length <= maxLength) {
-      return label;
+  private fitText(text: string, maxLength: number): string {
+    if (text.length <= maxLength) {
+      return text;
     }
     let end = maxLength - 1;
-    const last = label.charCodeAt(end - 1);
+    const last = text.charCodeAt(end - 1);
     if (last >= 0xd800 && last <= 0xdbff) {
       end -= 1;
     }
-    return `${label.slice(0, end)}…`;
+    return `${text.slice(0, end)}…`;
   }
 
   /** Discord rejects duplicate custom ids in one message; keep the first. */
@@ -299,52 +324,65 @@ export class EntityComponentsService {
       components: chunkEntries.map((entry) => ({
         type: ComponentType.Button as const,
         style: BUTTON_STYLE_BY_PREFIX[entry.customIdPrefix],
-        label: this.fitLabel(entry.label, MAX_BUTTON_LABEL_LENGTH),
+        label: this.fitText(entry.label, MAX_BUTTON_LABEL_LENGTH),
         custom_id: `${entry.customIdPrefix}${entry.entityId}`,
         emoji: { name: ENTITY_EMOJI_BY_PREFIX[entry.customIdPrefix] },
       })),
     }));
   }
 
-  private buildSelectRows(entries: EntityComponentEntry[]): {
-    rows: EntitySelectRow[];
-    rendered: number;
-  } {
-    const rows: EntitySelectRow[] = [];
-    let rendered = 0;
+  /** One or more menus per prefix group, until the action rows are used up. */
+  private planMenus(entries: EntityComponentEntry[]): PlannedMenu[] {
+    const menus: PlannedMenu[] = [];
     for (const [prefix, group] of this.groupByPrefix(entries)) {
-      const budget = MAX_ACTION_ROWS - rows.length;
+      const budget = MAX_ACTION_ROWS - menus.length;
       if (budget <= 0) {
         break;
       }
       const chunks = this.chunk(group, MAX_OPTIONS_PER_SELECT).slice(0, budget);
       const placeholder = `Choose ${SELECT_ENTRY_KIND_BY_PREFIX[prefix]}`;
-      chunks.forEach((chunkEntries, index) => {
-        rows.push({
-          type: ComponentType.ActionRow as const,
-          components: [
-            {
-              type: ComponentType.StringSelect as const,
-              // Menu index is global to the message, so two prefix groups can
-              // never collide on a custom id; the prefix keeps `startsWith`
-              // routing in DiscordClientService working unchanged.
-              custom_id: `${prefix}${SELECT_MENU_CUSTOM_ID_INFIX}${rows.length}`,
-              placeholder:
-                chunks.length > 1
-                  ? `${placeholder} (part ${index + 1} of ${chunks.length})`
-                  : placeholder,
-              options: chunkEntries.map((entry) => ({
-                label: this.fitLabel(entry.label, MAX_OPTION_LABEL_LENGTH),
-                value: entry.entityId,
-                emoji: { name: ENTITY_EMOJI_BY_PREFIX[entry.customIdPrefix] },
-              })),
-            },
-          ],
-        });
-        rendered += chunkEntries.length;
-      });
+      menus.push(
+        ...chunks.map((chunkEntries, index) => ({
+          prefix,
+          placeholder:
+            chunks.length > 1
+              ? `${placeholder} (part ${index + 1} of ${chunks.length})`
+              : placeholder,
+          entries: chunkEntries,
+        })),
+      );
     }
-    return { rows, rendered };
+    return menus;
+  }
+
+  private buildSelectRows(
+    menus: PlannedMenu[],
+    descriptions: EntityOptionDescriptions,
+  ): EntitySelectRow[] {
+    return menus.map(({ prefix, placeholder, entries }, index) => ({
+      type: ComponentType.ActionRow as const,
+      components: [
+        {
+          type: ComponentType.StringSelect as const,
+          // Menu index is global to the message, so two prefix groups can
+          // never collide on a custom id; the prefix keeps `startsWith`
+          // routing in DiscordClientService working unchanged.
+          custom_id: `${prefix}${SELECT_MENU_CUSTOM_ID_INFIX}${index}`,
+          placeholder,
+          options: entries.map((entry) => {
+            const description = descriptions.get(prefix)?.get(entry.entityId);
+            return {
+              label: this.fitText(entry.label, MAX_OPTION_TEXT_LENGTH),
+              value: entry.entityId,
+              ...(description !== undefined && {
+                description: this.fitText(description, MAX_OPTION_TEXT_LENGTH),
+              }),
+              emoji: { name: ENTITY_EMOJI_BY_PREFIX[prefix] },
+            };
+          }),
+        },
+      ],
+    }));
   }
 
   /** Groups entries by routing prefix, preserving first-appearance order. */

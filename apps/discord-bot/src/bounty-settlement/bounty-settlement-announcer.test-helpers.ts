@@ -108,7 +108,7 @@ export async function createAnnouncerHarness(): Promise<AnnouncerHarness> {
   harness.bountiesQueries.findSettledAt.mockResolvedValue([]);
   harness.announcements.refresh.mockResolvedValue('updated');
   harness.players.findById.mockResolvedValue(PLAYER);
-  harness.message.build.mockReturnValue(BODY);
+  harness.message.build.mockResolvedValue(BODY);
   harness.message.postTitle.mockReturnValue(TITLE);
   harness.channelMessages.postMessage.mockResolvedValue('222');
   harness.channelMessages.deleteMessage.mockResolvedValue(undefined);

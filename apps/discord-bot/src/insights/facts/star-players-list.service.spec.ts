@@ -189,7 +189,7 @@ describe('StarPlayersListService.resolve', () => {
   // in the same order used for the embed text.
   it('hands one entry per star to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -217,7 +217,7 @@ describe('StarPlayersListService.resolve', () => {
 
   it('appends the overflow note when some stars got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -257,7 +257,7 @@ describe('StarPlayersListService.resolve', () => {
   it('delegates description assembly to ListDescriptionService', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 3 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

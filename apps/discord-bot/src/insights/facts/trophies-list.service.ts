@@ -68,7 +68,7 @@ export class TrophiesListService {
     );
 
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         ordered.map((trophy) => ({
           customIdPrefix: TROPHY_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(trophy.id),

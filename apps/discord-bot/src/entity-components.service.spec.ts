@@ -2,6 +2,8 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
 
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import {
@@ -24,6 +26,7 @@ import type {
   EntitySelectRow,
 } from './entity-components.service';
 import { EntityComponentsService } from './entity-components.service';
+import { EntityOptionDescriptionsService } from './entity-option-descriptions.service';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
 function entries(
@@ -46,16 +49,26 @@ const SELECT_MENU_CUSTOM_ID_INFIX = 'menu:';
 
 describe('EntityComponentsService', () => {
   let service: EntityComponentsService;
+  let optionDescriptions: MockProxy<EntityOptionDescriptionsService>;
 
   beforeEach(async () => {
+    optionDescriptions = mock<EntityOptionDescriptionsService>();
+    optionDescriptions.linesFor.mockResolvedValue(new Map());
     const moduleRef = await Test.createTestingModule({
-      providers: [EntityComponentsService, NumberFormatterService],
+      providers: [
+        EntityComponentsService,
+        NumberFormatterService,
+        {
+          provide: EntityOptionDescriptionsService,
+          useValue: optionDescriptions,
+        },
+      ],
     }).compile();
     service = moduleRef.get(EntityComponentsService);
   });
 
-  it('returns no components and no note for an empty entry list', () => {
-    expect(service.buildEntityComponents([])).toEqual({
+  it('returns no components and no note for an empty entry list', async () => {
+    expect(await service.buildEntityComponents([])).toEqual({
       components: [],
       overflowNote: undefined,
     });
@@ -69,8 +82,8 @@ describe('EntityComponentsService', () => {
       `${'a'.repeat(78)}😀bb`,
       `${'a'.repeat(78)}…`,
     ],
-  ])('%s on a button', (unused, label, expected) => {
-    const { components } = service.buildEntityComponents([
+  ])('%s on a button', async (unused, label, expected) => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -89,9 +102,9 @@ describe('EntityComponentsService', () => {
       `${'a'.repeat(98)}😀bb`,
       `${'a'.repeat(98)}…`,
     ],
-  ])('%s on a select option', (unused, label, expected) => {
+  ])('%s on a select option', async (unused, label, expected) => {
     const [first, ...rest] = entries(26);
-    const { components } = service.buildEntityComponents([
+    const { components } = await service.buildEntityComponents([
       { ...defined(first), label },
       ...rest,
     ]);
@@ -99,8 +112,8 @@ describe('EntityComponentsService', () => {
     expect(row.components[0]?.options[0]?.label).toBe(expected);
   });
 
-  it('renders buttons chunked five per action row', () => {
-    const { components, overflowNote } = service.buildEntityComponents(
+  it('renders buttons chunked five per action row', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents(
       entries(7),
     );
     expect(overflowNote).toBeUndefined();
@@ -120,7 +133,7 @@ describe('EntityComponentsService', () => {
     });
   });
 
-  it('gives each destination type its own button colour', () => {
+  it('gives each destination type its own button colour', async () => {
     // Every destination type except position, league and on-this-date.
     const cases: [ButtonCustomIdPrefix, ButtonStyle][] = [
       [ERA_BUTTON_CUSTOM_ID_PREFIX, ButtonStyle.Secondary],
@@ -133,7 +146,7 @@ describe('EntityComponentsService', () => {
       [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, ButtonStyle.Danger],
       [RACE_BUTTON_CUSTOM_ID_PREFIX, ButtonStyle.Success],
     ];
-    const { components } = service.buildEntityComponents(
+    const { components } = await service.buildEntityComponents(
       cases.map(([customIdPrefix], index) => ({
         customIdPrefix,
         entityId: String(index + 1),
@@ -151,7 +164,7 @@ describe('EntityComponentsService', () => {
     );
   });
 
-  it('gives each destination type its own button emoji', () => {
+  it('gives each destination type its own button emoji', async () => {
     // Every destination type except position, league and on-this-date.
     const cases: [ButtonCustomIdPrefix, string][] = [
       [ERA_BUTTON_CUSTOM_ID_PREFIX, '🕰️'],
@@ -164,7 +177,7 @@ describe('EntityComponentsService', () => {
       [COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, '🔁'],
       [TROPHY_BUTTON_CUSTOM_ID_PREFIX, '🏆'],
     ];
-    const { components } = service.buildEntityComponents(
+    const { components } = await service.buildEntityComponents(
       cases.map(([customIdPrefix], index) => ({
         customIdPrefix,
         entityId: String(index + 1),
@@ -205,8 +218,8 @@ describe('EntityComponentsService', () => {
     ).toEqual(cases);
   });
 
-  it('drops duplicate entries, keeping the first occurrence', () => {
-    const { components } = service.buildEntityComponents([
+  it('drops duplicate entries, keeping the first occurrence', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -229,8 +242,8 @@ describe('EntityComponentsService', () => {
       'Different prefix',
     ]);
   });
-  it('keeps the order of the entries across kinds, minus duplicates', () => {
-    const { components } = service.buildEntityComponents([
+  it('keeps the order of the entries across kinds, minus duplicates', async () => {
+    const { components } = await service.buildEntityComponents([
       ...entries(1, PLAYER_BUTTON_CUSTOM_ID_PREFIX, 2),
       ...entries(2, TEAM_BUTTON_CUSTOM_ID_PREFIX, 4),
       ...entries(1, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, 6),
@@ -245,8 +258,8 @@ describe('EntityComponentsService', () => {
     ]);
   });
 
-  it('still renders buttons at exactly 25 entries', () => {
-    const { components, overflowNote } = service.buildEntityComponents(
+  it('still renders buttons at exactly 25 entries', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents(
       entries(25),
     );
     expect(overflowNote).toBeUndefined();
@@ -257,8 +270,8 @@ describe('EntityComponentsService', () => {
     }
   });
 
-  it('switches to select menus at 26 entries', () => {
-    const { components, overflowNote } = service.buildEntityComponents(
+  it('switches to select menus at 26 entries', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents(
       entries(26),
     );
     expect(overflowNote).toBeUndefined();
@@ -287,8 +300,8 @@ describe('EntityComponentsService', () => {
     ]);
   });
 
-  it('fills five select menus at exactly 125 entries with no note', () => {
-    const { components, overflowNote } = service.buildEntityComponents(
+  it('fills five select menus at exactly 125 entries with no note', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents(
       entries(125),
     );
     expect(overflowNote).toBeUndefined();
@@ -308,21 +321,21 @@ describe('EntityComponentsService', () => {
     });
   });
 
-  it('truncates past 125 entries and reports the remainder in a note', () => {
-    const { components, overflowNote } = service.buildEntityComponents(
+  it('truncates past 125 entries and reports the remainder in a note', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents(
       entries(126),
     );
     expect(components).toHaveLength(5);
     expect(overflowNote).toBe('…and 1 more without a link.');
   });
 
-  it('groups a remainder of a thousand or more in the overflow note', () => {
-    const { overflowNote } = service.buildEntityComponents(entries(1359));
+  it('groups a remainder of a thousand or more in the overflow note', async () => {
+    const { overflowNote } = await service.buildEntityComponents(entries(1359));
     expect(overflowNote).toBe('…and 1,234 more without a link.');
   });
 
-  it('gives each customId prefix its own select menu, in first-appearance order', () => {
-    const { components, overflowNote } = service.buildEntityComponents([
+  it('gives each customId prefix its own select menu, in first-appearance order', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents([
       {
         customIdPrefix: ERA_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '9',
@@ -349,7 +362,7 @@ describe('EntityComponentsService', () => {
     ]);
   });
 
-  it('names the kind of entry in each select-menu placeholder', () => {
+  it('names the kind of entry in each select-menu placeholder', async () => {
     // 26 entries of one prefix force the select-menu path and split into two
     // menus, both carrying the noun.
     const cases: [ButtonCustomIdPrefix, string][] = [
@@ -367,7 +380,7 @@ describe('EntityComponentsService', () => {
       [ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX, 'a date'],
     ];
     for (const [customIdPrefix, kind] of cases) {
-      const { components } = service.buildEntityComponents(
+      const { components } = await service.buildEntityComponents(
         entries(26, customIdPrefix),
       );
       expect(
@@ -381,8 +394,8 @@ describe('EntityComponentsService', () => {
     }
   });
 
-  it('counts entries dropped when prefix groups exhaust the five action rows', () => {
-    const { components, overflowNote } = service.buildEntityComponents([
+  it('counts entries dropped when prefix groups exhaust the five action rows', async () => {
+    const { components, overflowNote } = await service.buildEntityComponents([
       {
         customIdPrefix: ERA_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '9',
@@ -395,8 +408,8 @@ describe('EntityComponentsService', () => {
     expect(overflowNote).toBe('…and 20 more without a link.');
   });
 
-  it('falls back to a non-breaking space for an empty button label', () => {
-    const { components } = service.buildEntityComponents([
+  it('falls back to a non-breaking space for an empty button label', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -413,8 +426,8 @@ describe('EntityComponentsService', () => {
     });
   });
 
-  it('treats a whitespace-only button label as blank', () => {
-    const { components } = service.buildEntityComponents([
+  it('treats a whitespace-only button label as blank', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -425,8 +438,8 @@ describe('EntityComponentsService', () => {
     expect(row?.components[0]?.label).toBe(BLANK_LABEL);
   });
 
-  it('trims incidental whitespace around a real button label', () => {
-    const { components } = service.buildEntityComponents([
+  it('trims incidental whitespace around a real button label', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -437,8 +450,8 @@ describe('EntityComponentsService', () => {
     expect(row?.components[0]?.label).toBe('Bob');
   });
 
-  it('leaves an ordinary button label untouched', () => {
-    const { components } = service.buildEntityComponents([
+  it('leaves an ordinary button label untouched', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '1',
@@ -449,9 +462,9 @@ describe('EntityComponentsService', () => {
     expect(row?.components[0]?.label).toBe('Entity 1');
   });
 
-  it('falls back to a non-breaking space for a blank select-menu option too', () => {
+  it('falls back to a non-breaking space for a blank select-menu option too', async () => {
     // 26 entries forces the select-menu path; the blank one lands in menu 1.
-    const { components, overflowNote } = service.buildEntityComponents([
+    const { components, overflowNote } = await service.buildEntityComponents([
       ...entries(25),
       {
         customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
@@ -466,7 +479,7 @@ describe('EntityComponentsService', () => {
     ]);
   });
 
-  it('gives each destination type its own select-menu option emoji', () => {
+  it('gives each destination type its own select-menu option emoji', async () => {
     // 26+ entries forces the select-menu path, and each destination type then
     // gets its own menu. Discord caps a message at five action rows, so the
     // types are checked in batches.
@@ -492,7 +505,7 @@ describe('EntityComponentsService', () => {
     ];
     for (const cases of batches) {
       const lastPrefix = defined(cases[cases.length - 1])[0];
-      const { components, overflowNote } = service.buildEntityComponents([
+      const { components, overflowNote } = await service.buildEntityComponents([
         ...cases.map(([customIdPrefix], index) => ({
           customIdPrefix,
           entityId: String(index + 1),
@@ -524,8 +537,8 @@ describe('EntityComponentsService', () => {
     }
   });
 
-  it('gives league entries the container style and the institution emoji', () => {
-    const { components } = service.buildEntityComponents([
+  it('gives league entries the container style and the institution emoji', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '7',
@@ -542,8 +555,8 @@ describe('EntityComponentsService', () => {
     );
   });
 
-  it('styles a date button as a secondary, like the other container types', () => {
-    const { components } = service.buildEntityComponents([
+  it('styles a date button as a secondary, like the other container types', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '02-29',
@@ -562,8 +575,8 @@ describe('EntityComponentsService', () => {
     ).toBe('📅');
   });
 
-  it('gives position buttons the who-played Success style and the runner emoji', () => {
-    const { components } = service.buildEntityComponents([
+  it('gives position buttons the who-played Success style and the runner emoji', async () => {
+    const { components } = await service.buildEntityComponents([
       {
         customIdPrefix: POSITION_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '4',
@@ -591,5 +604,88 @@ describe('EntityComponentsService', () => {
     expect(service.getEmojiForPrefix(POSITION_BUTTON_CUSTOM_ID_PREFIX)).toBe(
       '🏃',
     );
+  });
+
+  describe('second lines of select options', () => {
+    const optionsOf = (rows: unknown[]) =>
+      (rows as EntitySelectRow[]).flatMap(
+        (row) => row.components[0]?.options ?? [],
+      );
+
+    it('attaches each line to the option of its kind and id', async () => {
+      optionDescriptions.linesFor.mockResolvedValue(
+        new Map([
+          [
+            PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+            new Map([['2', 'Blitzer, Reavers']]),
+          ],
+          [
+            STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+            new Map([['1', 'Never hired']]),
+          ],
+        ]),
+      );
+
+      const { components } = await service.buildEntityComponents([
+        ...entries(25, PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+        ...entries(2, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+      ]);
+
+      const options = optionsOf(components);
+      expect(options[1]).toEqual({
+        label: 'Entity 2',
+        value: '2',
+        description: 'Blitzer, Reavers',
+        emoji: { name: '🎽' },
+      });
+      expect(options[25]?.description).toBe('Never hired');
+      const others = options.filter(
+        (option, index) => ![1, 25].includes(index),
+      );
+      expect(others).toHaveLength(25);
+      for (const option of others) {
+        expect(option).not.toHaveProperty('description');
+      }
+    });
+
+    it.each([
+      ['keeps a line at the limit', 'a'.repeat(100), 'a'.repeat(100)],
+      ['cuts a longer line', 'a'.repeat(101), `${'a'.repeat(99)}…`],
+    ])('%s', async (unused, line, expected) => {
+      optionDescriptions.linesFor.mockResolvedValue(
+        new Map([[PLAYER_BUTTON_CUSTOM_ID_PREFIX, new Map([['1', line]])]]),
+      );
+
+      const { components } = await service.buildEntityComponents(
+        entries(26, PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+      );
+
+      expect(optionsOf(components)[0]?.description).toBe(expected);
+    });
+
+    it('looks nothing up for a list shown as buttons', async () => {
+      await service.buildEntityComponents(
+        entries(25, PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+      );
+
+      expect(optionDescriptions.linesFor).not.toHaveBeenCalled();
+    });
+
+    it('looks up only the options it renders, all at once', async () => {
+      await service.buildEntityComponents([
+        ...entries(1, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+        ...entries(120, PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+      ]);
+
+      // The star's menu leaves four, so 100 of the players.
+      expect(optionDescriptions.linesFor.mock.calls).toEqual([
+        [
+          [
+            ...entries(1, STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+            ...entries(100, PLAYER_BUTTON_CUSTOM_ID_PREFIX),
+          ],
+        ],
+      ]);
+    });
   });
 });

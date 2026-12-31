@@ -414,7 +414,7 @@ describe('EraDeepdiveService', () => {
         ],
       },
     ];
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });
@@ -492,7 +492,7 @@ describe('EraDeepdiveService', () => {
 
   it('appends the overflow note after the competition lines', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 2 more without a link.',
     });

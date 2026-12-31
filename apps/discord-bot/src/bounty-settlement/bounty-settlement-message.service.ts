@@ -58,7 +58,9 @@ export class BountySettlementMessageService {
     private readonly playerRowButton: PlayerRowButtonService,
   ) {}
 
-  build(settlement: BountySettlement): RESTPostAPIChannelMessageJSONBody {
+  async build(
+    settlement: BountySettlement,
+  ): Promise<RESTPostAPIChannelMessageJSONBody> {
     const { player, bounties, claimant, photoName } = settlement;
     const entries: EntityComponentEntry[] = [
       {
@@ -90,7 +92,7 @@ export class BountySettlementMessageService {
         label: claimant.teamName,
       });
     }
-    const links = this.entityComponents.buildEntityComponents(entries);
+    const links = await this.entityComponents.buildEntityComponents(entries);
     const heading = `${this.heading(settlement)}\n${player.positionName}, ${player.teamName}\n${this.outcomeLine(settlement)}`;
     const total = this.lines.total(bounties, links.overflowNote);
     const list = this.lines.list(

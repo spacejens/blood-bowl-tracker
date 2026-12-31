@@ -230,7 +230,7 @@ describe('RaceDeepdiveService', () => {
   it('appends the overflow note when components report entries without a link', async () => {
     const leaderboard = passthroughLeaderboard();
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 6 more without a link.',
     });

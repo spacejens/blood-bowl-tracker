@@ -83,7 +83,7 @@ describe('BountyAnnouncementService', () => {
     bountiesQueries.findActiveByPlayer.mockResolvedValue(ACTIVE);
     bountiesQueries.findAnnouncementMessageId.mockResolvedValue(undefined);
     players.findById.mockResolvedValue(PLAYER);
-    message.build.mockReturnValue(BODY);
+    message.build.mockResolvedValue(BODY);
     message.postTitle.mockReturnValue(TITLE);
     channelMessages.postMessage.mockResolvedValue('222');
     channelMessages.deleteMessage.mockResolvedValue(undefined);

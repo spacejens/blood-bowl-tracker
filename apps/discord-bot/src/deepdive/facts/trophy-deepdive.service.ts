@@ -213,7 +213,7 @@ export class TrophyDeepdiveService {
       this.buildScopeEntry(trophy),
     ];
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(entries);
+      await this.entityComponents.buildEntityComponents(entries);
 
     const description = [
       `Awarded for: ${String(trophy.competitionGroupId !== null ? trophy.competitionGroupName : trophy.leagueName)}`,

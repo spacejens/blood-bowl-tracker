@@ -27,7 +27,7 @@ interface Reply {
 describe('CompetitionDeepdiveService award rendering', () => {
   it('appends the overflow note as the last line of the description', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 4 more without a link.',
     });
@@ -75,7 +75,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
     ['a player-kind award with a null playerName', { playerName: null }],
   ])('treats %s as a team award', async (_label, overrides) => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -114,7 +114,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
     'links a player award with a missing %s to the team instead',
     async (_label, overrides) => {
       const entityComponents = entityComponentsMock();
-      entityComponents.buildEntityComponents.mockReturnValue({
+      entityComponents.buildEntityComponents.mockResolvedValue({
         components: [],
         overflowNote: undefined,
       });
@@ -148,7 +148,7 @@ describe('CompetitionDeepdiveService award rendering', () => {
 
   it('labels a trophy shared by several awards with the first award’s name', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });

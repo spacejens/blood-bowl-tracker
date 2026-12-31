@@ -234,7 +234,7 @@ describe('TrophiesListService.resolve', () => {
   // alone (no group suffix).
   it('hands one entry per trophy to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -278,7 +278,7 @@ describe('TrophiesListService.resolve', () => {
 
   it('appends the overflow note when some trophies got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -422,7 +422,7 @@ describe('TrophiesListService.resolve', () => {
   it('keeps the overflow note in full when the trophy list must be truncated to fit', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 12345 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

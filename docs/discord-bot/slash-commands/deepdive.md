@@ -163,6 +163,13 @@ at most five menus per message), which raises the ceiling to 125 links. Each
 menu's placeholder names the kind of entry it holds, such as "Choose a
 player", with "(part 1 of 2)" added when one type needs several menus.
 Choosing an entry opens the same deepdive its button would have.
+
+In a dropdown, a player also has a second line with position, team, era and
+coach, such as "Blitzer, Reikland Reavers, 2026, Jens". A star player's says how
+often it was hired and by how many teams, over all eras: "Hired 14 times by 9
+teams", or "Never hired". If looking these up takes too long, the dropdown is
+shown without them.
+
 Each click or choice answers with a new private reply, visible only to whoever
 clicked, below the message it was on; that message is left unchanged. If even that
 is not enough, the remaining items are still listed in the embed text and the

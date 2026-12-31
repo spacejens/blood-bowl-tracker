@@ -407,7 +407,7 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 
   it('appends the button-overflow note when the drill-down buttons exceed the cap', async () => {
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -623,7 +623,7 @@ describe('OnThisDateFactsService scheduled matches', () => {
 
   it('shows only the section when nothing was ever played on the date', async () => {
     onThisDate.countMatchesPlayed.mockResolvedValue(0);
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });

@@ -63,7 +63,7 @@ describe('NominationPostsService', () => {
     channelMessages.postMessage.mockResolvedValue('900');
     channelMessages.deleteMessage.mockResolvedValue(undefined);
     message = mock<NominationMessageService>();
-    message.build.mockReturnValue(body);
+    message.build.mockResolvedValue(body);
     errorLog = mock<ErrorLogService>();
     playerRosterUrls = mock<PlayerRosterUrlsService>();
     playerRosterUrls.forPlayer.mockResolvedValue({

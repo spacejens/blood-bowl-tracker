@@ -248,7 +248,7 @@ export class CompetitionDeepdiveService {
       },
     ];
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(entries);
+      await this.entityComponents.buildEntityComponents(entries);
     const description = this.tpLinkLine.appendParagraphIfFits(
       [
         ...descriptionLines,

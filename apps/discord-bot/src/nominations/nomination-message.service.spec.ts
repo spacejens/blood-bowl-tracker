@@ -34,14 +34,14 @@ describe('NominationMessageService', () => {
     service = moduleRef.get(NominationMessageService);
   });
 
-  it('shows the nomination and lets it notify nobody', () => {
+  it('shows the nomination and lets it notify nobody', async () => {
     const nomination = nominationDetail({
       matchName: 'Final',
       matchPlayedAt: new Date('2026-12-01T18:00:00Z'),
       reason: 'Three\ntouchdowns, @everyone',
     });
 
-    const body = service.build(nomination, GRIFF_CONTEXT, NO_TP_URLS);
+    const body = await service.build(nomination, GRIFF_CONTEXT, NO_TP_URLS);
 
     expect(body).toEqual({
       flags: MessageFlags.IsComponentsV2,
@@ -75,18 +75,18 @@ describe('NominationMessageService', () => {
     ]);
   });
 
-  it('leaves out a missing match and missing context', () => {
+  it('leaves out a missing match and missing context', async () => {
     const text = JSON.stringify(
-      service.build(nominationDetail(), undefined, NO_TP_URLS),
+      await service.build(nominationDetail(), undefined, NO_TP_URLS),
     );
 
     expect(text).toContain('"## Nominated: Griff"');
     expect(text).not.toContain('Match:');
   });
 
-  it('ends with the TP links, after a blank line', () => {
+  it('ends with the TP links, after a blank line', async () => {
     const text = JSON.stringify(
-      service.build(nominationDetail(), GRIFF_CONTEXT, {
+      await service.build(nominationDetail(), GRIFF_CONTEXT, {
         rosterUrls: ['https://tp.example/r'],
         matchUrl: 'https://tp.example/m',
       }),

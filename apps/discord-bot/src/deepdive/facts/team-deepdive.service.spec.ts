@@ -314,7 +314,7 @@ describe('TeamDeepdiveService', () => {
   it('appends the overflow note when components report entries without a link', async () => {
     const leaderboard = passthroughLeaderboard();
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 5 more without a link.',
     });
@@ -380,7 +380,7 @@ describe('TeamDeepdiveService', () => {
   // cans a note.
   it('appends the overflow note on the no-matches path', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 4 more without a link.',
     });

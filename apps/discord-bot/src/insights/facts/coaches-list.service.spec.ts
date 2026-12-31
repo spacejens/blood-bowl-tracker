@@ -159,7 +159,7 @@ describe('CoachesListService.resolve', () => {
   it('truncates a long list but keeps the note about coaches without a link', async () => {
     const overflowNote = '…and 175 more without a link.';
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

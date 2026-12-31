@@ -60,7 +60,7 @@ export class ErasListService {
     );
 
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         ordered.map((era) => ({
           customIdPrefix: ERA_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(era.id),

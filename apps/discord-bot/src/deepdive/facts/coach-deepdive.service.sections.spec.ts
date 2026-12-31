@@ -152,7 +152,7 @@ describe('CoachDeepdiveService sections', () => {
 
   it('orders buttons trophies, recent teams not among the top teams, top teams, eras', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });

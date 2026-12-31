@@ -142,7 +142,7 @@ export class BountyAnnouncementService {
       if (player !== undefined) {
         messages.posted = await this.channelMessages.postMessage(
           channelId,
-          this.message.build({
+          await this.message.build({
             player,
             bounties: active,
             photoName: photo?.name,

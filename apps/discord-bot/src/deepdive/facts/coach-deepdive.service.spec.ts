@@ -79,7 +79,7 @@ describe('CoachDeepdiveService', () => {
       },
     ];
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });
@@ -135,7 +135,7 @@ describe('CoachDeepdiveService', () => {
       tieGroupOpenEnded: false,
     });
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -201,7 +201,7 @@ describe('CoachDeepdiveService', () => {
       tieGroupOpenEnded: false,
     });
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 2 more without a link.',
     });
@@ -402,7 +402,7 @@ describe('CoachDeepdiveService', () => {
   // exercised with a note present.
   it('appends the overflow note on the no-matches path', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -628,7 +628,7 @@ describe('CoachDeepdiveService', () => {
       tieGroupOpenEnded: false,
     });
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });

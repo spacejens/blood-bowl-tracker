@@ -320,7 +320,7 @@ export class BountySettlementAnnouncerService {
     const outcome = this.settledOutcome(first);
     const claimant =
       outcome === 'claimed' ? await this.findClaimant(first) : undefined;
-    const body = this.message.build({
+    const body = await this.message.build({
       player: {
         id: player.id,
         name: player.name,

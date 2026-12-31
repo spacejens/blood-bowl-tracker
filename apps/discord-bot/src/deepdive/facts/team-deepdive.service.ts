@@ -162,7 +162,7 @@ export class TeamDeepdiveService {
     }
     if (span === undefined) {
       const { components, overflowNote } =
-        this.entityComponents.buildEntityComponents(headerEntries);
+        await this.entityComponents.buildEntityComponents(headerEntries);
       return {
         embeds: [
           {
@@ -307,7 +307,7 @@ export class TeamDeepdiveService {
     // has no internal prioritisation (first-N / first-group wins), and the
     // honors are the most specific content on the embed.
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents([
+      await this.entityComponents.buildEntityComponents([
         ...honors.flatMap((honor) => this.buildHonorEntries(honor)),
         ...ranked.map((row) =>
           this.playerRowButton.buildPlayerRowButton({

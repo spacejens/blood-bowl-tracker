@@ -521,7 +521,7 @@ describe('TrophyDeepdiveService', () => {
 
   it('appends the component overflow note to the description', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });

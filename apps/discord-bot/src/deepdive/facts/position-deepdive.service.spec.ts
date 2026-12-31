@@ -591,7 +591,7 @@ describe('PositionDeepdiveService', () => {
 
   it('appends the overflow note when the entity components overflow', async () => {
     const entityComponents = mock<EntityComponentsService>();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more not shown.',
     });

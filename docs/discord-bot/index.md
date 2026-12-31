@@ -402,3 +402,9 @@ Discord also rejects a button label over 80 characters and a select-menu option
 label over 100, while names can be longer. The same service cuts such a label
 to the limit, measured in UTF-16 units without splitting a surrogate pair, and
 ends it with `…`.
+
+A select-menu option's second line comes from `EntityOptionDescriptionsService`
+in `apps/discord-bot/src/entity-option-descriptions.service.ts`, with one batch
+query per kind of entity, and only for options that are rendered. It is cut to
+100 characters like the label. A kind of entity without a lookup there has no
+second line.

@@ -114,7 +114,7 @@ export class EraDeepdiveService {
         : [DEEPDIVE_NO_COMPETITIONS_MESSAGE];
 
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         comps.map((comp) => ({
           customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(comp.id),

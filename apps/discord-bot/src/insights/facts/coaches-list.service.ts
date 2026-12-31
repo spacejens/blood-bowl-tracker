@@ -48,7 +48,7 @@ export class CoachesListService {
         `${name}: ${this.numbers.counted(teamCount, 'team')}`,
     );
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         ordered.map((coach) => ({
           customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(coach.id),

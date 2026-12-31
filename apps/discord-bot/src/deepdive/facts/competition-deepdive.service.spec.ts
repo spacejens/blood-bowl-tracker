@@ -86,7 +86,7 @@ describe('CompetitionDeepdiveService', () => {
         ],
       },
     ];
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });
@@ -324,7 +324,7 @@ describe('CompetitionDeepdiveService', () => {
 
   it('shows the no-teams message but still passes the era-only entry to buildEntityComponents', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -375,7 +375,7 @@ describe('CompetitionDeepdiveService', () => {
 
   it('still labels the team buttons with the plain team name', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -626,7 +626,7 @@ describe('CompetitionDeepdiveService', () => {
 
   it('treats a malformed player-kind award with a null playerId/playerName as a team award', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -715,7 +715,7 @@ describe('CompetitionDeepdiveService', () => {
 
   it('adds recipient and distinct-trophy entries between the team entries and the era entry, deduping a trophy shared by several awards', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
