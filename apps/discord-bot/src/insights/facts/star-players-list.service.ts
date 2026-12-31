@@ -1,4 +1,3 @@
-import type { StarPlayerIdentity } from '@blood-bowl-tracker/game-data-queries';
 import { StarPlayersService } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
@@ -52,9 +51,7 @@ export class StarPlayersListService {
     // `listAll()` already orders by name, but the re-sort keeps this layer's
     // display order independent of the query's, exactly like ErasListService
     // and TrophiesListService do.
-    const ordered: StarPlayerIdentity[] = rows
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const ordered = rows.slice().sort((a, b) => a.name.localeCompare(b.name));
 
     const names = ordered.map((star) => star.name);
 

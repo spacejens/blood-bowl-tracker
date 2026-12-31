@@ -10,7 +10,6 @@ import {
   skillRulesSets,
   skills,
 } from '@blood-bowl-tracker/db';
-import type { TableRow } from '@blood-bowl-tracker/review-harness';
 import {
   HtmlService,
   SkillFormatService,
@@ -121,7 +120,7 @@ export class PositionStartingSkillsDbRendererService {
     // kept only as a defensive default for the Map lookup.
     const validEraIds =
       rulesSetEraIds.get(rulesSet.rulesSetId) ?? new Set<number>();
-    const rows: TableRow[] = positionNames
+    const rows = positionNames
       .entries()
       .filter(
         ([positionId]) =>

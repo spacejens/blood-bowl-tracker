@@ -18,8 +18,8 @@ import type {
 import { PricingRulesSetsService } from './pricing-rules-sets.service';
 
 const ROSTERS: TeamRosterRow[] = [{ teamId: 20, rosterId: '24801' }];
-const FLAME: TeamPlayerRow = teamPlayer();
-const TWIN: TeamPlayerRow = teamPlayer({ playerId: 2 });
+const FLAME = teamPlayer();
+const TWIN = teamPlayer({ playerId: 2 });
 const KEY = '#13 Flame (Gnoblar Lineman)';
 const PRICING: FeedPricingRows = {
   paidAdvancements: [],

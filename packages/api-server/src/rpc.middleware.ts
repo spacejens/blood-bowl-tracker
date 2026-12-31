@@ -34,11 +34,14 @@ export class RpcMiddleware implements NestMiddleware {
             return await opts.next();
           } catch (err) {
             const location = `${opts.request.method} ${opts.request.url.pathname}`;
+            // Read through an alias: `isDefinedError` narrows `err` itself to
+            // `never`, as `err` is `unknown`.
+            const thrown = err;
             if (isDefinedError(err)) {
               // Defined errors (e.g. CONFLICT) are expected business
               // outcomes, not bugs — warn with the message, no stack.
               this.logger.warn(
-                `Defined error handling RPC request ${location}: ${(err as Error).message}`,
+                `Defined error handling RPC request ${location}: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
               );
             } else {
               this.errorLog.logError(

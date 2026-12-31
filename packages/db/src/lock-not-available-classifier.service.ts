@@ -26,7 +26,7 @@ export class LockNotAvailableClassifierService {
    * unwrapping.
    */
   isLockNotAvailable(error: unknown): boolean {
-    let candidate: unknown = error;
+    let candidate = error;
     for (let depth = 0; depth <= MAX_CAUSE_UNWRAP_DEPTH; depth++) {
       const typed = candidate as
         { code?: unknown; cause?: unknown } | null | undefined;

@@ -102,58 +102,47 @@ export class DeepdiveCommandService implements OnModuleInit {
     );
     this.discordClient.registerSelectMenuHandler(
       ERA_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleEraSelect(interaction),
+      (interaction) => this.handleEraSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       COACH_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleCoachSelect(interaction),
+      (interaction) => this.handleCoachSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       TEAM_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleTeamSelect(interaction),
+      (interaction) => this.handleTeamSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handlePlayerSelect(interaction),
+      (interaction) => this.handlePlayerSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleStarPlayerSelect(interaction),
+      (interaction) => this.handleStarPlayerSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       RACE_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleRaceSelect(interaction),
+      (interaction) => this.handleRaceSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       POSITION_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handlePositionSelect(interaction),
+      (interaction) => this.handlePositionSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleCompetitionSelect(interaction),
+      (interaction) => this.handleCompetitionSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleTrophySelect(interaction),
+      (interaction) => this.handleTrophySelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleCompetitionGroupSelect(interaction),
+      (interaction) => this.handleCompetitionGroupSelect(interaction),
     );
     this.discordClient.registerSelectMenuHandler(
       LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
-      (interaction: StringSelectMenuInteraction) =>
-        this.handleLeagueSelect(interaction),
+      (interaction) => this.handleLeagueSelect(interaction),
     );
   }
 

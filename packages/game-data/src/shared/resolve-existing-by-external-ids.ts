@@ -81,6 +81,9 @@ export async function resolveExistingByExternalIds<
       ),
     );
 
+  // The row fields have deferred generic types, which the rule resolves to
+  // `never`; each instantiation gives them the columns' real data types.
+  /* eslint-disable @typescript-eslint/no-unsafe-never */
   return {
     ownerIds: [...new Set(rows.map((r) => r.ownerId))],
     existingRows: rows.map((r) => ({
@@ -89,4 +92,5 @@ export async function resolveExistingByExternalIds<
       externalId: r.externalId,
     })),
   };
+  /* eslint-enable @typescript-eslint/no-unsafe-never */
 }

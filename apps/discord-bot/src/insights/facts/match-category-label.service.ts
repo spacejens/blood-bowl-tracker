@@ -11,7 +11,7 @@ export class MatchCategoryLabelService {
   label(category: MatchCategory): string {
     const parts = (category as string)
       .split('_')
-      .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1));
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
     return parts.join(' ');
   }
 

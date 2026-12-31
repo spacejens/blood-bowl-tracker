@@ -45,7 +45,7 @@ export function isUniqueViolationOn(
   error: unknown,
   tableName: string,
 ): boolean {
-  let candidate: unknown = error;
+  let candidate = error;
   for (let depth = 0; depth <= MAX_CAUSE_UNWRAP_DEPTH; depth++) {
     const typed = candidate as
       | {
