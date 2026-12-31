@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ButtonStyle, ComponentType } from 'discord.js';
 
+import {
+  ComponentTextService,
+  MAX_OPTION_TEXT_LENGTH,
+} from './component-text.service';
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
@@ -33,22 +37,11 @@ const MAX_BUTTON_ENTRIES = MAX_BUTTONS_PER_ROW * MAX_ACTION_ROWS;
 /** Discord allows at most 25 options in a single string select menu. */
 const MAX_OPTIONS_PER_SELECT = 25;
 
-/** Discord rejects a longer button label, or select-menu option label or description. */
+/** Discord rejects a longer button label. */
 const MAX_BUTTON_LABEL_LENGTH = 80;
-const MAX_OPTION_TEXT_LENGTH = 100;
 
 /** Infix that turns a routing prefix into a select menu's own custom id. */
 const SELECT_MENU_CUSTOM_ID_INFIX = 'menu:';
-
-/**
- * Discord rejects a button or select-menu option with an empty label, which
- * fails the whole interaction. Some imported entities genuinely have no name,
- * so blank labels fall back to a zero-width space: valid for Discord (unlike
- * a non-breaking space, which Discord's API rejects as blank too — verified
- * against the live API), and visually blank, matching the fact that there is
- * no name to show.
- */
-const BLANK_LABEL = '\u200b';
 
 /**
  * Emoji for a feature scoped to a specific calendar date rather than to one
@@ -240,6 +233,7 @@ export class EntityComponentsService {
   constructor(
     private readonly numberFormatter: NumberFormatterService,
     private readonly optionDescriptions: EntityOptionDescriptionsService,
+    private readonly componentText: ComponentTextService,
   ) {}
 
   async buildEntityComponents(
@@ -247,7 +241,7 @@ export class EntityComponentsService {
   ): Promise<EntityComponents> {
     const resolved = entries.map((entry) => ({
       ...entry,
-      label: this.resolveLabel(entry.label),
+      label: this.componentText.resolveLabel(entry.label),
     }));
     const unique = this.dedupe(resolved);
     if (unique.length <= MAX_BUTTON_ENTRIES) {
@@ -282,29 +276,6 @@ export class EntityComponentsService {
     return ENTITY_EMOJI_BY_PREFIX[prefix];
   }
 
-  /** Trims a label, substituting `BLANK_LABEL` when nothing is left. */
-  private resolveLabel(label: string): string {
-    const trimmed = label.trim();
-    return trimmed === '' ? BLANK_LABEL : trimmed;
-  }
-
-  /**
-   * `text` cut to `maxLength` UTF-16 units, ellipsis included, never
-   * splitting a surrogate pair: a cut that would keep only a pair's first
-   * half drops that half too.
-   */
-  private fitText(text: string, maxLength: number): string {
-    if (text.length <= maxLength) {
-      return text;
-    }
-    let end = maxLength - 1;
-    const last = text.charCodeAt(end - 1);
-    if (last >= 0xd800 && last <= 0xdbff) {
-      end -= 1;
-    }
-    return `${text.slice(0, end)}…`;
-  }
-
   /** Discord rejects duplicate custom ids in one message; keep the first. */
   private dedupe(entries: EntityComponentEntry[]): EntityComponentEntry[] {
     const seen = new Set<string>();
@@ -324,7 +295,7 @@ export class EntityComponentsService {
       components: chunkEntries.map((entry) => ({
         type: ComponentType.Button as const,
         style: BUTTON_STYLE_BY_PREFIX[entry.customIdPrefix],
-        label: this.fitText(entry.label, MAX_BUTTON_LABEL_LENGTH),
+        label: this.componentText.fitText(entry.label, MAX_BUTTON_LABEL_LENGTH),
         custom_id: `${entry.customIdPrefix}${entry.entityId}`,
         emoji: { name: ENTITY_EMOJI_BY_PREFIX[entry.customIdPrefix] },
       })),
@@ -372,10 +343,16 @@ export class EntityComponentsService {
           options: entries.map((entry) => {
             const description = descriptions.get(prefix)?.get(entry.entityId);
             return {
-              label: this.fitText(entry.label, MAX_OPTION_TEXT_LENGTH),
+              label: this.componentText.fitText(
+                entry.label,
+                MAX_OPTION_TEXT_LENGTH,
+              ),
               value: entry.entityId,
               ...(description !== undefined && {
-                description: this.fitText(description, MAX_OPTION_TEXT_LENGTH),
+                description: this.componentText.fitText(
+                  description,
+                  MAX_OPTION_TEXT_LENGTH,
+                ),
               }),
               emoji: { name: ENTITY_EMOJI_BY_PREFIX[prefix] },
             };

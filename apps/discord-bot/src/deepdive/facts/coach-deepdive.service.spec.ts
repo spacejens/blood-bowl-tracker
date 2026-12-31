@@ -296,10 +296,10 @@ describe('CoachDeepdiveService', () => {
   });
 
   // `EntityComponentsService` is a mock; how it builds buttons is covered by
-  // entity-components.service.spec.ts. What this test owns is CoachDeepdiveService's own
-  // composition: the eras line's position in the description, and the
-  // team-before-era ordering of the component entries (leaderboard entries take
-  // component priority over header entries).
+  // entity-components.service.spec.ts. What this test owns is
+  // CoachDeepdiveService's own composition: the eras line's position in the
+  // description, and the team-before-era ordering of the component entries
+  // (leaderboard entries take component priority over header entries).
   it('renders the eras line before the career line, with era buttons after the team buttons', async () => {
     const leaderboard = mock<LeaderboardService>();
     const rankedTeams = [

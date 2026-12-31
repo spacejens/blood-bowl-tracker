@@ -163,7 +163,18 @@ describe('EntityOptionDescriptionsService', () => {
     expect(databaseTimeout.run).not.toHaveBeenCalled();
   });
 
+  it('gives each lookup a short timeout', async () => {
+    await service.linesFor([player('1')]);
+
+    expect(databaseTimeout.run).toHaveBeenCalledWith(
+      expect.any(Promise),
+      new Map(),
+      800,
+    );
+  });
+
   it('leaves out only the kind whose lookup times out', async () => {
+    // The one-off timeout hits the player lookup, which relies on it starting first.
     stubDatabaseTimeoutOnce(databaseTimeout);
 
     const lines = await service.linesFor([player('1'), star('20')]);

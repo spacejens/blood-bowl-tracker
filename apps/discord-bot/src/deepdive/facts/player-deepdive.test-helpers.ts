@@ -366,7 +366,8 @@ export async function makeService({
     providers: [
       PlayerDeepdiveService,
       // A pure chain, passed real end to end (see CLAUDE.md's pure-chain
-      // carve-out) so the specs assert the actual rendered text and buttons.
+      // carve-out) so the specs assert the actual rendered text and the entries
+      // sent to the component builder.
       PlayerKillsSectionService,
       PlayerKillerInfoFormatterService,
       PlayerRowButtonService,

@@ -232,6 +232,21 @@ describe('BountySettlementMessageService', () => {
     expect(total).toBeLessThanOrEqual(3500);
   });
 
+  it('adds the overflow note when not every link fits', async () => {
+    entityComponents.buildEntityComponents.mockResolvedValue({
+      components: CANNED_COMPONENTS,
+      overflowNote: '…and 30 more without a link.',
+    });
+
+    const total = texts(
+      await build({ bounties: [bounty({ id: 1 }), bounty({ id: 2 })] }),
+    )[2];
+
+    expect(total).toBe(
+      '**Total: 100,000 gp** from 2 bounties\n…and 30 more without a link.',
+    );
+  });
+
   it('shows the photo directly under the heading', async () => {
     const body = await build({ photoName: 'wanted.jpg' });
 

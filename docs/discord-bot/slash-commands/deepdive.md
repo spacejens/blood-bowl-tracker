@@ -162,7 +162,11 @@ dropdown menus instead (one menu per linked entity type, 25 entries per menu,
 at most five menus per message), which raises the ceiling to 125 links. Each
 menu's placeholder names the kind of entry it holds, such as "Choose a
 player", with "(part 1 of 2)" added when one type needs several menus.
-Choosing an entry opens the same deepdive its button would have.
+Choosing an entry opens the same deepdive its button would have. If even that
+is not enough, the remaining items are still listed in the embed text and the
+description ends with a note counting the ones left without a link — the cap
+is visible rather than silent. See
+`apps/discord-bot/src/entity-components.service.ts`.
 
 In a dropdown, a player also has a second line with position, team, era and
 coach, such as "Blitzer, Reikland Reavers, 2026, Jens". A star player's says how
@@ -171,11 +175,7 @@ teams", or "Never hired". If looking these up takes too long, the dropdown is
 shown without them.
 
 Each click or choice answers with a new private reply, visible only to whoever
-clicked, below the message it was on; that message is left unchanged. If even that
-is not enough, the remaining items are still listed in the embed text and the
-description ends with a note counting the ones left without a link — the cap
-is visible rather than silent. See
-`apps/discord-bot/src/entity-components.service.ts`.
+clicked, below the message it was on; that message is left unchanged.
 
 See `apps/discord-bot/src/slash-commands/deepdive-command.service.ts` and the
 per-target resolvers, `apps/discord-bot/src/deepdive/facts/*-deepdive.service.ts`.

@@ -8,6 +8,10 @@ import type {
 } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
+import {
+  ComponentTextService,
+  MAX_OPTION_TEXT_LENGTH,
+} from '../component-text.service';
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
 import { NominationTextService } from './nomination-text.service';
@@ -49,6 +53,7 @@ export class NominationVotePickerService {
     private readonly ids: NominationVoteIdsService,
     private readonly text: NominationTextService,
     private readonly entityComponents: EntityComponentsService,
+    private readonly componentText: ComponentTextService,
   ) {}
 
   build(request: VotePickerRequest): InteractionReplyOptions {
@@ -120,10 +125,16 @@ export class NominationVotePickerService {
           custom_id: this.ids.menu(round, from / MENU_SIZE + 1),
           placeholder,
           options: offered.map(({ playerId, playerName, description }) => ({
-            label: this.text.optionText(playerName),
+            label: this.componentText.fitText(
+              this.componentText.resolveLabel(playerName),
+              MAX_OPTION_TEXT_LENGTH,
+            ),
             value: String(playerId),
             ...(description !== undefined && {
-              description: this.text.optionText(description),
+              description: this.componentText.fitText(
+                description,
+                MAX_OPTION_TEXT_LENGTH,
+              ),
             }),
             emoji,
             default: playerId === chosenPlayerId,

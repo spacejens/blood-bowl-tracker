@@ -7,8 +7,8 @@ import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import type {
   EntityComponentEntry,
   EntityComponents,
+  EntityComponentsService,
 } from './entity-components.service';
-import type { EntityComponentsService } from './entity-components.service';
 
 /**
  * An arbitrary emoji for the canned component rows a spec hands to

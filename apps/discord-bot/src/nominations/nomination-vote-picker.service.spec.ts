@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import type { APISelectMenuOption } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { ComponentTextService } from '../component-text.service';
 import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
 import {
@@ -54,6 +55,7 @@ describe('NominationVotePickerService', () => {
         NominationVotePickerService,
         NominationVoteIdsService,
         NominationTextService,
+        ComponentTextService,
         OptionIdService,
         {
           provide: EntityComponentsService,
@@ -192,6 +194,42 @@ describe('NominationVotePickerService', () => {
 
     expect(row?.components[0]?.options?.[0]?.description).toBe(
       `${'x'.repeat(99)}…`,
+    );
+  });
+
+  it.each([
+    ['gives a blank name a zero-width space', '  ', '\u200b'],
+    ['trims a name', '  Griff  ', 'Griff'],
+    [
+      'never splits a surrogate pair in a name',
+      `${'x'.repeat(98)}🏈x`,
+      `${'x'.repeat(98)}…`,
+    ],
+  ])('%s', (unused, playerName, expected) => {
+    const [row] = rows(
+      request(0, {
+        candidates: [{ playerId: 1, playerName, description: undefined }],
+      }),
+    );
+
+    expect(row?.components[0]?.options?.[0]?.label).toBe(expected);
+  });
+
+  it('never splits a surrogate pair in a second line', () => {
+    const [row] = rows(
+      request(0, {
+        candidates: [
+          {
+            playerId: 1,
+            playerName: 'Griff',
+            description: `${'x'.repeat(98)}🏈x`,
+          },
+        ],
+      }),
+    );
+
+    expect(row?.components[0]?.options?.[0]?.description).toBe(
+      `${'x'.repeat(98)}…`,
     );
   });
 });

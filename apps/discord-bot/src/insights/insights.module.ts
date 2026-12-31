@@ -33,6 +33,7 @@ import {
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { Module } from '@nestjs/common';
 
+import { ComponentTextService } from '../component-text.service';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { PlayerKillerInfoFormatterService } from '../deepdive/facts/player-killer-info-formatter.service';
 import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
@@ -120,6 +121,7 @@ const GAME_DATA_MODULES = [
   imports: GAME_DATA_MODULES,
   providers: [
     DatabaseTimeoutService,
+    ComponentTextService,
     EntityComponentsService,
     EntityOptionDescriptionsService,
     PlayerRowButtonService,
@@ -176,6 +178,7 @@ const GAME_DATA_MODULES = [
   exports: [
     ...GAME_DATA_MODULES,
     DatabaseTimeoutService,
+    ComponentTextService,
     EntityComponentsService,
     EntityOptionDescriptionsService,
     PlayerRowButtonService,

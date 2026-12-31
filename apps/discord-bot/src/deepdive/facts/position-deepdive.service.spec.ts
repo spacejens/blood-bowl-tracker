@@ -27,6 +27,7 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
   cannedEntityComponents,
   nullEntityComponents,
 } from '../../entity-components-mock.test-helpers';
@@ -679,7 +680,10 @@ describe('PositionDeepdiveService', () => {
       entityComponents: nullEntityComponents(),
     });
 
-    expect(await withButtons.service.resolve(1)).toHaveProperty('components');
+    expect(await withButtons.service.resolve(1)).toHaveProperty(
+      'components',
+      CANNED_COMPONENTS,
+    );
     expect(await withoutButtons.service.resolve(1)).not.toHaveProperty(
       'components',
     );

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { ComponentTextService } from './component-text.service';
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
@@ -57,6 +58,7 @@ describe('EntityComponentsService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         EntityComponentsService,
+        ComponentTextService,
         NumberFormatterService,
         {
           provide: EntityOptionDescriptionsService,
@@ -242,6 +244,7 @@ describe('EntityComponentsService', () => {
       'Different prefix',
     ]);
   });
+
   it('keeps the order of the entries across kinds, minus duplicates', async () => {
     const { components } = await service.buildEntityComponents([
       ...entries(1, PLAYER_BUTTON_CUSTOM_ID_PREFIX, 2),

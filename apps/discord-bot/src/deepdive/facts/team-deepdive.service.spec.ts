@@ -61,9 +61,9 @@ describe('TeamDeepdiveService', () => {
 
   // LeaderboardService.topRanksWithTies (ranking, tie handling) is covered by
   // leaderboard.service.spec.ts. `passthroughLeaderboard()` cans it to simply
-  // echo its inputs, and `EntityComponentsService` is a mock with a canned answer, so this test
-  // asserts only what TeamDeepdiveService itself owns: joining the
-  // race/coach/eras/career/ranked-row lines, and building the
+  // echo its inputs, and `EntityComponentsService` is a mock with a canned
+  // answer, so this test asserts only what TeamDeepdiveService itself owns:
+  // joining the race/coach/eras/career/ranked-row lines, and building the
   // player-then-race-then-coach-then-era component-entry pool (in that order —
   // leaderboard entries take component priority over header entries) that it
   // hands to buildEntityComponents.

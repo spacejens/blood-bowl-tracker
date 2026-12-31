@@ -24,6 +24,14 @@ export type EntityOptionDescriptions = ReadonlyMap<
   ReadonlyMap<string, string>
 >;
 
+/**
+ * How long to wait for one lookup. `/insights` and `/deepdive` replies are not
+ * deferred and have to land inside Discord's ~3 second window, and these lists
+ * have already had one database guard of 2 seconds, so a slow lookup is given
+ * up on early.
+ */
+const OPTION_LINES_TIMEOUT_MS = 800;
+
 /** Reads the second lines of one kind of entity, keyed by entity id. */
 type LineLookup = (entityIds: number[]) => Promise<Map<number, string>>;
 
@@ -75,6 +83,7 @@ export class EntityOptionDescriptionsService {
     const lines = await this.databaseTimeout.run(
       lookup,
       new Map<number, string>(),
+      OPTION_LINES_TIMEOUT_MS,
     );
     return [
       prefix,
