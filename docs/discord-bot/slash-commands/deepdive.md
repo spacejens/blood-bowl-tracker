@@ -171,8 +171,8 @@ is visible rather than silent. See
 In a dropdown, a player also has a second line with position, team, era and
 coach, such as "Blitzer, Reikland Reavers, 2026, Jens". A star player's says how
 often it was hired and by how many teams, over all eras: "Hired 14 times by 9
-teams", or "Never hired". If looking these up takes too long, the dropdown is
-shown without them.
+teams", or "Never hired". If looking these up fails or takes too long, the
+dropdown is shown without them.
 
 Each click or choice answers with a new private reply, visible only to whoever
 clicked, below the message it was on; that message is left unchanged.

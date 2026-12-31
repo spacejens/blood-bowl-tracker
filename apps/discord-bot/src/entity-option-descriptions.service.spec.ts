@@ -3,6 +3,7 @@ import {
   PlayerContextNamesService,
   StarPlayersService,
 } from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -48,6 +49,7 @@ describe('EntityOptionDescriptionsService', () => {
   let databaseTimeout: MockProxy<DatabaseTimeoutService>;
   let playerContextNames: MockProxy<PlayerContextNamesService>;
   let starPlayers: MockProxy<StarPlayersService>;
+  let errorLog: MockProxy<ErrorLogService>;
 
   beforeEach(async () => {
     databaseTimeout = mockDatabaseTimeout();
@@ -59,6 +61,7 @@ describe('EntityOptionDescriptionsService', () => {
     starPlayers.getHireTotalsByPositionIds.mockResolvedValue(
       new Map([[20, { hireCount: 14, teamCount: 9 }]]),
     );
+    errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         EntityOptionDescriptionsService,
@@ -66,6 +69,7 @@ describe('EntityOptionDescriptionsService', () => {
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
         { provide: PlayerContextNamesService, useValue: playerContextNames },
         { provide: StarPlayersService, useValue: starPlayers },
+        { provide: ErrorLogService, useValue: errorLog },
       ],
     }).compile();
     service = moduleRef.get(EntityOptionDescriptionsService);
@@ -178,6 +182,25 @@ describe('EntityOptionDescriptionsService', () => {
 
     expect(databaseTimeout.run.mock.calls.map(([, , ms]) => ms)).toEqual([
       1500, 1500,
+    ]);
+  });
+
+  it('leaves out only the kind whose lookup fails, and logs it', async () => {
+    const failure = new Error('connection lost');
+    playerContextNames.getPlayerContextNamesByIds.mockRejectedValue(failure);
+
+    const lines = await service.linesFor([player('1'), star('20')]);
+
+    expect(lines.get(PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.size).toBe(0);
+    expect(lines.get(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.get('20')).toBe(
+      'Hired 14 times by 9 teams',
+    );
+    expect(errorLog.logError.mock.calls).toEqual([
+      [
+        expect.anything(),
+        'Failed to look up the second lines of dropdown options',
+        failure,
+      ],
     ]);
   });
 

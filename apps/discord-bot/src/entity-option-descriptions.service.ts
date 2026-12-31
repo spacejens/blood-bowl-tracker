@@ -2,7 +2,8 @@ import {
   PlayerContextNamesService,
   StarPlayersService,
 } from '@blood-bowl-tracker/game-data-queries';
-import { Injectable } from '@nestjs/common';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { DatabaseTimeoutService } from './database-timeout.service';
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
@@ -42,11 +43,13 @@ type LineLookup = (entityIds: number[]) => Promise<Map<number, string>>;
  * To give another kind of entity a second line, add its lookup to `lookups`.
  *
  * One batch query per kind. The line is extra context, so a lookup that times
- * out leaves its options without one instead of failing the reply. Lines are
- * returned at full length; whoever builds the option cuts them.
+ * out or fails leaves its options without one instead of failing the reply.
+ * Lines are returned at full length; whoever builds the option cuts them.
  */
 @Injectable()
 export class EntityOptionDescriptionsService {
+  private readonly logger = new Logger(EntityOptionDescriptionsService.name);
+
   private readonly lookups: ReadonlyMap<ButtonCustomIdPrefix, LineLookup> =
     new Map<ButtonCustomIdPrefix, LineLookup>([
       [PLAYER_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.playerLines(ids)],
@@ -58,6 +61,7 @@ export class EntityOptionDescriptionsService {
     private readonly playerContextNames: PlayerContextNamesService,
     private readonly starPlayers: StarPlayersService,
     private readonly numbers: NumberFormatterService,
+    private readonly errorLog: ErrorLogService,
   ) {}
 
   async linesFor(
@@ -83,11 +87,16 @@ export class EntityOptionDescriptionsService {
     lookup: Promise<Map<number, string>>,
     timeoutMs: number,
   ): Promise<[ButtonCustomIdPrefix, ReadonlyMap<string, string>]> {
-    const lines = await this.databaseTimeout.run(
-      lookup,
-      new Map<number, string>(),
-      timeoutMs,
-    );
+    let lines = new Map<number, string>();
+    try {
+      lines = await this.databaseTimeout.run(lookup, lines, timeoutMs);
+    } catch (error) {
+      this.errorLog.logError(
+        this.logger,
+        'Failed to look up the second lines of dropdown options',
+        error,
+      );
+    }
     return [
       prefix,
       new Map([...lines].map(([id, line]) => [String(id), line])),

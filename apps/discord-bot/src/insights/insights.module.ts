@@ -31,6 +31,7 @@ import {
   TrophiesQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
 import { ComponentTextService } from '../component-text.service';
@@ -124,6 +125,7 @@ const GAME_DATA_MODULES = [
     ComponentTextService,
     EntityComponentsService,
     EntityOptionDescriptionsService,
+    ErrorLogService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,
     LeaderboardService,
