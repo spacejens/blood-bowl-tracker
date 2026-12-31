@@ -9,8 +9,9 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import type { EntityComponents } from '../../entity-components.service';
 import {
+  componentEntry,
   entityComponentsMock,
-  realEntityComponents,
+  sentEntries,
   STUB_BUTTON_EMOJI,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
@@ -429,7 +430,6 @@ describe('CompetitionDeepdiveService', () => {
         },
         teams: [{ id: 5, name: 'Gouged Eye' }],
       }),
-      entityComponents: await realEntityComponents(),
       dateRangeFormatter,
     });
 
@@ -607,25 +607,14 @@ describe('CompetitionDeepdiveService', () => {
         teams: [],
       }),
       trophyAwards: makeTrophyAwards([starAward()]),
-      entityComponents: await realEntityComponents(),
       playerRowButton,
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: unknown[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components).toContainEqual({
-      type: 2,
-      style: expect.any(Number) as number,
-      label: 'Morg N Thorg',
-      custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}61`,
-      emoji: {
-        name: entityComponents.getEmojiForPrefix(
-          STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-        ),
-      },
-    });
+    expect(sentEntries(entityComponents)).toContainEqual(
+      componentEntry(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, '61', 'Morg N Thorg'),
+    );
     expect(playerRowButton.buildPlayerRowButton).toHaveBeenCalledWith({
       playerId: 41,
       playerName: 'Morg N Thorg',

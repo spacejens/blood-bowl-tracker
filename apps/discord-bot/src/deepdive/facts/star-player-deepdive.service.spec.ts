@@ -24,9 +24,10 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
-  type ObservableEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_STAR_PLAYER_CHARACTERISTICS_TIMEOUT_MESSAGE,
@@ -54,7 +55,7 @@ interface MakeServiceOptions {
   positionRulesSetKeywords?: MockProxy<PositionRulesSetKeywordsService>;
   statLine?: MockProxy<PositionStatLineService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
 }
 
 async function makeService({
@@ -64,7 +65,7 @@ async function makeService({
   positionRulesSetKeywords = makeRulesSetKeywords([]),
   statLine = mockStatLine(),
   databaseTimeout = mockDatabaseTimeout(),
-  entityComponents: givenEntityComponents,
+  entityComponents = cannedEntityComponents(),
 }: MakeServiceOptions): Promise<{
   service: StarPlayerDeepdiveService;
   positionRulesSets: MockProxy<PositionRulesSetsService>;
@@ -72,10 +73,8 @@ async function makeService({
   positionRulesSetKeywords: MockProxy<PositionRulesSetKeywordsService>;
   statLine: MockProxy<PositionStatLineService>;
   databaseTimeout: MockProxy<DatabaseTimeoutService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
 }> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       StarPlayerDeepdiveService,
@@ -331,36 +330,12 @@ describe('StarPlayerDeepdiveService', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'Reikland Reavers',
-              custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'Gouged Eye',
-              custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '1', 'Reikland Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '2', 'Gouged Eye'),
+    ]);
   });
 
   it('keeps the game-data ordering rather than re-sorting', async () => {

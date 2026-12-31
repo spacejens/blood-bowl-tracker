@@ -6,10 +6,7 @@ import { mock } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import { mockDatabaseTimeout } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
-import {
-  nullEntityComponents,
-  type ObservableEntityComponents,
-} from '../../entity-components-mock.test-helpers';
+import { nullEntityComponents } from '../../entity-components-mock.test-helpers';
 import { LeaderboardService } from '../../insights/leaderboard.service';
 import { TeamContextService } from '../../insights/team-context.service';
 import { passthroughTeamContext } from '../../insights/team-context-mock.test-helpers';
@@ -53,7 +50,7 @@ export interface MakeServiceOptions {
   coaches: CoachesQueriesService;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   teamContext?: MockProxy<TeamContextService>;
   trophiesSection?: MockProxy<CoachTrophiesSectionService>;
   recentTeamsSection?: MockProxy<CoachRecentTeamsSectionService>;
@@ -70,7 +67,7 @@ export async function makeService({
 }: MakeServiceOptions): Promise<{
   service: CoachDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
   teamContext: MockProxy<TeamContextService>;
   trophiesSection: MockProxy<CoachTrophiesSectionService>;
   recentTeamsSection: MockProxy<CoachRecentTeamsSectionService>;

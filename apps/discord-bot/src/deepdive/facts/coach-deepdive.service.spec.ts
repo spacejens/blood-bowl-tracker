@@ -8,9 +8,11 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  realEntityComponents,
   STUB_BUTTON_EMOJI,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
@@ -293,9 +295,8 @@ describe('CoachDeepdiveService', () => {
     expect(coaches.getTopTeamsByMatchesPlayed).not.toHaveBeenCalled();
   });
 
-  // EntityComponentsService runs for real; its dedupe/cap/chunk logic and
-  // button colours are covered by entity-components.service.spec.ts, so `style`
-  // is asserted loosely. What this test owns is CoachDeepdiveService's own
+  // `EntityComponentsService` is a mock; how it builds buttons is covered by
+  // entity-components.service.spec.ts. What this test owns is CoachDeepdiveService's own
   // composition: the eras line's position in the description, and the
   // team-before-era ordering of the component entries (leaderboard entries take
   // component priority over header entries).
@@ -320,7 +321,7 @@ describe('CoachDeepdiveService', () => {
         topTeams: [{ id: 11, name: 'Reikland Reavers', count: 12 }],
       }),
       leaderboard,
-      entityComponents: await realEntityComponents(),
+      entityComponents: cannedEntityComponents(),
     });
     const result = await service.resolve(1);
     expect(result).toEqual({
@@ -336,47 +337,13 @@ describe('CoachDeepdiveService', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'Reikland Reavers',
-              custom_id: 'deepdive:team:11',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2016',
-              custom_id: 'deepdive:era:3',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2020',
-              custom_id: 'deepdive:era:4',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '11', 'Reikland Reavers'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '3', 'BB2016'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '4', 'BB2020'),
+    ]);
   });
 
   it('shows "None recorded" when the coach is linked to no eras', async () => {
@@ -409,7 +376,7 @@ describe('CoachDeepdiveService', () => {
         coach: { id: 1, name: 'Roze Madder' },
         eras: [{ id: 4, name: 'BB2020' }],
       }),
-      entityComponents: await realEntityComponents(),
+      entityComponents: cannedEntityComponents(),
     });
     const result = await service.resolve(1);
     expect(result).toEqual({
@@ -421,25 +388,11 @@ describe('CoachDeepdiveService', () => {
           ),
         },
       ],
-      components: [
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2020',
-              custom_id: 'deepdive:era:4',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '4', 'BB2020'),
+    ]);
   });
 
   // The no-matches early return builds its own components (header-only, since

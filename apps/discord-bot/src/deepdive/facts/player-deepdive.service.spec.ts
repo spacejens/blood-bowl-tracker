@@ -14,8 +14,9 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import type { EntityComponents } from '../../entity-components.service';
 import {
+  componentEntry,
   entityComponentsMock,
-  realEntityComponents,
+  sentEntries,
   STUB_BUTTON_EMOJI,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -465,38 +466,31 @@ describe('PlayerDeepdiveService', () => {
   });
 
   it('offers one trophy button per honor, before the header buttons', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: await realEntityComponents(),
       trophyAwards: makeTrophyAwards([mvp, mostViolent]),
     });
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: { label: string; custom_id: string }[] }[];
-    };
-    const buttons = result.components.flatMap((row) => row.components);
-    expect(buttons.map((button) => button.custom_id)).toEqual([
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}7`,
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}9`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}11`,
-      `${ERA_BUTTON_CUSTOM_ID_PREFIX}7`,
-      `${RACE_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${POSITION_BUTTON_CUSTOM_ID_PREFIX}4`,
-    ]);
-    expect(buttons.map((button) => button.label)).toEqual([
-      'MVP',
-      'Most Violent Player',
-      'Reikland Reavers',
-      'Season 5',
-      'Human',
-      'Blitzer (Human)',
+    await service.resolve(1);
+
+    expect(sentEntries(entityComponents)).toEqual([
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '7', 'MVP'),
+      componentEntry(
+        TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+        '9',
+        'Most Violent Player',
+      ),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '11', 'Reikland Reavers'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '7', 'Season 5'),
+      componentEntry(RACE_BUTTON_CUSTOM_ID_PREFIX, '4', 'Human'),
+      componentEntry(POSITION_BUTTON_CUSTOM_ID_PREFIX, '4', 'Blitzer (Human)'),
     ]);
   });
 
   it('shows who killed the player and offers a drill-down to them', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
@@ -516,12 +510,10 @@ describe('PlayerDeepdiveService', () => {
         coachName: 'Grimly',
         viaFoul: false,
       }),
-      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as unknown as {
       embeds: { description: string }[];
-      components: { components: { custom_id: string; label: string }[] }[];
     };
 
     expect(result.embeds[0]?.description).toBe(
@@ -535,10 +527,13 @@ describe('PlayerDeepdiveService', () => {
         'Touchdowns scored: 3',
       ].join('\n'),
     );
-    expect(result.components[0]?.components[0]).toMatchObject({
-      custom_id: `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}77`,
-      label: 'Varag Ghoul-Chewer',
-    });
+    expect(sentEntries(entityComponents)[0]).toEqual(
+      componentEntry(
+        PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        '77',
+        'Varag Ghoul-Chewer',
+      ),
+    );
   });
 
   it('offers the star player deepdive for a star killer', async () => {
@@ -787,24 +782,20 @@ describe('PlayerDeepdiveService', () => {
   });
 
   it('offers a team drill-down for a team killer', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       playerDeath: makePlayerDeath({
         kind: 'team',
         ...gougedEye,
         viaFoul: false,
       }),
-      entityComponents: await realEntityComponents(),
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: { custom_id: string; label: string }[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components[0]).toMatchObject({
-      custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}12`,
-      label: 'Gouged Eye',
-    });
+    expect(sentEntries(entityComponents)[0]).toEqual(
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '12', 'Gouged Eye'),
+    );
   });
 
   it('joins exactly two candidate teams with a bare "or"', async () => {
@@ -832,26 +823,20 @@ describe('PlayerDeepdiveService', () => {
   });
 
   it('offers one team drill-down per candidate team', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       playerDeath: makePlayerDeath({
         kind: 'ambiguousTeams',
         teams: [gougedEye, championsOfDeath],
         viaFoul: false,
       }),
-      entityComponents: await realEntityComponents(),
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: { custom_id: string; label: string }[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components.slice(0, 2)).toMatchObject([
-      { custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}12`, label: 'Gouged Eye' },
-      {
-        custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}13`,
-        label: 'Champions of Death',
-      },
+    expect(sentEntries(entityComponents).slice(0, 2)).toEqual([
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '12', 'Gouged Eye'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '13', 'Champions of Death'),
     ]);
   });
 
@@ -859,7 +844,6 @@ describe('PlayerDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       playerDeath: makePlayerDeath({ kind: 'unknown', viaFoul: false }),
-      entityComponents: await realEntityComponents(),
     });
 
     const result = (await service.resolve(1)) as {
@@ -935,54 +919,43 @@ describe('PlayerDeepdiveService', () => {
   // file's size (see `player-deepdive.test-helpers.ts`).
 
   it('adds a star player drill-down button, last, for a star hire', async () => {
-    const { service, stars } = await makeService({
+    const { service, stars, entityComponents } = await makeService({
       players: makePlayers({
         player: griff,
       }),
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: await realEntityComponents(),
     });
     stars.findByPlayerId.mockResolvedValue({
       positionId: 20,
       name: 'Griff Oberwald',
     });
 
-    const result = await service.resolve(1);
+    await service.resolve(1);
 
-    const buttons = (
-      result as unknown as {
-        components: { components: { custom_id: string; label: string }[] }[];
-      }
-    ).components.flatMap((row) => row.components);
-    expect(buttons[buttons.length - 1]).toMatchObject({
-      custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}20`,
-      label: 'Griff Oberwald',
-    });
+    expect(sentEntries(entityComponents).at(-1)).toEqual(
+      componentEntry(
+        STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        '20',
+        'Griff Oberwald',
+      ),
+    );
   });
 
   it('adds no star player button for a regular player', async () => {
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       players: makePlayers({ player: griff }),
       deepdiveCounts: makeDeepdiveCounts({
         simple: [{ label: 'Touchdowns scored', count: 3 }],
       }),
-      entityComponents: await realEntityComponents(),
     });
 
-    const result = await service.resolve(1);
+    await service.resolve(1);
 
-    const buttons = (
-      result as unknown as {
-        components: { components: { custom_id: string }[] }[];
-      }
-    ).components.flatMap((row) => row.components);
     expect(
-      buttons.some((button) =>
-        button.custom_id.startsWith(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX),
-      ),
-    ).toBe(false);
+      sentEntries(entityComponents).map((entry) => entry.customIdPrefix),
+    ).not.toContain(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX);
   });
 
   it('offers a position button alongside the team, era and race buttons', async () => {

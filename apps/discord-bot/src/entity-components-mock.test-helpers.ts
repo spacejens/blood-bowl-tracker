@@ -1,8 +1,5 @@
 import { defined } from '@blood-bowl-tracker/test-support';
-import { Test } from '@nestjs/testing';
 import { ButtonStyle, ComponentType } from 'discord.js';
-import type { Mock } from 'vitest';
-import { vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
@@ -11,8 +8,7 @@ import type {
   EntityComponentEntry,
   EntityComponents,
 } from './entity-components.service';
-import { EntityComponentsService } from './entity-components.service';
-import { NumberFormatterService } from './shared/number-formatter.service';
+import type { EntityComponentsService } from './entity-components.service';
 
 /**
  * An arbitrary emoji for the canned component rows a spec hands to
@@ -50,32 +46,6 @@ export function entityComponentsMock(): MockProxy<EntityComponentsService> {
   const entityComponents = mock<EntityComponentsService>();
   entityComponents.getEmojiForPrefix.mockImplementation(stubEntityEmoji);
   return entityComponents;
-}
-
-/**
- * An `EntityComponentsService` whose `buildEntityComponents` calls can be
- * asserted on: a mock from this file, or the real one from
- * `realEntityComponents()`.
- */
-export type ObservableEntityComponents = EntityComponentsService & {
-  buildEntityComponents: Mock<EntityComponentsService['buildEntityComponents']>;
-};
-
-/**
- * The real `EntityComponentsService` over the real `NumberFormatterService`,
- * a pure chain (CLAUDE.md carve-out), with `buildEntityComponents` observed
- * through a call-through spy. For specs that assert on the rendered
- * components.
- *
- * Test-only. Do not import from production code.
- */
-export async function realEntityComponents(): Promise<ObservableEntityComponents> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [EntityComponentsService, NumberFormatterService],
-  }).compile();
-  const entityComponents = moduleRef.get(EntityComponentsService);
-  vi.spyOn(entityComponents, 'buildEntityComponents');
-  return entityComponents as ObservableEntityComponents;
 }
 
 /**

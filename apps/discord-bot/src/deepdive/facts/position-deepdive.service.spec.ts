@@ -27,8 +27,8 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
-  type ObservableEntityComponents,
-  realEntityComponents,
+  cannedEntityComponents,
+  nullEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_POSITION_CHARACTERISTICS_TIMEOUT_MESSAGE,
@@ -107,7 +107,7 @@ interface MakeServiceOptions {
   positionRulesSetKeywords?: MockProxy<PositionRulesSetKeywordsService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   playerContext?: MockProxy<PlayerContextService>;
   statLine?: MockProxy<PositionStatLineService>;
 }
@@ -119,20 +119,18 @@ async function makeService({
   positionRulesSetKeywords = makeRulesSetKeywords([]),
   databaseTimeout = mockDatabaseTimeout(),
   leaderboard = passthroughLeaderboard(),
-  entityComponents: givenEntityComponents,
+  entityComponents = cannedEntityComponents(),
   playerContext = passthroughPlayerContext(),
   statLine = mockStatLine(),
 }: MakeServiceOptions): Promise<{
   service: PositionDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
   playerContext: MockProxy<PlayerContextService>;
   statLine: MockProxy<PositionStatLineService>;
   positionRulesSetSkills: MockProxy<PositionRulesSetSkillsService>;
   positionRulesSetKeywords: MockProxy<PositionRulesSetKeywordsService>;
 }> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       PositionDeepdiveService,
@@ -644,6 +642,7 @@ describe('PositionDeepdiveService', () => {
         topPlayers: [],
       }),
       positionRulesSets: makeRulesSets([]),
+      entityComponents: nullEntityComponents(),
     });
 
     expect(await service.resolve(1)).toEqual({
@@ -674,9 +673,10 @@ describe('PositionDeepdiveService', () => {
     });
     const withoutButtons = await makeService({
       positions: makePositions({
-        position: { name: 'Blitzer', races: [] },
+        position: { name: 'Blitzer', races: [{ id: 2, name: 'Human' }] },
       }),
       positionRulesSets: makeRulesSets([bb2020]),
+      entityComponents: nullEntityComponents(),
     });
 
     expect(await withButtons.service.resolve(1)).toHaveProperty('components');
