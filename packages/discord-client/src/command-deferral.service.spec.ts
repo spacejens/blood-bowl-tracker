@@ -48,6 +48,19 @@ describe('CommandDeferralService', () => {
     expect(interaction.editReply).not.toHaveBeenCalled();
   });
 
+  it('leaves a stand-in interaction that cannot be deferred alone', async () => {
+    const standIn = mock<RepliableInteraction>();
+
+    await service.defer(standIn, {
+      name: 'slow',
+      deferEphemeral: true,
+      deferredMessage: 'Working on it.',
+    });
+
+    expect(autoDeferral.claim).not.toHaveBeenCalled();
+    expect(standIn.editReply).not.toHaveBeenCalled();
+  });
+
   it('defers ephemerally and sends nothing more for a command with no deferred message', async () => {
     await service.defer(interaction, { name: 'slow', deferEphemeral: true });
 

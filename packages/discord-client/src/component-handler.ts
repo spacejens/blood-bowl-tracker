@@ -43,8 +43,8 @@ export interface ComponentHandlerOptions {
   isPrivate?: boolean;
   /**
    * For a handler that acknowledges the interaction itself, before it waits
-   * for anything else. The dispatcher then never defers its reply when it is slow, which
-   * would collide with that, and sets it no time limit.
+   * for anything else. The dispatcher then never defers its reply when it is
+   * slow, which would collide with that, and sets it no time limit.
    */
   acknowledgesItself?: boolean;
 }

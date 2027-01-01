@@ -66,13 +66,15 @@ export class CommandDeferralService {
    * without touching the reply. A failing
    * deferral rejects, like any other failure to answer; a failing deferred
    * message is only logged as a warning, since the command's result still
-   * replaces it once `execute` finishes.
+   * replaces it once `execute` finishes. The stand-in interaction of a
+   * `/debuginteractions` retrigger that is itself run again cannot be
+   * deferred, and is left alone.
    */
   async defer(
     interaction: RepliableInteraction,
     command: CommandDeferralOptions,
   ): Promise<void> {
-    if (!command.deferEphemeral) {
+    if (!command.deferEphemeral || !('deferReply' in interaction)) {
       return;
     }
     await this.autoDeferral.claim(interaction);
