@@ -41,10 +41,16 @@ export interface ComponentHandlerOptions {
    * `DiscordClientService.isPrivateComponent`).
    */
   isPrivate?: boolean;
+  /**
+   * For a handler that acknowledges the interaction itself, before it waits
+   * for anything else. The dispatcher then never defers its reply when it is
+   * slow, which would collide with that, and sets it no time limit.
+   */
+  acknowledgesItself?: boolean;
 }
 
 /** A handler with its options, as the dispatcher stores it. */
-export interface RegisteredHandler<T> {
+export interface RegisteredHandler<T> extends ComponentHandlerOptions {
   handler: T;
   isPrivate: boolean;
 }
@@ -58,6 +64,8 @@ export interface MatchedHandler<T> extends RegisteredHandler<T> {
 export interface ReplyWithHandlerOptions {
   interaction: ButtonInteraction | StringSelectMenuInteraction;
   handle: () => Promise<string | InteractionReplyOptions>;
+  /** See `ComponentHandlerOptions.acknowledgesItself`. */
+  acknowledgesItself: boolean | undefined;
   /** Human-readable description of the component, for the log line. */
   description: string;
   kind: Extract<InteractionKind, 'button' | 'select_menu'>;

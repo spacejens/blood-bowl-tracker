@@ -13,6 +13,8 @@ vi.mock('discord.js', async () =>
 import type { ButtonInteraction } from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
+import { AutoDeferralService } from './auto-deferral.service';
+import { inTimeAutoDeferral } from './auto-deferral.test-helpers';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
@@ -99,6 +101,7 @@ describe('DiscordClientService share button', () => {
         ShareButtonService,
         ChannelPostPermissionService,
         { provide: ShareReplyService, useValue: shareReply },
+        { provide: AutoDeferralService, useValue: inTimeAutoDeferral() },
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),

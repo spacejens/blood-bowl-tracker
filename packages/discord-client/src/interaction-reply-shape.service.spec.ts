@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { InteractionReplyShapeService } from './interaction-reply-shape.service';
+import { ReplyTimeLimitError } from './reply-time-limit-error';
 import {
   SHARE_BUTTON_CUSTOM_ID,
   ShareButtonService,
@@ -88,6 +89,18 @@ describe('InteractionReplyShapeService', () => {
       flags: MessageFlags.Ephemeral,
     });
     expect(service.toEditReply('secret', inGuild(), false)).toBe('secret');
+  });
+
+  describe('failure', () => {
+    it('answers an ordinary failure with the generic text', () => {
+      expect(service.failure(new Error('boom'))).toBe('I am badly hurt');
+    });
+
+    it('asks the user to try again when the time limit passed', () => {
+      expect(service.failure(new ReplyTimeLimitError())).toBe(
+        'That took too long, please try again.',
+      );
+    });
   });
 
   describe('toReply', () => {
@@ -271,6 +284,21 @@ describe('InteractionReplyShapeService', () => {
           DM,
         ),
       ).toEqual({ content: '@everyone', allowedMentions: { parse: [] } });
+    });
+
+    it('keeps the flag that hides link previews, but not the ephemeral one', () => {
+      expect(
+        service.toEditReply(
+          {
+            content: 'https://example.com',
+            flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
+          },
+          DM,
+        ),
+      ).toEqual({
+        content: 'https://example.com',
+        flags: MessageFlags.SuppressEmbeds,
+      });
     });
 
     it("ignores the reply's channel version", () => {

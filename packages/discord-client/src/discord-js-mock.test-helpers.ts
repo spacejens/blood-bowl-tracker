@@ -148,7 +148,7 @@ export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
     // genuine enum members the service passes to Discord.
     InteractionContextType: { Guild: 0, BotDM: 1, PrivateChannel: 2 },
     ApplicationIntegrationType: { GuildInstall: 0, UserInstall: 1 },
-    MessageFlags: { Ephemeral: 64 },
+    MessageFlags: { Ephemeral: 64, SuppressEmbeds: 4 },
     ApplicationCommandOptionType: { String: 3 },
     ComponentType: {
       ActionRow: 1,
@@ -176,6 +176,7 @@ export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
       MissingPermissions: 50013,
       InvalidWebhookToken: 50027,
       InvalidActionOnArchivedThread: 50083,
+      InteractionHasAlreadyBeenAcknowledged: 40060,
     },
   };
 }

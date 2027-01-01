@@ -117,15 +117,17 @@ describe('NominationVoteHandlerService', () => {
     expect(
       discordClient.registerButtonHandler.mock.calls.map(([p, , o]) => [p, o]),
     ).toEqual([
-      ['nomination-vote:open:', { isPrivate: true }],
-      ['nomination-vote:page:', { isPrivate: true }],
+      ['nomination-vote:open:', { isPrivate: true, acknowledgesItself: true }],
+      ['nomination-vote:page:', { isPrivate: true, acknowledgesItself: true }],
     ]);
     expect(
       discordClient.registerSelectMenuHandler.mock.calls.map(([p, , o]) => [
         p,
         o,
       ]),
-    ).toEqual([['nomination-vote:pick:', { isPrivate: true }]]);
+    ).toEqual([
+      ['nomination-vote:pick:', { isPrivate: true, acknowledgesItself: true }],
+    ]);
   });
 
   it('opens the picker, acknowledging the click first', async () => {

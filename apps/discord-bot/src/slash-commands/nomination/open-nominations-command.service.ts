@@ -66,6 +66,9 @@ export class OpenNominationsCommandService implements OnModuleInit {
       name: 'opennominations',
       description: 'Admin: Open a competition for nominations',
       restrictedRole: 'admin',
+      // It writes, so the auto-deferral's time limit could report a failure
+      // for nominations that were opened.
+      deferEphemeral: true,
       options: [
         {
           name: 'competition',
@@ -91,8 +94,8 @@ export class OpenNominationsCommandService implements OnModuleInit {
         ? { outcome: 'not_found' }
         : await this.stages.openByHand(id);
     if (result.outcome === 'opened') {
-      // Not awaited: Discord wants the reply within seconds, and the check
-      // never rejects.
+      // Not awaited: the check also sends announcements and posts, which can
+      // take minutes, and the reply need not wait for them. It never rejects.
       void this.stageCheck.check();
     }
     return {

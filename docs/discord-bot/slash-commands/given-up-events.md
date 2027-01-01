@@ -86,7 +86,8 @@ to mark a give-up retried without replaying it.
   [`/debuginteractions`](debug-interactions.md); the role check still
   applies, and a replayed Replay click of an already resolved give-up just
   reports it as resolved.
-- A Replay click retriggered from `/debuginteractions` cannot be acknowledged
-  ahead of time. If the subscriber takes longer than Discord's 3-second
-  window, the replay still happens but the retrigger's reply may not show;
-  run `/givenupevents` again to see the outcome.
+- A Replay click retriggered from `/debuginteractions` shows no message while
+  it works, only that the bot is thinking. If the subscriber takes longer than
+  the [time limit for slow replies](../../discord-client/index.md#slow-replies),
+  the reply says that it took too long, but the replay still goes on; run
+  `/givenupevents` again to see the outcome.

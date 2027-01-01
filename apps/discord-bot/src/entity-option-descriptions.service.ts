@@ -35,11 +35,10 @@ export type EntityOptionDescriptions = ReadonlyMap<
 >;
 
 /**
- * How long to wait for one lookup, unless the caller says otherwise. `/insights`
- * and `/deepdive` replies are not deferred and have to land inside Discord's ~3
- * second window, and these lists have already had one database guard of 2
- * seconds, so a slow lookup is given up on early. A caller that has deferred
- * its reply can afford to wait longer.
+ * How long to wait for one lookup, unless the caller says otherwise. The line
+ * is only extra context for a list that has already had one database guard of
+ * 2 seconds, so a slow lookup is given up on early rather than keeping the user
+ * waiting. A caller can choose to wait longer.
  */
 const OPTION_LINES_TIMEOUT_MS = 800;
 

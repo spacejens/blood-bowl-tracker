@@ -83,6 +83,10 @@ describe('OpenNominationsCommandService', () => {
     ]);
   });
 
+  it('defers before it writes, so no time limit can misreport it', () => {
+    expect(service.buildCommand().deferEphemeral).toBe(true);
+  });
+
   it('opens the chosen competition and says so privately', async () => {
     optionId.parse.mockReturnValue(32);
     stages.openByHand.mockResolvedValue({

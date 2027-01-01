@@ -77,7 +77,7 @@ export class NominationVoteHandlerService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    const options = { isPrivate: true };
+    const options = { isPrivate: true, acknowledgesItself: true };
     this.discordClient.registerButtonHandler(
       VOTE_OPEN_CUSTOM_ID_PREFIX,
       (interaction) => this.open(interaction),
