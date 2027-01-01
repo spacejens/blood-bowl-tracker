@@ -41,6 +41,7 @@ import { PlayerKillerInfoFormatterService } from '../deepdive/facts/player-kille
 import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import { EntityComponentsService } from '../entity-components.service';
 import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
+import { ScopeOptionLinesService } from '../scope-option-lines.service';
 import { ClockService } from '../shared/clock.service';
 import { DateButtonIdService } from '../shared/date-button-id.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
@@ -128,6 +129,7 @@ const GAME_DATA_MODULES = [
     ComponentTextService,
     EntityComponentsService,
     EntityOptionDescriptionsService,
+    ScopeOptionLinesService,
     ErrorLogService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,

@@ -271,4 +271,45 @@ describe('ErasQueriesService', () => {
       );
     });
   });
+
+  describe('getLeagueAndDatesByIds', () => {
+    it('maps each era to its league name and dates', async () => {
+      const { db, chains } = await build([
+        {
+          id: 4,
+          leagueName: 'Old World League',
+          startDate: '2019-01-01',
+          endDate: null,
+        },
+      ]);
+
+      await expect(service.getLeagueAndDatesByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [
+            4,
+            {
+              leagueName: 'Old World League',
+              startDate: '2019-01-01',
+              endDate: null,
+            },
+          ],
+        ]),
+      );
+      expect(db.select).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'eras.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getLeagueAndDatesByIds([])).resolves.toEqual(
+        new Map(),
+      );
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

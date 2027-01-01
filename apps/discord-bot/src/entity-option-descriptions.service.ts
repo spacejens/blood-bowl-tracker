@@ -16,10 +16,16 @@ import { DatabaseTimeoutService } from './database-timeout.service';
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+  ERA_BUTTON_CUSTOM_ID_PREFIX,
+  LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
+import { ScopeOptionLinesService } from './scope-option-lines.service';
+import { DateRangeFormatterService } from './shared/date-range-formatter.service';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
 /** One entity offered in a dropdown: its routing prefix and bare id. */
@@ -47,7 +53,9 @@ type LineLookup = (entityIds: number[]) => Promise<Map<number, string>>;
 
 /**
  * The second line of dropdown options, which tells apart entities of the same
- * name. The one place that words it, for every dropdown that offers entities.
+ * name. The one source of it for every dropdown that offers entities;
+ * `ScopeOptionLinesService` words the lines of competitions, competition
+ * groups, eras and leagues.
  * To give another kind of entity a second line, add its lookup to `lookups`.
  *
  * One batch query per kind. The line is extra context, so a lookup that times
@@ -65,6 +73,19 @@ export class EntityOptionDescriptionsService {
       [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.starPlayerLines(ids)],
       [TEAM_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.teamLines(ids)],
       [COACH_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.coachLines(ids)],
+      [
+        COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+        (ids) => this.scopeLines.competitionLines(ids),
+      ],
+      [
+        COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+        (ids) => this.scopeLines.competitionGroupLines(ids),
+      ],
+      [ERA_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.scopeLines.eraLines(ids)],
+      [
+        LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+        (ids) => this.scopeLines.leagueLines(ids),
+      ],
     ]);
 
   constructor(
@@ -73,6 +94,8 @@ export class EntityOptionDescriptionsService {
     private readonly starPlayers: StarPlayersService,
     private readonly teamRaceCoachNames: TeamRaceCoachNamesService,
     private readonly coachTeamSummaries: CoachTeamSummariesService,
+    private readonly scopeLines: ScopeOptionLinesService,
+    private readonly dateRanges: DateRangeFormatterService,
     private readonly numbers: NumberFormatterService,
     private readonly componentText: ComponentTextService,
     private readonly errorLog: ErrorLogService,
@@ -168,7 +191,9 @@ export class EntityOptionDescriptionsService {
     played,
   }: CoachTeamSummary): string {
     const years =
-      played === undefined ? '' : this.yearRange(played.start, played.end);
+      played === undefined
+        ? ''
+        : this.dateRanges.formatYears(played.start, played.end);
     const name = latestTeamName.trim();
     if (name === '') {
       return years;
@@ -177,13 +202,6 @@ export class EntityOptionDescriptionsService {
       teamCount > 1 ? ` + ${this.numbers.count(teamCount - 1)} more` : '';
     const ending = `${others}${years === '' ? '' : `, ${years}`}`;
     return `${this.componentText.fitText(name, MAX_OPTION_TEXT_LENGTH - ending.length)}${ending}`;
-  }
-
-  /** The years of two YYYY-MM-DD days, written once when they are the same. */
-  private yearRange(start: string, end: string): string {
-    const startYear = start.slice(0, 4);
-    const endYear = end.slice(0, 4);
-    return startYear === endYear ? startYear : `${startYear}–${endYear}`;
   }
 
   /** The line of each entity that has something to say. */

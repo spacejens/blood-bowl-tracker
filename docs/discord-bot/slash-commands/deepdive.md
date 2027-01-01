@@ -180,6 +180,18 @@ In a dropdown, some kinds of entries also have a second line:
   "Reikland Reavers + 3 more, 2019–2026". For a coach who has not played, the
   line names one of the teams, without years: "Reikland Reavers + 3 more". A
   coach without a team has no second line.
+- **Competition:** league and dates, such as "Old World League, 2025-03-01 –
+  2025-06-15". The dates are "2025-03-01 – present" without an end date, and
+  "not started" without a start date.
+- **Era:** league and dates, such as "Old World League, 2019-01-01 – present".
+- **Competition group:** league, number of competitions, and the years from the
+  first start to the last end, such as "Old World League, 12 competitions,
+  2019–2026". The years end with "present" while a started competition has no
+  end date, and are left out when none has started.
+- **League:** the years from the first era's start to the last era's end, and
+  the number of eras and competitions, such as "2019–2026, 3 eras, 40
+  competitions". The years end with "present" while an era has no end date, and
+  are left out when the league has no eras.
 
 If looking these up fails or takes too long, the dropdown is shown without them.
 

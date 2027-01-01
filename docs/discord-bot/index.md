@@ -364,6 +364,8 @@ The same concept is shown the same way in every reply:
   `not started` for a competition with no start date yet (announced before
   its first match),
   and a single `2024-03-16` when both ends fall on the same day.
+  Dropdown second lines for coaches, competition groups and leagues use years
+  only, from the same service: `2019–2026`, `2025` or `2019–present`.
 - **Points in time** (the startup message's commit time, TP back-off
   deadlines) use Discord's timestamp markup, `<t:N:f>` with `N` in epoch
   seconds, built with discord.js `time()` and `TimestampStyles`, so each
@@ -411,6 +413,8 @@ A select-menu option's second line comes from `EntityOptionDescriptionsService`
 in `apps/discord-bot/src/entity-option-descriptions.service.ts`, with one batch
 query per kind of entity. Drill-down dropdowns look it up only for the options
 they render; the Season MVP vote looks it up for every candidate, on all pages.
-It is cut to 100 characters like the label; a coach's line is shortened in its
-team name instead, so that the team count and years stay visible. A kind of
-entity without a lookup there has no second line.
+It is cut to 100 characters like the label. A coach's line is shortened in its
+team name instead, and a competition's, competition group's or era's in its
+league name, so that the counts and dates stay visible. `ScopeOptionLinesService`
+words the lines of those three kinds and of leagues. A kind of entity without a
+lookup in `EntityOptionDescriptionsService` has no second line.

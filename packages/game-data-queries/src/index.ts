@@ -25,6 +25,7 @@ export { CoachTeamSummariesService } from './coaches/coach-team-summaries.servic
 export { CoachesQueriesModule } from './coaches/coaches-queries.module';
 export { CoachesQueriesService } from './coaches/coaches-queries.service';
 export { CompetitionGroupsQueriesModule } from './competition-groups/competition-groups-queries.module';
+export type { CompetitionGroupSummary } from './competition-groups/competition-groups-queries.service';
 export { CompetitionGroupsQueriesService } from './competition-groups/competition-groups-queries.service';
 export { CompetitionsQueriesModule } from './competitions/competitions-queries.module';
 export { CompetitionsQueriesService } from './competitions/competitions-queries.service';
@@ -47,6 +48,7 @@ export { OnThisDateScheduledMatchesService } from './insights/on-this-date-sched
 export { KeywordsQueriesModule } from './keywords/keywords-queries.module';
 export { KeywordsQueriesService } from './keywords/keywords-queries.service';
 export { LeaguesQueriesModule } from './leagues/leagues-queries.module';
+export type { LeagueSummary } from './leagues/leagues-queries.service';
 export { LeaguesQueriesService } from './leagues/leagues-queries.service';
 export { MatchesQueriesModule } from './matches/matches-queries.module';
 export type { MatchStatusCounts } from './matches/matches-queries.service';
@@ -113,6 +115,7 @@ export { RulesSetsQueriesModule } from './rules-sets/rules-sets-queries.module';
 export { RulesSetsQueriesService } from './rules-sets/rules-sets-queries.service';
 export { CharacteristicDisplayFormattingModule } from './shared/characteristic-display-formatting.module';
 export { CharacteristicDisplayFormattingService } from './shared/characteristic-display-formatting.service';
+export type { LeagueAndDates } from './shared/league-and-dates';
 export { PlayerContextNamesModule } from './shared/player-context-names.module';
 export type { PlayerContextNames } from './shared/player-context-names.service';
 export { PlayerContextNamesService } from './shared/player-context-names.service';

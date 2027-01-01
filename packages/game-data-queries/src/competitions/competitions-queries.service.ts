@@ -13,6 +13,7 @@ import {
   exists,
   externalSystems,
   ilike,
+  inArray,
   isNull,
   isPlayed,
   leagues,
@@ -28,6 +29,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
+import type { LeagueAndDates } from '../shared/league-and-dates';
 import { LikePatternService } from '../shared/like-pattern.service';
 
 /**
@@ -126,6 +128,30 @@ export class CompetitionsQueriesService {
       )
       .where(eq(competitions.id, id));
     return rows[0];
+  }
+
+  /**
+   * League name and dates for a batch of competitions, keyed by competition
+   * id. An empty id list returns an empty map without querying.
+   */
+  async getLeagueAndDatesByIds(
+    competitionIds: number[],
+  ): Promise<Map<number, LeagueAndDates>> {
+    if (competitionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({
+        id: competitions.id,
+        leagueName: leagues.name,
+        startDate: competitions.startDate,
+        endDate: competitions.endDate,
+      })
+      .from(competitions)
+      .innerJoin(eras, eq(eras.id, competitions.eraId))
+      .innerJoin(leagues, eq(leagues.id, eras.leagueId))
+      .where(inArray(competitions.id, competitionIds));
+    return new Map(rows.map(({ id, ...facts }) => [id, facts]));
   }
 
   listTeams(competitionId: number): Promise<{ id: number; name: string }[]> {

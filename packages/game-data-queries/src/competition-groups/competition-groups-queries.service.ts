@@ -7,7 +7,10 @@ import {
   DB,
   eq,
   ilike,
+  inArray,
   leagues,
+  min,
+  sql,
 } from '@blood-bowl-tracker/db';
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
@@ -15,6 +18,17 @@ import { Inject, Injectable } from '@nestjs/common';
 import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
 import { LikePatternService } from '../shared/like-pattern.service';
+
+/** A competition group in short: its league, how many competitions, and when. */
+export interface CompetitionGroupSummary {
+  leagueName: string;
+  /** Every competition of the group, started or not. */
+  competitionCount: number;
+  /** First start (YYYY-MM-DD); null when no competition has started. */
+  startDate: string | null;
+  /** Last end (YYYY-MM-DD); null when none has started or a started one has no end. */
+  endDate: string | null;
+}
 
 /**
  * Read-only competition group lookups, listings and scoped counts for the
@@ -49,6 +63,38 @@ export class CompetitionGroupsQueriesService {
       .innerJoin(leagues, eq(leagues.id, competitionGroups.leagueId))
       .where(eq(competitionGroups.id, id));
     return rows[0];
+  }
+
+  /**
+   * Summaries for a batch of competition groups, keyed by group id. The left
+   * join keeps groups without competitions. An empty id list returns an empty
+   * map without querying.
+   */
+  async getSummariesByIds(
+    competitionGroupIds: number[],
+  ): Promise<Map<number, CompetitionGroupSummary>> {
+    if (competitionGroupIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({
+        id: competitionGroups.id,
+        leagueName: leagues.name,
+        competitionCount: count(competitions.id),
+        startDate: min(competitions.startDate),
+        endDate: sql<
+          string | null
+        >`case when not bool_or(${competitions.startDate} is not null and ${competitions.endDate} is null) then max(${competitions.endDate}) filter (where ${competitions.startDate} is not null) end`,
+      })
+      .from(competitionGroups)
+      .innerJoin(leagues, eq(leagues.id, competitionGroups.leagueId))
+      .leftJoin(
+        competitions,
+        eq(competitions.competitionGroupId, competitionGroups.id),
+      )
+      .where(inArray(competitionGroups.id, competitionGroupIds))
+      .groupBy(competitionGroups.id, leagues.name);
+    return new Map(rows.map(({ id, ...summary }) => [id, summary]));
   }
 
   /**

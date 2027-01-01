@@ -43,6 +43,14 @@ describe('DateRangeFormatterService', () => {
     });
   });
 
+  it.each([
+    ['2019-05-01', '2026-02-03', '2019–2026'],
+    ['2025-01-01', '2025-12-31', '2025'],
+    ['2019-05-01', null, '2019–present'],
+  ])('formats the years of %s to %s as %s', (startDate, endDate, expected) => {
+    expect(service.formatYears(startDate, endDate)).toBe(expected);
+  });
+
   describe('formatNamed', () => {
     it('names an unstarted competition as "<name> (not started)"', () => {
       expect(service.formatNamed('Season 31', null, null)).toBe(
