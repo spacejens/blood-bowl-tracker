@@ -1,10 +1,12 @@
 import type { ExternalId } from '@blood-bowl-tracker/api-contract';
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  bounties,
   competitionGroupExternalIds,
   competitionGroups,
   eraExternalIds,
   eras,
+  players,
   rulesSetExternalIds,
   rulesSets,
 } from '@blood-bowl-tracker/db';
@@ -13,6 +15,7 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MissingRequiredFieldError } from './missing-required-field-error';
+import type { UpsertByExternalIdsOptions } from './upsert-by-external-ids';
 import { upsertByExternalIds } from './upsert-by-external-ids';
 import { UpsertConflictError } from './upsert-conflict-error';
 
@@ -938,5 +941,54 @@ describe('upsertByExternalIds', () => {
         startDate: '2020-01-01',
       });
     });
+  });
+
+  // The compiler makes the check, through the `@ts-expect-error` lines; the
+  // assertion only keeps the options in use.
+  it('accepts only not-null lookup columns of the right kind', async () => {
+    const entityRow = { id: 7, name: 'Foo' };
+    const valid = () => baseOpts(makeDb({ resolveRows: [], entityRow }).db);
+    const rejected: UpsertByExternalIdsOptions<
+      typeof rulesSets,
+      typeof rulesSetExternalIds
+    >[] = [
+      {
+        ...valid(),
+        // @ts-expect-error an owner id column must hold numbers
+        ownerIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid(),
+        // @ts-expect-error an external system id column must hold numbers
+        externalSystemIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid(),
+        // @ts-expect-error an external id column must hold strings
+        externalIdColumn: rulesSetExternalIds.externalSystemId,
+      },
+      {
+        ...valid(),
+        // @ts-expect-error an owner id column must be not null
+        ownerIdColumn: players.sppTotal,
+      },
+      {
+        ...valid(),
+        // @ts-expect-error an external system id column must be not null
+        externalSystemIdColumn: players.sppTotal,
+      },
+      {
+        ...valid(),
+        // @ts-expect-error an external id column must be not null
+        externalIdColumn: bounties.announcementMessageId,
+      },
+    ];
+
+    for (const options of rejected) {
+      await expect(upsertByExternalIds(options)).resolves.toEqual({
+        row: entityRow,
+        created: true,
+      });
+    }
   });
 });

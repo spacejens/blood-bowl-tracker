@@ -1,6 +1,8 @@
 import type { ExternalId } from '@blood-bowl-tracker/api-contract';
-import type { DbOrTx, PgColumn, PgTable } from '@blood-bowl-tracker/db';
+import type { DbOrTx, PgTable } from '@blood-bowl-tracker/db';
 import { and, eq, or } from '@blood-bowl-tracker/db';
+
+import type { NumberIdColumn, StringIdColumn } from './external-id-columns';
 
 /**
  * Find the entity, if any, that the given external ids already identify.
@@ -14,40 +16,26 @@ import { and, eq, or } from '@blood-bowl-tracker/db';
  * render it. More than one means the external ids disagree about which entity
  * they name; the caller decides what that means.
  *
- * Generic over the three column types (rather than typed as the bare `Column`
- * base), which keeps the selected fields' types deferred instead of widening
- * them to `unknown`, so the return needs no cast. The declared `number` and
- * `string` result types are trusted: the compiler does not check them against
- * the columns a caller passes.
+ * The column types state what each column holds, so the compiler rejects a
+ * column of the wrong kind and infers the selected rows without a cast. It does
+ * not check that the columns belong to `externalIdTable`.
  *
  * Each `existingRows` entry also carries the `ownerId` of the row it came from.
  * `insertMissingExternalIds` reads only the pair fields;
  * `resolveByExternalIds` and `TeamsService` use the per-pair owner without
  * issuing a second query.
  */
-export interface ResolveExistingByExternalIdsOptions<
-  TOwnerIdColumn extends PgColumn,
-  TExternalSystemIdColumn extends PgColumn,
-  TExternalIdColumn extends PgColumn,
-> {
+export interface ResolveExistingByExternalIdsOptions {
   db: DbOrTx;
   externalIdTable: PgTable;
-  ownerIdColumn: TOwnerIdColumn;
-  externalSystemIdColumn: TExternalSystemIdColumn;
-  externalIdColumn: TExternalIdColumn;
+  ownerIdColumn: NumberIdColumn;
+  externalSystemIdColumn: NumberIdColumn;
+  externalIdColumn: StringIdColumn;
   externalIds: readonly ExternalId[];
 }
 
-export async function resolveExistingByExternalIds<
-  TOwnerIdColumn extends PgColumn,
-  TExternalSystemIdColumn extends PgColumn,
-  TExternalIdColumn extends PgColumn,
->(
-  options: ResolveExistingByExternalIdsOptions<
-    TOwnerIdColumn,
-    TExternalSystemIdColumn,
-    TExternalIdColumn
-  >,
+export async function resolveExistingByExternalIds(
+  options: ResolveExistingByExternalIdsOptions,
 ): Promise<{
   ownerIds: number[];
   existingRows: (ExternalId & { ownerId: number })[];
@@ -82,9 +70,6 @@ export async function resolveExistingByExternalIds<
       ),
     );
 
-  // The row fields' deferred generic types are constrained to `never`, which
-  // is what lets them satisfy the return type and what the rule reports.
-  /* eslint-disable @typescript-eslint/no-unsafe-never */
   return {
     ownerIds: [...new Set(rows.map((r) => r.ownerId))],
     existingRows: rows.map((r) => ({
@@ -93,5 +78,4 @@ export async function resolveExistingByExternalIds<
       externalId: r.externalId,
     })),
   };
-  /* eslint-enable @typescript-eslint/no-unsafe-never */
 }

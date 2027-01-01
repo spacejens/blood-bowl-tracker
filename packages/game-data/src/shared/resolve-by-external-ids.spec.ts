@@ -1,7 +1,8 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { rulesSetExternalIds } from '@blood-bowl-tracker/db';
+import { bounties, players, rulesSetExternalIds } from '@blood-bowl-tracker/db';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ResolveByExternalIdsOptions } from './resolve-by-external-ids';
 import { resolveByExternalIds } from './resolve-by-external-ids';
 
 function makeDb(rows: unknown[]): { db: Db; select: ReturnType<typeof vi.fn> } {
@@ -105,5 +106,47 @@ describe('resolveByExternalIds', () => {
       resolveByExternalIds({ db, ...columns, externalIds: [] }),
     ).resolves.toEqual([]);
     expect(select).not.toHaveBeenCalled();
+  });
+
+  // The compiler makes the check, through the `@ts-expect-error` lines; the
+  // assertion only keeps the options in use.
+  it('accepts only not-null columns of the right kind', async () => {
+    const valid = { db: makeDb([]).db, ...columns, externalIds: [] };
+    const rejected: ResolveByExternalIdsOptions[] = [
+      {
+        ...valid,
+        // @ts-expect-error an owner id column must hold numbers
+        ownerIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external system id column must hold numbers
+        externalSystemIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external id column must hold strings
+        externalIdColumn: rulesSetExternalIds.externalSystemId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an owner id column must be not null
+        ownerIdColumn: players.sppTotal,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external system id column must be not null
+        externalSystemIdColumn: players.sppTotal,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external id column must be not null
+        externalIdColumn: bounties.announcementMessageId,
+      },
+    ];
+
+    for (const options of rejected) {
+      await expect(resolveByExternalIds(options)).resolves.toEqual([]);
+    }
   });
 });
