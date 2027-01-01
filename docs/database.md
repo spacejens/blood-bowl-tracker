@@ -66,8 +66,8 @@ name regardless of letter case. The `add_lower_case_team_name_ids` migration
 adds that ID to the teams that lack it and keeps their older, mixed-case
 ones. Where different teams hold Name IDs that differ only by case it adds
 nothing and logs a warning. Every other entity's Name ID keeps the name's own
-casing. A curated batch that gives a team a Name ID must write it in lower
-case.
+casing. `tools/import-manual` lower-cases a team's Name ID itself, so a curated
+batch may write it in any casing.
 
 Such a cross-team pair of Name IDs differing only by case breaks later
 imports. Once one of the two teams holds the lower-case Name ID (it may
