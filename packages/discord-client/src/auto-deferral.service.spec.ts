@@ -2,7 +2,7 @@ import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { RepliableInteraction } from 'discord.js';
-import { MessageFlags } from 'discord.js';
+import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 import type { Mock, MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -145,6 +145,35 @@ describe('AutoDeferralService', () => {
     await expect(running).resolves.toBe('facts');
   });
 
+  it('takes a deferral Discord had already accepted as done', async () => {
+    const code = RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged;
+    const error = new DiscordAPIError(
+      { code, message: 'Interaction has already been acknowledged.' },
+      code,
+      400,
+      'POST',
+      '/interactions/i1/token/callback',
+      {},
+    );
+    deferReply.mockRejectedValue(error);
+    const { settled } = start(() => Promise.withResolvers<string>().promise);
+
+    await vi.advanceTimersByTimeAsync(AUTO_DEFER_AFTER_MS);
+
+    expect(interaction.deferred).toBe(true);
+    expect(errorLog.logWarn).toHaveBeenCalledWith(
+      expect.anything(),
+      'Failed to defer the slow reply to interaction i1',
+      error,
+    );
+    await vi.advanceTimersByTimeAsync(
+      REPLY_TIME_LIMIT_MS - AUTO_DEFER_AFTER_MS,
+    );
+    expect(settled).toHaveBeenCalledExactlyOnceWith(
+      expect.any(ReplyTimeLimitError),
+    );
+  });
+
   describe('time limit', () => {
     it('gives up on a deferred handler once the limit passes', async () => {
       const { settled } = start(() => Promise.withResolvers<string>().promise);
@@ -166,9 +195,11 @@ describe('AutoDeferralService', () => {
       deferral.resolve(undefined);
 
       await vi.advanceTimersByTimeAsync(
-        REPLY_TIME_LIMIT_MS - AUTO_DEFER_AFTER_MS - 1_000,
+        REPLY_TIME_LIMIT_MS - AUTO_DEFER_AFTER_MS - 1_000 - 1,
       );
+      expect(settled).not.toHaveBeenCalled();
 
+      await vi.advanceTimersByTimeAsync(1);
       expect(settled).toHaveBeenCalledExactlyOnceWith(
         expect.any(ReplyTimeLimitError),
       );

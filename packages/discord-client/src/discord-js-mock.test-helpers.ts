@@ -176,6 +176,7 @@ export async function discordJsModuleMock(): Promise<Record<string, unknown>> {
       MissingPermissions: 50013,
       InvalidWebhookToken: 50027,
       InvalidActionOnArchivedThread: 50083,
+      InteractionHasAlreadyBeenAcknowledged: 40060,
     },
   };
 }

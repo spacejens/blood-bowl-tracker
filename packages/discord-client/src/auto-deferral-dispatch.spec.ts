@@ -189,6 +189,31 @@ describe('DiscordClientService auto-deferral', () => {
     },
   );
 
+  it('shares nothing and records no detail when a private handler times out', async () => {
+    service.registerButtonHandler('vote:', () => Promise.resolve('voted'), {
+      isPrivate: true,
+    });
+    autoDeferral.run.mockRejectedValue(new ReplyTimeLimitError());
+    // In a guild, where a reply that is not private gets the share button.
+    const interaction = interactionOf('button', {
+      customId: 'vote:42',
+      guildId: 'g1',
+      deferred: true,
+    });
+
+    await dispatch(interaction);
+
+    expect(interaction.editReply).toHaveBeenCalledExactlyOnceWith(
+      TIME_LIMIT_MESSAGE,
+    );
+    expect(listener).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: 'failure',
+        errorMessage: 'A private interaction failed; see the log',
+      }),
+    );
+  });
+
   it('leaves a command that defers up front alone', async () => {
     await service.registerCommands([
       {

@@ -86,6 +86,8 @@ so a handler needs nothing of its own for it:
 - A slower one has its reply deferred, privately, at that point. Discord shows
   its "thinking" state, and the handler's result is edited in when it is ready.
   A deferral that fails is logged as a warning, and a direct reply is tried.
+  If it failed because the interaction was already acknowledged (a retried
+  deferral that Discord had accepted), the result is edited in instead.
 - A handler that was deferred this way and has not finished 15 seconds after it
   started is given up on: the reply becomes "That took too long, please try
   again." and the interaction is reported as a failure. The handler itself is
@@ -97,8 +99,10 @@ since Discord offers no way to defer it.
 An interaction can be acknowledged only once, so code that does it itself has to
 say so:
 
-- A command that is known to be slow sets `deferEphemeral`. It is deferred
-  before it starts, can show a `deferredMessage`, and has no time limit.
+- A command that writes, or that is known to be slow, must set
+  `deferEphemeral`. It is deferred before it starts, can show a
+  `deferredMessage`, and has no time limit, which could otherwise report a
+  failure for a write that succeeds.
 - A component handler that finds out while running that it is about to be slow
   calls `CommandDeferralService.defer` on the real interaction. That claims the
   interaction from the auto-deferral, which ends the time limit, and defers it

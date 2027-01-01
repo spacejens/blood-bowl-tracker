@@ -17,6 +17,9 @@ export interface CommandDeferralOptions {
    * the dispatcher acknowledges with an ephemeral deferred reply before
    * calling `execute`, then edits that reply with `execute`'s result. The
    * reply is therefore always ephemeral, whatever flags `execute` returns.
+   * A command that writes must set it too, however fast it is: without it a
+   * slow run is subject to `AutoDeferralService`'s time limit, which tells the
+   * user to try again while the write goes on.
    */
   deferEphemeral?: boolean;
   /**

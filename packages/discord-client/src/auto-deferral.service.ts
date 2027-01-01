@@ -1,7 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 import type { RepliableInteraction } from 'discord.js';
-import { MessageFlags } from 'discord.js';
+import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
 import { ReplyTimeLimitError } from './reply-time-limit-error';
 
@@ -36,7 +36,8 @@ interface Watch {
  * has passed, so Discord shows its "thinking" state until the caller edits the
  * result in. Once deferred, the handler has until `REPLY_TIME_LIMIT_MS` to
  * finish, so that state never lingers. A handler that finishes sooner is never
- * deferred, and one whose deferral failed has no time limit.
+ * deferred, and one whose deferral failed has no time limit. A deferral that
+ * fails because Discord had already accepted it counts as done.
  *
  * Code that acknowledges the interaction itself while the handler runs must
  * first `claim` it, since Discord accepts only one acknowledgement.
@@ -132,7 +133,12 @@ export class AutoDeferralService {
         `Failed to defer the slow reply to interaction ${interaction.id}`,
         error,
       );
-      return;
+      if (!this.isAlreadyAcknowledged(error)) {
+        return;
+      }
+      // A retried deferral that Discord had accepted the first time: the
+      // reply must be edited in.
+      interaction.deferred = true;
     }
     if (watch.ended) {
       return;
@@ -143,6 +149,13 @@ export class AutoDeferralService {
         watch.expire();
       },
       watch.startedAt + REPLY_TIME_LIMIT_MS - Date.now(),
+    );
+  }
+
+  private isAlreadyAcknowledged(error: unknown): boolean {
+    return (
+      error instanceof DiscordAPIError &&
+      error.code === RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged
     );
   }
 

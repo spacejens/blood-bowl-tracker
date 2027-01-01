@@ -49,7 +49,9 @@ export interface SlashCommandDefinition extends CommandDeferralOptions {
    */
   actsAsInvoker?: boolean;
   // `deferEphemeral`, `deferredMessage` and `retriggerDeferredMessage` come
-  // from `CommandDeferralOptions`.
+  // from `CommandDeferralOptions`. A command that writes must set
+  // `deferEphemeral`, not only a slow one: it has no reply time limit, which
+  // could otherwise report a failure for a write that succeeds.
   /**
    * For a `deferEphemeral` command whose `execute` can outlast the 15
    * minutes Discord honours an interaction's token for: when the final edit

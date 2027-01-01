@@ -602,7 +602,8 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * Shared by the
    * command dispatcher and `replyWithHandler`: a button/select-menu handler
    * may itself defer the real interaction before returning (see
-   * `DebugRetriggerHandlerService`), so this same check applies there too.
+   * `DebugRetriggerHandlerService`), and `AutoDeferralService` defers a slow
+   * handler's reply, so this same check applies there too.
    *
    * `definition` is given only for a slash command; when it opts into
    * `postToChannelWhenReplyExpires` and the edit fails because the
@@ -657,9 +658,11 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Runs a component handler and replies with its output, logging the handled
-   * component or falling back to the hurt message when the handler throws, and
-   * notifying interaction-handled listeners either way. Shared by the button
-   * and select-menu branches.
+   * component or falling back to a failure message when the handler throws,
+   * and notifying interaction-handled listeners either way. Shared by the
+   * button and select-menu branches. Unless the handler acknowledges itself,
+   * it runs under `AutoDeferralService`: a slow reply is deferred, and one
+   * past the time limit fails with the time limit message as its fallback.
    */
   private async replyWithHandler(
     options: ReplyWithHandlerOptions,
