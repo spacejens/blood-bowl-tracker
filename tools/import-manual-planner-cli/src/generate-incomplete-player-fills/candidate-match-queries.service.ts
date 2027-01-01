@@ -100,9 +100,11 @@ export class CandidateMatchQueriesService {
     return deaths.flatMap(({ playerId, diedAt: storedDiedAt }) => {
       const diedAt = this.shapes.matchTime(storedDiedAt);
       const lastNamedAt = lastNamed.get(playerId);
-      const namedLater =
-        lastNamedAt !== undefined && lastNamedAt.getTime() > diedAt.getTime();
-      return namedLater ? [] : [{ playerId, diedAt }];
+      // Written so that an unreadable time, which compares false, drops the
+      // death rather than accepting it.
+      const noneLater =
+        lastNamedAt === undefined || lastNamedAt.getTime() <= diedAt.getTime();
+      return noneLater ? [{ playerId, diedAt }] : [];
     });
   }
 

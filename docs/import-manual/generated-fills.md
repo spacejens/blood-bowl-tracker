@@ -55,8 +55,8 @@ He left by dying or by being fired:
   link must name his team, and he must be the only stored TP player of that
   team with its name and position. Of several posts the latest counts, and it
   must be later than every match whose events name him. "Temporarily retired"
-  posts do not count, since the player stays on the team. The feed only goes
-  back to the end of 2022, so earlier firings stay unproven.
+  posts do not count, since the player stays on the team. TP has posted
+  firings to the feed only since 25 May 2026, so earlier ones stay unproven.
 
 ### What the proofs read
 

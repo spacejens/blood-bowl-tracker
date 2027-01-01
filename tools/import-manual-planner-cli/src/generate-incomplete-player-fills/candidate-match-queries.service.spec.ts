@@ -126,6 +126,21 @@ describe('CandidateMatchQueriesService', () => {
     ]);
   });
 
+  it('drops a death when a time naming him cannot be read', async () => {
+    const { db } = mockDb(
+      [{ playerId: 1, diedAt: at('2024-03-15T19:00:00Z') }],
+      [
+        {
+          actingPlayerId: 1,
+          consequencePlayerId: null,
+          lastPlayedAt: new Date('unreadable'),
+        },
+      ],
+    );
+
+    await expect(service.deathTimes(db, [1])).resolves.toEqual([]);
+  });
+
   it('reads each stat reduction with its characteristic, competition and match time', async () => {
     const { db, chains } = mockDb([
       {

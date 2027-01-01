@@ -24,8 +24,8 @@ export const PLAYER_LASTING_INJURY_KEYS = [
 
 /**
  * A player's CURRENTLY OUTSTANDING lasting injuries, as their source reports
- * them right now. Not a career tally: under newer rules sets these heal
- * between competitions, so this is live state rather than history.
+ * them right now. Not a career tally: under newer rules sets these can
+ * heal, so this is live state rather than history.
  *
  * The five reduction counts are each characteristic's outstanding reductions.
  * For a TP roster that states its modifiers, a count is the number of `-1`
