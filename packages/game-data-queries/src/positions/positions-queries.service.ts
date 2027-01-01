@@ -9,6 +9,7 @@ import {
   eq,
   eras,
   ilike,
+  inArray,
   isNotNull,
   players,
   positions,
@@ -107,6 +108,36 @@ export class PositionsQueriesService {
       }
     }
     return { name: first.name, races: racesById.values().toArray() };
+  }
+
+  /**
+   * The names of the races each position of a batch belongs to, sorted, keyed
+   * by position id. A race repeats once per era, hence the distinct select. A
+   * position without a race is absent. An empty id list returns an empty map
+   * without querying.
+   */
+  async getRaceNamesByIds(
+    positionIds: number[],
+  ): Promise<Map<number, string[]>> {
+    if (positionIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .selectDistinct({
+        id: positionsRaceEras.positionId,
+        raceName: races.name,
+      })
+      .from(positionsRaceEras)
+      .innerJoin(raceEras, eq(raceEras.id, positionsRaceEras.raceEraId))
+      .innerJoin(races, eq(races.id, raceEras.raceId))
+      .where(inArray(positionsRaceEras.positionId, positionIds))
+      .orderBy(asc(races.name));
+    return new Map(
+      [...Map.groupBy(rows, (row) => row.id)].map(([id, group]) => [
+        id,
+        group.map((row) => row.raceName),
+      ]),
+    );
   }
 
   /**

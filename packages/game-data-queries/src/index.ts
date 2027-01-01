@@ -137,7 +137,10 @@ export type { TeamEraExternalIdRow } from './teams/teams-queries.service';
 export { TeamsQueriesService } from './teams/teams-queries.service';
 export { TeamsStatisticsService } from './teams/teams-statistics.service';
 export { TrophiesQueriesModule } from './trophies/trophies-queries.module';
-export type { TrophyHeader } from './trophies/trophies-queries.service';
+export type {
+  TrophyHeader,
+  TrophySummary,
+} from './trophies/trophies-queries.service';
 export { TrophiesQueriesService } from './trophies/trophies-queries.service';
 export { TrophyAwardRuleDescriptionService } from './trophies/trophy-award-rule-description.service';
 export { TrophyAwardsQueriesModule } from './trophy-awards/trophy-awards-queries.module';

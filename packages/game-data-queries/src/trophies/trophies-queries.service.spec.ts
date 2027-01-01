@@ -589,4 +589,46 @@ describe('TrophiesQueriesService', () => {
       expect(selectedKeys(db.select, 2)).toEqual(['leagueId']);
     });
   });
+
+  describe('getSummariesByIds', () => {
+    it('maps each trophy to its scope name, recipient kind and description', async () => {
+      const { db, chains } = await build([
+        {
+          id: 4,
+          scopeName: 'Major League',
+          recipientKind: 'player',
+          description: 'Voted by all coaches.',
+        },
+      ]);
+
+      await expect(service.getSummariesByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [
+            4,
+            {
+              scopeName: 'Major League',
+              recipientKind: 'player',
+              description: 'Voted by all coaches.',
+            },
+          ],
+        ]),
+      );
+      expect(db.select).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      // Outer joins: a trophy has only one of the two scopes.
+      expect(query.leftJoin).toHaveBeenCalledTimes(2);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'trophies.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getSummariesByIds([])).resolves.toEqual(new Map());
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -569,4 +569,33 @@ describe('RacesQueriesService', () => {
       );
     });
   });
+
+  describe('getTeamCountsByIds', () => {
+    it('maps each race to its team count, including zero', async () => {
+      const { db, chains } = await build([
+        { id: 4, teamCount: 14 },
+        { id: 7, teamCount: 0 },
+      ]);
+
+      await expect(service.getTeamCountsByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [4, 14],
+          [7, 0],
+        ]),
+      );
+      expect(db.select).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'races.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getTeamCountsByIds([])).resolves.toEqual(new Map());
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

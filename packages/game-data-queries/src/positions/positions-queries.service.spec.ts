@@ -496,4 +496,37 @@ describe('PositionsQueriesService', () => {
       expect(firstCallArg(query.limit)).toBe(25);
     });
   });
+
+  describe('getRaceNamesByIds', () => {
+    it('maps each position to its race names, in query order', async () => {
+      const { db, chains } = await build([
+        { id: 4, raceName: 'Dwarf' },
+        { id: 7, raceName: 'Dwarf' },
+        { id: 4, raceName: 'Human' },
+      ]);
+
+      await expect(service.getRaceNamesByIds([4, 7, 9])).resolves.toEqual(
+        new Map([
+          [4, ['Dwarf', 'Human']],
+          [7, ['Dwarf']],
+        ]),
+      );
+      expect(db.selectDistinct).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7, 9]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'positions_race_eras.position_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.orderBy))).toEqual([
+        'races.name',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getRaceNamesByIds([])).resolves.toEqual(new Map());
+      expect(db.selectDistinct).not.toHaveBeenCalled();
+    });
+  });
 });

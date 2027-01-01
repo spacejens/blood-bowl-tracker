@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { CatalogOptionLinesService } from './catalog-option-lines.service';
 import { ComponentTextService } from './component-text.service';
 import { DatabaseTimeoutService } from './database-timeout.service';
 import {
@@ -26,10 +27,13 @@ import {
   COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
+  ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  POSITION_BUTTON_CUSTOM_ID_PREFIX,
   RACE_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
+  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
 import type { EntityOptionTarget } from './entity-option-descriptions.service';
 import { EntityOptionDescriptionsService } from './entity-option-descriptions.service';
@@ -55,10 +59,6 @@ const coach = (entityId: string): EntityOptionTarget => ({
   customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
   entityId,
 });
-const race = (entityId: string): EntityOptionTarget => ({
-  customIdPrefix: RACE_BUTTON_CUSTOM_ID_PREFIX,
-  entityId,
-});
 const player = (entityId: string): EntityOptionTarget => ({
   customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   entityId,
@@ -81,10 +81,12 @@ describe('EntityOptionDescriptionsService', () => {
   let teamRaceCoachNames: MockProxy<TeamRaceCoachNamesService>;
   let coachTeamSummaries: MockProxy<CoachTeamSummariesService>;
   let scopeLines: MockProxy<ScopeOptionLinesService>;
+  let catalogLines: MockProxy<CatalogOptionLinesService>;
 
   beforeEach(async () => {
     databaseTimeout = mockDatabaseTimeout();
     scopeLines = mock<ScopeOptionLinesService>();
+    catalogLines = mock<CatalogOptionLinesService>();
     playerContextNames = mock<PlayerContextNamesService>();
     playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
       new Map([[1, GRIFF]]),
@@ -109,6 +111,7 @@ describe('EntityOptionDescriptionsService', () => {
         ComponentTextService,
         DateRangeFormatterService,
         { provide: ScopeOptionLinesService, useValue: scopeLines },
+        { provide: CatalogOptionLinesService, useValue: catalogLines },
         { provide: TeamRaceCoachNamesService, useValue: teamRaceCoachNames },
         { provide: CoachTeamSummariesService, useValue: coachTeamSummaries },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
@@ -297,7 +300,14 @@ describe('EntityOptionDescriptionsService', () => {
   });
 
   it('reads nothing for kinds without a second line', async () => {
-    expect(await service.linesFor([race('1')])).toEqual(new Map());
+    expect(
+      await service.linesFor([
+        {
+          customIdPrefix: ON_THIS_DATE_BUTTON_CUSTOM_ID_PREFIX,
+          entityId: '05-01',
+        },
+      ]),
+    ).toEqual(new Map());
     expect(databaseTimeout.run).not.toHaveBeenCalled();
   });
 
@@ -329,6 +339,29 @@ describe('EntityOptionDescriptionsService', () => {
     expect(scopeLines.competitionGroupLines).toHaveBeenCalledWith([2]);
     expect(scopeLines.eraLines).toHaveBeenCalledWith([3]);
     expect(scopeLines.leagueLines).toHaveBeenCalledWith([4]);
+  });
+
+  it('reads the lines of races, positions and trophies', async () => {
+    catalogLines.raceLines.mockResolvedValue(new Map([[1, 'R']]));
+    catalogLines.positionLines.mockResolvedValue(new Map([[2, 'P']]));
+    catalogLines.trophyLines.mockResolvedValue(new Map([[3, 'T']]));
+
+    const lines = await service.linesFor([
+      { customIdPrefix: RACE_BUTTON_CUSTOM_ID_PREFIX, entityId: '1' },
+      { customIdPrefix: POSITION_BUTTON_CUSTOM_ID_PREFIX, entityId: '2' },
+      { customIdPrefix: TROPHY_BUTTON_CUSTOM_ID_PREFIX, entityId: '3' },
+    ]);
+
+    expect(lines).toEqual(
+      new Map([
+        [RACE_BUTTON_CUSTOM_ID_PREFIX, new Map([['1', 'R']])],
+        [POSITION_BUTTON_CUSTOM_ID_PREFIX, new Map([['2', 'P']])],
+        [TROPHY_BUTTON_CUSTOM_ID_PREFIX, new Map([['3', 'T']])],
+      ]),
+    );
+    expect(catalogLines.raceLines).toHaveBeenCalledWith([1]);
+    expect(catalogLines.positionLines).toHaveBeenCalledWith([2]);
+    expect(catalogLines.trophyLines).toHaveBeenCalledWith([3]);
   });
 
   it('gives each lookup a short timeout', async () => {
