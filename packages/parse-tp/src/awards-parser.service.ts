@@ -9,13 +9,16 @@ const TpAwardEntrySchema = z.object({
   id: z.number(),
   awardType: z.number(),
   name: z.string().optional(),
-  inscription: z.object({
-    id: z.number().int().optional(),
-    roster: z.object({
-      id: TpRawIdSchema,
-      imageFile: z.string().nullish(),
-    }),
-  }),
+  /** The winner; TP omits the key until the award has been won. */
+  inscription: z
+    .object({
+      id: z.number().int().optional(),
+      roster: z.object({
+        id: TpRawIdSchema,
+        imageFile: z.string().nullish(),
+      }),
+    })
+    .optional(),
 });
 
 /**
@@ -36,10 +39,11 @@ export class AwardsParserService {
    * Validate and flatten a parsed TP awards JSON body into one list of
    * awards, in category order then file order. Extra fields are allowed and
    * dropped. Throws an Error whose message names the failing field on any
-   * shape mismatch. A file with no categories, or with only empty ones,
-   * yields an empty list rather than an error -- TP writes those. Each award
-   * is one `TpCompetitionAward` (packages/api-contract), which documents what
-   * `awardType` and `name` mean.
+   * shape mismatch. TP may list a competition's awards before anyone has won
+   * them, without an `inscription`; those are validated but left out. A file
+   * with no won awards, no categories, or only empty ones yields an empty
+   * list rather than an error. Each award is one `TpCompetitionAward`
+   * (packages/api-contract), which documents what `awardType` and `name` mean.
    */
   parse(content: unknown): TpParsedAward[] {
     const result = TpAwardsFileSchema.safeParse(content);
@@ -53,23 +57,29 @@ export class AwardsParserService {
       );
     }
     return Object.values(result.data).flatMap((entries) =>
-      entries.map((entry): TpParsedAward => {
-        const rosterId = this.ids.normalize(entry.inscription.roster.id);
+      entries.flatMap((entry): TpParsedAward[] => {
+        const { inscription } = entry;
+        if (inscription === undefined) {
+          return [];
+        }
+        const rosterId = this.ids.normalize(inscription.roster.id);
         const fallback = this.ids.legacyIdFromImageFile(
-          entry.inscription.roster.imageFile,
+          inscription.roster.imageFile,
         );
-        return {
-          id: entry.id,
-          awardType: entry.awardType,
-          ...(entry.name === undefined ? {} : { name: entry.name }),
-          rosterId,
-          ...(fallback === undefined || fallback === rosterId
-            ? {}
-            : { fallbackRosterId: fallback }),
-          ...(entry.inscription.id === undefined
-            ? {}
-            : { inscriptionId: entry.inscription.id }),
-        };
+        return [
+          {
+            id: entry.id,
+            awardType: entry.awardType,
+            ...(entry.name === undefined ? {} : { name: entry.name }),
+            rosterId,
+            ...(fallback === undefined || fallback === rosterId
+              ? {}
+              : { fallbackRosterId: fallback }),
+            ...(inscription.id === undefined
+              ? {}
+              : { inscriptionId: inscription.id }),
+          },
+        ];
       }),
     );
   }

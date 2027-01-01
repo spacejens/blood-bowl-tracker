@@ -3,10 +3,16 @@
 See [file-format.md](./file-format.md) for the other pages.
 
 An object keyed by TP category id (a string, e.g. `"22494"`), each value an
-array — one entry per award given. The parser carries `id`, `awardType`
+array — one entry per award. The parser carries `id`, `awardType`
 (numeric — see the code table below), the optional `name` (present only on
 some award types, see below), `inscription.roster.id`, the old numeric id
 from `inscription.roster.imageFile`, and `inscription.id` when present.
+
+TP may list a competition's awards before anyone has won them. Such an entry
+is only `{ "id", "awardType", "goldPrize" }`, with no `inscription` key, and
+the parser skips it. A file where no award has a winner therefore gives no
+awards, which the import treats as a competition that is not finished. An
+`inscription` that is present but malformed is still an error.
 
 Older award entries carry no `inscription.id`, and their `roster.id` is the
 team's numeric id. Newer entries carry `inscription.id`, but their

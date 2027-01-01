@@ -66,8 +66,10 @@ when an earlier one fails:
 4. **Settle the competition's era**: the given one, or — with none given —
    the one era the imported teams agree on. With no agreed era the import
    stops here and reports it in `competition`.
-5. **Fetch the awards**, the way TP's awards page does. An unfinished
-   competition has none yet. That is not an error, and nothing is awarded.
+5. **Fetch the awards**, the way TP's awards page does. TP may list an
+   unfinished competition's awards without a winner. Those are skipped, so
+   such a competition has none yet. That is not an error, and nothing is
+   awarded.
    Each award names its team by the inscription it carries, through the
    inscriptions fetched in step 2 (`packages/parse-tp`'s
    `TpAwardTeamLinkService`): the team's current roster id, keeping the
