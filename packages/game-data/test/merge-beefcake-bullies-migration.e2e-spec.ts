@@ -444,6 +444,31 @@ describe('merge_beefcake_bullies migration (real Postgres)', () => {
     await expectMigrationChangesNothing();
   });
 
+  it('blocks team writes from other connections while the guards are checked', async () => {
+    // A tripped guard stops before any write, so the lock seen here can only
+    // be the one taken for the guards.
+    await db
+      .update(teams)
+      .set({ coachId: ids.otherCoachId })
+      .where(eq(teams.id, ids.duplicateId));
+
+    await db.transaction(async (tx) => {
+      for (const statement of migrationStatements()) {
+        await tx.execute(sql.raw(statement));
+      }
+
+      await expect(
+        db.transaction(async (other) => {
+          await other.execute(
+            sql.raw(
+              'LOCK TABLE "game_data"."teams" IN ROW EXCLUSIVE MODE NOWAIT',
+            ),
+          );
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
   it('leaves history checks deferred for statements after it in the same transaction', async () => {
     await db.transaction(async (tx) => {
       for (const statement of migrationStatements()) {

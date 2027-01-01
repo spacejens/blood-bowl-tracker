@@ -37,6 +37,12 @@ BEGIN
     RETURN;
   END IF;
 
+  -- A still-running app can import while a deploy migrates. Block writes to
+  -- teams until this transaction ends, so a coach or race cannot change
+  -- between the check below and the delete. The mode is the one disabling
+  -- the trigger needs anyway, so no later lock upgrade can deadlock.
+  LOCK TABLE "game_data"."teams" IN SHARE ROW EXCLUSIVE MODE;
+
   IF EXISTS (
     SELECT 1
     FROM "game_data"."teams" AS d
