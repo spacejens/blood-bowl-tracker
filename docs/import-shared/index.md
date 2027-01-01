@@ -8,7 +8,9 @@ depend on it, so a change here reaches bulk and live imports together.
 
 ## What it owns
 
-- **`NameExternalIdService`** — the "Name" external-id formats.
+- **`NameExternalIdService`** — the "Name" external-id formats. A team's is its
+  name in lower case, so a source that writes the name in other casing still
+  reaches the same team; the other entities keep the name's own casing.
 - **`ImportResultService`** — `ImportError`/`ImportResult` construction, typed
   with `packages/api-contract`'s types. `error` builds a data error (no kind);
   `warning` builds one of kind `warning`, for a notice the run's data is

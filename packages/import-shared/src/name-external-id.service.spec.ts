@@ -37,10 +37,13 @@ describe('NameExternalIdService', () => {
     expect(service.forSkill('Dodge')).toBe('Dodge');
   });
 
-  it('returns the bare name for a team', () => {
-    expect(service.forTeam('The Reikland Reavers')).toBe(
-      'The Reikland Reavers',
-    );
+  it.each([
+    ['The Reikland Reavers', 'the reikland reavers'],
+    ['BEEFCAKE BULLIES', 'beefcake bullies'],
+    ['ÅKERBY ÄLVOR & ÖRNAR', 'åkerby älvor & örnar'],
+    ['40 grinders', '40 grinders'],
+  ])('returns the lower-case name for a team, %s', (name, expected) => {
+    expect(service.forTeam(name)).toBe(expected);
   });
 
   it('returns the bare name for a race', () => {

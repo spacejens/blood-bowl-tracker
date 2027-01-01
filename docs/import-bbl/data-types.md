@@ -120,10 +120,10 @@ data migration (see
 
 From team pages (`p=tm`). Keyed by the team's alphanumeric page
 id (`t` param) under the BBL external system (`tloeg.bbleague.se`),
-and by its `<h1>` name under the `Name` external system. Each team's race and
-coach are resolved to local ids from the races and coaches imports, which run
-first. Retired teams are imported like any other; the "Retired!" marker is
-not tracked yet.
+and by its `<h1>` name, in lower case, under the `Name` external system. Each
+team's race and coach are resolved to local ids from the races and coaches
+imports, which run first. Retired teams are imported like any other; the
+"Retired!" marker is not tracked yet.
 
 ## Players
 

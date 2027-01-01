@@ -61,6 +61,14 @@ belonging to the first row can then fail loudly with an upsert conflict
 rather than corrupt data, so check for such collisions with a read-only query
 before deploying. The `fix_bbl_windows_1252_text` migration is an example.
 
+A team's Name external ID is its name in lower case, so a team is matched by
+name regardless of letter case. The `add_lower_case_team_name_ids` migration
+adds that ID to the teams that lack it and keeps their older, mixed-case
+ones. Where different teams hold Name IDs that differ only by case it adds
+nothing and logs a warning. Every other entity's Name ID keeps the name's own
+casing. A curated batch that gives a team a Name ID must write it in lower
+case.
+
 Because tracked rows cannot be deleted (see [History tracking](#history-tracking)),
 a fix that retires a row flags it rather than removing it, as
 [Curated sets that shrink](#curated-sets-that-shrink) does.
