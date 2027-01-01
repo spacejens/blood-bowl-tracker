@@ -6,11 +6,12 @@ import { TpOfficialTeamsPathsService } from './tp-official-teams-paths.service';
 import { TpPageClassifierService } from './tp-page-classifier.service';
 import { TpRosterPathsService } from './tp-roster-paths.service';
 import { TpTournamentPathsService } from './tp-tournament-paths.service';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
-// The four path services are passed real: each is a pure, dependency-free
-// decision service (no constructor, no I/O, no external state), so there is
-// no behavior to drift from, and passing them real is what verifies the
-// classifier's ordering and reserved-segment guard against the real shapes.
+// The path services are passed real, with the spelling service two of them
+// use: all are pure (no I/O, no external state), so there is no behavior to
+// drift from, and passing them real is what verifies the classifier's
+// ordering and reserved-segment guard against the real shapes.
 describe('TpPageClassifierService', () => {
   const BASE = 'https://tourplay.net/en/blood-bowl/';
   let classifier: TpPageClassifierService;
@@ -23,6 +24,7 @@ describe('TpPageClassifierService', () => {
         TpOfficialTeamsPathsService,
         TpRosterPathsService,
         TpTournamentPathsService,
+        TpUuidSpellingService,
       ],
     }).compile();
     classifier = moduleRef.get(TpPageClassifierService);
@@ -45,6 +47,31 @@ describe('TpPageClassifierService', () => {
       ).toEqual({
         kind: 'roster',
         rosterId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
+      });
+    });
+
+    it('classifies a roster page whose UUID has no hyphens', () => {
+      expect(
+        classifier.classify(
+          `${BASE}roster/2fcc344e9a184cd49e01b588726f23ea`,
+          BASE,
+        ),
+      ).toEqual({
+        kind: 'roster',
+        rosterId: '2fcc344e-9a18-4cd4-9e01-b588726f23ea',
+      });
+    });
+
+    it('classifies a match page whose UUID has no hyphens', () => {
+      expect(
+        classifier.classify(
+          `${BASE}ogretoberfest-14/match/400a295c6de64f14bea8422dfd85cf4e`,
+          BASE,
+        ),
+      ).toEqual({
+        kind: 'match',
+        tournamentSlug: 'ogretoberfest-14',
+        matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
       });
     });
 

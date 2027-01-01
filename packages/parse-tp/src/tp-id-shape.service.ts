@@ -36,7 +36,8 @@ export class TpIdShapeService {
    * A match event's roster id (`rosterId`, `turnRosterId`): as `normalize`,
    * and 32 bare hex digits, how match events give a UUID, are hyphenated
    * 8-4-4-4-12. Events give an old numeric id as a number, never a string,
-   * so a string of 32 digits is a UUID here.
+   * so a string of 32 digits is a UUID here. Also fits the id in a roster
+   * page link, which TP writes with or without hyphens.
    */
   normalizeEventRosterId(raw: number | string): string {
     const id = this.normalize(raw);

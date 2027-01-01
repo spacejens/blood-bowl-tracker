@@ -5,6 +5,7 @@ import { TpOfficialTeamsPathsService } from './tp-official-teams-paths.service';
 import { TpPageClassifierService } from './tp-page-classifier.service';
 import { TpRosterPathsService } from './tp-roster-paths.service';
 import { TpTournamentPathsService } from './tp-tournament-paths.service';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
 /**
  * TP's URL paths, as TP's own frontend requests them, and the reverse: which
@@ -19,6 +20,7 @@ import { TpTournamentPathsService } from './tp-tournament-paths.service';
     TpPageClassifierService,
     TpRosterPathsService,
     TpTournamentPathsService,
+    TpUuidSpellingService,
   ],
   exports: [
     TpMatchPathsService,

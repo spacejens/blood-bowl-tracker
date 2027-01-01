@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TpMatchPathsService } from './tp-match-paths.service';
 import type { TpBaseUrls } from './tp-request';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
 describe('TpMatchPathsService', () => {
   let paths: TpMatchPathsService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpMatchPathsService],
+      // The spelling service is pure and dependency-free, so passed real.
+      providers: [TpMatchPathsService, TpUuidSpellingService],
     }).compile();
     paths = moduleRef.get(TpMatchPathsService);
   });
@@ -43,6 +45,15 @@ describe('TpMatchPathsService', () => {
       });
     });
 
+    it('hyphenates a UUID match id written without hyphens', () => {
+      expect(
+        paths.matchFrontendPath('s30/match/400a295c6de64f14bea8422dfd85cf4e'),
+      ).toEqual({
+        tournamentSlug: 's30',
+        matchId: '400a295c-6de6-4f14-bea8-422dfd85cf4e',
+      });
+    });
+
     it('round-trips its own frontendPath', () => {
       expect(
         paths.matchFrontendPath(paths.frontendPath('nordic-cup', 7)),
@@ -54,7 +65,16 @@ describe('TpMatchPathsService', () => {
       ['a zero id', 's30/match/0'],
       ['a leading-zero id', 's30/match/0576264'],
       ['an upper-case UUID', 's30/match/400A295C-6DE6-4F14-BEA8-422DFD85CF4E'],
-      ['a UUID without hyphens', 's30/match/400a295c6de64f14bea8422dfd85cf4e'],
+      ['31 hex digits', 's30/match/400a295c6de64f14bea8422dfd85cf4'],
+      ['33 hex digits', 's30/match/400a295c6de64f14bea8422dfd85cf4ee'],
+      [
+        'an upper-case UUID without hyphens',
+        's30/match/400A295C6DE64F14BEA8422DFD85CF4E',
+      ],
+      [
+        'a partly hyphenated UUID',
+        's30/match/400a295c-6de64f14bea8422dfd85cf4e',
+      ],
       ['a truncated UUID', 's30/match/400a295c-6de6-4f14-bea8'],
       ['a missing id', 's30/match'],
       ['an empty id', 's30/match/'],

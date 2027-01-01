@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { TpBaseUrls } from './tp-request';
 import { TpRosterPathsService } from './tp-roster-paths.service';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
 describe('TpRosterPathsService', () => {
   let paths: TpRosterPathsService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      providers: [TpRosterPathsService],
+      // The spelling service is pure and dependency-free, so passed real.
+      providers: [TpRosterPathsService, TpUuidSpellingService],
     }).compile();
     paths = moduleRef.get(TpRosterPathsService);
   });
@@ -35,6 +37,18 @@ describe('TpRosterPathsService', () => {
       );
     });
 
+    it('hyphenates a UUID roster id written without hyphens', () => {
+      expect(
+        paths.matchFrontendPath('roster/2fcc344e9a184cd49e01b588726f23ea'),
+      ).toBe('2fcc344e-9a18-4cd4-9e01-b588726f23ea');
+    });
+
+    it('hyphenates a hyphenless UUID made of decimal digits only', () => {
+      expect(
+        paths.matchFrontendPath('roster/12345678901234567890123456789012'),
+      ).toBe('12345678-9012-3456-7890-123456789012');
+    });
+
     it('round-trips its own frontendPath', () => {
       expect(paths.matchFrontendPath(paths.frontendPath(42))).toBe('42');
     });
@@ -45,7 +59,13 @@ describe('TpRosterPathsService', () => {
       ['a leading-zero id', 'roster/0123'],
       ['a negative id', 'roster/-5'],
       ['an upper-case UUID', 'roster/BDC37D92-E867-4968-B3AA-CED1FF984414'],
-      ['a UUID without hyphens', 'roster/bdc37d92e8674968b3aaced1ff984414'],
+      ['31 hex digits', 'roster/bdc37d92e8674968b3aaced1ff98441'],
+      ['33 hex digits', 'roster/bdc37d92e8674968b3aaced1ff9844144'],
+      [
+        'an upper-case UUID without hyphens',
+        'roster/BDC37D92E8674968B3AACED1FF984414',
+      ],
+      ['a partly hyphenated UUID', 'roster/bdc37d92-e8674968b3aaced1ff984414'],
       ['a truncated UUID', 'roster/bdc37d92-e867-4968-b3aa'],
       ['a missing id', 'roster'],
       ['an empty id', 'roster/'],
