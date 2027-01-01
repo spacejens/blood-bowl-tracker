@@ -3,6 +3,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { RepliableInteraction } from 'discord.js';
 import { MessageFlags } from 'discord.js';
 
+import { AutoDeferralService } from './auto-deferral.service';
+
 /**
  * The parts of a slash command's definition that decide how its reply is
  * deferred. `SlashCommandDefinition` extends it.
@@ -46,11 +48,17 @@ export interface CommandDeferralOptions {
 export class CommandDeferralService {
   private readonly logger = new Logger(CommandDeferralService.name);
 
-  constructor(private readonly errorLog: ErrorLogService) {}
+  constructor(
+    private readonly autoDeferral: AutoDeferralService,
+    private readonly errorLog: ErrorLogService,
+  ) {}
 
   /**
    * Defers `interaction`'s reply ephemerally when `command` opts in, then
-   * edits it to show the command's `deferredMessage`, if any. A failing
+   * edits it to show the command's `deferredMessage`, if any. The interaction
+   * is claimed from `AutoDeferralService` first, so a slow handler that gets
+   * here late neither collides with an auto-deferral nor runs into its time
+   * limit; a reply that was already deferred is not deferred again. A failing
    * deferral rejects, like any other failure to answer; a failing deferred
    * message is only logged as a warning, since the command's result still
    * replaces it once `execute` finishes.
@@ -62,7 +70,10 @@ export class CommandDeferralService {
     if (!command.deferEphemeral) {
       return;
     }
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await this.autoDeferral.claim(interaction);
+    if (!interaction.deferred) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    }
     if (command.deferredMessage === undefined) {
       return;
     }
