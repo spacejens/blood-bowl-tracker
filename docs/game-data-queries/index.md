@@ -66,7 +66,7 @@ Every query that touches `matches` applies `isPlayed(matches)` or
 `local/no-raw-matches-table` lint rule enforces, and its spec asserts the
 filter with `containsCondition`. By default they read played matches only,
 because a match that is not yet played has no result, so counting it would add a
-phantom draw. The exceptions leave removed matches out too.
+phantom draw. None of the exceptions below counts a removed match.
 `MatchesQueriesService.countByStatus` reads both played and upcoming matches, to
 split them by status. Two others read exactly the matches still to be played:
 `MatchesQueriesService.countUpcomingByCompetition` counts them, and
