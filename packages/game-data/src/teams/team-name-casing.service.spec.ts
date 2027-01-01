@@ -23,6 +23,8 @@ describe('TeamNameCasingService', () => {
     ['accented letters', 'ÅÄÖ ÖRNAR', 'Åäö Örnar'],
     ['a combining accent', 'E\u0301LAN', 'E\u0301lan'],
     ['a single letter', 'X', 'X'],
+    ['a quoted word', "THE 'BIG' ONES", "The 'Big' Ones"],
+    ['a leading apostrophe', "('ERE WE GO)", "('Ere We Go)"],
   ])(
     'capitalises each word of an all-caps name with %s',
     (_, name, expected) => {

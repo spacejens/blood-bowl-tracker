@@ -286,10 +286,10 @@ every write path is safe to repeat:
   create still takes the source's name (a team's all-caps name with each word
   capitalised instead), so a scratch import ends in the same state as a
   long-lived database, where a merged row keeps the name it was created with
-  (or the curated one) rather than the last source's spelling. A scratch import runs the BBL and TP importers twice, before and after the
-  remaining manual batches, because they read the advancement costs those
-  batches supply (see
-  [batches](import-manual/batch-commands.md#operating-procedure)).
+  (or the curated one) rather than the last source's spelling. A scratch
+  import runs the BBL and TP importers twice, before and after the remaining
+  manual batches, because they read the advancement costs those batches supply
+  (see [batches](import-manual/batch-commands.md#operating-procedure)).
 
 ## Era dates
 

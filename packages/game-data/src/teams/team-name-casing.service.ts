@@ -4,10 +4,12 @@ const UPPER_CASE_LETTER = /\p{Lu}/v;
 const LOWER_CASE_LETTER = /\p{Ll}/v;
 
 /**
- * A letter that starts a word: one not following a letter, a digit or an
- * apostrophe. A combining mark counts as part of the letter it modifies.
+ * A letter that starts a word: one not following a letter or a digit, either
+ * directly or across an apostrophe, so an apostrophe that opens a word does
+ * not stop its capital. A combining mark counts as part of the letter it
+ * modifies.
  */
-const WORD_START = /(?<![\p{L}\p{M}\p{N}'’])\p{L}/gv;
+const WORD_START = /(?<![\p{L}\p{M}\p{N}]['’]?)\p{L}/gv;
 
 /**
  * How a newly created team's name is cased. A name written entirely in
