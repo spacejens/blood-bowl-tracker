@@ -1,3 +1,4 @@
+import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -69,6 +70,9 @@ describe('FeedPlayerMatcherService', () => {
         // Pure and dependency-free, so passed real: the posting order asserted
         // below is its order.
         SnowflakeOrderService,
+        // Pure and dependency-free, so passed real: the roster ids matched
+        // below are in its spelling.
+        TpIdShapeService,
       ],
     }).compile();
     service = moduleRef.get(FeedPlayerMatcherService);
@@ -168,6 +172,28 @@ describe('FeedPlayerMatcherService', () => {
             },
           },
           rosters: [{ teamId: 20, rosterId: uuid }],
+        }),
+      );
+
+      expect(result.byPlayer.get(1)?.kind).toBe('reports');
+    });
+
+    it('finds his team by a roster link whose UUID has no hyphens', () => {
+      const result = service.match(
+        matchInput({
+          reports: {
+            Firestarters: {
+              [KEY]: [
+                report({
+                  rosterLink:
+                    'https://tourplay.net/en/blood-bowl/roster/2fcc344e9a184cd49e01b588726f23ea',
+                }),
+              ],
+            },
+          },
+          rosters: [
+            { teamId: 20, rosterId: '2fcc344e-9a18-4cd4-9e01-b588726f23ea' },
+          ],
         }),
       );
 
