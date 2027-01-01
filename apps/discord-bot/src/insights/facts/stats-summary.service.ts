@@ -1,6 +1,12 @@
 import type { FactScope } from '@blood-bowl-tracker/game-data';
-import { CompetitionsService } from '@blood-bowl-tracker/game-data';
-import type { NominationCounts } from '@blood-bowl-tracker/game-data-queries';
+import {
+  CompetitionsService,
+  FACT_SCOPE_ALL_TIME,
+} from '@blood-bowl-tracker/game-data';
+import type {
+  MatchStatusCounts,
+  NominationCounts,
+} from '@blood-bowl-tracker/game-data-queries';
 import {
   CoachesQueriesService,
   CompetitionGroupsQueriesService,
@@ -59,7 +65,7 @@ interface StatsSummaryValues {
   nominations: NominationCounts;
   teams: number;
   players: number;
-  matches: number;
+  matches: MatchStatusCounts;
   matchEvents: number;
 }
 
@@ -75,7 +81,7 @@ interface ScopedCounts {
   nominations: NominationCounts;
   teams: number;
   players: number;
-  matches: number;
+  matches: MatchStatusCounts;
   matchEvents: number;
 }
 
@@ -143,6 +149,15 @@ export class StatsSummaryFactsService {
     return `${this.numbers.count(byUsers + byBot)} (${this.numbers.count(byUsers)} by users, ${this.numbers.count(byBot)} by the bot)`;
   }
 
+  /** `12 (2 planned, 1 scheduled, 9 played)`. */
+  private matchesLine({
+    planned,
+    scheduled,
+    played,
+  }: MatchStatusCounts): string {
+    return `${this.numbers.count(planned + scheduled + played)} (${this.numbers.count(planned)} planned, ${this.numbers.count(scheduled)} scheduled, ${this.numbers.count(played)} played)`;
+  }
+
   async resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
     if (scope.leagueId !== undefined) {
       return this.resolveLeagueStats(scope.leagueId);
@@ -174,7 +189,7 @@ export class StatsSummaryFactsService {
       `Season MVP nominations: ${this.nominationsLine(values.nominations)}`,
       `Teams: ${this.numbers.count(values.teams)}`,
       `Players: ${this.numbers.count(values.players)}`,
-      `Matches: ${this.numbers.count(values.matches)}`,
+      `Matches: ${this.matchesLine(values.matches)}`,
       `Match events: ${this.numbers.count(values.matchEvents)}`,
     ].join('\n');
 
@@ -220,7 +235,7 @@ export class StatsSummaryFactsService {
       this.nominationsQueries.countByNominator(),
       this.teamsQueries.countAll(),
       this.playersQueries.countAll(),
-      this.matchesQueries.countAll(),
+      this.matchesQueries.countByStatus(FACT_SCOPE_ALL_TIME),
       this.matchesQueries.countMatchEvents(),
     ]);
     return {
@@ -303,7 +318,7 @@ export class StatsSummaryFactsService {
       this.nominationsQueries.countByNominator({ eraId }),
       this.teamsQueries.countByEra(eraId),
       this.playersQueries.countByEra(eraId),
-      this.matchesQueries.countByEra(eraId),
+      this.matchesQueries.countByStatus({ eraId }),
       this.matchesQueries.countMatchEventsByEra(eraId),
       this.erasQueries.getRulesSetNames(eraId),
     ]);
@@ -383,7 +398,7 @@ export class StatsSummaryFactsService {
       }),
       this.teamsQueries.countByCompetition(competition.id),
       this.playersQueries.countByCompetition(competition.id),
-      this.matchesQueries.countByCompetition(competition.id),
+      this.matchesQueries.countByStatus({ competitionId: competition.id }),
       this.matchesQueries.countMatchEventsByCompetition(competition.id),
       this.erasQueries.getRulesSetNames(competition.eraId),
     ]);
@@ -473,7 +488,7 @@ export class StatsSummaryFactsService {
       this.nominationsQueries.countByNominator({ leagueId }),
       this.teamsQueries.countByLeague(leagueId),
       this.playersQueries.countByLeague(leagueId),
-      this.matchesQueries.countByLeague(leagueId),
+      this.matchesQueries.countByStatus({ leagueId }),
       this.matchesQueries.countMatchEventsByLeague(leagueId),
       this.erasQueries.getRulesSetNamesByLeague(leagueId),
     ]);

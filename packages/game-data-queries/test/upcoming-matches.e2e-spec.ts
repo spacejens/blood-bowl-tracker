@@ -5,6 +5,8 @@ import {
   competitions,
   DB,
   eq,
+  eras,
+  matches,
   matchEvents,
   matchTeams,
 } from '@blood-bowl-tracker/db';
@@ -101,8 +103,7 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
     });
   });
 
-  it('counts only the played match in the total and per competition', async () => {
-    await expect(matchesQueries.countAll()).resolves.toBe(1);
+  it('counts only the played match per competition', async () => {
     await expect(
       matchesQueries.countByCompetition(league.competitionId),
     ).resolves.toBe(1);
@@ -123,11 +124,111 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
     ).resolves.toEqual({ scheduled: 1, planned: 2 });
   });
 
-  it('counts only the played match per era and per league', async () => {
-    await expect(matchesQueries.countByEra(league.eraId)).resolves.toBe(1);
-    await expect(matchesQueries.countByLeague(league.leagueId)).resolves.toBe(
-      1,
-    );
+  describe('countByStatus', () => {
+    /** Another competition in the given era, in the league's own group. */
+    async function addCompetition(eraId: number): Promise<number> {
+      const [existing] = await db
+        .select()
+        .from(competitions)
+        .where(eq(competitions.id, league.competitionId));
+      const added = await insertOne(
+        db
+          .insert(competitions)
+          .values({
+            name: `Extra in era ${eraId}`,
+            type: 'season',
+            eraId,
+            competitionGroupId: defined(existing).competitionGroupId,
+          })
+          .returning(),
+      );
+      return added.id;
+    }
+
+    it('splits the matches per scope', async () => {
+      // One planned match in each wider scope, so that every scope has a
+      // different planned count.
+      const sameEra = await addCompetition(league.eraId);
+      await planMatch(db, {
+        competitionId: sameEra,
+        teamEraIds: [home, away],
+      });
+      const laterEra = await insertOne(
+        db
+          .insert(eras)
+          .values({
+            name: 'Later era',
+            leagueId: league.leagueId,
+            startDate: '2021-01-01',
+          })
+          .returning(),
+      );
+      await planMatch(db, {
+        competitionId: await addCompetition(laterEra.id),
+        teamEraIds: [],
+      });
+      const otherLeague = await seedLeague(db, 'Other');
+      await planMatch(db, {
+        competitionId: otherLeague.competitionId,
+        teamEraIds: [],
+      });
+
+      await expect(
+        matchesQueries.countByStatus({ competitionId: league.competitionId }),
+      ).resolves.toEqual({ planned: 0, scheduled: 1, played: 1 });
+      await expect(
+        matchesQueries.countByStatus({ eraId: league.eraId }),
+      ).resolves.toEqual({ planned: 1, scheduled: 1, played: 1 });
+      await expect(
+        matchesQueries.countByStatus({ leagueId: league.leagueId }),
+      ).resolves.toEqual({ planned: 2, scheduled: 1, played: 1 });
+      await expect(
+        matchesQueries.countByStatus(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual({ planned: 3, scheduled: 1, played: 1 });
+    });
+
+    it('counts a match with no teams in every scope', async () => {
+      await planMatch(db, {
+        competitionId: league.competitionId,
+        teamEraIds: [],
+      });
+
+      for (const scope of [
+        FACT_SCOPE_ALL_TIME,
+        { leagueId: league.leagueId },
+        { eraId: league.eraId },
+        { competitionId: league.competitionId },
+      ]) {
+        await expect(matchesQueries.countByStatus(scope)).resolves.toEqual({
+          planned: 1,
+          scheduled: 1,
+          played: 1,
+        });
+      }
+    });
+
+    it('leaves out a removed match', async () => {
+      await db
+        .update(matches)
+        .set({ removed: true })
+        .where(eq(matches.id, upcomingMatchId));
+
+      await expect(
+        matchesQueries.countByStatus(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual({ planned: 0, scheduled: 0, played: 1 });
+    });
+
+    it('counts a match whose scheduled time has passed as scheduled', async () => {
+      await planMatch(db, {
+        competitionId: league.competitionId,
+        teamEraIds: [home, away],
+        scheduledAt: new Date('2020-03-01T19:00:00Z'),
+      });
+
+      await expect(
+        matchesQueries.countByStatus(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual({ planned: 0, scheduled: 2, played: 1 });
+    });
   });
 
   it('counts only events of the played match per era, league and competition', async () => {
