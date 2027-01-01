@@ -24,6 +24,16 @@ DECLARE
   survivor_id integer;
   duplicate_id integer;
 BEGIN
+  -- A still-running app can import while a deploy migrates. Block writes to
+  -- every table read and moved here until this transaction ends, so nothing
+  -- checked below changes before the delete. The mode is the one disabling
+  -- the trigger needs anyway, so no later lock upgrade can deadlock.
+  LOCK TABLE
+    "game_data"."teams",
+    "game_data"."team_eras",
+    "game_data"."teams_external_ids"
+  IN SHARE ROW EXCLUSIVE MODE;
+
   IF (SELECT count(*) FROM "game_data"."teams" WHERE "name" = 'Beefcake Bullies') > 1
     OR (SELECT count(*) FROM "game_data"."teams" WHERE "name" = 'BEEFCAKE BULLIES') > 1
   THEN
@@ -36,12 +46,6 @@ BEGIN
   IF survivor_id IS NULL OR duplicate_id IS NULL THEN
     RETURN;
   END IF;
-
-  -- A still-running app can import while a deploy migrates. Block writes to
-  -- teams until this transaction ends, so a coach or race cannot change
-  -- between the check below and the delete. The mode is the one disabling
-  -- the trigger needs anyway, so no later lock upgrade can deadlock.
-  LOCK TABLE "game_data"."teams" IN SHARE ROW EXCLUSIVE MODE;
 
   IF EXISTS (
     SELECT 1
