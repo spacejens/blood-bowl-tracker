@@ -50,10 +50,12 @@ export class NameExternalIdService {
   /**
    * Lower-cased, so sources that differ only in how they capitalise a team's
    * name reach the same row. The id is only an identity key and is never
-   * shown; the team row holds the name as displayed.
+   * shown; the team row holds the name as displayed. A final sigma is written
+   * as an ordinary one, because lower-casing alone gives "ΟΔΟΣ" and "οδοσ"
+   * different ids.
    */
   forTeam(name: string): string {
-    return name.toLowerCase();
+    return name.toLowerCase().replaceAll('ς', 'σ');
   }
 
   forRace(name: string): string {

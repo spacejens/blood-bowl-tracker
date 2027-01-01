@@ -184,6 +184,18 @@ describe('add_lower_case_team_name_ids migration (real Postgres)', () => {
     expect(await externalIdsOf(teamId)).toContain('ångest älgar ö');
   });
 
+  it.each([
+    ['ΟΔΟΣ', 'οδοσ'],
+    ['οδος', 'οδοσ'],
+    ['İSTANBUL', 'i\u0307stanbul'],
+  ])('gives %s the id an importer builds for it', async (name, importerId) => {
+    const teamId = await addTeam(name, name);
+
+    await runMigration(db);
+
+    expect(await externalIdsOf(teamId)).toContain(importerId);
+  });
+
   it('changes nothing when run twice', async () => {
     await addTeam('Da Boyz', 'Da Boyz', 'DA BOYZ');
     await runMigration(db);

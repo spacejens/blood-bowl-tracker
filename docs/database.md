@@ -61,13 +61,14 @@ belonging to the first row can then fail loudly with an upsert conflict
 rather than corrupt data, so check for such collisions with a read-only query
 before deploying. The `fix_bbl_windows_1252_text` migration is an example.
 
-A team's Name external ID is its name in lower case, so a team is matched by
-name regardless of letter case. The `add_lower_case_team_name_ids` migration
-adds that ID to the teams that lack it and keeps their older, mixed-case
-ones. Where different teams hold Name IDs that differ only by case it adds
-nothing and logs a warning. Every other entity's Name ID keeps the name's own
-casing. `tools/import-manual` lower-cases a team's Name ID itself, so a curated
-batch may write it in any casing.
+A team's Name external ID is its name in lower case (with any final sigma
+written as an ordinary one), so a team is matched by name regardless of letter
+case. The `add_lower_case_team_name_ids` migration adds that ID to the teams
+that lack it and keeps their older, mixed-case ones. Where different teams
+hold Name IDs that differ only by case it adds nothing and logs a warning.
+Every other entity's Name ID keeps the name's own casing.
+`tools/import-manual` lower-cases a team's Name ID itself, so a curated batch
+may write it in any casing.
 
 Such a cross-team pair of Name IDs differing only by case breaks later
 imports. Once one of the two teams holds the lower-case Name ID (it may
@@ -76,8 +77,8 @@ the other fails with an upsert conflict until the two teams are merged. While
 neither holds it, an import with that name and an unknown source ID creates a
 third team. A read-only query finds these pairs, and is worth running before
 deploying: group the team Name IDs by
-`lower(external_id COLLATE "pg_c_utf8")` and keep the groups
-`having count(DISTINCT team_id) > 1`.
+`replace(lower(external_id COLLATE "pg_unicode_fast"), 'ς', 'σ')` and keep the
+groups `having count(DISTINCT team_id) > 1`.
 
 Because tracked rows cannot be deleted (see [History tracking](#history-tracking)),
 a fix that retires a row flags it rather than removing it, as

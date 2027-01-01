@@ -42,6 +42,9 @@ describe('NameExternalIdService', () => {
     ['BEEFCAKE BULLIES', 'beefcake bullies'],
     ['ÅKERBY ÄLVOR & ÖRNAR', 'åkerby älvor & örnar'],
     ['40 grinders', '40 grinders'],
+    ['ΟΔΟΣ', 'οδοσ'],
+    ['οδος', 'οδοσ'],
+    ['İSTANBUL', 'i\u0307stanbul'],
   ])('returns the lower-case name for a team, %s', (name, expected) => {
     expect(service.forTeam(name)).toBe(expected);
   });
