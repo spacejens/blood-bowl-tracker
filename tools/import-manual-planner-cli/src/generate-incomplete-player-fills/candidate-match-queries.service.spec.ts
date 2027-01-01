@@ -359,6 +359,9 @@ describe('CandidateMatchQueriesService', () => {
       { playerId: 2, lastNamedAt: at('2024-03-01T19:00:00Z') },
     ]);
 
+    expect(renderSql(selectedFields(db, 0).lastPlayedAt).sql).toBe(
+      'max("game_data"."matches"."played_at")',
+    );
     expect(renderedWhere(defined(chains[0])).params).toEqual([
       1, 2, 3, 1, 2, 3,
     ]);
