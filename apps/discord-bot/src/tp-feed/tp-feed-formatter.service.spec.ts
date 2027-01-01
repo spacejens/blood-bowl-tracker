@@ -389,6 +389,17 @@ describe('TpFeedFormatterService', () => {
     });
   });
 
+  it('formats a skipped import as its notice and the link', () => {
+    expect(
+      service.formatImportSkipped(
+        'TP import of competition s31 skipped. Already imported: nothing to do',
+        'https://tp/c/news',
+      ),
+    ).toBe(
+      'TP import of competition s31 skipped. Already imported: nothing to do — https://tp/c/news',
+    );
+  });
+
   it('formats the notice that TP started blocking requests', () => {
     expect(
       service.formatBlocked(new Date('2026-09-29T12:05:00.000Z'), 403),

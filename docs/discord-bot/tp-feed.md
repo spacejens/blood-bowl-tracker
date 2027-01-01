@@ -13,11 +13,12 @@ deliberately ignores gets a ✖️ instead, to show that nothing was done with i
 A message that is not a TP notification at all, such as a human post, gets a
 ❔ instead.
 A message without the checkmark was never fully
-handled: the bot was down when it arrived, posting its interpretation to the
-debug channel failed, its import had a real failure (see
-[What is imported](#what-is-imported)), TP scraping was disabled so it was
-not imported (see [When parts of the feed are off](#when-parts-of-the-feed-are-off)), or the notification was not
-understood at all (reported as unrecognised — see below). Unrecognised
+handled: the bot was down when it arrived, posting its interpretation (or
+the line saying its import was skipped) to the debug channel failed, its
+import had a real failure (see [What is imported](#what-is-imported)), TP
+scraping was disabled so it was not imported (see
+[When parts of the feed are off](#when-parts-of-the-feed-are-off)), or the
+notification was not understood at all (reported as unrecognised — see below). Unrecognised
 notifications never get the checkmark, even when their debug-channel notice
 posts successfully.
 
@@ -133,6 +134,16 @@ lists no registered teams yet, the import is deferred, not failed: the post
 still gets the ✔️ reaction, and a later notification can import it. News
 posts for one competition that arrive together are merged into one import,
 as trophy announcements are (but never with a trophy announcement).
+
+When a news post's import is skipped, for either reason, the debug channel
+gets one more line that names the competition, says why and links to the post:
+
+- `TP import of competition <slug> skipped. Already imported: nothing to do — <link>`
+- `TP import of competition <slug> skipped. Deferred: no teams are registered yet — <link>`
+
+A skip is not a failure, so the post still gets the ✔️ reaction, unless
+posting this line fails. News posts merged into one import get the line once,
+and each of them gets the ✔️ reaction.
 
 Ignored and unrecognised notifications import nothing.
 
