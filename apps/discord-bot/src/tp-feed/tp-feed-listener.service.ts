@@ -121,6 +121,10 @@ export class TpFeedListenerService implements OnModuleInit {
    * trophy announcement merged into an already-queued import does not post
    * that import's failure again; either way it withholds the reaction.
    *
+   * An import skipped on purpose is not a failure: one line saying why is
+   * posted, once per import, and the message still gets ✔️ unless that post
+   * fails.
+   *
    * When `TP_SCRAPING_ENABLED` is false a parsed event is still described in
    * the debug channel, but never enqueued for import — so nothing reaches TP
    * — and the reaction is withheld, since the notification was not imported.
@@ -172,12 +176,23 @@ export class TpFeedListenerService implements OnModuleInit {
       this.formatter.format(result.event),
     );
     const importResult = await imported;
-    if (importResult.failed && !importResult.alreadyReported) {
-      await this.postToDebugChannel(
-        this.formatter.formatImportFailure(importResult, result.event.link),
-      );
+    if (importResult.failed) {
+      if (!importResult.alreadyReported) {
+        await this.postToDebugChannel(
+          this.formatter.formatImportFailure(importResult, result.event.link),
+        );
+      }
+      return;
     }
-    if (described && !importResult.failed) {
+    const skipReported =
+      importResult.skipNotice === undefined ||
+      (await this.postToDebugChannel(
+        this.formatter.formatImportSkipped(
+          importResult.skipNotice,
+          result.event.link,
+        ),
+      ));
+    if (described && skipReported) {
       await this.react(message, PROCESSED_REACTION);
     }
   }
