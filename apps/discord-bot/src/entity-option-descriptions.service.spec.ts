@@ -1,0 +1,218 @@
+import type { PlayerContextNames } from '@blood-bowl-tracker/game-data-queries';
+import {
+  PlayerContextNamesService,
+  StarPlayersService,
+} from '@blood-bowl-tracker/game-data-queries';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
+import { Test } from '@nestjs/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
+import { mock } from 'vitest-mock-extended';
+
+import { DatabaseTimeoutService } from './database-timeout.service';
+import {
+  mockDatabaseTimeout,
+  stubDatabaseTimeoutOnce,
+} from './database-timeout-mock.test-helpers';
+import {
+  PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
+} from './deepdive/button-custom-ids';
+import type { EntityOptionTarget } from './entity-option-descriptions.service';
+import { EntityOptionDescriptionsService } from './entity-option-descriptions.service';
+import { NumberFormatterService } from './shared/number-formatter.service';
+
+const GRIFF: PlayerContextNames = {
+  positionName: 'Blitzer',
+  teamName: 'Reikland Reavers',
+  raceName: 'Human',
+  eraName: '2026',
+  coachName: 'Jens',
+};
+
+const player = (entityId: string): EntityOptionTarget => ({
+  customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  entityId,
+});
+const star = (entityId: string): EntityOptionTarget => ({
+  customIdPrefix: STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  entityId,
+});
+const team = (entityId: string): EntityOptionTarget => ({
+  customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
+  entityId,
+});
+
+describe('EntityOptionDescriptionsService', () => {
+  let service: EntityOptionDescriptionsService;
+  let databaseTimeout: MockProxy<DatabaseTimeoutService>;
+  let playerContextNames: MockProxy<PlayerContextNamesService>;
+  let starPlayers: MockProxy<StarPlayersService>;
+  let errorLog: MockProxy<ErrorLogService>;
+
+  beforeEach(async () => {
+    databaseTimeout = mockDatabaseTimeout();
+    playerContextNames = mock<PlayerContextNamesService>();
+    playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
+      new Map([[1, GRIFF]]),
+    );
+    starPlayers = mock<StarPlayersService>();
+    starPlayers.getHireTotalsByPositionIds.mockResolvedValue(
+      new Map([[20, { hireCount: 14, teamCount: 9 }]]),
+    );
+    errorLog = mock<ErrorLogService>();
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        EntityOptionDescriptionsService,
+        NumberFormatterService,
+        { provide: DatabaseTimeoutService, useValue: databaseTimeout },
+        { provide: PlayerContextNamesService, useValue: playerContextNames },
+        { provide: StarPlayersService, useValue: starPlayers },
+        { provide: ErrorLogService, useValue: errorLog },
+      ],
+    }).compile();
+    service = moduleRef.get(EntityOptionDescriptionsService);
+  });
+
+  const lineOf = async (target: EntityOptionTarget) =>
+    (await service.linesFor([target]))
+      .get(target.customIdPrefix)
+      ?.get(target.entityId);
+
+  it('describes a player by position, team, era and coach', async () => {
+    expect(await lineOf(player('1'))).toBe(
+      'Blitzer, Reikland Reavers, 2026, Jens',
+    );
+    expect(starPlayers.getHireTotalsByPositionIds).not.toHaveBeenCalled();
+  });
+
+  it('leaves out blank names and trims the rest', async () => {
+    playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
+      new Map([[1, { ...GRIFF, teamName: '  ', coachName: ' Jens ' }]]),
+    );
+
+    expect(await lineOf(player('1'))).toBe('Blitzer, 2026, Jens');
+  });
+
+  it('has no line for a player whose names are all blank', async () => {
+    playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
+      new Map([
+        [
+          1,
+          {
+            ...GRIFF,
+            positionName: '',
+            teamName: '',
+            eraName: '',
+            coachName: ' ',
+          },
+        ],
+      ]),
+    );
+
+    expect(await lineOf(player('1'))).toBeUndefined();
+  });
+
+  it.each([
+    [14, 9, 'Hired 14 times by 9 teams'],
+    [2, 1, 'Hired 2 times by 1 team'],
+    [1, 1, 'Hired 1 time by 1 team'],
+    [1234, 9, 'Hired 1,234 times by 9 teams'],
+    [0, 0, 'Never hired'],
+  ])(
+    'describes a star with %i hires by %i teams as %j',
+    async (hireCount, teamCount, expected) => {
+      starPlayers.getHireTotalsByPositionIds.mockResolvedValue(
+        new Map([[20, { hireCount, teamCount }]]),
+      );
+
+      expect(await lineOf(star('20'))).toBe(expected);
+      expect(
+        playerContextNames.getPlayerContextNamesByIds,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it('has no line for an entity that is not found', async () => {
+    expect(await lineOf(player('99'))).toBeUndefined();
+    expect(await lineOf(star('99'))).toBeUndefined();
+  });
+
+  it('keeps kinds apart, with one lookup for each', async () => {
+    // The same id in both kinds, so mixing them up would show.
+    starPlayers.getHireTotalsByPositionIds.mockResolvedValue(
+      new Map([[1, { hireCount: 0, teamCount: 0 }]]),
+    );
+
+    const lines = await service.linesFor([player('1'), star('1'), player('2')]);
+
+    expect(lines).toEqual(
+      new Map([
+        [
+          PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+          new Map([['1', 'Blitzer, Reikland Reavers, 2026, Jens']]),
+        ],
+        [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, new Map([['1', 'Never hired']])],
+      ]),
+    );
+    expect(playerContextNames.getPlayerContextNamesByIds.mock.calls).toEqual([
+      [[1, 2]],
+    ]);
+    expect(starPlayers.getHireTotalsByPositionIds.mock.calls).toEqual([[[1]]]);
+  });
+
+  it('reads nothing for kinds without a second line', async () => {
+    expect(await service.linesFor([team('1')])).toEqual(new Map());
+    expect(databaseTimeout.run).not.toHaveBeenCalled();
+  });
+
+  it('gives each lookup a short timeout', async () => {
+    await service.linesFor([player('1')]);
+
+    expect(databaseTimeout.run).toHaveBeenCalledWith(
+      expect.any(Promise),
+      new Map(),
+      800,
+    );
+  });
+
+  it('gives each lookup the timeout the caller asks for', async () => {
+    await service.linesFor([player('1'), star('20')], 1500);
+
+    expect(databaseTimeout.run.mock.calls.map(([, , ms]) => ms)).toEqual([
+      1500, 1500,
+    ]);
+  });
+
+  it('leaves out only the kind whose lookup fails, and logs it', async () => {
+    const failure = new Error('connection lost');
+    playerContextNames.getPlayerContextNamesByIds.mockRejectedValue(failure);
+
+    const lines = await service.linesFor([player('1'), star('20')]);
+
+    expect(lines.get(PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.size).toBe(0);
+    expect(lines.get(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.get('20')).toBe(
+      'Hired 14 times by 9 teams',
+    );
+    expect(errorLog.logError.mock.calls).toEqual([
+      [
+        expect.anything(),
+        'Failed to look up the second lines of dropdown options',
+        failure,
+      ],
+    ]);
+  });
+
+  it('leaves out only the kind whose lookup times out', async () => {
+    // The one-off timeout hits the player lookup, which relies on it starting first.
+    stubDatabaseTimeoutOnce(databaseTimeout);
+
+    const lines = await service.linesFor([player('1'), star('20')]);
+
+    expect(lines.get(PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.size).toBe(0);
+    expect(lines.get(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX)?.get('20')).toBe(
+      'Hired 14 times by 9 teams',
+    );
+  });
+});

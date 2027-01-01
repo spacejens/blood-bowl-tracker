@@ -56,7 +56,7 @@ export class StarPlayersListService {
     const names = ordered.map((star) => star.name);
 
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         ordered.map((star) => ({
           customIdPrefix: STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(star.positionId),

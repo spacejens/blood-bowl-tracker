@@ -139,7 +139,7 @@ describe('PlayerDeepdiveService description limits', () => {
 
   it('appends the entity components overflow note after everything else', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });

@@ -21,8 +21,8 @@ import { NominationTextService } from './nomination-text.service';
  * reason, who nominated them and links to TP if any; below it, a button
  * opening the player's deepdive. Nobody is notified, whatever a reason says.
  *
- * Pure formatting whose collaborators are a pure chain, so specs pass them
- * real.
+ * Formatting only. Specs mock `EntityComponentsService`, which builds the
+ * links, and pass the other collaborators, which are pure, real.
  */
 @Injectable()
 export class NominationMessageService {
@@ -32,11 +32,11 @@ export class NominationMessageService {
     private readonly tpLinkLine: TpLinkLineService,
   ) {}
 
-  build(
+  async build(
     nomination: NominationDetail,
     context: PlayerContextNames | undefined,
     tpUrls: TpRosterAndMatchUrls,
-  ): RESTPostAPIChannelMessageJSONBody {
+  ): Promise<RESTPostAPIChannelMessageJSONBody> {
     const { matchName, matchPlayedAt } = nomination;
     const tpLine = this.tpLinkLine.rosterAndMatch(tpUrls);
     const heading = [
@@ -62,7 +62,7 @@ export class NominationMessageService {
       `Nominated by: ${userMention(nomination.nominatorDiscordUserId)}`,
       ...(tpLine === undefined ? [] : ['', tpLine]),
     ];
-    const links = this.entityComponents.buildEntityComponents([
+    const links = await this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
         entityId: String(nomination.playerId),

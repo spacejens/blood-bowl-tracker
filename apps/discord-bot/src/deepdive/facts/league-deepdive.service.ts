@@ -110,7 +110,7 @@ export class LeagueDeepdiveService {
       })),
     ];
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(entries);
+      await this.entityComponents.buildEntityComponents(entries);
 
     const description = [
       'Trophies:',

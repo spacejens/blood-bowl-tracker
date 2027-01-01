@@ -39,8 +39,8 @@ export interface BountyAnnouncement {
  * The lines and total come from `BountyLinesService`, which fits them
  * within Discord's limit. Nobody is mentioned, whatever a reason says.
  *
- * Pure formatting whose collaborators are a pure chain, so specs pass them
- * real.
+ * Formatting only. Specs mock `EntityComponentsService`, which builds the
+ * links, and pass the other collaborators, which are pure, real.
  */
 @Injectable()
 export class BountyAnnouncementMessageService {
@@ -68,9 +68,11 @@ export class BountyAnnouncementMessageService {
     return `Wanted: ${shortened}… (${teamName})`;
   }
 
-  build(announcement: BountyAnnouncement): RESTPostAPIChannelMessageJSONBody {
+  async build(
+    announcement: BountyAnnouncement,
+  ): Promise<RESTPostAPIChannelMessageJSONBody> {
     const { player, bounties, photoName, tpUrls } = announcement;
-    const links = this.entityComponents.buildEntityComponents([
+    const links = await this.entityComponents.buildEntityComponents([
       {
         customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
         entityId: String(player.id),

@@ -31,12 +31,15 @@ import {
   TrophiesQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
+import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { ComponentTextService } from '../component-text.service';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { PlayerKillerInfoFormatterService } from '../deepdive/facts/player-killer-info-formatter.service';
 import { PlayerRowButtonService } from '../deepdive/player-row-button.service';
 import { EntityComponentsService } from '../entity-components.service';
+import { EntityOptionDescriptionsService } from '../entity-option-descriptions.service';
 import { ClockService } from '../shared/clock.service';
 import { DateButtonIdService } from '../shared/date-button-id.service';
 import { DateRangeFormatterService } from '../shared/date-range-formatter.service';
@@ -119,7 +122,10 @@ const GAME_DATA_MODULES = [
   imports: GAME_DATA_MODULES,
   providers: [
     DatabaseTimeoutService,
+    ComponentTextService,
     EntityComponentsService,
+    EntityOptionDescriptionsService,
+    ErrorLogService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,
     LeaderboardService,
@@ -174,7 +180,9 @@ const GAME_DATA_MODULES = [
   exports: [
     ...GAME_DATA_MODULES,
     DatabaseTimeoutService,
+    ComponentTextService,
     EntityComponentsService,
+    EntityOptionDescriptionsService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,
     LeaderboardService,

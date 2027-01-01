@@ -1,7 +1,6 @@
 import { StarPlayersService } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -15,10 +14,11 @@ import { STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custo
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  type ObservableEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   STAR_PLAYERS_LIST_NO_DATA_MESSAGE,
@@ -49,15 +49,13 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromStarPlayers(
   starPlayers: StarPlayersService,
-  givenEntityComponents?: ObservableEntityComponents,
+  entityComponents: MockProxy<EntityComponentsService> = cannedEntityComponents(),
   // Defaults to the real formatter: it is pure and dependency-free (the
   // exception CLAUDE.md carves out), so the description assertions below stay
   // honest. Its own truncation rules are covered by
   // list-description.service.spec.ts.
   listDescription?: MockProxy<ListDescriptionService>,
 ): Promise<StarPlayersListService> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       StarPlayersListService,
@@ -75,7 +73,7 @@ async function makeServiceFromStarPlayers(
 
 async function makeService(
   rows: StarRow[],
-  entityComponents?: ObservableEntityComponents,
+  entityComponents?: MockProxy<EntityComponentsService>,
   listDescription?: MockProxy<ListDescriptionService>,
 ): Promise<StarPlayersListService> {
   const starPlayers = mock<StarPlayersService>();
@@ -102,7 +100,7 @@ describe('StarPlayersListService.resolve', () => {
   });
 
   it('renders a single star with a deepdive button', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [{ positionId: 20, name: 'Griff Oberwald' }],
       entityComponents,
@@ -115,30 +113,19 @@ describe('StarPlayersListService.resolve', () => {
           description: 'Griff Oberwald',
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Griff Oberwald',
-              custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}20`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(
+        STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        '20',
+        'Griff Oberwald',
+      ),
+    ]);
   });
 
   it('orders stars alphabetically by name regardless of query order', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         // deliberately scrambled input order
@@ -160,50 +147,21 @@ describe('StarPlayersListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Griff Oberwald',
-              custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Morg n Thorg',
-              custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Zara the Slayer',
-              custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(
+        STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        '1',
+        'Griff Oberwald',
+      ),
+      componentEntry(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Morg n Thorg'),
+      componentEntry(
+        STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+        '3',
+        'Zara the Slayer',
+      ),
+    ]);
   });
 
   it('falls back to the stunned message when the star player query times out', async () => {
@@ -231,7 +189,7 @@ describe('StarPlayersListService.resolve', () => {
   // in the same order used for the embed text.
   it('hands one entry per star to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -259,7 +217,7 @@ describe('StarPlayersListService.resolve', () => {
 
   it('appends the overflow note when some stars got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -299,7 +257,7 @@ describe('StarPlayersListService.resolve', () => {
   it('delegates description assembly to ListDescriptionService', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 3 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

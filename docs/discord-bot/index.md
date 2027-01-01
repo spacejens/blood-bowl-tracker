@@ -381,11 +381,13 @@ The same concept is shown the same way in every reply:
 
 Every drill-down button and select-menu option (from both `/insights` and
 `/deepdive`) is built in one place, `EntityComponentsService` in
-`apps/discord-bot/src/entity-components.service.ts`, because Discord rejects
-a component with an empty `label` outright — failing the whole interaction.
-Some imported entities (players, so far) genuinely have a blank name in the
-source data, so the service substitutes a placeholder whenever a label is
-empty or whitespace-only.
+`apps/discord-bot/src/entity-components.service.ts`. Discord rejects a
+component with an empty `label` outright — failing the whole interaction — and
+some imported entities (players, so far) genuinely have a blank name in the
+source data. `ComponentTextService` in
+`apps/discord-bot/src/component-text.service.ts`, which the Season MVP vote
+picker uses too, substitutes a placeholder whenever a label is empty or
+whitespace-only.
 
 That placeholder is a **zero-width space** (`U+200B`), not the more obvious
 non-breaking space (`U+00A0`): Discord's API rejects an NBSP-only label with
@@ -399,6 +401,13 @@ against a live bot before trusting a "should be valid" assumption about
 Discord's validation.
 
 Discord also rejects a button label over 80 characters and a select-menu option
-label over 100, while names can be longer. The same service cuts such a label
-to the limit, measured in UTF-16 units without splitting a surrogate pair, and
-ends it with `…`.
+label over 100, while names can be longer. `ComponentTextService` cuts such a
+label to the limit, measured in UTF-16 units without splitting a surrogate
+pair, and ends it with `…`.
+
+A select-menu option's second line comes from `EntityOptionDescriptionsService`
+in `apps/discord-bot/src/entity-option-descriptions.service.ts`, with one batch
+query per kind of entity. Drill-down dropdowns look it up only for the options
+they render; the Season MVP vote looks it up for every candidate, on all pages.
+It is cut to 100 characters like the label. A kind of entity without a lookup
+there has no second line.

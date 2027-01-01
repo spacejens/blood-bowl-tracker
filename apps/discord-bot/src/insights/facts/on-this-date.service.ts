@@ -147,14 +147,14 @@ export class OnThisDateFactsService {
   }
 
   /** The embed with its drill-down buttons and any button-overflow note. */
-  private reply(options: {
+  private async reply(options: {
     title: string;
     lines: string[];
     entries: EntityComponentEntry[];
-  }): InteractionReplyOptions {
+  }): Promise<InteractionReplyOptions> {
     const { title, lines, entries } = options;
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(entries);
+      await this.entityComponents.buildEntityComponents(entries);
     const description = [
       ...lines,
       ...(overflowNote === undefined ? [] : [overflowNote]),

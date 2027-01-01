@@ -37,10 +37,7 @@ import { mock } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import { mockDatabaseTimeout } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
-import {
-  nullEntityComponents,
-  type ObservableEntityComponents,
-} from '../../entity-components-mock.test-helpers';
+import { nullEntityComponents } from '../../entity-components-mock.test-helpers';
 import { ClockService } from '../../shared/clock.service';
 import { DateRangeFormatterService } from '../../shared/date-range-formatter.service';
 import { makeDateRangeFormatter } from '../../shared/date-range-formatter-mock.test-helpers';
@@ -90,8 +87,8 @@ import { UnspentSppLineService } from './unspent-spp-line.service';
  * `PlayerStatusConflictReporterService`, `PlayerSkillPricingService`,
  * `PlayerBountySectionService`, `TpLinksService` and `ErrorLogService`) is a
  * mock, built fresh per call. `DateRangeFormatterService` is stubbed with a
- * canned era label. `EntityComponentsService` is pure, but is mocked by default;
- * a test that asserts on rendered buttons passes the real one.
+ * canned era label. `EntityComponentsService` is a mock too, by default
+ * one that builds nothing.
  */
 
 export const griff = {
@@ -242,7 +239,7 @@ export function makeStatusConflicts(): MockProxy<PlayerStatusConflictReporterSer
 export interface MakeServiceOptions {
   players: PlayersQueriesService;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
   playerDeath?: MockProxy<PlayerDeathService>;
   deepdiveCounts?: MockProxy<PlayerDeepdiveCountsService>;
@@ -347,7 +344,7 @@ export async function makeService({
   tpLinks = makeTpLinks(),
 }: MakeServiceOptions): Promise<{
   service: PlayerDeepdiveService;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
   trophyAwards: MockProxy<TrophyAwardsQueriesService>;
   playerDeath: MockProxy<PlayerDeathService>;
   deepdiveCounts: MockProxy<PlayerDeepdiveCountsService>;
@@ -369,7 +366,8 @@ export async function makeService({
     providers: [
       PlayerDeepdiveService,
       // A pure chain, passed real end to end (see CLAUDE.md's pure-chain
-      // carve-out) so the specs assert the actual rendered text and buttons.
+      // carve-out) so the specs assert the actual rendered text and the entries
+      // sent to the component builder.
       PlayerKillsSectionService,
       PlayerKillerInfoFormatterService,
       PlayerRowButtonService,

@@ -8,6 +8,12 @@ import type {
 } from 'discord.js';
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
 
+import {
+  ComponentTextService,
+  MAX_OPTION_TEXT_LENGTH,
+} from '../component-text.service';
+import { PLAYER_BUTTON_CUSTOM_ID_PREFIX } from '../deepdive/button-custom-ids';
+import { EntityComponentsService } from '../entity-components.service';
 import { NominationTextService } from './nomination-text.service';
 import { NominationVoteIdsService } from './nomination-vote-ids.service';
 
@@ -18,8 +24,8 @@ const MENUS_PER_PAGE = 4;
 const PAGE_SIZE = MENU_SIZE * MENUS_PER_PAGE;
 
 export interface PickerCandidate extends VoteCandidate {
-  /** Position and team; undefined when unknown. */
-  context: string | undefined;
+  /** The option's second line; undefined when there is none. */
+  description: string | undefined;
 }
 
 export interface VotePickerRequest {
@@ -37,14 +43,17 @@ export interface VotePickerRequest {
  * The private reply a voter picks a player in: menus in the candidates' order,
  * with the current choice preselected.
  *
- * Pure formatting whose collaborators are a pure chain, so specs pass them
- * real.
+ * The options look like the player options of the drill-down dropdowns. Those
+ * are built by `EntityComponentsService`, which also supplies the emoji here;
+ * these menus are built apart because they preselect a choice and have pages.
  */
 @Injectable()
 export class NominationVotePickerService {
   constructor(
     private readonly ids: NominationVoteIdsService,
     private readonly text: NominationTextService,
+    private readonly entityComponents: EntityComponentsService,
+    private readonly componentText: ComponentTextService,
   ) {}
 
   build(request: VotePickerRequest): InteractionReplyOptions {
@@ -101,8 +110,13 @@ export class NominationVotePickerService {
     // to say which of the candidates that page holds.
     const placeholder =
       candidates.length > MENU_SIZE
-        ? this.text.optionText(names.join(' to '))
+        ? this.componentText.fitText(names.join(' to '), MAX_OPTION_TEXT_LENGTH)
         : 'Choose a player';
+    const emoji = {
+      name: this.entityComponents.getEmojiForPrefix(
+        PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+      ),
+    };
     return {
       type: ComponentType.ActionRow,
       components: [
@@ -110,12 +124,19 @@ export class NominationVotePickerService {
           type: ComponentType.StringSelect,
           custom_id: this.ids.menu(round, from / MENU_SIZE + 1),
           placeholder,
-          options: offered.map(({ playerId, playerName, context }) => ({
-            label: this.text.optionText(playerName),
+          options: offered.map(({ playerId, playerName, description }) => ({
+            label: this.componentText.fitText(
+              this.componentText.resolveLabel(playerName),
+              MAX_OPTION_TEXT_LENGTH,
+            ),
             value: String(playerId),
-            ...(context !== undefined && {
-              description: this.text.optionText(context),
+            ...(description !== undefined && {
+              description: this.componentText.fitText(
+                description,
+                MAX_OPTION_TEXT_LENGTH,
+              ),
             }),
+            emoji,
             default: playerId === chosenPlayerId,
           })),
         },

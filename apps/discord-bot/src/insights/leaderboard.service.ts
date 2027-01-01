@@ -159,7 +159,7 @@ export class LeaderboardService {
     return { rows: ranked, truncatedCount, tieGroupOpenEnded };
   }
 
-  formatLeaderboardEmbed<
+  async formatLeaderboardEmbed<
     T extends { name: string; count: number; rank: number },
   >({
     rankedRows,
@@ -169,7 +169,7 @@ export class LeaderboardService {
     extraEntityLinks = [],
     formatRow = (row) =>
       `${row.rank}. ${row.name} — ${this.numbers.count(row.count)}`,
-  }: FormatLeaderboardEmbedOptions<T>): InteractionReplyOptions {
+  }: FormatLeaderboardEmbedOptions<T>): Promise<InteractionReplyOptions> {
     if (rankedRows.length === 0) {
       return { embeds: [{ description: noDataMessage }] };
     }
@@ -183,7 +183,7 @@ export class LeaderboardService {
       return { embeds: [{ description: lines.join('\n') }] };
     }
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         [entityLink, ...extraEntityLinks].flatMap((link) => {
           if ('entities' in link) {
             return rankedRows.flatMap((row) =>

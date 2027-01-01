@@ -40,20 +40,22 @@ totals behind the `/insights` bounty toplists) and `SppInMatchService` (SPP
 gained per player, or per team, in a single match, and players ranked by how
 many matches they gained SPP in, see [star player
 points](../database/star-player-points.md)). `SppToplistService` ranks players
-by SPP earned within a competition or match category. `src/advancements/` holds
-what the player deepdive shows about advancements:
+by SPP earned within a competition or match category.
+`StarPlayersService` reads star players by their position: who hired them and
+how often, including the hire totals shown on star player dropdown options.
+`src/advancements/` holds what the player deepdive shows about advancements:
 `CharacteristicAdvancementsQueriesService` (characteristic increases),
 `PlayerPricingModelService` (how the player's era prices advancements) and
 `PlayerUnspentSppService` (`game-data`'s modelled unspent SPP, settled against
 the stored figure). `src/nominations/` holds the reads behind
-[nominations](../discord-bot/nominations.md):
-`NominationCandidatesService` (who can be nominated now, and for which matches)
-and `NominationsQueriesService` (stored nominations, for the nomination
-commands, and their counts, for the `stats` insight). It also holds
-`MatchFeatsService`, which finds the players who did something rare in one
-match, by the rules in `MatchFeatRulesService`. `src/shared/` holds the read
-helpers only these queries use, such as `MatchEventCountsService`,
-`PerMatchAverageSqlService` and `LikePatternService`.
+[nominations](../discord-bot/nominations.md): `NominationCandidatesService`
+(who can be nominated now, and for which matches) and
+`NominationsQueriesService` (stored nominations, for the nomination commands,
+and their counts, for the `stats` insight). It also holds `MatchFeatsService`,
+which finds the players who did something rare in one match, by the rules in
+`MatchFeatRulesService`. `src/shared/` holds the read helpers only these
+queries use, such as `MatchEventCountsService`, `PerMatchAverageSqlService`
+and `LikePatternService`.
 
 ## Played and upcoming matches
 

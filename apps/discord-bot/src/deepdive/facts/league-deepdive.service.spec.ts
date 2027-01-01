@@ -86,7 +86,7 @@ async function makeService(options: {
     entityComponents = mock<EntityComponentsService>(),
   } = options;
 
-  entityComponents.buildEntityComponents.mockReturnValue({
+  entityComponents.buildEntityComponents.mockResolvedValue({
     components: [],
     overflowNote: undefined,
   });
@@ -114,7 +114,7 @@ describe('LeagueDeepdiveService', () => {
   it('renders the league header, its groups and its own trophies', async () => {
     const databaseTimeout = mockDatabaseTimeout();
     const entityComponents = mock<EntityComponentsService>();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -238,7 +238,7 @@ describe('LeagueDeepdiveService', () => {
         ],
       },
     ];
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components,
       overflowNote: '…and 3 more without a link.',
     });
@@ -256,7 +256,7 @@ describe('LeagueDeepdiveService', () => {
 
   it('says so when the league has no trophies and no groups', async () => {
     const entityComponents = mock<EntityComponentsService>();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });

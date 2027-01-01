@@ -444,7 +444,7 @@ export class PlayerDeepdiveService {
     // button, so a text-length-truncated honor never offers a drill-down
     // button with nothing to explain what it links to.
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents([
+      await this.entityComponents.buildEntityComponents([
         ...shownHonors.map((honor): EntityComponentEntry => ({
           customIdPrefix: TROPHY_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(honor.trophyId),

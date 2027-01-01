@@ -147,7 +147,7 @@ export class StarPlayerDeepdiveService {
     const { components, overflowNote } =
       hires.length === 0
         ? { components: [], overflowNote: undefined }
-        : this.entityComponents.buildEntityComponents(
+        : await this.entityComponents.buildEntityComponents(
             hires.map((hire) => ({
               customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
               entityId: String(hire.teamId),

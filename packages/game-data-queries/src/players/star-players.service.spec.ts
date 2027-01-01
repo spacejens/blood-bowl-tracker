@@ -449,4 +449,67 @@ describe('StarPlayersService', () => {
       expect(chains[0]?.limit).toHaveBeenCalledWith(21);
     });
   });
+
+  describe('getHireTotalsByPositionIds', () => {
+    it('maps each star to its hires and hiring teams', async () => {
+      await build([
+        { positionId: 20, hireCount: 14, teamCount: 9 },
+        { positionId: 21, hireCount: 0, teamCount: 0 },
+      ]);
+
+      expect(await service.getHireTotalsByPositionIds([20, 21, 99])).toEqual(
+        new Map([
+          [20, { hireCount: 14, teamCount: 9 }],
+          [21, { hireCount: 0, teamCount: 0 }],
+        ]),
+      );
+    });
+
+    it('filters on the position ids and on is_star_player', async () => {
+      const { chains } = await build([]);
+
+      await service.getHireTotalsByPositionIds([20, 21]);
+
+      expect(
+        extractAllFilterValues(firstCallArg(defined(chains[0]).where)),
+      ).toEqual([20, 21, true]);
+    });
+
+    it('outer joins the hires, so a never-hired star is kept', async () => {
+      const { chains } = await build([]);
+
+      await service.getHireTotalsByPositionIds([20]);
+
+      const query = defined(chains[0]);
+      expect(query.innerJoin).not.toHaveBeenCalled();
+      expect(
+        query.leftJoin.mock.calls.map((call) => extractJoinColumns(call[1])),
+      ).toEqual([
+        ['players.position_id', 'positions.id'],
+        ['team_eras.id', 'players.team_era_id'],
+      ]);
+    });
+
+    it('counts hires, and teams across their eras', async () => {
+      const { db } = await build([]);
+
+      await service.getHireTotalsByPositionIds([20]);
+
+      const selection = firstCallArg(
+        (db as unknown as Record<string, unknown>).select,
+      ) as { hireCount: unknown; teamCount: unknown };
+      expect(extractJoinColumns(selection.hireCount)).toEqual(['players.id']);
+      expect(sqlText(selection.teamCount)).toContain('count(distinct');
+      expect(extractJoinColumns(selection.teamCount)).toEqual([
+        'team_eras.team_id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build([]);
+
+      expect(await service.getHireTotalsByPositionIds([])).toEqual(new Map());
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

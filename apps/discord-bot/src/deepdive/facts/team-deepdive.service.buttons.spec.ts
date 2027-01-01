@@ -7,6 +7,10 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  componentEntry,
+  sentEntries,
+} from '../../entity-components-mock.test-helpers';
+import {
   DEEPDIVE_TEAM_HONOR_CONTEXT_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_HONOR_LIST_TIMEOUT_MESSAGE,
   DEEPDIVE_TEAM_HONORS_TIMEOUT_MESSAGE,
@@ -16,7 +20,9 @@ import { passthroughLeaderboard } from '../../insights/leaderboard-mock.test-hel
 import type { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
 import {
+  COACH_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  RACE_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from '../button-custom-ids';
@@ -50,7 +56,7 @@ describe('TeamDeepdiveService buttons', () => {
         entityId: '5',
         label: 'Griff',
       });
-    const { service } = await makeService({
+    const { service, entityComponents } = await makeService({
       teams: makeTeams({
         team: grinders,
         span: { start: '2021-09-01', end: '2023-06-10' },
@@ -71,25 +77,15 @@ describe('TeamDeepdiveService buttons', () => {
       trophyAwards: makeTrophyAwards([spikeCup, mvp]),
       playerRowButton,
     });
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: { label: string; custom_id: string }[] }[];
-    };
-    const buttons = result.components.flatMap((row) => row.components);
-    expect(buttons.map((button) => button.custom_id)).toEqual([
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}7`,
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}9`,
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}55`,
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}5`,
-      'deepdive:race:4',
-      'deepdive:coach:12',
-    ]);
-    expect(buttons.map((button) => button.label)).toEqual([
-      'Spike! Cup',
-      'MVP',
-      'Grombrindal',
-      'Griff',
-      'Dwarf',
-      'Roze Madder',
+    await service.resolve(1);
+
+    expect(sentEntries(entityComponents)).toEqual([
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '7', 'Spike! Cup'),
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '9', 'MVP'),
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '55', 'Grombrindal'),
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '5', 'Griff'),
+      componentEntry(RACE_BUTTON_CUSTOM_ID_PREFIX, '4', 'Dwarf'),
+      componentEntry(COACH_BUTTON_CUSTOM_ID_PREFIX, '12', 'Roze Madder'),
     ]);
   });
 

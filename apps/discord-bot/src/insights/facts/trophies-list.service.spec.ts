@@ -3,7 +3,6 @@ import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { TrophiesQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -17,10 +16,11 @@ import { TROPHY_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button-custom-ids
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  type ObservableEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   TROPHIES_LIST_NO_DATA_MESSAGE,
@@ -56,10 +56,8 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromTrophies(
   trophies: TrophiesQueriesService,
-  givenEntityComponents?: ObservableEntityComponents,
+  entityComponents: MockProxy<EntityComponentsService> = cannedEntityComponents(),
 ): Promise<TrophiesListService> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       TrophiesListService,
@@ -79,7 +77,7 @@ async function makeServiceFromTrophies(
 
 async function makeService(
   rows: TrophyRow[],
-  entityComponents?: ObservableEntityComponents,
+  entityComponents?: MockProxy<EntityComponentsService>,
 ): Promise<TrophiesListService> {
   const trophies = mock<TrophiesQueriesService>();
 
@@ -98,7 +96,7 @@ describe('TrophiesListService.resolve', () => {
   });
 
   it('renders a single trophy with its group and a deepdive button', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         {
@@ -121,30 +119,15 @@ describe('TrophiesListService.resolve', () => {
           description: 'Chaos Cup (Chaos Cup)',
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Chaos Cup',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '1', 'Chaos Cup'),
+    ]);
   });
 
   it('on equal sort orders, orders trophies by competition group, then by trophy name', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         // deliberately scrambled input order
@@ -212,74 +195,15 @@ describe('TrophiesListService.resolve', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Chaos Cup',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}5`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: '1st',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: '2nd',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}2`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: '1st',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}3`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: '2nd',
-              custom_id: `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}4`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '5', 'Chaos Cup'),
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '1', '1st'),
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '2', '2nd'),
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '3', '1st'),
+      componentEntry(TROPHY_BUTTON_CUSTOM_ID_PREFIX, '4', '2nd'),
+    ]);
   });
 
   it('falls back to the stunned message when the trophy query times out', async () => {
@@ -310,7 +234,7 @@ describe('TrophiesListService.resolve', () => {
   // alone (no group suffix).
   it('hands one entry per trophy to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -354,7 +278,7 @@ describe('TrophiesListService.resolve', () => {
 
   it('appends the overflow note when some trophies got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -498,7 +422,7 @@ describe('TrophiesListService.resolve', () => {
   it('keeps the overflow note in full when the trophy list must be truncated to fit', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 12345 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

@@ -3,7 +3,6 @@ import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { CompetitionGroupsQueriesService } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
-import { ComponentType } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
@@ -17,10 +16,11 @@ import { COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX } from '../../deepdive/button
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  type ObservableEntityComponents,
-  realEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   COMPETITION_GROUPS_LIST_NO_DATA_MESSAGE,
@@ -54,10 +54,8 @@ async function realListDescription(): Promise<ListDescriptionService> {
 
 async function makeServiceFromCompetitionGroups(
   competitionGroups: CompetitionGroupsQueriesService,
-  givenEntityComponents?: ObservableEntityComponents,
+  entityComponents: MockProxy<EntityComponentsService> = cannedEntityComponents(),
 ): Promise<CompetitionGroupsListService> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       CompetitionGroupsListService,
@@ -78,7 +76,7 @@ async function makeServiceFromCompetitionGroups(
 
 async function makeService(
   rows: CompetitionGroupRow[],
-  entityComponents?: ObservableEntityComponents,
+  entityComponents?: MockProxy<EntityComponentsService>,
 ): Promise<CompetitionGroupsListService> {
   const competitionGroups = mock<CompetitionGroupsQueriesService>();
   competitionGroups.listAllWithLeagueAndCount.mockResolvedValue(rows);
@@ -99,7 +97,7 @@ describe('CompetitionGroupsListService.resolve', () => {
   });
 
   it('renders a single group with its league, plural competition count, and a deepdive button', async () => {
-    const entityComponents = await realEntityComponents();
+    const entityComponents = cannedEntityComponents();
     const service = await makeService(
       [
         {
@@ -119,26 +117,15 @@ describe('CompetitionGroupsListService.resolve', () => {
           description: 'Chaos Cup (Premier): 3 competitions',
         },
       ],
-      components: [
-        {
-          type: ComponentType.ActionRow,
-          components: [
-            {
-              type: ComponentType.Button,
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expect.any() matcher, not a real ButtonStyle
-              style: expect.any(Number),
-              label: 'Chaos Cup',
-              custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}1`,
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(
+        COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+        '1',
+        'Chaos Cup',
+      ),
+    ]);
   });
 
   it('renders the singular "1 competition" for a group with exactly one competition', async () => {
@@ -233,7 +220,7 @@ describe('CompetitionGroupsListService.resolve', () => {
   // group, in the same order used for the embed text.
   it('hands one entry per group to EntityComponentsService, in display order', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
@@ -261,7 +248,7 @@ describe('CompetitionGroupsListService.resolve', () => {
 
   it('appends the overflow note when some groups got no link', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -322,7 +309,7 @@ describe('CompetitionGroupsListService.resolve', () => {
   it('keeps the overflow note in full when the group list must be truncated to fit', async () => {
     const entityComponents = entityComponentsMock();
     const overflowNote = '…and 12345 more without a link.';
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote,
     });

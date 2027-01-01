@@ -16,10 +16,10 @@ import {
 } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
   entityComponentsMock,
   nullEntityComponents,
-  type ObservableEntityComponents,
-  realEntityComponents,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -66,7 +66,7 @@ interface MakeServiceOptions {
   trophies?: MockProxy<TrophiesQueriesService>;
   competitions?: MockProxy<CompetitionsQueriesService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   dateRangeFormatter?: MockProxy<DateRangeFormatterService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
 }
@@ -82,7 +82,7 @@ async function makeService({
 }: MakeServiceOptions): Promise<{
   service: CompetitionGroupDeepdiveService;
   databaseTimeout: MockProxy<DatabaseTimeoutService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
   dateRangeFormatter: MockProxy<DateRangeFormatterService>;
   eraSectionGrouper: MockProxy<EraSectionGrouperService>;
 }> {
@@ -344,7 +344,7 @@ describe('CompetitionGroupDeepdiveService', () => {
       competitionGroups: makeGroups(GROUP),
       trophies: makeTrophies(TROPHIES),
       competitions: makeCompetitions(COMPETITIONS),
-      entityComponents: await realEntityComponents(),
+      entityComponents: cannedEntityComponents(),
       dateRangeFormatter,
     });
 
@@ -372,38 +372,14 @@ describe('CompetitionGroupDeepdiveService', () => {
         label: 'Most Casualties',
       },
     ]);
-    const components = (result as { components: unknown[] }).components;
-    expect(components).toHaveLength(1);
-    expect(
-      (
-        components[0] as {
-          components: { custom_id: string; emoji: unknown }[];
-        }
-      ).components.map((button) => button.custom_id),
-    ).toEqual([
-      `${COMPETITION_BUTTON_CUSTOM_ID_PREFIX}11`,
-      `${COMPETITION_BUTTON_CUSTOM_ID_PREFIX}12`,
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}31`,
-      `${TROPHY_BUTTON_CUSTOM_ID_PREFIX}32`,
-    ]);
-    expect(
-      (
-        components[0] as {
-          components: { custom_id: string; emoji: unknown }[];
-        }
-      ).components[0]?.emoji,
-    ).toEqual({
-      name: entityComponents.getEmojiForPrefix(
-        COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
-      ),
-    });
+    expect(result).toHaveProperty('components', CANNED_COMPONENTS);
   });
 
   it('appends the overflow note to the description when entries did not fit', async () => {
     const dateRangeFormatter = mock<DateRangeFormatterService>();
     dateRangeFormatter.format.mockReturnValue('dates');
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });

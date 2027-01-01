@@ -122,7 +122,11 @@ export class NominationPostsService {
       ).get(nomination.playerId);
       const messageId = await this.channelMessages.postMessage(
         channelId,
-        this.message.build(nomination, context, await this.tpUrls(nomination)),
+        await this.message.build(
+          nomination,
+          context,
+          await this.tpUrls(nomination),
+        ),
         {
           title: this.text.postTitle(
             nomination.playerName,

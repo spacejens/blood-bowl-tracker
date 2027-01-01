@@ -14,10 +14,7 @@ import { mock } from 'vitest-mock-extended';
 import { DatabaseTimeoutService } from '../../database-timeout.service';
 import { mockDatabaseTimeout } from '../../database-timeout-mock.test-helpers';
 import { EntityComponentsService } from '../../entity-components.service';
-import {
-  type ObservableEntityComponents,
-  realEntityComponents,
-} from '../../entity-components-mock.test-helpers';
+import { cannedEntityComponents } from '../../entity-components-mock.test-helpers';
 import { LeaderboardService } from '../../insights/leaderboard.service';
 import { PlayerContextService } from '../../insights/player-context.service';
 import { passthroughPlayerContext } from '../../insights/player-context-mock.test-helpers';
@@ -126,7 +123,7 @@ export interface MakeServiceOptions {
   teamStatistics?: MockProxy<TeamsStatisticsService>;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   playerContext?: MockProxy<PlayerContextService>;
   trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
@@ -139,7 +136,7 @@ export async function makeService({
   teamStatistics = makeTeamStatistics({}),
   databaseTimeout = mockDatabaseTimeout(),
   leaderboard = mock<LeaderboardService>(),
-  entityComponents: givenEntityComponents,
+  entityComponents = cannedEntityComponents(),
   playerContext = passthroughPlayerContext(),
   trophyAwards = makeTrophyAwards(),
   eraSectionGrouper = singleEraSectionGrouper(),
@@ -148,13 +145,11 @@ export async function makeService({
 }: MakeServiceOptions): Promise<{
   service: TeamDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
   trophyAwards: MockProxy<TrophyAwardsQueriesService>;
   playerRowButton: MockProxy<PlayerRowButtonService>;
   tpLinks: MockProxy<TpLinksService>;
 }> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       TeamDeepdiveService,

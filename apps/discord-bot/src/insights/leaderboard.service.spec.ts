@@ -52,7 +52,7 @@ async function makeService(
 beforeEach(async () => {
   databaseTimeout = mockDatabaseTimeout();
   entityComponents = entityComponentsMock();
-  entityComponents.buildEntityComponents.mockReturnValue({
+  entityComponents.buildEntityComponents.mockResolvedValue({
     components: [],
     overflowNote: undefined,
   });
@@ -263,8 +263,8 @@ describe('topRanksWithTies', () => {
 });
 
 describe('formatLeaderboardEmbed', () => {
-  it('builds an embed with one line per ranked row', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('builds an embed with one line per ranked row', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [
         { name: 'a', count: 9, rank: 1 },
         { name: 'b', count: 9, rank: 1 },
@@ -281,8 +281,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('uses the supplied no-data message when there are no rows', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('uses the supplied no-data message when there are no rows', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [],
       noDataMessage: 'Nobody has laced up their boots yet.',
     });
@@ -295,8 +295,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('appends a truncation note when rows were cut off by the entry cap', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('appends a truncation note when rows were cut off by the entry cap', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [
         { name: 'a', count: 2, rank: 1 },
         { name: 'b', count: 2, rank: 1 },
@@ -313,8 +313,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('renders an exact tie remainder as a numbered "more tied" line', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('renders an exact tie remainder as a numbered "more tied" line', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [
         { name: 'a', count: 2, rank: 1 },
         { name: 'b', count: 2, rank: 1 },
@@ -331,8 +331,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('renders an approximate tie remainder as "lots more tied"', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('renders an approximate tie remainder as "lots more tied"', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [{ name: 'a', count: 2, rank: 1 }],
       noDataMessage: 'No data placeholder',
       tieRemainder: { type: 'approximate' },
@@ -346,8 +346,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('omits the remainder line for an exact count of zero', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('omits the remainder line for an exact count of zero', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [{ name: 'a', count: 2, rank: 1 }],
       noDataMessage: 'No data placeholder',
       tieRemainder: { type: 'exact', count: 0 },
@@ -357,8 +357,8 @@ describe('formatLeaderboardEmbed', () => {
     });
   });
 
-  it('omits components entirely when no entityLink is configured', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('omits components entirely when no entityLink is configured', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [{ coachId: 7, name: 'Roze Madder', count: 9, rank: 1 }],
       noDataMessage: 'no data',
     });
@@ -371,12 +371,12 @@ describe('formatLeaderboardEmbed', () => {
       { type: ComponentType.ActionRow, components: [] },
     ];
     const components = entityComponentsMock();
-    components.buildEntityComponents.mockReturnValue({
+    components.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });
     const localService = await makeService(components);
-    const result = localService.formatLeaderboardEmbed({
+    const result = await localService.formatLeaderboardEmbed({
       rankedRows: [
         { coachId: 7, name: 'Roze Madder', count: 9, rank: 1 },
         { coachId: 8, name: 'Grashnak', count: 4, rank: 2 },
@@ -411,12 +411,12 @@ describe('formatLeaderboardEmbed', () => {
 
   it('builds the entries link by link, entityLink first, when extraEntityLinks are given', async () => {
     const components = entityComponentsMock();
-    components.buildEntityComponents.mockReturnValue({
+    components.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
     const localService = await makeService(components);
-    localService.formatLeaderboardEmbed({
+    await localService.formatLeaderboardEmbed({
       rankedRows: [
         { coachId: 7, teamId: 70, name: 'Roze', count: 9, rank: 1 },
         { coachId: 8, teamId: 80, name: 'Grash', count: 4, rank: 2 },
@@ -461,12 +461,12 @@ describe('formatLeaderboardEmbed', () => {
 
   it('expands an extra link that names several entities per row, row by row, in order', async () => {
     const components = entityComponentsMock();
-    components.buildEntityComponents.mockReturnValue({
+    components.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: undefined,
     });
     const localService = await makeService(components);
-    localService.formatLeaderboardEmbed({
+    await localService.formatLeaderboardEmbed({
       rankedRows: [
         { coachId: 7, teamIds: [70, 71], name: 'Roze', count: 9, rank: 1 },
         { coachId: 8, teamIds: [80], name: 'Grash', count: 4, rank: 2 },
@@ -552,12 +552,12 @@ describe('formatLeaderboardEmbed', () => {
       { type: ComponentType.ActionRow, components: [] },
     ];
     const components = entityComponentsMock();
-    components.buildEntityComponents.mockReturnValue({
+    components.buildEntityComponents.mockResolvedValue({
       components: cannedComponents,
       overflowNote: undefined,
     });
     const localService = await makeService(components);
-    localService.formatLeaderboardEmbed({
+    await localService.formatLeaderboardEmbed({
       rankedRows: [
         {
           positionId: 1,
@@ -597,26 +597,26 @@ describe('formatLeaderboardEmbed', () => {
 
   it('appends the overflow note to the description when entries did not fit', async () => {
     const components = entityComponentsMock();
-    components.buildEntityComponents.mockReturnValue({
+    components.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 2 more without a link.',
     });
     const localService = await makeService(components);
-    const result = localService.formatLeaderboardEmbed({
+    const result = (await localService.formatLeaderboardEmbed({
       rankedRows: [{ coachId: 7, name: 'Roze Madder', count: 9, rank: 1 }],
       noDataMessage: 'no data',
       entityLink: {
         customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
         entityId: (row) => row.coachId,
       },
-    }) as { embeds: { description: string }[] };
+    })) as { embeds: { description: string }[] };
     expect(result.embeds[0]?.description).toBe(
       '1. Roze Madder — 9\n…and 2 more without a link.',
     );
   });
 
-  it('renders each line via a supplied formatRow', () => {
-    const result = leaderboardService.formatLeaderboardEmbed({
+  it('renders each line via a supplied formatRow', async () => {
+    const result = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [
         { name: 'a', count: 150000, rank: 1 },
         { name: 'b', count: 40000, rank: 2 },
@@ -848,8 +848,8 @@ describe('resolveToplist', () => {
 });
 
 describe('formatLeaderboardEmbed number grouping', () => {
-  it('groups the count in the default row format', () => {
-    const reply = leaderboardService.formatLeaderboardEmbed({
+  it('groups the count in the default row format', async () => {
+    const reply = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [{ name: 'Orcs', count: 12345, rank: 1 }],
       noDataMessage: 'none',
     });
@@ -858,8 +858,8 @@ describe('formatLeaderboardEmbed number grouping', () => {
     });
   });
 
-  it('groups the exact tie remainder', () => {
-    const reply = leaderboardService.formatLeaderboardEmbed({
+  it('groups the exact tie remainder', async () => {
+    const reply = await leaderboardService.formatLeaderboardEmbed({
       rankedRows: [{ name: 'Orcs', count: 1, rank: 1 }],
       noDataMessage: 'none',
       tieRemainder: { type: 'exact', count: 1500 },

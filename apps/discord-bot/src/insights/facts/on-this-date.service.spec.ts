@@ -407,7 +407,7 @@ describe('OnThisDateFactsService.resolve', () => {
   });
 
   it('appends the button-overflow note when the drill-down buttons exceed the cap', async () => {
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -623,7 +623,7 @@ describe('OnThisDateFactsService scheduled matches', () => {
 
   it('shows only the section when nothing was ever played on the date', async () => {
     onThisDate.countMatchesPlayed.mockResolvedValue(0);
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -848,7 +848,7 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
   it('renders the real scheduled match and killer wording', async () => {
     const realOnThisDate = mock<OnThisDateService>();
     const realDatabaseTimeout = mockDatabaseTimeout();
-    const realEntityComponents = nullEntityComponents();
+    const nullComponents = nullEntityComponents();
     const realLeaderboard = mock<LeaderboardService>();
     const realMonthDay = mock<MonthDayService>();
 
@@ -898,7 +898,7 @@ describe('OnThisDateFactsService with real formatting collaborators', () => {
         PlayerRowButtonService,
         { provide: OnThisDateService, useValue: realOnThisDate },
         { provide: DatabaseTimeoutService, useValue: realDatabaseTimeout },
-        { provide: EntityComponentsService, useValue: realEntityComponents },
+        { provide: EntityComponentsService, useValue: nullComponents },
         { provide: LeaderboardService, useValue: realLeaderboard },
         { provide: MonthDayService, useValue: realMonthDay },
         ScheduledMatchesSectionService,

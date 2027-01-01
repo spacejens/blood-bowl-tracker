@@ -63,7 +63,7 @@ export class CompetitionGroupsListService {
     );
 
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents(
+      await this.entityComponents.buildEntityComponents(
         ordered.map((group) => ({
           customIdPrefix: COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
           entityId: String(group.id),

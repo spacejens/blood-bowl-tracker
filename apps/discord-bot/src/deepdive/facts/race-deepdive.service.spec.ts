@@ -14,9 +14,11 @@ import {
 import { MAX_DESCRIPTION_LENGTH } from '../../description-limits';
 import { EntityComponentsService } from '../../entity-components.service';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
-  type ObservableEntityComponents,
-  realEntityComponents,
+  nullEntityComponents,
 } from '../../entity-components-mock.test-helpers';
 import {
   DEEPDIVE_RACE_ERAS_TIMEOUT_MESSAGE,
@@ -50,7 +52,7 @@ interface MakeServiceOptions {
   races: RacesQueriesService;
   databaseTimeout?: MockProxy<DatabaseTimeoutService>;
   leaderboard?: MockProxy<LeaderboardService>;
-  entityComponents?: ObservableEntityComponents;
+  entityComponents?: MockProxy<EntityComponentsService>;
   teamContext?: MockProxy<TeamContextService>;
   eraSectionGrouper?: MockProxy<EraSectionGrouperService>;
 }
@@ -59,16 +61,14 @@ async function makeService({
   races,
   databaseTimeout = mockDatabaseTimeout(),
   leaderboard = mock<LeaderboardService>(),
-  entityComponents: givenEntityComponents,
+  entityComponents = cannedEntityComponents(),
   teamContext = passthroughTeamContext(),
   eraSectionGrouper = singleEraSectionGrouper(),
 }: MakeServiceOptions): Promise<{
   service: RaceDeepdiveService;
   leaderboard: MockProxy<LeaderboardService>;
-  entityComponents: ObservableEntityComponents;
+  entityComponents: MockProxy<EntityComponentsService>;
 }> {
-  const entityComponents =
-    givenEntityComponents ?? (await realEntityComponents());
   const moduleRef = await Test.createTestingModule({
     providers: [
       RaceDeepdiveService,
@@ -113,11 +113,11 @@ describe('RaceDeepdiveService', () => {
 
   // LeaderboardService.topRanksWithTies (ranking, tie handling) is covered by
   // leaderboard.service.spec.ts. `passthroughLeaderboard()` cans it to simply
-  // echo its inputs, and EntityComponentsService runs for real, so this test
-  // asserts only what RaceDeepdiveService itself owns: joining the eras/career
-  // lines, and building the team-then-era component-entry pool (in that order —
-  // leaderboard entries take component priority over header entries) that it
-  // hands to buildEntityComponents.
+  // echo its inputs, and `EntityComponentsService` is a mock with a canned
+  // answer, so this test asserts only what RaceDeepdiveService itself owns:
+  // joining the eras/career lines, and building the team-then-era
+  // component-entry pool (in that order — leaderboard entries take component
+  // priority over header entries) that it hands to buildEntityComponents.
   it('renders the eras list and top-teams list, with team components before era components', async () => {
     const leaderboard = passthroughLeaderboard();
     const { service, entityComponents } = await makeService({
@@ -148,58 +148,14 @@ describe('RaceDeepdiveService', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'Gouged Eye',
-              custom_id: 'deepdive:team:9',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'Da Deff Skwad',
-              custom_id: 'deepdive:team:10',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  TEAM_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2016',
-              custom_id: 'deepdive:era:3',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2020',
-              custom_id: 'deepdive:era:4',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '9', 'Gouged Eye'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '10', 'Da Deff Skwad'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '3', 'BB2016'),
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '4', 'BB2020'),
+    ]);
   });
 
   it('shows "None recorded" when the race is linked to no eras', async () => {
@@ -241,25 +197,11 @@ describe('RaceDeepdiveService', () => {
           ].join('\n'),
         },
       ],
-      components: [
-        {
-          type: 1,
-          components: [
-            {
-              type: 2,
-              style: expect.any(Number) as number,
-              label: 'BB2020',
-              custom_id: 'deepdive:era:4',
-              emoji: {
-                name: entityComponents.getEmojiForPrefix(
-                  ERA_BUTTON_CUSTOM_ID_PREFIX,
-                ),
-              },
-            },
-          ],
-        },
-      ],
+      components: CANNED_COMPONENTS,
     });
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(ERA_BUTTON_CUSTOM_ID_PREFIX, '4', 'BB2020'),
+    ]);
   });
 
   it('appends a truncation note when the ranked rows report a truncated count', async () => {
@@ -288,7 +230,7 @@ describe('RaceDeepdiveService', () => {
   it('appends the overflow note when components report entries without a link', async () => {
     const leaderboard = passthroughLeaderboard();
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 6 more without a link.',
     });
@@ -308,7 +250,7 @@ describe('RaceDeepdiveService', () => {
     expect(lines).toContain('…and 6 more without a link.');
   });
 
-  it('omits components when the race has no eras and no teams', async () => {
+  it('omits components when nothing got a component', async () => {
     const { service } = await makeService({
       races: makeRaces({
         race: { id: 7, name: 'Orc' },
@@ -316,6 +258,7 @@ describe('RaceDeepdiveService', () => {
         topTeams: [],
       }),
       leaderboard: passthroughLeaderboard(),
+      entityComponents: nullEntityComponents(),
     });
     const result = await service.resolve(7);
     expect(result).not.toHaveProperty('components');

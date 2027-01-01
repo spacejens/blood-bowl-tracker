@@ -112,7 +112,7 @@ export class CoachDeepdiveService {
     }
     if (span === undefined) {
       const { components, overflowNote } =
-        this.entityComponents.buildEntityComponents(headerEntries);
+        await this.entityComponents.buildEntityComponents(headerEntries);
       return {
         embeds: [
           {
@@ -188,7 +188,7 @@ export class CoachDeepdiveService {
     }));
     const topTeamIds = new Set(topTeamEntries.map((entry) => entry.entityId));
     const { components, overflowNote } =
-      this.entityComponents.buildEntityComponents([
+      await this.entityComponents.buildEntityComponents([
         ...trophies.entries,
         ...recentTeams.entries.filter(
           (entry) => !topTeamIds.has(entry.entityId),

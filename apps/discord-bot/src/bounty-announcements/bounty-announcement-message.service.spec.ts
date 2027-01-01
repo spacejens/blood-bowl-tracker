@@ -3,12 +3,18 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { MockProxy } from 'vitest-mock-extended';
 
 import {
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from '../deepdive/button-custom-ids';
 import { EntityComponentsService } from '../entity-components.service';
+import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
+} from '../entity-components-mock.test-helpers';
 import { NumberFormatterService } from '../shared/number-formatter.service';
 import { TpLinkLineService } from '../tp-links/tp-link-line.service';
 import type { BountyAnnouncement } from './bounty-announcement-message.service';
@@ -17,7 +23,6 @@ import { BountyLinesService } from './bounty-lines.service';
 import type { Component } from './bounty-message.test-helpers';
 import {
   containerTypes,
-  linkIds,
   mediaUrls,
   texts,
 } from './bounty-message.test-helpers';
@@ -43,12 +48,14 @@ function bounty(overrides: Partial<ActivePlayerBounty>): ActivePlayerBounty {
 
 describe('BountyAnnouncementMessageService', () => {
   let service: BountyAnnouncementMessageService;
+  let entityComponents: MockProxy<EntityComponentsService>;
 
   beforeEach(async () => {
+    entityComponents = cannedEntityComponents();
     const moduleRef = await Test.createTestingModule({
       providers: [
         BountyAnnouncementMessageService,
-        EntityComponentsService,
+        { provide: EntityComponentsService, useValue: entityComponents },
         NumberFormatterService,
         BountyLinesService,
         BountyPayerService,
@@ -71,8 +78,8 @@ describe('BountyAnnouncementMessageService', () => {
   const build = (bounties: ActivePlayerBounty[]) =>
     service.build(announcement({ bounties }));
 
-  it('puts a Show in TP link under the heading', () => {
-    const body = service.build(
+  it('puts a Show in TP link under the heading', async () => {
+    const body = await service.build(
       announcement({
         bounties: [bounty({})],
         tpUrls: ['https://tp.example/roster/r'],
@@ -84,8 +91,8 @@ describe('BountyAnnouncementMessageService', () => {
     );
   });
 
-  it('leaves the link out when the message has no room for it', () => {
-    const body = service.build(
+  it('leaves the link out when the message has no room for it', async () => {
+    const body = await service.build(
       announcement({
         bounties: [bounty({})],
         tpUrls: [`https://tp.example/${'a'.repeat(3500)}`],
@@ -95,8 +102,8 @@ describe('BountyAnnouncementMessageService', () => {
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
   });
 
-  it('puts every lettered roster link under the heading', () => {
-    const body = service.build(
+  it('puts every lettered roster link under the heading', async () => {
+    const body = await service.build(
       announcement({
         bounties: [bounty({})],
         tpUrls: ['https://tp.example/roster/a', 'https://tp.example/roster/b'],
@@ -109,8 +116,8 @@ describe('BountyAnnouncementMessageService', () => {
     );
   });
 
-  it('leaves every link out when only some of them would fit', () => {
-    const body = service.build(
+  it('leaves every link out when only some of them would fit', async () => {
+    const body = await service.build(
       announcement({
         bounties: [bounty({})],
         tpUrls: [
@@ -123,8 +130,8 @@ describe('BountyAnnouncementMessageService', () => {
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
   });
 
-  it('names an unknown payer a mysterious stranger and links no team for it', () => {
-    const body = build([
+  it('names an unknown payer a mysterious stranger and links no team for it', async () => {
+    const body = await build([
       bounty({ id: 1, payingTeamId: null, payingTeamName: null }),
       bounty({ id: 2, payingTeamId: 4 }),
     ]);
@@ -133,14 +140,14 @@ describe('BountyAnnouncementMessageService', () => {
       '- **50,000 gp** from a mysterious stranger: Killed our thrower\n' +
         '- **50,000 gp** from Reavers: Killed our thrower',
     );
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
     ]);
   });
 
-  it('builds a Components V2 message that mentions nobody', () => {
-    const body = build([bounty({})]);
+  it('builds a Components V2 message that mentions nobody', async () => {
+    const body = await build([bounty({})]);
 
     expect(body.flags).toBe(MessageFlags.IsComponentsV2);
     expect(body.allowed_mentions).toEqual({ parse: [] });
@@ -156,8 +163,8 @@ describe('BountyAnnouncementMessageService', () => {
     ]);
   });
 
-  it('shows the player, each bounty in the given order, and the total', () => {
-    const body = build([
+  it('shows the player, each bounty in the given order, and the total', async () => {
+    const body = await build([
       bounty({ id: 1, amount: 50000, reason: 'Killed our thrower' }),
       bounty({
         id: 2,
@@ -176,25 +183,25 @@ describe('BountyAnnouncementMessageService', () => {
     ]);
   });
 
-  it('links the player and each distinct paying team, once each', () => {
-    const body = build([
+  it('puts the links to the player and the paying teams below the container', async () => {
+    const body = await build([
       bounty({ id: 1, payingTeamId: 4 }),
       bounty({ id: 2, payingTeamId: 5, payingTeamName: 'Bog Hoppers' }),
-      bounty({ id: 3, payingTeamId: 4 }),
     ]);
 
-    expect(linkIds(body)).toEqual([
-      `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}2`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}4`,
-      `${TEAM_BUTTON_CUSTOM_ID_PREFIX}5`,
+    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '2', 'Grim'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '4', 'Reavers'),
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '5', 'Bog Hoppers'),
     ]);
+    expect(body.components?.slice(1)).toEqual(CANNED_COMPONENTS);
   });
 
   describe('at the edge of the length limit', () => {
     /** Four bounties whose last reason is `extra` characters past fitting exactly. */
-    const edge = (extra: number) => {
+    const edge = async (extra: number) => {
       const [heading, , total] = texts(
-        build([1, 2, 3, 4].map((id) => bounty({ id, reason: 'x' }))),
+        await build([1, 2, 3, 4].map((id) => bounty({ id, reason: 'x' }))),
       );
       const budget = 3500 - defined(heading).length - defined(total).length;
       const prefix = '- **50,000 gp** from Reavers: '.length;
@@ -204,8 +211,8 @@ describe('BountyAnnouncementMessageService', () => {
         .concat(bounty({ id: 4, reason: 's'.repeat(lastLength) }));
     };
 
-    it('keeps reasons whole when the text fills the limit exactly', () => {
-      const [heading, listText, total] = texts(build(edge(0)));
+    it('keeps reasons whole when the text fills the limit exactly', async () => {
+      const [heading, listText, total] = texts(await build(await edge(0)));
       const list = defined(listText);
 
       expect(
@@ -216,8 +223,8 @@ describe('BountyAnnouncementMessageService', () => {
       );
     });
 
-    it('shortens reasons when the text is one character over the limit', () => {
-      const [, list] = texts(build(edge(1)));
+    it('shortens reasons when the text is one character over the limit', async () => {
+      const [, list] = texts(await build(await edge(1)));
 
       expect(list?.split('\n')[0]).toBe(
         `- **50,000 gp** from Reavers: ${'r'.repeat(499)}…`,
@@ -225,26 +232,21 @@ describe('BountyAnnouncementMessageService', () => {
     });
   });
 
-  it('adds the overflow note when not every link fits', () => {
-    const bounties = Array.from({ length: 130 }, (_, index) =>
-      bounty({
-        id: index + 1,
-        amount: 1,
-        reason: 'x',
-        payingTeamId: index + 100,
-        payingTeamName: `Team ${index}`,
-      }),
-    );
+  it('adds the overflow note when not every link fits', async () => {
+    entityComponents.buildEntityComponents.mockResolvedValue({
+      components: CANNED_COMPONENTS,
+      overflowNote: '…and 30 more without a link.',
+    });
 
-    const total = texts(build(bounties))[2];
+    const total = texts(await build([bounty({ id: 1 }), bounty({ id: 2 })]))[2];
 
     expect(total).toBe(
-      '**Total: 130 gp** from 130 bounties\n…and 30 more without a link.',
+      '**Total: 100,000 gp** from 2 bounties\n…and 30 more without a link.',
     );
   });
 
-  it('shows the photo directly under the heading', () => {
-    const body = service.build(
+  it('shows the photo directly under the heading', async () => {
+    const body = await service.build(
       announcement({
         bounties: [bounty({})],
         photoName: 'wanted.png',
@@ -262,8 +264,8 @@ describe('BountyAnnouncementMessageService', () => {
     expect(texts(body)[0]).toBe('## Wanted: Grim\nBlitzer, Gouged Eyes');
   });
 
-  it('shows no photo without a photo name', () => {
-    expect(mediaUrls(build([bounty({})]))).toEqual([]);
+  it('shows no photo without a photo name', async () => {
+    expect(mediaUrls(await build([bounty({})]))).toEqual([]);
   });
 
   describe('forum post title', () => {

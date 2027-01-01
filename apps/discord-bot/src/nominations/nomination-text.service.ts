@@ -6,8 +6,6 @@ import { escapeMarkdown, time, TimestampStyles } from 'discord.js';
 const MAX_POST_TITLE_LENGTH = 100;
 /** Discord's limit on the length of an embed's title. */
 const MAX_EMBED_TITLE_LENGTH = 256;
-/** Discord's limit on a select option's label and description. */
-const MAX_OPTION_TEXT_LENGTH = 100;
 /** The longest reason a nomination may have, whoever makes it. */
 export const MAX_NOMINATION_REASON_LENGTH = 500;
 
@@ -85,11 +83,6 @@ export class NominationTextService {
   /** A moment as each reader sees it in their own time zone. */
   deadline(at: Date): string {
     return `${time(at, TimestampStyles.LongDateShortTime)} (${time(at, TimestampStyles.RelativeTime)})`;
-  }
-
-  /** A select menu's text, cut to Discord's limit. */
-  optionText(text: string): string {
-    return this.cut(text, MAX_OPTION_TEXT_LENGTH);
   }
 
   /** What tells players of the same name apart. */

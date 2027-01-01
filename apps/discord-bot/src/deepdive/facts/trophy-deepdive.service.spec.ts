@@ -11,9 +11,12 @@ import {
   stubDatabaseTimeoutOnce,
 } from '../../database-timeout-mock.test-helpers';
 import {
+  CANNED_COMPONENTS,
+  cannedEntityComponents,
+  componentEntry,
   entityComponentsMock,
   nullEntityComponents,
-  realEntityComponents,
+  sentEntries,
   stubEntityEmoji,
 } from '../../entity-components-mock.test-helpers';
 import {
@@ -329,31 +332,18 @@ describe('TrophyDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       trophies: makeTrophies(trophyHeader()),
       trophyAwards: makeAwards([], 0),
-      entityComponents: await realEntityComponents(),
+      entityComponents: cannedEntityComponents(),
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: unknown[] }[];
-    };
-
+    expect(await service.resolve(1)).toHaveProperty(
+      'components',
+      CANNED_COMPONENTS,
+    );
     expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
       {
         customIdPrefix: COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
         entityId: '4',
         label: 'Major',
-      },
-    ]);
-    expect(result.components[0]?.components).toEqual([
-      {
-        type: 2,
-        style: expect.any(Number) as number,
-        label: 'Major',
-        custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}4`,
-        emoji: {
-          name: entityComponents.getEmojiForPrefix(
-            COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-          ),
-        },
       },
     ]);
   });
@@ -414,47 +404,21 @@ describe('TrophyDeepdiveService', () => {
     );
   });
 
-  it('builds a team drill-down button per team-trophy recipient', async () => {
-    // EntityComponentsService's own dedupe/cap/chunk/select logic is covered by
-    // entity-components.service.spec.ts; this asserts the buttons for the
-    // entries this service composes.
+  it('sends a team entry per team-trophy recipient, then the competition group', async () => {
     const { service, entityComponents } = await makeService({
       trophies: makeTrophies(trophyHeader()),
       trophyAwards: makeAwards([teamRecipient()]),
-      entityComponents: await realEntityComponents(),
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: unknown[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components).toEqual([
-      {
-        type: 2,
-        style: expect.any(Number) as number,
-        label: 'Reikland Reavers',
-        custom_id: `${TEAM_BUTTON_CUSTOM_ID_PREFIX}30`,
-        emoji: {
-          name: entityComponents.getEmojiForPrefix(
-            TEAM_BUTTON_CUSTOM_ID_PREFIX,
-          ),
-        },
-      },
-      {
-        type: 2,
-        style: expect.any(Number) as number,
-        label: 'Major',
-        custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}4`,
-        emoji: {
-          name: entityComponents.getEmojiForPrefix(
-            COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-          ),
-        },
-      },
+    expect(sentEntries(entityComponents)).toEqual([
+      componentEntry(TEAM_BUTTON_CUSTOM_ID_PREFIX, '30', 'Reikland Reavers'),
+      componentEntry(COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, '4', 'Major'),
     ]);
   });
 
-  it('builds a player drill-down button per player-trophy recipient', async () => {
+  it('sends a player entry per player-trophy recipient, then the competition group', async () => {
     const playerRowButton = makePlayerRowButton();
     playerRowButton.buildPlayerRowButton.mockReturnValue({
       customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -464,37 +428,14 @@ describe('TrophyDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       trophies: makeTrophies(trophyHeader({ name: 'Most Violent Player' })),
       trophyAwards: makeAwards([playerRecipient()]),
-      entityComponents: await realEntityComponents(),
       playerRowButton,
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: unknown[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components).toEqual([
-      {
-        type: 2,
-        style: expect.any(Number) as number,
-        label: 'Griff Oberwald',
-        custom_id: `${PLAYER_BUTTON_CUSTOM_ID_PREFIX}40`,
-        emoji: {
-          name: entityComponents.getEmojiForPrefix(
-            PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-          ),
-        },
-      },
-      {
-        type: 2,
-        style: expect.any(Number) as number,
-        label: 'Major',
-        custom_id: `${COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX}4`,
-        emoji: {
-          name: entityComponents.getEmojiForPrefix(
-            COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-          ),
-        },
-      },
+    expect(sentEntries(entityComponents)).toEqual([
+      componentEntry(PLAYER_BUTTON_CUSTOM_ID_PREFIX, '40', 'Griff Oberwald'),
+      componentEntry(COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, '4', 'Major'),
     ]);
     expect(playerRowButton.buildPlayerRowButton).toHaveBeenCalledWith({
       playerId: 40,
@@ -515,25 +456,15 @@ describe('TrophyDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       trophies: makeTrophies(trophyHeader({ name: 'Most Violent Player' })),
       trophyAwards: makeAwards([starRecipient()]),
-      entityComponents: await realEntityComponents(),
       playerRowButton,
     });
 
-    const result = (await service.resolve(1)) as unknown as {
-      components: { components: unknown[] }[];
-    };
+    await service.resolve(1);
 
-    expect(result.components[0]?.components).toContainEqual({
-      type: 2,
-      style: expect.any(Number) as number,
-      label: 'Morg N Thorg',
-      custom_id: `${STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX}61`,
-      emoji: {
-        name: entityComponents.getEmojiForPrefix(
-          STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
-        ),
-      },
-    });
+    expect(sentEntries(entityComponents)).toEqual([
+      componentEntry(STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, '61', 'Morg N Thorg'),
+      componentEntry(COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, '4', 'Major'),
+    ]);
     expect(playerRowButton.buildPlayerRowButton).toHaveBeenCalledWith({
       playerId: 41,
       playerName: 'Morg N Thorg',
@@ -541,41 +472,6 @@ describe('TrophyDeepdiveService', () => {
       positionName: 'Morg N Thorg',
       isStarPlayer: true,
     });
-  });
-
-  it('offers a drill-up button to the competition group after the recipients', async () => {
-    const trophies = mock<TrophiesQueriesService>();
-    trophies.findById.mockResolvedValue(trophyHeader());
-    trophies.findAwardRuleCuration.mockResolvedValue({
-      includedActionTypes: [],
-      includedConsequenceTypes: [],
-      excludedActionTypes: [],
-      excludedConsequenceTypes: [],
-      eligiblePositions: [],
-    });
-    const trophyAwards = mock<TrophyAwardsQueriesService>();
-    trophyAwards.countRecipients.mockResolvedValue(1);
-    trophyAwards.listRecipients.mockResolvedValue([teamRecipient()]);
-    const { service, entityComponents } = await makeService({
-      trophies,
-      trophyAwards,
-      entityComponents: await realEntityComponents(),
-    });
-
-    await service.resolve(1);
-
-    expect(entityComponents.buildEntityComponents).toHaveBeenCalledWith([
-      {
-        customIdPrefix: TEAM_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: '30',
-        label: 'Reikland Reavers',
-      },
-      {
-        customIdPrefix: COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
-        entityId: '4',
-        label: 'Major',
-      },
-    ]);
   });
 
   it('names the league and drills up to it for a league-scoped trophy', async () => {
@@ -606,7 +502,6 @@ describe('TrophyDeepdiveService', () => {
     const { service, entityComponents } = await makeService({
       trophies,
       trophyAwards,
-      entityComponents: await realEntityComponents(),
     });
 
     const reply = await service.resolve(3);
@@ -626,7 +521,7 @@ describe('TrophyDeepdiveService', () => {
 
   it('appends the component overflow note to the description', async () => {
     const entityComponents = entityComponentsMock();
-    entityComponents.buildEntityComponents.mockReturnValue({
+    entityComponents.buildEntityComponents.mockResolvedValue({
       components: [],
       overflowNote: '…and 3 more without a link.',
     });
@@ -868,7 +763,7 @@ describe('TrophyDeepdiveService', () => {
     const withButtons = await makeService({
       trophies: makeTrophies(trophyHeader()),
       trophyAwards: makeAwards([teamRecipient()]),
-      entityComponents: await realEntityComponents(),
+      entityComponents: cannedEntityComponents(),
     });
     const withoutButtons = await makeService({
       trophies: makeTrophies(trophyHeader()),
@@ -970,7 +865,6 @@ describe('TrophyDeepdiveService', () => {
     const group = await makeService({
       trophies: makeTrophies(trophyHeader({ competitionGroupName: null })),
       trophyAwards: makeAwards([]),
-      entityComponents: await realEntityComponents(),
     });
     const league = await makeService({
       trophies: makeTrophies(
@@ -982,7 +876,6 @@ describe('TrophyDeepdiveService', () => {
         }),
       ),
       trophyAwards: makeAwards([]),
-      entityComponents: await realEntityComponents(),
     });
 
     await group.service.resolve(1);
