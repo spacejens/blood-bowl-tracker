@@ -9,6 +9,7 @@ import { TrophyAwardCountsModule } from '../shared/trophy-award-counts.module';
 import { CoachAverageStatisticsService } from './coach-average-statistics.service';
 import { CoachMatchGapsService } from './coach-match-gaps.service';
 import { CoachParticipationCountsService } from './coach-participation-counts.service';
+import { CoachTeamSummariesService } from './coach-team-summaries.service';
 import { CoachesQueriesService } from './coaches-queries.service';
 
 @Module({
@@ -25,7 +26,12 @@ import { CoachesQueriesService } from './coaches-queries.service';
     CoachesQueriesService,
     CoachMatchGapsService,
     CoachParticipationCountsService,
+    CoachTeamSummariesService,
   ],
-  exports: [CoachesQueriesService, CoachAverageStatisticsService],
+  exports: [
+    CoachesQueriesService,
+    CoachAverageStatisticsService,
+    CoachTeamSummariesService,
+  ],
 })
 export class CoachesQueriesModule {}

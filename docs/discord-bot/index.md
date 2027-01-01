@@ -262,8 +262,10 @@ work both in every server the bot belongs to and in a direct message to the bot
 (see each command's page for details), though DM use still requires the user to
 share a server with the bot — this is the guild-install model, not a broader
 user-install. If the database does not respond in time, a command falls back to
-a themed timeout message instead of its normal reply, so it always answers
-within Discord's response window.
+a themed timeout message instead of its normal reply. A reply that takes longer
+than Discord's response window, for example because several reads are slow, is
+[deferred automatically](../discord-client/index.md#slow-replies): Discord shows
+that the bot is thinking until the reply is ready.
 
 Global registration is what makes DM use possible, and it trades away the
 near-instant propagation that per-server registration had. After a deploy that
@@ -409,5 +411,6 @@ A select-menu option's second line comes from `EntityOptionDescriptionsService`
 in `apps/discord-bot/src/entity-option-descriptions.service.ts`, with one batch
 query per kind of entity. Drill-down dropdowns look it up only for the options
 they render; the Season MVP vote looks it up for every candidate, on all pages.
-It is cut to 100 characters like the label. A kind of entity without a lookup
-there has no second line.
+It is cut to 100 characters like the label; a coach's line is shortened in its
+team name instead, so that the team count and years stay visible. A kind of
+entity without a lookup there has no second line.

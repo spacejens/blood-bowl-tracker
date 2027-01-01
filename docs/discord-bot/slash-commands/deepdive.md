@@ -131,8 +131,8 @@ for each, including its drill-down buttons, is in
   message.
 
 If the database does not respond in time, the command falls back to a themed
-timeout message instead of its normal reply, so it always answers within
-Discord's response window.
+timeout message instead of its normal reply. A reply that is slow all the same
+is [deferred automatically](../../discord-client/index.md#slow-replies).
 
 ## Relationship to `/insights`
 
@@ -168,11 +168,20 @@ description ends with a note counting the ones left without a link — the cap
 is visible rather than silent. See
 `apps/discord-bot/src/entity-components.service.ts`.
 
-In a dropdown, a player also has a second line with position, team, era and
-coach, such as "Blitzer, Reikland Reavers, 2026, Jens". A star player's says how
-often it was hired and by how many teams, over all eras: "Hired 14 times by 9
-teams", or "Never hired". If looking these up fails or takes too long, the
-dropdown is shown without them.
+In a dropdown, some kinds of entries also have a second line:
+
+- **Player:** position, team, era and coach, such as "Blitzer, Reikland
+  Reavers, 2026, Jens".
+- **Star player:** how often it was hired and by how many teams, over all eras:
+  "Hired 14 times by 9 teams", or "Never hired".
+- **Team:** race and coach, such as "Orc, Jens".
+- **Coach:** the team that played most recently, how many other teams the coach
+  has, and the years of the coach's first and last played match, such as
+  "Reikland Reavers + 3 more, 2019–2026". For a coach who has not played, the
+  line names one of the teams, without years: "Reikland Reavers + 3 more". A
+  coach without a team has no second line.
+
+If looking these up fails or takes too long, the dropdown is shown without them.
 
 Each click or choice answers with a new private reply, visible only to whoever
 clicked, below the message it was on; that message is left unchanged.

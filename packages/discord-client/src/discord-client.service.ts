@@ -8,9 +8,6 @@ import {
   Optional,
 } from '@nestjs/common';
 import type {
-  ApplicationCommandOptionChoiceData,
-  ApplicationCommandOptionData,
-  AutocompleteInteraction,
   ChatInputCommandInteraction,
   Interaction,
   InteractionReplyOptions,
@@ -27,7 +24,7 @@ import {
 } from 'discord.js';
 
 import { ALREADY_ANSWERED_REPLY } from './already-answered-reply';
-import type { CommandDeferralOptions } from './command-deferral.service';
+import { AutoDeferralService } from './auto-deferral.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type {
   ButtonHandler,
@@ -50,6 +47,10 @@ import { MemberRoleAccessService } from './member-role-access.service';
 import { ReplyProgressService } from './reply-progress.service';
 import { SHARE_BUTTON_CUSTOM_ID } from './share-button.service';
 import { ShareReplyService } from './share-reply.service';
+import type {
+  RestrictedRole,
+  SlashCommandDefinition,
+} from './slash-command-definition';
 
 export const DISCORD_BOT_TOKEN = Symbol('DISCORD_BOT_TOKEN');
 
@@ -70,9 +71,6 @@ export const DEBUG_COMMAND_ROLE_ID = Symbol('DEBUG_COMMAND_ROLE_ID');
  */
 export const ADMIN_COMMAND_ROLE_ID = Symbol('ADMIN_COMMAND_ROLE_ID');
 
-/** Which configured role a restricted command requires. */
-export type RestrictedRole = 'debug' | 'admin';
-
 const READY_TIMEOUT_MS = 30_000;
 
 /** Reported as the `errorMessage` of a refused restricted-command attempt. */
@@ -80,70 +78,6 @@ const ACCESS_DENIED_ERROR_MESSAGE = 'Missing required role';
 
 /** Recorded instead of a private handler's error, which may hold a secret. */
 const PRIVATE_FAILURE_MESSAGE = 'A private interaction failed; see the log';
-
-/**
- * `execute` should read only `interaction.options` and return its reply
- * rather than calling `interaction.reply()` itself — replying, logging and
- * notifying interaction-handled listeners all happen in the dispatcher,
- * after `execute` returns.
- * Every reply is sent ephemerally, visible only to the invoking user (see
- * `InteractionReplyShapeService.toReply`), so `execute` need not set
- * `MessageFlags.Ephemeral` itself. In a guild the reply also carries a "Share
- * publicly" button (see `InteractionReplyShapeService`).
- * `apps/discord-bot`'s `/debuginteractions` retrigger button relies on this:
- * it calls a registered `execute` directly with a minimal fabricated
- * interaction exposing only `options`, bypassing the dispatcher entirely. A
- * command that reads `.user`, `.member`, `.guild` or `.channel` would throw
- * when retriggered, so one that needs them sets `actsAsInvoker`, which rules
- * retriggering out. The one exception is handing the interaction to
- * `ReplyProgressService` (`update` or `replace`): on the retrigger's stand-in
- * that does nothing harmful.
- */
-export interface SlashCommandDefinition extends CommandDeferralOptions {
-  description: string;
-  options?: ApplicationCommandOptionData[];
-  /**
-   * Opt in to one of the deployment's role restrictions: when the named
-   * role kind has a role id configured, only a guild member holding it may
-   * run this command, and anyone else — including anyone invoking it in a
-   * DM, where there is no guild role to check — gets an ephemeral refusal
-   * instead. A role kind with no configured id leaves the command open.
-   * Deliberately an explicit per-command setting rather than a name-prefix
-   * rule, so the naming convention and the access rule stay independent.
-   */
-  restrictedRole?: RestrictedRole;
-  /**
-   * Whether `execute` acts in the name of the user who ran the command, or
-   * on what that user may do. Such a command may read `.user` and `.member`,
-   * and `/debuginteractions` refuses to run it again.
-   */
-  actsAsInvoker?: boolean;
-  // `deferEphemeral`, `deferredMessage` and `retriggerDeferredMessage` come
-  // from `CommandDeferralOptions`.
-  /**
-   * For a `deferEphemeral` command whose `execute` can outlast the 15
-   * minutes Discord honours an interaction's token for: when the final edit
-   * of the deferred reply fails because the token has expired, the reply is
-   * posted as a normal message in the interaction's channel instead,
-   * mentioning the invoking user so they are notified. That message is
-   * public, visible to everyone in the channel, unlike the ephemeral reply
-   * it replaces. Applies to the generic failure reply too. The mention is
-   * prefixed to the reply's text, so a plain-text reply close to Discord's
-   * 2000-character limit may no longer fit; that post then fails and the
-   * reply is lost, with only the failure logged. A reply carrying a
-   * `channelReply` (see `CommandReplyOptions`) is posted as that version
-   * instead, so detail meant only for the invoking user stays private.
-   * Progress shown through `ReplyProgressService` moves to one channel
-   * message the same way once the token expires. The reply then deletes
-   * that progress message and is posted as a new channel message mentioning
-   * the user, so they are notified.
-   */
-  postToChannelWhenReplyExpires?: boolean;
-  execute: (interaction: ChatInputCommandInteraction) => Promise<CommandReply>;
-  autocomplete?: (
-    interaction: AutocompleteInteraction,
-  ) => Promise<ApplicationCommandOptionChoiceData[]>;
-}
 
 /**
  * Receives every message created in a channel the bot can see. Handlers are
@@ -195,6 +129,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     private readonly handledInteractionBuilder: HandledInteractionBuilderService,
     private readonly replyShape: InteractionReplyShapeService,
     private readonly commandDeferral: CommandDeferralService,
+    private readonly autoDeferral: AutoDeferralService,
     private readonly replyProgress: ReplyProgressService,
     private readonly shareReply: ShareReplyService,
     private readonly errorLog: ErrorLogService,
@@ -202,8 +137,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   ) {
     // The share button every private reply carries. Registered before any
     // host handler so its reserved customId always wins first-match routing.
-    this.registerButtonHandler(SHARE_BUTTON_CUSTOM_ID, (interaction) =>
-      this.shareReply.share(interaction),
+    this.registerButtonHandler(
+      SHARE_BUTTON_CUSTOM_ID,
+      (interaction) => this.shareReply.share(interaction),
+      { acknowledgesItself: true },
     );
   }
 
@@ -372,9 +309,9 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   registerButtonHandler(
     prefix: string,
     handler: ButtonHandler,
-    { isPrivate = false }: ComponentHandlerOptions = {},
+    options: ComponentHandlerOptions = {},
   ): void {
-    this.buttonHandlers.set(prefix, { handler, isPrivate });
+    this.buttonHandlers.set(prefix, { isPrivate: false, ...options, handler });
   }
 
   /**
@@ -387,9 +324,13 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
   registerSelectMenuHandler(
     prefix: string,
     handler: SelectMenuHandler,
-    { isPrivate = false }: ComponentHandlerOptions = {},
+    options: ComponentHandlerOptions = {},
   ): void {
-    this.selectMenuHandlers.set(prefix, { handler, isPrivate });
+    this.selectMenuHandlers.set(prefix, {
+      isPrivate: false,
+      ...options,
+      handler,
+    });
   }
 
   /**
@@ -462,6 +403,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         await this.replyWithHandler({
           interaction,
           handle: () => match.handler(interaction),
+          acknowledgesItself: match.acknowledgesItself,
           ...this.handledInteractionBuilder.buttonDetails(interaction, match),
         });
       }
@@ -476,6 +418,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         await this.replyWithHandler({
           interaction,
           handle: () => match.handler(interaction),
+          acknowledgesItself: match.acknowledgesItself,
           ...this.handledInteractionBuilder.selectMenuDetails(
             interaction,
             match,
@@ -506,7 +449,10 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
     }
     try {
       await this.commandDeferral.defer(interaction, definition);
-      const content = await definition.execute(interaction);
+      const execute = () => definition.execute(interaction);
+      const content = await (definition.deferEphemeral
+        ? execute()
+        : this.autoDeferral.run(interaction, execute));
       this.logger.log(
         `Handled /${interaction.commandName} from ${interaction.user.tag} (${interaction.user.id}) in ${this.handledInteractionBuilder.describeChannel(interaction)} (${interaction.channelId})`,
       );
@@ -526,7 +472,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Failed to handle /${interaction.commandName} command`,
         error,
       );
-      await this.sendReply(interaction, 'I am badly hurt', {
+      await this.sendReply(interaction, this.replyShape.failure(error), {
         definition,
       }).catch((replyError: unknown) => {
         this.errorLog.logError(
@@ -656,7 +602,8 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
    * Shared by the
    * command dispatcher and `replyWithHandler`: a button/select-menu handler
    * may itself defer the real interaction before returning (see
-   * `DebugRetriggerHandlerService`), so this same check applies there too.
+   * `DebugRetriggerHandlerService`), and `AutoDeferralService` defers a slow
+   * handler's reply, so this same check applies there too.
    *
    * `definition` is given only for a slash command; when it opts into
    * `postToChannelWhenReplyExpires` and the edit fails because the
@@ -711,16 +658,20 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Runs a component handler and replies with its output, logging the handled
-   * component or falling back to the hurt message when the handler throws, and
-   * notifying interaction-handled listeners either way. Shared by the button
-   * and select-menu branches.
+   * component or falling back to a failure message when the handler throws,
+   * and notifying interaction-handled listeners either way. Shared by the
+   * button and select-menu branches. Unless the handler acknowledges itself,
+   * it runs under `AutoDeferralService`: a slow reply is deferred, and one
+   * past the time limit fails with the time limit message as its fallback.
    */
   private async replyWithHandler(
     options: ReplyWithHandlerOptions,
   ): Promise<void> {
     const { interaction, kind, name, parameters, isPrivate } = options;
     try {
-      const content = await options.handle();
+      const content = await (options.acknowledgesItself
+        ? options.handle()
+        : this.autoDeferral.run(interaction, options.handle));
       this.logger.log(
         `Handled ${options.description} from ${interaction.user.tag} (${interaction.user.id}) in ${this.handledInteractionBuilder.describeChannel(interaction)} (${interaction.channelId})`,
       );
@@ -743,7 +694,7 @@ export class DiscordClientService implements OnModuleInit, OnModuleDestroy {
         `Failed to handle ${options.description}`,
         error,
       );
-      await this.sendReply(interaction, 'I am badly hurt', {
+      await this.sendReply(interaction, this.replyShape.failure(error), {
         isPrivate,
       }).catch((replyError: unknown) => {
         this.errorLog.logError(

@@ -1,6 +1,7 @@
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { DynamicModule, FactoryProvider, Global, Module } from '@nestjs/common';
 
+import { AutoDeferralService } from './auto-deferral.service';
 import { BotIdentityService } from './bot-identity.service';
 import { ChannelMessageService } from './channel-message.service';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
@@ -68,6 +69,7 @@ export class DiscordClientModule {
         ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
+        AutoDeferralService,
         ReplyProgressService,
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },
@@ -119,6 +121,7 @@ export class DiscordClientModule {
         ShareReplyService,
         InteractionReplyShapeService,
         CommandDeferralService,
+        AutoDeferralService,
         ReplyProgressService,
         ErrorLogService,
         { provide: DISCORD_GATEWAY_CLIENT, useFactory: createGatewayClient },

@@ -51,7 +51,9 @@ type ReportedOutcome = Exclude<
  * can wait on the row lock a running replay holds, so a real click of either
  * is deferred first. A recorded click retriggered from
  * `/debuginteractions` arrives as a synthetic interaction without
- * `deferReply` and is answered without deferring. Every reply is a new
+ * `deferReply`, so this handler does not defer it. The real click on the
+ * retrigger button is then auto-deferred like any slow click, and is subject
+ * to the reply time limit while the replay goes on. Every reply is a new
  * ephemeral message; the listed embed is never updated.
  */
 @Injectable()

@@ -1,15 +1,24 @@
+import type { CoachTeamSummary } from '@blood-bowl-tracker/game-data-queries';
 import {
+  CoachTeamSummariesService,
   PlayerContextNamesService,
   StarPlayersService,
+  TeamRaceCoachNamesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
+import {
+  ComponentTextService,
+  MAX_OPTION_TEXT_LENGTH,
+} from './component-text.service';
 import { DatabaseTimeoutService } from './database-timeout.service';
 import type { ButtonCustomIdPrefix } from './deepdive/button-custom-ids';
 import {
+  COACH_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
@@ -26,11 +35,10 @@ export type EntityOptionDescriptions = ReadonlyMap<
 >;
 
 /**
- * How long to wait for one lookup, unless the caller says otherwise. `/insights`
- * and `/deepdive` replies are not deferred and have to land inside Discord's ~3
- * second window, and these lists have already had one database guard of 2
- * seconds, so a slow lookup is given up on early. A caller that has deferred
- * its reply can afford to wait longer.
+ * How long to wait for one lookup, unless the caller says otherwise. The line
+ * is only extra context for a list that has already had one database guard of
+ * 2 seconds, so a slow lookup is given up on early rather than keeping the user
+ * waiting. A caller can choose to wait longer.
  */
 const OPTION_LINES_TIMEOUT_MS = 800;
 
@@ -44,7 +52,8 @@ type LineLookup = (entityIds: number[]) => Promise<Map<number, string>>;
  *
  * One batch query per kind. The line is extra context, so a lookup that times
  * out or fails leaves its options without one instead of failing the reply.
- * Lines are returned at full length; whoever builds the option cuts them.
+ * Whoever builds the option cuts a line that is too long; only a line whose
+ * end must survive the cut is shortened here.
  */
 @Injectable()
 export class EntityOptionDescriptionsService {
@@ -54,13 +63,18 @@ export class EntityOptionDescriptionsService {
     new Map<ButtonCustomIdPrefix, LineLookup>([
       [PLAYER_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.playerLines(ids)],
       [STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.starPlayerLines(ids)],
+      [TEAM_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.teamLines(ids)],
+      [COACH_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.coachLines(ids)],
     ]);
 
   constructor(
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly playerContextNames: PlayerContextNamesService,
     private readonly starPlayers: StarPlayersService,
+    private readonly teamRaceCoachNames: TeamRaceCoachNamesService,
+    private readonly coachTeamSummaries: CoachTeamSummariesService,
     private readonly numbers: NumberFormatterService,
+    private readonly componentText: ComponentTextService,
     private readonly errorLog: ErrorLogService,
   ) {}
 
@@ -107,16 +121,10 @@ export class EntityOptionDescriptionsService {
   private async playerLines(playerIds: number[]): Promise<Map<number, string>> {
     const names =
       await this.playerContextNames.getPlayerContextNamesByIds(playerIds);
-    return new Map(
-      [...names].flatMap(
-        ([id, { positionName, teamName, eraName, coachName }]) => {
-          const line = [positionName, teamName, eraName, coachName]
-            .map((name) => name.trim())
-            .filter((name) => name !== '')
-            .join(', ');
-          return line === '' ? [] : [[id, line] as const];
-        },
-      ),
+    return this.nonBlankLines(
+      names,
+      ({ positionName, teamName, eraName, coachName }) =>
+        this.joinNames([positionName, teamName, eraName, coachName]),
     );
   }
 
@@ -133,5 +141,68 @@ export class EntityOptionDescriptionsService {
           : `Hired ${this.numbers.counted(hireCount, 'time')} by ${this.numbers.counted(teamCount, 'team')}`,
       ]),
     );
+  }
+
+  private async teamLines(teamIds: number[]): Promise<Map<number, string>> {
+    const names =
+      await this.teamRaceCoachNames.getRaceAndCoachNamesByIds(teamIds);
+    return this.nonBlankLines(names, ({ raceName, coachName }) =>
+      this.joinNames([raceName, coachName]),
+    );
+  }
+
+  private async coachLines(coachIds: number[]): Promise<Map<number, string>> {
+    const summaries =
+      await this.coachTeamSummaries.getTeamSummariesByIds(coachIds);
+    return this.nonBlankLines(summaries, (summary) => this.coachLine(summary));
+  }
+
+  /**
+   * Latest team, number of other teams and years of play. Only the team name
+   * is cut to fit, so the count and years always show. A blank team name is
+   * left out together with the count, which means nothing without it.
+   */
+  private coachLine({
+    latestTeamName,
+    teamCount,
+    played,
+  }: CoachTeamSummary): string {
+    const years =
+      played === undefined ? '' : this.yearRange(played.start, played.end);
+    const name = latestTeamName.trim();
+    if (name === '') {
+      return years;
+    }
+    const others =
+      teamCount > 1 ? ` + ${this.numbers.count(teamCount - 1)} more` : '';
+    const ending = `${others}${years === '' ? '' : `, ${years}`}`;
+    return `${this.componentText.fitText(name, MAX_OPTION_TEXT_LENGTH - ending.length)}${ending}`;
+  }
+
+  /** The years of two YYYY-MM-DD days, written once when they are the same. */
+  private yearRange(start: string, end: string): string {
+    const startYear = start.slice(0, 4);
+    const endYear = end.slice(0, 4);
+    return startYear === endYear ? startYear : `${startYear}–${endYear}`;
+  }
+
+  /** The line of each entity that has something to say. */
+  private nonBlankLines<T>(
+    entities: ReadonlyMap<number, T>,
+    lineOf: (entity: T) => string,
+  ): Map<number, string> {
+    return new Map(
+      [...entities].flatMap(([id, entity]) => {
+        const line = lineOf(entity);
+        return line === '' ? [] : [[id, line] as const];
+      }),
+    );
+  }
+
+  private joinNames(names: readonly string[]): string {
+    return names
+      .map((name) => name.trim())
+      .filter((name) => name !== '')
+      .join(', ');
   }
 }

@@ -10,9 +10,9 @@ import type { BountyChannel } from './player-bounty-line.service';
 import { PlayerBountyLineService } from './player-bounty-line.service';
 
 /**
- * How long to wait for Discord's answer about the channel's guild. The reply
- * has to land inside Discord's ~3 second window and the REST client alone
- * waits far longer, so a slow answer is given up on early.
+ * How long to wait for Discord's answer about the channel's guild. It only
+ * adds a link, and the REST client alone waits far longer, so a slow answer is
+ * given up on early rather than keeping the user waiting.
  */
 const GUILD_LOOKUP_TIMEOUT_MS = 800;
 
