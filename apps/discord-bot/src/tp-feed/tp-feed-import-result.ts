@@ -22,7 +22,19 @@ export interface TpFeedImportFailure {
 }
 
 /**
+ * An import the feed ran without a real problem. `skipNotice` is set when it
+ * did nothing on purpose (a news post's competition was already imported, or
+ * has no registered teams yet): a one-line headline saying so, without the
+ * notification's link, which the formatter appends. A notification merged
+ * into an already-queued import gets none, so the skip is reported once.
+ */
+export interface TpFeedImportSuccess {
+  failed: false;
+  skipNotice?: string;
+}
+
+/**
  * What importing one notification's subject came to. Only real failures
  * are `failed` — an unfinished match at the start of a match is not one.
  */
-export type TpFeedImportResult = { failed: false } | TpFeedImportFailure;
+export type TpFeedImportResult = TpFeedImportSuccess | TpFeedImportFailure;

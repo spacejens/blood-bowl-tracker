@@ -131,6 +131,7 @@ describe('TpFeedListenerService', () => {
       allowedMentions: { parse: [] },
       flags: [MessageFlags.SuppressEmbeds],
     });
+    expect(discordClient.sendMessage).toHaveBeenCalledTimes(1);
     expect(react).toHaveBeenCalledWith(PROCESSED_REACTION);
   });
 
@@ -382,6 +383,105 @@ describe('TpFeedListenerService', () => {
       error,
     );
     expect(react).not.toHaveBeenCalled();
+  });
+
+  describe('when the import was skipped', () => {
+    const SKIP_NOTICE =
+      'TP import of competition s31 skipped. Already imported: nothing to do';
+    const SKIP_LINE = `${SKIP_NOTICE} — https://tp/c/news`;
+
+    beforeEach(() => {
+      parser.parse.mockReturnValue({
+        status: 'event',
+        event: { kind: 'competition-news', link: 'https://tp/c/news' },
+      });
+      formatter.format.mockReturnValue('Competition news posted');
+      formatter.formatImportSkipped.mockReturnValue(SKIP_LINE);
+      feedImport.enqueue.mockResolvedValue({
+        failed: false,
+        skipNotice: SKIP_NOTICE,
+      });
+    });
+
+    it('posts the skip line after the description, then reacts', async () => {
+      const react = vi.fn();
+      service.onModuleInit();
+
+      await registeredHandler()(message(SOURCE_CHANNEL, react));
+
+      expect(formatter.formatImportSkipped).toHaveBeenCalledExactlyOnceWith(
+        SKIP_NOTICE,
+        'https://tp/c/news',
+      );
+      expect(discordClient.sendMessage).toHaveBeenCalledTimes(2);
+      expect(discordClient.sendMessage).toHaveBeenNthCalledWith(
+        1,
+        DEBUG_CHANNEL,
+        expect.objectContaining({ content: 'Competition news posted' }),
+      );
+      expect(discordClient.sendMessage).toHaveBeenNthCalledWith(
+        2,
+        DEBUG_CHANNEL,
+        {
+          content: SKIP_LINE,
+          allowedMentions: { parse: [] },
+          flags: [MessageFlags.SuppressEmbeds],
+        },
+      );
+      expect(react).toHaveBeenCalledExactlyOnceWith(PROCESSED_REACTION);
+    });
+
+    it('posts the skip line of merged news posts once, and reacts to them all', async () => {
+      const firstReact = vi.fn();
+      const secondReact = vi.fn();
+      feedImport.enqueue
+        .mockResolvedValueOnce({ failed: false, skipNotice: SKIP_NOTICE })
+        .mockResolvedValueOnce({ failed: false });
+      service.onModuleInit();
+
+      await registeredHandler()(message(SOURCE_CHANNEL, firstReact));
+      await registeredHandler()(message(SOURCE_CHANNEL, secondReact));
+
+      expect(formatter.formatImportSkipped).toHaveBeenCalledTimes(1);
+      expect(discordClient.sendMessage).toHaveBeenCalledTimes(3);
+      expect(firstReact).toHaveBeenCalledExactlyOnceWith(PROCESSED_REACTION);
+      expect(secondReact).toHaveBeenCalledExactlyOnceWith(PROCESSED_REACTION);
+    });
+
+    it('does not react when posting the skip line failed', async () => {
+      const react = vi.fn();
+      const error = new Error('channel gone');
+      discordClient.sendMessage
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(error);
+      service.onModuleInit();
+
+      await registeredHandler()(message(SOURCE_CHANNEL, react));
+
+      expect(errorLog.logError).toHaveBeenCalledWith(
+        service['logger'],
+        `Failed to post TP feed message to channel ${DEBUG_CHANNEL}`,
+        error,
+      );
+      expect(react).not.toHaveBeenCalled();
+    });
+
+    it('still posts the skip line, and does not react, when the description post failed', async () => {
+      const react = vi.fn();
+      discordClient.sendMessage
+        .mockRejectedValueOnce(new Error('channel gone'))
+        .mockResolvedValueOnce(undefined);
+      service.onModuleInit();
+
+      await registeredHandler()(message(SOURCE_CHANNEL, react));
+
+      expect(discordClient.sendMessage).toHaveBeenNthCalledWith(
+        2,
+        DEBUG_CHANNEL,
+        expect.objectContaining({ content: SKIP_LINE }),
+      );
+      expect(react).not.toHaveBeenCalled();
+    });
   });
 
   it('logs and swallows a failure to post, and does not react', async () => {

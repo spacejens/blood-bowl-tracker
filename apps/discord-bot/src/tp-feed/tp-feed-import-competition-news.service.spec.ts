@@ -1,3 +1,5 @@
+import type { ImportResult } from '@blood-bowl-tracker/api-contract';
+import type { TpFetchCompetitionImportResult } from '@blood-bowl-tracker/import-tp-server';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import type { TpFeedEvent } from '@blood-bowl-tracker/parse-tp-feed';
 import type { TpPageClassification } from '@blood-bowl-tracker/tp-paths';
@@ -38,14 +40,49 @@ const COMPETITION_PAGE: TpPageClassification = {
   tournamentSlug: SLUG,
 };
 const ROSTER_PAGE: TpPageClassification = { kind: 'roster', rosterId: '999' };
-const OUTCOME = {
+const NOTHING_IMPORTED: ImportResult = {
+  success: true,
+  imported: 0,
+  errors: [],
+};
+const RESULT: TpFetchCompetitionImportResult = {
+  competition: { success: true, imported: 1, errors: [] },
+  teams: [],
+  participation: NOTHING_IMPORTED,
+  trophyAwards: NOTHING_IMPORTED,
+  extraTrophyAwards: NOTHING_IMPORTED,
+  sppAdjustments: NOTHING_IMPORTED,
+  era: 'Fourth era',
+};
+const OUTCOME: TpImportOutcome = {
   kind: 'competition',
   tournamentSlug: SLUG,
-} as TpImportOutcome;
+  result: RESULT,
+};
+const ALREADY_IMPORTED: TpImportOutcome = {
+  kind: 'competition',
+  tournamentSlug: SLUG,
+  result: {
+    ...RESULT,
+    competition: NOTHING_IMPORTED,
+    era: undefined,
+    skipped: 'already-imported',
+  },
+};
+const DEFERRED: TpImportOutcome = {
+  kind: 'competition',
+  tournamentSlug: SLUG,
+  result: {
+    ...RESULT,
+    competition: NOTHING_IMPORTED,
+    era: undefined,
+    skipped: 'deferred',
+  },
+};
 const COMPLETED: TpImportAssessment = {
   subject: 'competition',
   status: 'completed',
-  notes: [],
+  notes: ['Era: Fourth era'],
   rows: [],
   errors: [],
 };
@@ -151,5 +188,53 @@ describe('TpFeedImportService competition news', () => {
       page: { kind: 'competitionScores', tournamentSlug: SLUG },
     });
     expect(dispatch.dispatch).toHaveBeenNthCalledWith(3, NEW_COMPETITION);
+  });
+
+  it.each([
+    {
+      reason: 'already imported',
+      outcome: ALREADY_IMPORTED,
+      note: 'Already imported: nothing to do',
+    },
+    {
+      reason: 'deferred',
+      outcome: DEFERRED,
+      note: 'Deferred: no teams are registered yet',
+    },
+  ])(
+    'says a news post import was skipped as $reason',
+    async ({ outcome, note }) => {
+      dispatch.dispatch.mockResolvedValue(outcome);
+      failure.assess.mockReturnValue({
+        ...COMPLETED,
+        subject: `competition ${SLUG}`,
+        notes: [note],
+      });
+
+      await expect(service.enqueue(NEWS)).resolves.toEqual({
+        failed: false,
+        skipNotice: `TP import of competition ${SLUG} skipped. ${note}`,
+      });
+      expect(failure.assess).toHaveBeenCalledWith(outcome);
+    },
+  );
+
+  it('gives the skip notice of merged news posts only to the one that queued the import', async () => {
+    dispatch.dispatch.mockResolvedValue(ALREADY_IMPORTED);
+    failure.assess.mockReturnValue({
+      ...COMPLETED,
+      subject: `competition ${SLUG}`,
+      notes: ['Already imported: nothing to do'],
+    });
+
+    const one = service.enqueue(NEWS);
+    const two = service.enqueue({ ...NEWS });
+
+    await expect(one).resolves.toEqual({
+      failed: false,
+      skipNotice: `TP import of competition ${SLUG} skipped. Already imported: nothing to do`,
+    });
+    await expect(two).resolves.toEqual({ failed: false });
+    expect(dispatch.dispatch).toHaveBeenCalledTimes(1);
   });
 });

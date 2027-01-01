@@ -12,8 +12,8 @@ type MatchEndEvent = Extract<TpFeedEvent, { kind: 'match-end' }>;
 const MAX_MESSAGE_LENGTH = 2000;
 
 /**
- * Renders one parsed TP notification — or a failed import, or a TP
- * block/resume notice — as plain text: the human-readable interpretation
+ * Renders one parsed TP notification — or a failed or skipped import, or a
+ * TP block/resume notice — as plain text: the human-readable interpretation
  * this feature exists to let a maintainer eyeball. Pure formatting: no I/O;
  * its only collaborator, `ErrorListFitService`, is itself pure and
  * dependency-free, so specs may pass it real.
@@ -93,6 +93,11 @@ export class TpFeedFormatterService {
       return text;
     }
     return `${text.slice(0, MAX_MESSAGE_LENGTH - 1)}…`;
+  }
+
+  /** Renders an import that did nothing on purpose: why, then the link. */
+  formatImportSkipped(skipNotice: string, link: string): string {
+    return `${skipNotice} — ${link}`;
   }
 
   /** One side of a match, in the same form as the bot's reply rows. */

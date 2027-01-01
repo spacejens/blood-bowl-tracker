@@ -13,12 +13,14 @@ import type {
   TpImportTarget,
 } from '../tp-import/tp-import-dispatch.service';
 import { TpImportDispatchService } from '../tp-import/tp-import-dispatch.service';
+import type { TpImportAssessment } from '../tp-import/tp-import-failure.service';
 import { TpImportFailureService } from '../tp-import/tp-import-failure.service';
 import { TpImportShutdownService } from '../tp-import/tp-import-shutdown.service';
 import { TpFeedBlockNoticeService } from './tp-feed-block-notice.service';
 import type {
   TpFeedImportFailure,
   TpFeedImportResult,
+  TpFeedImportSuccess,
 } from './tp-feed-import-result';
 
 /**
@@ -66,9 +68,10 @@ export const TP_FEED_NOT_RUN_HEADLINE =
  * posts for one competition can too. While one is queued and has not yet
  * finished its import delay, a further one of the same kind for the same
  * tournament is not queued again; it shares the queued job's result, marked
- * `alreadyReported` when it is a failure, so the burst's failure is
- * reported once, by the notification that queued the job. A news post never
- * merges with a trophy announcement, and no other kind is merged.
+ * `alreadyReported` when it is a failure and without its `skipNotice` when
+ * the import was skipped, so the burst's failure or skip is reported once,
+ * by the notification that queued the job. A news post never merges with a
+ * trophy announcement, and no other kind is merged.
  *
  * When TP blocks requests (`TpBlockedError`, including `TpRateLimitedError`:
  * TP's 429 after scrape-tp's own pauses), the job waits until the
@@ -137,7 +140,9 @@ export class TpFeedImportService {
         : this.queuedMergeableJobs.get(mergeKey);
     if (queued !== undefined) {
       return queued.then((result) =>
-        result.failed ? { ...result, alreadyReported: true } : result,
+        result.failed
+          ? { ...result, alreadyReported: true }
+          : { failed: false },
       );
     }
     const job = this.tail.then(() => this.run(event, mergeKey));
@@ -286,7 +291,7 @@ export class TpFeedImportService {
       }
       const assessment = this.failure.assess(outcome);
       if (!this.failure.isRealFailure(assessment)) {
-        return { failed: false };
+        return this.succeeded(outcome, assessment);
       }
       const verdict =
         assessment.status === 'failed' ? 'failed' : 'completed with errors';
@@ -305,6 +310,23 @@ export class TpFeedImportService {
         cause: error,
       };
     }
+  }
+
+  /** A result without a real failure, saying so when the import was skipped. */
+  private succeeded(
+    outcome: TpImportOutcome,
+    assessment: TpImportAssessment,
+  ): TpFeedImportSuccess {
+    if (
+      outcome.kind !== 'competition' ||
+      outcome.result.skipped === undefined
+    ) {
+      return { failed: false };
+    }
+    return {
+      failed: false,
+      skipNotice: `TP import of ${assessment.subject} skipped. ${assessment.notes.join(' ')}`,
+    };
   }
 
   /**
