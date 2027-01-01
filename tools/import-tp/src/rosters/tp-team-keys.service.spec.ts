@@ -197,6 +197,22 @@ describe('TpTeamKeysService', () => {
     expect(errors).toEqual([]);
   });
 
+  it('reports no name clash when the names differ only by case', () => {
+    service.legacyIdsByUuid({
+      rosters: [
+        rosterEntry('220540', undefined, {
+          teamName: 'Beefcake Bullies',
+          coachTpId: 'coach-2',
+        }),
+        rosterEntry(UUID, '220540', { teamName: 'BEEFCAKE BULLIES' }),
+      ],
+      matches: [],
+      errors,
+    });
+
+    expect(errors).toEqual([]);
+  });
+
   it('reports no name clash when the old id has no numeric roster copy', () => {
     service.legacyIdsByUuid({
       rosters: [rosterEntry(UUID, '220540', { teamName: 'Elf Lords' })],
