@@ -20,6 +20,7 @@ import {
 import type {
   TrophyAwardRuleKind,
   TrophyAwardRuleMeasure,
+  TrophyRecipientKind,
 } from '@blood-bowl-tracker/domain-enums';
 import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
@@ -53,6 +54,14 @@ export interface TrophyHeader {
   awardRuleTieCutoff: number | null;
   awardRuleThreshold: number | null;
   awardRuleMeasure: TrophyAwardRuleMeasure | null;
+}
+
+/** A trophy in short: where it is awarded, who can win it, and what for. */
+export interface TrophySummary {
+  /** The competition group's name, or the league's for a league-scoped trophy. */
+  scopeName: string;
+  recipientKind: TrophyRecipientKind;
+  description: string | null;
 }
 
 /**
@@ -141,6 +150,35 @@ export class TrophiesQueriesService {
       .leftJoin(leagues, eq(leagues.id, trophies.leagueId))
       .where(eq(trophies.id, trophyId));
     return rows[0];
+  }
+
+  /**
+   * Summaries for a batch of trophies, keyed by trophy id. Both joins are
+   * outer because a trophy has exactly one of the two scopes, which is also
+   * why the scope name is never null. An empty id list returns an empty map
+   * without querying.
+   */
+  async getSummariesByIds(
+    trophyIds: number[],
+  ): Promise<Map<number, TrophySummary>> {
+    if (trophyIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({
+        id: trophies.id,
+        scopeName: sql<string>`coalesce(${competitionGroups.name}, ${leagues.name})`,
+        recipientKind: trophies.recipientKind,
+        description: trophies.description,
+      })
+      .from(trophies)
+      .leftJoin(
+        competitionGroups,
+        eq(competitionGroups.id, trophies.competitionGroupId),
+      )
+      .leftJoin(leagues, eq(leagues.id, trophies.leagueId))
+      .where(inArray(trophies.id, trophyIds));
+    return new Map(rows.map(({ id, ...summary }) => [id, summary]));
   }
 
   /**

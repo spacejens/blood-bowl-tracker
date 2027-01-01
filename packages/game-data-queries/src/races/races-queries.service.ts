@@ -3,6 +3,7 @@ import {
   and,
   asc,
   competitionTeams,
+  count,
   countDistinct,
   DB,
   desc,
@@ -78,6 +79,24 @@ export class RacesQueriesService {
       .from(races)
       .where(eq(races.id, id));
     return rows[0];
+  }
+
+  /**
+   * How many teams have ever picked each race of a batch, keyed by race id,
+   * in any league or era. The left join keeps races without teams, at zero.
+   * An empty id list returns an empty map without querying.
+   */
+  async getTeamCountsByIds(raceIds: number[]): Promise<Map<number, number>> {
+    if (raceIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({ id: races.id, teamCount: count(teams.id) })
+      .from(races)
+      .leftJoin(teams, eq(teams.raceId, races.id))
+      .where(inArray(races.id, raceIds))
+      .groupBy(races.id);
+    return new Map(rows.map(({ id, teamCount }) => [id, teamCount]));
   }
 
   searchByNamePrefix(

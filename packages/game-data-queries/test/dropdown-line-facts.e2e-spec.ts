@@ -2,11 +2,18 @@ import 'reflect-metadata';
 
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  coaches,
   competitionGroups,
   competitions,
   DB,
   eras,
   leagues,
+  positions,
+  positionsRaceEras,
+  raceEras,
+  races,
+  teams,
+  trophies,
 } from '@blood-bowl-tracker/db';
 import {
   closeTestDb,
@@ -19,7 +26,11 @@ import { CompetitionGroupsQueriesService } from '../src/competition-groups/compe
 import { CompetitionsQueriesService } from '../src/competitions/competitions-queries.service';
 import { ErasQueriesService } from '../src/eras/eras-queries.service';
 import { LeaguesQueriesService } from '../src/leagues/leagues-queries.service';
+import { PositionsQueriesService } from '../src/positions/positions-queries.service';
+import { RacesQueriesService } from '../src/races/races-queries.service';
 import { LikePatternService } from '../src/shared/like-pattern.service';
+import { MatchOutcomeCountsService } from '../src/shared/match-outcome-counts.service';
+import { TrophiesQueriesService } from '../src/trophies/trophies-queries.service';
 import { connectTestDb, insertOne } from './e2e-database';
 
 interface Dates {
@@ -38,6 +49,9 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
   let competitionGroupsQueries: CompetitionGroupsQueriesService;
   let erasQueries: ErasQueriesService;
   let leaguesQueries: LeaguesQueriesService;
+  let racesQueries: RacesQueriesService;
+  let positionsQueries: PositionsQueriesService;
+  let trophiesQueries: TrophiesQueriesService;
 
   beforeAll(async () => {
     db = await connectTestDb();
@@ -55,6 +69,10 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
         CompetitionGroupsQueriesService,
         ErasQueriesService,
         LeaguesQueriesService,
+        RacesQueriesService,
+        PositionsQueriesService,
+        TrophiesQueriesService,
+        MatchOutcomeCountsService,
         LikePatternService,
         { provide: DB, useValue: db },
       ],
@@ -63,6 +81,9 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
     competitionGroupsQueries = moduleRef.get(CompetitionGroupsQueriesService);
     erasQueries = moduleRef.get(ErasQueriesService);
     leaguesQueries = moduleRef.get(LeaguesQueriesService);
+    racesQueries = moduleRef.get(RacesQueriesService);
+    positionsQueries = moduleRef.get(PositionsQueriesService);
+    trophiesQueries = moduleRef.get(TrophiesQueriesService);
   });
 
   async function seedLeague(name: string): Promise<number> {
@@ -114,6 +135,34 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
         .returning(),
     );
     return competition.id;
+  }
+
+  async function seedRace(name: string): Promise<number> {
+    const race = await insertOne(db.insert(races).values({ name }).returning());
+    return race.id;
+  }
+
+  /** A position available to a race in each of the given race eras. */
+  async function seedPosition(
+    name: string,
+    raceEraIds: number[],
+  ): Promise<number> {
+    const position = await insertOne(
+      db.insert(positions).values({ name, isStarPlayer: false }).returning(),
+    );
+    for (const raceEraId of raceEraIds) {
+      await db
+        .insert(positionsRaceEras)
+        .values({ positionId: position.id, raceEraId });
+    }
+    return position.id;
+  }
+
+  async function seedRaceEra(raceId: number, eraId: number): Promise<number> {
+    const raceEra = await insertOne(
+      db.insert(raceEras).values({ raceId, eraId }).returning(),
+    );
+    return raceEra.id;
   }
 
   it('reads the league and dates of the requested competitions and eras', async () => {
@@ -229,6 +278,122 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
           },
         ],
         [emptyId, { eraCount: 0, competitionCount: 0, ...NOT_STARTED }],
+      ]),
+    );
+  });
+
+  it('counts the teams of each requested race, including none', async () => {
+    const coach = await insertOne(
+      db.insert(coaches).values({ name: 'Jens' }).returning(),
+    );
+    const orcId = await seedRace('Orc');
+    const dwarfId = await seedRace('Dwarf');
+    const otherId = await seedRace('Human');
+    await db.insert(teams).values(
+      [orcId, orcId, otherId].map((raceId, index) => ({
+        name: `Team ${index}`,
+        raceId,
+        coachId: coach.id,
+      })),
+    );
+
+    expect(await racesQueries.getTeamCountsByIds([orcId, dwarfId])).toEqual(
+      new Map([
+        [orcId, 2],
+        [dwarfId, 0],
+      ]),
+    );
+  });
+
+  it('names each race of a position once, sorted', async () => {
+    const leagueId = await seedLeague('Old World League');
+    const firstEraId = await seedEra(leagueId, '2015-01-01', '2018-12-31');
+    const secondEraId = await seedEra(leagueId, '2019-01-01', null);
+    const humanId = await seedRace('Human');
+    const dwarfId = await seedRace('Dwarf');
+    const humanFirst = await seedRaceEra(humanId, firstEraId);
+    const humanSecond = await seedRaceEra(humanId, secondEraId);
+    const dwarfSecond = await seedRaceEra(dwarfId, secondEraId);
+    const shared = await seedPosition('Blitzer', [
+      humanFirst,
+      humanSecond,
+      dwarfSecond,
+    ]);
+    const single = await seedPosition('Lineman', [humanFirst, humanSecond]);
+    const raceless = await seedPosition('Ghost', []);
+    await seedPosition('Runner', [dwarfSecond]);
+
+    expect(
+      await positionsQueries.getRaceNamesByIds([shared, single, raceless]),
+    ).toEqual(
+      new Map([
+        [shared, ['Dwarf', 'Human']],
+        [single, ['Human']],
+      ]),
+    );
+  });
+
+  it('summarizes group-scoped and league-scoped trophies', async () => {
+    const leagueId = await seedLeague('Old World League');
+    const groupId = await seedGroup(leagueId, 'Major');
+    const shared = {
+      awardRuleKind: 'manual' as const,
+      awardProcedure: 'Voted for by the coaches.',
+      sortOrder: 1,
+    };
+    const groupTrophy = await insertOne(
+      db
+        .insert(trophies)
+        .values({
+          ...shared,
+          name: 'Major Gold',
+          recipientKind: 'team',
+          description: 'Major season winner.',
+          competitionGroupId: groupId,
+        })
+        .returning(),
+    );
+    const leagueTrophy = await insertOne(
+      db
+        .insert(trophies)
+        .values({
+          ...shared,
+          name: 'Hall of Fame',
+          recipientKind: 'player',
+          leagueId,
+        })
+        .returning(),
+    );
+    await db.insert(trophies).values({
+      ...shared,
+      name: 'Not asked for',
+      recipientKind: 'player',
+      leagueId,
+    });
+
+    expect(
+      await trophiesQueries.getSummariesByIds([
+        groupTrophy.id,
+        leagueTrophy.id,
+      ]),
+    ).toEqual(
+      new Map([
+        [
+          groupTrophy.id,
+          {
+            scopeName: 'Major',
+            recipientKind: 'team',
+            description: 'Major season winner.',
+          },
+        ],
+        [
+          leagueTrophy.id,
+          {
+            scopeName: 'Old World League',
+            recipientKind: 'player',
+            description: null,
+          },
+        ],
       ]),
     );
   });
