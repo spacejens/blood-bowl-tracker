@@ -35,6 +35,7 @@ function stageInput(
         competitionType: 'season',
         firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
         lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+        competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
       },
     ],
     rulesSetsNeverHeal: [false],

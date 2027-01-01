@@ -36,6 +36,8 @@ function season(
     competitionType: 'season',
     firstPlayedAt: at('2024-02-01'),
     lastPlayedAt: at('2024-04-01'),
+    // Unless a case says otherwise, the team played to the competition's end.
+    competitionEndedAt: overrides.lastPlayedAt ?? at('2024-04-01'),
     ...overrides,
   };
 }
@@ -49,6 +51,7 @@ function cup(overrides: Partial<TeamCompetitionRow> = {}): TeamCompetitionRow {
 const AFTERWARDS = {
   firstPlayedAt: at('2024-05-01'),
   lastPlayedAt: at('2024-09-01'),
+  competitionEndedAt: at('2024-09-01'),
 };
 
 /** A player injured in his team's only competition, a season, who is not known to have left. */
@@ -380,6 +383,64 @@ describe('LastingInjuryProofService', () => {
     });
   });
 
+  describe('when his team was knocked out before the season ended', () => {
+    /** His team's last season match came before the injury. */
+    const KNOCKED_OUT = season({
+      lastPlayedAt: at('2024-02-15'),
+      competitionEndedAt: at('2024-04-01'),
+    });
+    /** A cup running alongside the season, where he was injured. */
+    const ALONGSIDE = cup({
+      competitionId: 51,
+      firstPlayedAt: at('2024-02-20'),
+      lastPlayedAt: at('2024-03-01'),
+      competitionEndedAt: at('2024-03-01'),
+    });
+    const LATER = cup({ competitionId: 52, ...AFTERWARDS });
+    const injuredInCup = [reduction({ competitionId: 51 })];
+
+    it('is uncertain when the team played on after the season ended', () => {
+      expect(
+        service.prove(
+          proofInput({
+            reductions: injuredInCup,
+            competitions: [KNOCKED_OUT, ALONGSIDE, LATER],
+          }),
+        ),
+      ).toBeUndefined();
+    });
+
+    it('is certain when the team played nothing after the season ended', () => {
+      expect(
+        service.prove(
+          proofInput({
+            reductions: injuredInCup,
+            competitions: [KNOCKED_OUT, ALONGSIDE],
+          }),
+        ),
+      ).toEqual(ONE_MA);
+    });
+
+    it('is certain when he left before the season ended', () => {
+      expect(
+        service.prove(
+          proofInput({
+            leftAt: at('2024-03-20'),
+            reductions: injuredInCup,
+            competitions: [
+              KNOCKED_OUT,
+              cup({
+                competitionId: 51,
+                firstPlayedAt: at('2024-02-20'),
+                lastPlayedAt: at('2024-04-20'),
+              }),
+            ],
+          }),
+        ),
+      ).toEqual(ONE_MA);
+    });
+  });
+
   describe('with a time that cannot be read', () => {
     it.each<[string, Partial<LastingInjuryInput>]>([
       [
@@ -391,6 +452,10 @@ describe('LastingInjuryProofService', () => {
       [
         "the season's end",
         { competitions: [season({ lastPlayedAt: UNREADABLE })] },
+      ],
+      [
+        'the end of the season as a whole',
+        { competitions: [season({ competitionEndedAt: UNREADABLE })] },
       ],
       [
         "a cup's end after a season",

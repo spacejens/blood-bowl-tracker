@@ -152,7 +152,11 @@ export class CandidateMatchQueriesService {
     }));
   }
 
-  /** Every competition each player's team era played a match in, with its type and the first and last such match. */
+  /**
+   * Every competition each player's team era played a match in, with its
+   * type, the first and last such match, and the competition's last match
+   * across all teams, which is later when the era stopped playing early.
+   */
   async teamCompetitions(
     tx: DbOrTx,
     players: PlayerTeamEra[],
@@ -180,6 +184,27 @@ export class CandidateMatchQueriesService {
         ),
       )
       .groupBy(matchTeams.teamEraId, matches.competitionId, competitions.type);
+    if (rows.length === 0) {
+      return [];
+    }
+    const ends = await tx
+      .select({
+        competitionId: matches.competitionId,
+        endedAt: max(matches.playedAt),
+      })
+      .from(matches)
+      .where(
+        and(
+          isPlayed(matches),
+          inArray(matches.competitionId, [
+            ...new Set(rows.map((row) => row.competitionId)),
+          ]),
+        ),
+      )
+      .groupBy(matches.competitionId);
+    const endedAt = new Map(
+      ends.map((end) => [end.competitionId, end.endedAt]),
+    );
     return players.flatMap((player) =>
       rows
         .filter((row) => row.teamEraId === player.teamEraId)
@@ -189,6 +214,9 @@ export class CandidateMatchQueriesService {
           competitionType: row.competitionType,
           firstPlayedAt: this.shapes.matchTime(row.firstPlayedAt),
           lastPlayedAt: this.shapes.matchTime(row.lastPlayedAt),
+          competitionEndedAt: this.shapes.matchTime(
+            endedAt.get(row.competitionId) ?? null,
+          ),
         })),
     );
   }

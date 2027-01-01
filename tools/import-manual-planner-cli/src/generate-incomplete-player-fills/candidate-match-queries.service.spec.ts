@@ -157,23 +157,29 @@ describe('CandidateMatchQueriesService', () => {
     );
   });
 
-  it('gives each player every competition his team era played, with its first and last match', async () => {
-    const { db, chains } = mockDb([
-      {
-        teamEraId: 21,
-        competitionId: 50,
-        competitionType: 'season' as const,
-        firstPlayedAt: at('2024-02-01T19:00:00Z'),
-        lastPlayedAt: at('2024-04-01T19:00:00Z'),
-      },
-      {
-        teamEraId: 22,
-        competitionId: 51,
-        competitionType: 'cup' as const,
-        firstPlayedAt: at('2024-05-01T19:00:00Z'),
-        lastPlayedAt: at('2024-05-01T19:00:00Z'),
-      },
-    ]);
+  it('gives each player every competition his team era played, with its matches and its end', async () => {
+    const { db, chains } = mockDb(
+      [
+        {
+          teamEraId: 21,
+          competitionId: 50,
+          competitionType: 'season' as const,
+          firstPlayedAt: at('2024-02-01T19:00:00Z'),
+          lastPlayedAt: at('2024-04-01T19:00:00Z'),
+        },
+        {
+          teamEraId: 22,
+          competitionId: 51,
+          competitionType: 'cup' as const,
+          firstPlayedAt: at('2024-05-01T19:00:00Z'),
+          lastPlayedAt: at('2024-05-01T19:00:00Z'),
+        },
+      ],
+      [
+        { competitionId: 50, endedAt: at('2024-04-20T19:00:00Z') },
+        { competitionId: 51, endedAt: at('2024-05-01T19:00:00Z') },
+      ],
+    );
 
     await expect(
       service.teamCompetitions(db, [
@@ -187,6 +193,7 @@ describe('CandidateMatchQueriesService', () => {
         competitionType: 'season' as const,
         firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
         lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
+        competitionEndedAt: new Date('2024-04-20T19:00:00.000Z'),
       },
       {
         playerId: 3,
@@ -194,6 +201,7 @@ describe('CandidateMatchQueriesService', () => {
         competitionType: 'season' as const,
         firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
         lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
+        competitionEndedAt: new Date('2024-04-20T19:00:00.000Z'),
       },
     ]);
 
@@ -204,6 +212,9 @@ describe('CandidateMatchQueriesService', () => {
       competitions.type,
     );
     expect(selectedFields(db, 0).competitionType).toBe(competitions.type);
+    // The end is that of the competition's last match, whoever played it.
+    expect(renderedWhere(defined(chains[1])).params).toEqual([50, 51]);
+    expect(chains[1]?.groupBy).toHaveBeenCalledWith(matches.competitionId);
   });
 
   it('reads no consequences without querying when given nothing to filter by', async () => {
@@ -274,17 +285,38 @@ describe('CandidateMatchQueriesService', () => {
       ).toBe(true);
     });
 
-    it('reads team-era competitions from played matches only', async () => {
-      const { db, chains } = mockDb([]);
+    it('reads team-era competitions and their ends from played matches only', async () => {
+      const { db, chains } = mockDb(
+        [
+          {
+            teamEraId: 21,
+            competitionId: 50,
+            competitionType: 'season' as const,
+            firstPlayedAt: at('2024-02-01T19:00:00Z'),
+            lastPlayedAt: at('2024-04-01T19:00:00Z'),
+          },
+        ],
+        [{ competitionId: 50, endedAt: at('2024-04-01T19:00:00Z') }],
+      );
 
       await service.teamCompetitions(db, [{ playerId: 1, teamEraId: 21 }]);
 
-      expect(
-        containsCondition(
-          firstCallArg(defined(chains[0]).where),
-          isPlayed(matches),
-        ),
-      ).toBe(true);
+      expect(chains).toHaveLength(2);
+      for (const chain of chains) {
+        expect(
+          containsCondition(firstCallArg(chain.where), isPlayed(matches)),
+        ).toBe(true);
+      }
+    });
+
+    it('reads no competition ends when the team eras played nothing', async () => {
+      const { db, chains } = mockDb([]);
+
+      await expect(
+        service.teamCompetitions(db, [{ playerId: 1, teamEraId: 21 }]),
+      ).resolves.toEqual([]);
+
+      expect(chains).toHaveLength(1);
     });
   });
 });

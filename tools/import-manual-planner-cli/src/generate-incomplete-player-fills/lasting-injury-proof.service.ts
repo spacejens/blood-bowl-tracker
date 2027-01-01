@@ -10,7 +10,10 @@ import type {
 export interface LastingInjuryInput {
   /** The player's stat-reduction match events. */
   reductions: readonly StatReductionEventRow[];
-  /** Every competition his team era played in, with its first and last match. */
+  /**
+   * Every competition his team era played in, with the era's first and last
+   * match in it and the competition's last match across all teams.
+   */
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
@@ -22,7 +25,7 @@ export interface LastingInjuryInput {
 interface Departure {
   leftAt: Date | undefined;
   reducedAt: readonly number[];
-  /** When the first season to end after his injury ended. */
+  /** When the first season of his era to end after his injury ended. */
   seasonEnd: number;
   /** The competitions his team era played on in after that. */
   onward: readonly TeamCompetitionRow[];
@@ -42,10 +45,13 @@ interface Departure {
  * - or no season of his team era ended at or after the earliest of them;
  * - or his team era played no other competition after the first such season
  *   ended, which counts one that overlapped the season and ran past it;
- * - or he left before he could carry on: no later than that season's last
- *   match, or before the first match of every competition played on in. One
- *   that overlapped the season had already started, so then only the former
- *   will do.
+ * - or he left before he could carry on: no later than that season ended,
+ *   or before the first match of every competition played on in. One that
+ *   overlapped the season had already started, so then only the former will
+ *   do.
+ *
+ * A season ends with its last match across all teams, so a team knocked out
+ * early has its season end later than its own last match in it.
  *
  * A time that cannot be read makes the proofs that read it fail.
  *
@@ -78,7 +84,7 @@ export class LastingInjuryProofService {
     const reducedAt = reductions.map((row) => row.playedAt.getTime());
     const seasonEnds = competitions
       .filter((row) => row.competitionType === 'season')
-      .map((row) => row.lastPlayedAt.getTime());
+      .map((row) => row.competitionEndedAt.getTime());
     if ([...reducedAt, ...seasonEnds].some((time) => Number.isNaN(time))) {
       return false;
     }

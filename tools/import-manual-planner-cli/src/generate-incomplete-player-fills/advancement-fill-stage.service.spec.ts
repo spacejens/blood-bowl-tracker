@@ -71,6 +71,7 @@ const PLAYED: TeamCompetitionRow = {
   competitionType: 'season',
   firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
   lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+  competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
 };
 
 /** `stageInput()` for a player whose one reduction certainly lasts. */
@@ -451,6 +452,7 @@ describe('AdvancementFillStageService', () => {
                 competitionType: 'season',
                 firstPlayedAt: new Date('2024-04-15T19:00:00+00:00'),
                 lastPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+                competitionEndedAt: new Date('2024-05-01T19:00:00+00:00'),
               },
             ],
           }),
@@ -477,6 +479,7 @@ describe('AdvancementFillStageService', () => {
               competitionId: 51,
               firstPlayedAt: new Date('2024-04-15T19:00:00+00:00'),
               lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
+              competitionEndedAt: new Date('2024-06-01T19:00:00+00:00'),
             },
           ],
         }),
@@ -502,6 +505,7 @@ describe('AdvancementFillStageService', () => {
               competitionId: 51,
               firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
               lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
+              competitionEndedAt: new Date('2024-06-01T19:00:00+00:00'),
             },
           ],
         }),
@@ -534,6 +538,7 @@ describe('AdvancementFillStageService', () => {
                 competitionId: 51,
                 firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
                 lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
+                competitionEndedAt: new Date('2024-06-01T19:00:00+00:00'),
               },
             ],
           }),

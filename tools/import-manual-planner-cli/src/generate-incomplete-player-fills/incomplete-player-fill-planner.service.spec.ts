@@ -626,6 +626,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+      competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     advancementStage.decide.mockReturnValue({ entry: STAGED });
     const ownCost = {
@@ -739,6 +740,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+      competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     injuryStage.decide.mockReturnValue({ entry: STAGED });
 

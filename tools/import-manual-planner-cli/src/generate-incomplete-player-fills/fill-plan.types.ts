@@ -377,13 +377,17 @@ export interface StatReductionEventRow {
   playedAt: Date;
 }
 
-/** A competition a candidate's team era played in, with its type and its first and last match. */
+/** A competition a candidate's team era played in, with its type, the era's first and last match in it, and its end. */
 export interface TeamCompetitionRow {
   playerId: number;
   competitionId: number;
   competitionType: CompetitionType;
+  /** The team era's first match in it. */
   firstPlayedAt: Date;
+  /** The team era's last match in it. */
   lastPlayedAt: Date;
+  /** The competition's last match, whichever teams played it. */
+  competitionEndedAt: Date;
 }
 
 /** The earliest match recording a candidate's death. */
