@@ -9,10 +9,7 @@ export { ChannelSetupCheckService } from './channel-setup-check.service';
 export { CommandDeferralService } from './command-deferral.service';
 export type { ComponentHandlerOptions } from './component-handler';
 export { DiscordClientModule } from './discord-client.module';
-export type {
-  MessageHandler,
-  SlashCommandDefinition,
-} from './discord-client.service';
+export type { MessageHandler } from './discord-client.service';
 export {
   ADMIN_COMMAND_ROLE_ID,
   DEBUG_COMMAND_ROLE_ID,
@@ -31,4 +28,5 @@ export type {
 } from './interaction-reply-shape.service';
 export { MemberRoleAccessService } from './member-role-access.service';
 export { ReplyProgressService } from './reply-progress.service';
+export type { SlashCommandDefinition } from './slash-command-definition';
 export { UserDisplayNameService } from './user-display-name.service';

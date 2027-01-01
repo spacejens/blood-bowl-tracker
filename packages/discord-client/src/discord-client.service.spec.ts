@@ -17,6 +17,8 @@ import {
   Routes,
 } from 'discord.js';
 
+import { AutoDeferralService } from './auto-deferral.service';
+import { inTimeAutoDeferral } from './auto-deferral.test-helpers';
 import { ChannelPostPermissionService } from './channel-post-permission.service';
 import { CommandDeferralService } from './command-deferral.service';
 import type { DiscordJsMocks } from './discord-js-mock.test-helpers';
@@ -90,6 +92,7 @@ describe('DiscordClientService', () => {
         InteractionReplyShapeService,
         ShareButtonService,
         ChannelPostPermissionService,
+        { provide: AutoDeferralService, useValue: inTimeAutoDeferral() },
         {
           provide: CommandDeferralService,
           useValue: mock<CommandDeferralService>(),
