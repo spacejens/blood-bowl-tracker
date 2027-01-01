@@ -415,6 +415,8 @@ query per kind of entity. Drill-down dropdowns look it up only for the options
 they render; the Season MVP vote looks it up for every candidate, on all pages.
 It is cut to 100 characters like the label. A coach's line is shortened in its
 team name instead, and a competition's, competition group's or era's in its
-league name, so that the counts and dates stay visible. `ScopeOptionLinesService`
-words the lines of those three kinds and of leagues. A kind of entity without a
-lookup in `EntityOptionDescriptionsService` has no second line.
+league name, so that the counts and dates stay visible.
+`ScopeOptionLinesService` words the lines of those three kinds and of leagues,
+and `CatalogOptionLinesService` those of races, positions and trophies. A kind
+of entity without a lookup in `EntityOptionDescriptionsService` has no second
+line.

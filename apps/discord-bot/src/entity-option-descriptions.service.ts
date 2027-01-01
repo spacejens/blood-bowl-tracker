@@ -8,6 +8,7 @@ import {
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Injectable, Logger } from '@nestjs/common';
 
+import { CatalogOptionLinesService } from './catalog-option-lines.service';
 import {
   ComponentTextService,
   MAX_OPTION_TEXT_LENGTH,
@@ -21,8 +22,11 @@ import {
   ERA_BUTTON_CUSTOM_ID_PREFIX,
   LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  POSITION_BUTTON_CUSTOM_ID_PREFIX,
+  RACE_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
+  TROPHY_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
 import { ScopeOptionLinesService } from './scope-option-lines.service';
 import { DateRangeFormatterService } from './shared/date-range-formatter.service';
@@ -55,7 +59,8 @@ type LineLookup = (entityIds: number[]) => Promise<Map<number, string>>;
  * The second line of dropdown options, which tells apart entities of the same
  * name. The one source of it for every dropdown that offers entities;
  * `ScopeOptionLinesService` words the lines of competitions, competition
- * groups, eras and leagues.
+ * groups, eras and leagues, and `CatalogOptionLinesService` those of races,
+ * positions and trophies.
  * To give another kind of entity a second line, add its lookup to `lookups`.
  *
  * One batch query per kind. The line is extra context, so a lookup that times
@@ -86,6 +91,15 @@ export class EntityOptionDescriptionsService {
         LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
         (ids) => this.scopeLines.leagueLines(ids),
       ],
+      [RACE_BUTTON_CUSTOM_ID_PREFIX, (ids) => this.catalogLines.raceLines(ids)],
+      [
+        POSITION_BUTTON_CUSTOM_ID_PREFIX,
+        (ids) => this.catalogLines.positionLines(ids),
+      ],
+      [
+        TROPHY_BUTTON_CUSTOM_ID_PREFIX,
+        (ids) => this.catalogLines.trophyLines(ids),
+      ],
     ]);
 
   constructor(
@@ -95,6 +109,7 @@ export class EntityOptionDescriptionsService {
     private readonly teamRaceCoachNames: TeamRaceCoachNamesService,
     private readonly coachTeamSummaries: CoachTeamSummariesService,
     private readonly scopeLines: ScopeOptionLinesService,
+    private readonly catalogLines: CatalogOptionLinesService,
     private readonly dateRanges: DateRangeFormatterService,
     private readonly numbers: NumberFormatterService,
     private readonly componentText: ComponentTextService,

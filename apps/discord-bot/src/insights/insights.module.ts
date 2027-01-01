@@ -35,6 +35,7 @@ import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
 
+import { CatalogOptionLinesService } from '../catalog-option-lines.service';
 import { ComponentTextService } from '../component-text.service';
 import { DatabaseTimeoutService } from '../database-timeout.service';
 import { PlayerKillerInfoFormatterService } from '../deepdive/facts/player-killer-info-formatter.service';
@@ -130,6 +131,7 @@ const GAME_DATA_MODULES = [
     EntityComponentsService,
     EntityOptionDescriptionsService,
     ScopeOptionLinesService,
+    CatalogOptionLinesService,
     ErrorLogService,
     PlayerRowButtonService,
     PlayerKillerInfoFormatterService,

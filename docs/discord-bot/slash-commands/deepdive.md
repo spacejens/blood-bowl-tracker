@@ -168,7 +168,7 @@ description ends with a note counting the ones left without a link — the cap
 is visible rather than silent. See
 `apps/discord-bot/src/entity-components.service.ts`.
 
-In a dropdown, some kinds of entries also have a second line:
+In a dropdown, entries also have a second line, depending on their kind:
 
 - **Player:** position, team, era and coach, such as "Blitzer, Reikland
   Reavers, 2026, Jens".
@@ -192,6 +192,15 @@ In a dropdown, some kinds of entries also have a second line:
   the number of eras and competitions, such as "2019–2026, 3 eras, 40
   competitions". The years end with "present" while an era has no end date, and
   are left out when the league has no eras.
+- **Race:** the number of teams that have ever played it, in any league or era:
+  "14 teams", "1 team" or "No teams".
+- **Position:** the races it belongs to, such as "Dwarf", or "Dwarf, Human" for
+  several. A position without a race has no second line.
+- **Trophy:** the competition group, or the league for a trophy awarded across
+  it, whether a team or a player wins it, and its description, such as "Major
+  League, player trophy: Voted by all coaches." A long line loses the end of
+  its description. A trophy without a description ends after the recipient:
+  "Major League, player trophy".
 
 If looking these up fails or takes too long, the dropdown is shown without them.
 
