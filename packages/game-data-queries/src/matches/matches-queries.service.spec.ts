@@ -1,5 +1,5 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { DB, isPlayed, isUpcoming, matches } from '@blood-bowl-tracker/db';
+import { DB, isPlayed, isUpcoming, matches, or } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   containsCondition,
@@ -9,6 +9,7 @@ import {
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -269,6 +270,105 @@ describe('MatchesQueriesService', () => {
         planned: 0,
       });
     });
+  });
+
+  describe('countByStatus', () => {
+    it('splits the matches into planned, scheduled and played', async () => {
+      const { db } = await build([{ total: 1240, scheduled: 4, played: 1230 }]);
+
+      await expect(service.countByStatus(FACT_SCOPE_ALL_TIME)).resolves.toEqual(
+        { planned: 6, scheduled: 4, played: 1230 },
+      );
+
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['total', 'scheduled', 'played']);
+      // Counting a column skips the matches where it is null.
+      const selection = firstCallArg(db.select) as {
+        scheduled: unknown;
+        played: unknown;
+      };
+      expect(extractJoinColumns(selection.scheduled)).toEqual([
+        'matches.scheduled_at',
+      ]);
+      expect(extractJoinColumns(selection.played)).toEqual([
+        'matches.played_at',
+      ]);
+    });
+
+    it('returns zeros without any matches', async () => {
+      await build([{ total: 0, scheduled: 0, played: 0 }]);
+
+      await expect(service.countByStatus(FACT_SCOPE_ALL_TIME)).resolves.toEqual(
+        { planned: 0, scheduled: 0, played: 0 },
+      );
+    });
+
+    it('reaches the era and league through the competition', async () => {
+      const { chains } = await build([{ total: 3, scheduled: 1, played: 1 }]);
+
+      await service.countByStatus({ leagueId: 9 });
+
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'competitions.id',
+        'matches.competition_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+    });
+
+    it.each([
+      {
+        name: 'all time',
+        scope: FACT_SCOPE_ALL_TIME,
+        values: [],
+        scopeColumns: [],
+      },
+      {
+        name: 'a league',
+        scope: { leagueId: 9 },
+        values: [9],
+        scopeColumns: ['eras.league_id'],
+      },
+      {
+        name: 'an era',
+        scope: { eraId: 5 },
+        values: [5],
+        scopeColumns: ['competitions.era_id'],
+      },
+      {
+        name: 'a competition',
+        scope: { competitionId: 7 },
+        values: [7],
+        scopeColumns: ['matches.competition_id'],
+      },
+    ])(
+      'counts played and upcoming matches for $name',
+      async ({ scope, values, scopeColumns }) => {
+        const { chains } = await build([{ total: 3, scheduled: 1, played: 1 }]);
+
+        await service.countByStatus(scope);
+
+        const where = firstCallArg(defined(chains[0]).where);
+        expect(
+          containsCondition(
+            where,
+            defined(or(isPlayed(matches), isUpcoming(matches))),
+          ),
+        ).toBe(true);
+        expect(extractAllFilterValues(where)).toEqual(values);
+        // The status condition reads played_at twice and removed once.
+        expect(extractJoinColumns(where)).toEqual([
+          'matches.played_at',
+          'matches.played_at',
+          'matches.removed',
+          ...scopeColumns,
+        ]);
+      },
+    );
   });
 
   describe('listExternalIds', () => {

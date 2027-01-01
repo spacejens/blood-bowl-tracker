@@ -215,7 +215,8 @@ export interface PlanMatchOptions {
 
 /**
  * One match that is not yet played: no played time, no winner, and a
- * `match_teams` row at score 0 per team era. Returns the match id.
+ * `match_teams` row at score 0 per team era (none when `teamEraIds` is
+ * empty). Returns the match id.
  */
 export async function planMatch(
   db: Db,
@@ -232,11 +233,13 @@ export async function planMatch(
       })
       .returning(),
   );
-  await db.insert(matchTeams).values(
-    options.teamEraIds.map((teamEraId) => ({
-      matchId: match.id,
-      teamEraId,
-    })),
-  );
+  if (options.teamEraIds.length > 0) {
+    await db.insert(matchTeams).values(
+      options.teamEraIds.map((teamEraId) => ({
+        matchId: match.id,
+        teamEraId,
+      })),
+    );
+  }
   return match.id;
 }

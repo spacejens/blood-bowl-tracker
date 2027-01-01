@@ -1,6 +1,7 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
   and,
+  competitions,
   count,
   countDistinct,
   DB,
@@ -13,12 +14,23 @@ import {
   matchEvents,
   matchExternalIds,
   matchTeams,
+  or,
   teamEras,
 } from '@blood-bowl-tracker/db';
+import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
+
+/** Matches split by how far they have come. No match is in two of these. */
+export interface MatchStatusCounts {
+  /** Not played, and without a scheduled time. */
+  planned: number;
+  /** Not played, but with a scheduled time, which may have passed. */
+  scheduled: number;
+  played: number;
+}
 
 /**
  * Read-only match and match-event counts for the Discord bot's stats summary
@@ -28,6 +40,43 @@ import { countRows } from '../shared/count-all';
 @Injectable()
 export class MatchesQueriesService {
   constructor(@Inject(DB) private readonly db: Db) {}
+
+  /**
+   * Every match in the scope, split by status. A match its source removed
+   * before it was played is left out. The era and league are read from the
+   * match's competition rather than its teams (which is what
+   * `MatchScopeFilterService` narrows an era on), so a match with no teams
+   * linked yet is counted too.
+   */
+  async countByStatus(
+    scope: Pick<FactScope, 'leagueId' | 'eraId' | 'competitionId'>,
+  ): Promise<MatchStatusCounts> {
+    const rows = await this.db
+      .select({
+        total: count(),
+        scheduled: count(matches.scheduledAt),
+        played: count(matches.playedAt),
+      })
+      .from(matches)
+      .innerJoin(competitions, eq(competitions.id, matches.competitionId))
+      .innerJoin(eras, eq(eras.id, competitions.eraId))
+      .where(
+        and(
+          or(isPlayed(matches), isUpcoming(matches)),
+          scope.leagueId === undefined
+            ? undefined
+            : eq(eras.leagueId, scope.leagueId),
+          scope.eraId === undefined
+            ? undefined
+            : eq(competitions.eraId, scope.eraId),
+          scope.competitionId === undefined
+            ? undefined
+            : eq(matches.competitionId, scope.competitionId),
+        ),
+      );
+    const { total, scheduled, played } = aggregateRow(rows);
+    return { planned: total - scheduled - played, scheduled, played };
+  }
 
   async countAll(): Promise<number> {
     const rows = await this.db
