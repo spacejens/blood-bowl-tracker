@@ -29,7 +29,7 @@ export interface ResolveExistingByExternalIdsOptions {
   db: DbOrTx;
   externalIdTable: PgTable;
   ownerIdColumn: NumberIdColumn;
-  /** The join table's column saying which external system an id comes from. */
+  /** The join table's column holding the external system's id (a number). */
   externalSystemIdColumn: NumberIdColumn;
   /** The join table's column holding the entity's identifier within that system. */
   externalIdColumn: StringIdColumn;
