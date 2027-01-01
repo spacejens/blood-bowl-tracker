@@ -103,7 +103,7 @@ describe('TpTeamUpsertService', () => {
       ],
       externalIds: [
         { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
-        { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+        { externalSystemId: NAME_SYSTEM_ID, externalId: 'da boyz' },
       ],
     });
   });
@@ -122,7 +122,7 @@ describe('TpTeamUpsertService', () => {
             externalId: 'bdc37d92-e867-4968-b3aa-ced1ff984414',
           },
           { externalSystemId: TP_SYSTEM_ID, externalId: '220540' },
-          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'da boyz' },
         ],
       }),
     );
@@ -168,7 +168,7 @@ describe('TpTeamUpsertService', () => {
       expect.objectContaining({
         externalIds: [
           { externalSystemId: TP_SYSTEM_ID, externalId: UUID },
-          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'da boyz' },
         ],
       }),
     );
@@ -194,7 +194,7 @@ describe('TpTeamUpsertService', () => {
       expect.objectContaining({
         externalIds: [
           { externalSystemId: TP_SYSTEM_ID, externalId: '163386' },
-          { externalSystemId: NAME_SYSTEM_ID, externalId: 'Da Boyz' },
+          { externalSystemId: NAME_SYSTEM_ID, externalId: 'da boyz' },
         ],
       }),
     );

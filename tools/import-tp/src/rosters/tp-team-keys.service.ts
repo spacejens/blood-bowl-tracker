@@ -1,5 +1,8 @@
 import type { ImportError } from '@blood-bowl-tracker/import';
-import { ImportResultService } from '@blood-bowl-tracker/import';
+import {
+  ImportResultService,
+  NameExternalIdService,
+} from '@blood-bowl-tracker/import';
 import type { TpMatch, TpTeamIds } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
@@ -24,7 +27,10 @@ export interface TpTeamKeySources {
 
 /** The team names and coach ids every roster copy of one id shows. */
 interface CopyIdentity {
+  /** As written, for the message. */
   names: Set<string>;
+  /** As team Name ids, for comparing the way teams are matched by name. */
+  nameKeys: Set<string>;
   coaches: Set<string>;
 }
 
@@ -41,15 +47,16 @@ export class TpTeamKeysService {
   constructor(
     private readonly ids: TpIdShapeService,
     private readonly importResults: ImportResultService,
+    private readonly nameExternalId: NameExternalIdService,
   ) {}
 
   /**
    * Each UUID's old numeric id (TpIdShapeService's `legacyIdsByUuid`). One
    * error is reported per old id that more than one UUID maps to, and per
    * UUID whose old id is also a numeric roster copy in the run sharing
-   * neither a team name nor a coach with the UUID's copies (a team merely
-   * renamed, or with a new coach, is the same team). Either way, the teams
-   * are still imported as one.
+   * neither a team name (ignoring case) nor a coach with the UUID's copies
+   * (a team merely renamed, or with a new coach, is the same team). Either
+   * way, the teams are still imported as one.
    */
   legacyIdsByUuid({
     rosters,
@@ -108,9 +115,11 @@ export class TpTeamKeysService {
     for (const { roster } of rosters) {
       const known = copiesById.get(roster.id) ?? {
         names: new Set<string>(),
+        nameKeys: new Set<string>(),
         coaches: new Set<string>(),
       };
       known.names.add(roster.teamName);
+      known.nameKeys.add(this.nameExternalId.forTeam(roster.teamName));
       known.coaches.add(roster.coachTpId);
       copiesById.set(roster.id, known);
     }
@@ -121,7 +130,7 @@ export class TpTeamKeysService {
         continue;
       }
       if (
-        !uuidCopies.names.isDisjointFrom(oldCopies.names) ||
+        !uuidCopies.nameKeys.isDisjointFrom(oldCopies.nameKeys) ||
         !uuidCopies.coaches.isDisjointFrom(oldCopies.coaches)
       ) {
         continue;

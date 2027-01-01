@@ -65,7 +65,7 @@ players, lastMatchFinishedAt }`:
   given a UUID, and never read from a file name that starts with a UUID.
   Used as a second TP external id for the team, unless the call gives
   `legacyTpId` (see [Teams](#teams)).
-- `teamName` — the team's registered name, used as a Name external id for teams.
+- `teamName` — the team's registered name, used in lower case as a Name external id for teams.
 - `teamRaceCode` — extracted from the `teamRace` field (which carries a
   rule-set-looking suffix like `"Dwarf"` or `"Snotling_BB2025"`). Team import
   resolves each team's race server-side, by this code, against whatever
@@ -181,11 +181,11 @@ the same run.
 ## Teams
 
 Teams are keyed by roster `id` and `teamName`
-(one TP and one Name external id), plus an old numeric id as a second TP
-external id for a team whose `id` is a UUID: `tpRosters.import`'s
-`legacyTpId` when the call gives it (the bulk import's run-wide old id),
-else `legacyId` when present; and every `aliasTpIds` entry the call gives,
-whatever the shape of `id`. The team era gets only the ids belonging to its
+(one TP and one Name external id, the latter in lower case), plus an old
+numeric id as a second TP external id for a team whose `id` is a UUID:
+`tpRosters.import`'s `legacyTpId` when the call gives it (the bulk import's
+run-wide old id), else `legacyId` when present; and every `aliasTpIds` entry
+the call gives, whatever the shape of `id`. The team era gets only the ids belonging to its
 era: the roster's own ids plus `eraAliasTpIds`. Their race resolves server-side, by
 `teamRaceCode`; a team whose race cannot be resolved is recorded as an error
 and skipped. Their coach is upserted server-side, from `coachTpId` and

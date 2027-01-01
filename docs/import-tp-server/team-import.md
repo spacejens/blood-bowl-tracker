@@ -50,9 +50,11 @@ The team's coach need not exist yet. It is upserted from the roster's own
 coach: its TP coach id (`player.applicationUserId`) and name
 (`player.userNameToShow`), keyed by both the TP id and the Name system. An
 unknown coach is created under the roster's name; a known one keeps its stored
-name. The team's own name is likewise set only when the team is created. TP's
-roster carries no NAF number, so a coach created
-live has none until a later bulk import (`tools/import-tp`) or a curated
+name. The team's own name is likewise set only when the team is created, and a
+name in all capitals is then stored with each word capitalised (see
+[imports](../api/imports.md#upserts-overlay-they-do-not-replace)). TP's roster
+carries no NAF number, so a coach created live has none until a later bulk
+import (`tools/import-tp`) or a curated
 [import-manual](../import-manual/index.md) batch adds it.
 
 A missing race or a failed coach upsert skips the team, and a missing

@@ -10,6 +10,7 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { TeamNameCasingService } from './team-name-casing.service';
 import { TeamsService } from './teams.service';
 
 describe('TeamsService lookups', () => {
@@ -21,7 +22,11 @@ describe('TeamsService lookups', () => {
   }> {
     const { db, chains } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(TeamsService);
     return { db, chains };

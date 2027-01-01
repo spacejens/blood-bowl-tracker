@@ -92,6 +92,14 @@ importer therefore cannot replace a curated name with the source's raw one,
 not even briefly, while a fresh database still gets the source's name on
 create.
 
+A new team's name is the one exception to taking the source's name as it is:
+when it is written entirely in capitals, each word is capitalised instead
+("LORDS OF THE PIT" is stored as "Lords Of The Pit"). Any other name is stored
+as written, and so is every name from an upsert that asks to rename. An
+acronym cannot be told from a word, so "SKF STARS" becomes "Skf Stars" until a
+curated batch corrects it. The rule is `TeamNameCasingService` in
+`packages/game-data`.
+
 Match events are a partial exception to "an upsert writes only the fields the
 payload actually contains": `matchId` is always required, but it identifies
 which match the event belongs to rather than describing the event itself, so

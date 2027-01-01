@@ -1,5 +1,8 @@
 import type { ImportError } from '@blood-bowl-tracker/import';
-import { ImportResultService } from '@blood-bowl-tracker/import';
+import {
+  ImportResultService,
+  NameExternalIdService,
+} from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
@@ -43,6 +46,7 @@ describe('TpTeamKeysService', () => {
         // Pure and dependency-free (CLAUDE.md carve-out).
         TpIdShapeService,
         ImportResultService,
+        NameExternalIdService,
       ],
     }).compile();
     service = moduleRef.get(TpTeamKeysService);
@@ -189,6 +193,22 @@ describe('TpTeamKeysService', () => {
         rosterEntry('220540', undefined, { teamName: 'Da Boyz' }),
         rosterEntry(UUID, '220540', { teamName: 'Da Boyz' }),
         rosterEntry(UUID, undefined, { teamName: 'Da Boyz Reborn' }),
+      ],
+      matches: [],
+      errors,
+    });
+
+    expect(errors).toEqual([]);
+  });
+
+  it('reports no name clash when the names differ only by case', () => {
+    service.legacyIdsByUuid({
+      rosters: [
+        rosterEntry('220540', undefined, {
+          teamName: 'Beefcake Bullies',
+          coachTpId: 'coach-2',
+        }),
+        rosterEntry(UUID, '220540', { teamName: 'BEEFCAKE BULLIES' }),
       ],
       matches: [],
       errors,

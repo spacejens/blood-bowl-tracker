@@ -1,11 +1,13 @@
 # Teams section
 
-`teams` entries curate teams. Each entry is `{ name, race?, coach?, eras?,
-externalIds }`. `race`, `coach` and each `eras` item are external-id pairs
-pointing at the target (see [Data file format](data-file-format.md));
-`externalIds` is how the team is matched. The name is curated: it renames an
-existing team, and the source importers set a team's name only when they
-create it.
+`teams` entries curate teams. Each entry is
+`{ name, race?, coach?, eras?, externalIds }`. `race`, `coach` and each `eras`
+item are external-id pairs pointing at the target (see
+[Data file format](data-file-format.md)); `externalIds` is how the team is
+matched. A `Name` id is lower-cased before it is sent, as the source
+importers' team Name ids are, so any casing matches the same team. The name is
+curated: it renames an existing team, and the source importers set a team's
+name only when they create it.
 
 The era sync is additive: an entry's `eras` are added to the team's
 eras, and an omitted list leaves them alone.
