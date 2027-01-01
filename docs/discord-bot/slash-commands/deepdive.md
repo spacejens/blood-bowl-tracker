@@ -177,8 +177,9 @@ In a dropdown, some kinds of entries also have a second line:
 - **Team:** race and coach, such as "Orc, Jens".
 - **Coach:** the team that played most recently, how many other teams the coach
   has, and the years of the coach's first and last played match, such as
-  "Reikland Reavers + 3 more, 2019–2026". The years are left out for a coach who
-  has not played, and a coach without a team has no second line.
+  "Reikland Reavers + 3 more, 2019–2026". For a coach who has not played, the
+  line names one of the teams, without years: "Reikland Reavers + 3 more". A
+  coach without a team has no second line.
 
 If looking these up fails or takes too long, the dropdown is shown without them.
 
