@@ -2,12 +2,14 @@ import type { Db } from '@blood-bowl-tracker/db';
 import { DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
+  extractAllFilterValues,
   extractFilterValues,
   extractJoinColumns,
   firstCallArg,
   mockDb,
   sqlText,
 } from '@blood-bowl-tracker/db/test-helpers';
+import { FACT_SCOPE_ALL_TIME } from '@blood-bowl-tracker/game-data';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
@@ -924,5 +926,92 @@ describe('TrophyAwardsQueriesService', () => {
 
       await expect(service.countByPlayer(40)).resolves.toBe(0);
     });
+  });
+
+  describe('countByRecipientKind', () => {
+    it('splits the awards into team and player awards', async () => {
+      const { db } = await build([{ total: 1240, playerAwards: 440 }]);
+
+      await expect(
+        service.countByRecipientKind(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual({ teamAwards: 800, playerAwards: 440 });
+
+      expect(db.select).toHaveBeenCalledTimes(1);
+      expect(selectedKeys(db.select)).toEqual(['total', 'playerAwards']);
+      // Counting a column skips the awards where it is null.
+      const selection = firstCallArg(db.select) as {
+        total: unknown;
+        playerAwards: unknown;
+      };
+      expect(extractJoinColumns(selection.total)).toEqual([]);
+      expect(extractJoinColumns(selection.playerAwards)).toEqual([
+        'trophy_awards.player_id',
+      ]);
+    });
+
+    it('returns zeros without any awards', async () => {
+      await build([{ total: 0, playerAwards: 0 }]);
+
+      await expect(
+        service.countByRecipientKind(FACT_SCOPE_ALL_TIME),
+      ).resolves.toEqual({ teamAwards: 0, playerAwards: 0 });
+    });
+
+    it('reaches the era and league through the competition', async () => {
+      const { chains } = await build([{ total: 3, playerAwards: 1 }]);
+
+      await service.countByRecipientKind({ leagueId: 9 });
+
+      const query = defined(chains[0]);
+      expect(query.innerJoin).toHaveBeenCalledTimes(2);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
+        'competitions.id',
+        'trophy_awards.competition_id',
+      ]);
+      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
+        'eras.id',
+        'competitions.era_id',
+      ]);
+    });
+
+    it('filters nothing out for all time', async () => {
+      const { chains } = await build([{ total: 3, playerAwards: 1 }]);
+
+      await service.countByRecipientKind(FACT_SCOPE_ALL_TIME);
+
+      expect(firstCallArg(defined(chains[0]).where)).toBeUndefined();
+    });
+
+    it.each([
+      {
+        name: 'a league',
+        scope: { leagueId: 9 },
+        value: 9,
+        column: 'eras.league_id',
+      },
+      {
+        name: 'an era',
+        scope: { eraId: 5 },
+        value: 5,
+        column: 'competitions.era_id',
+      },
+      {
+        name: 'a competition',
+        scope: { competitionId: 7 },
+        value: 7,
+        column: 'trophy_awards.competition_id',
+      },
+    ])(
+      'counts only the awards made in $name',
+      async ({ scope, value, column }) => {
+        const { chains } = await build([{ total: 3, playerAwards: 1 }]);
+
+        await service.countByRecipientKind(scope);
+
+        const where = firstCallArg(defined(chains[0]).where);
+        expect(extractAllFilterValues(where)).toEqual([value]);
+        expect(extractJoinColumns(where)).toEqual([column]);
+      },
+    );
   });
 });
