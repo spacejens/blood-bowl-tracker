@@ -1,5 +1,8 @@
 import type { ImportError } from '@blood-bowl-tracker/import';
-import { ImportResultService } from '@blood-bowl-tracker/import';
+import {
+  ImportResultService,
+  NameExternalIdService,
+} from '@blood-bowl-tracker/import';
 import type { TpRoster } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Test } from '@nestjs/testing';
@@ -43,6 +46,7 @@ describe('TpTeamKeysService', () => {
         // Pure and dependency-free (CLAUDE.md carve-out).
         TpIdShapeService,
         ImportResultService,
+        NameExternalIdService,
       ],
     }).compile();
     service = moduleRef.get(TpTeamKeysService);

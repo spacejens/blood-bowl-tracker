@@ -1,5 +1,8 @@
 import type { ImportError } from '@blood-bowl-tracker/import';
-import { ImportResultService } from '@blood-bowl-tracker/import';
+import {
+  ImportResultService,
+  NameExternalIdService,
+} from '@blood-bowl-tracker/import';
 import type { TpMatch, TpTeamIds } from '@blood-bowl-tracker/parse-tp';
 import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
@@ -26,7 +29,7 @@ export interface TpTeamKeySources {
 interface CopyIdentity {
   /** As written, for the message. */
   names: Set<string>;
-  /** In lower case, for comparing: teams are matched regardless of case. */
+  /** As team Name ids, for comparing the way teams are matched by name. */
   nameKeys: Set<string>;
   coaches: Set<string>;
 }
@@ -44,6 +47,7 @@ export class TpTeamKeysService {
   constructor(
     private readonly ids: TpIdShapeService,
     private readonly importResults: ImportResultService,
+    private readonly nameExternalId: NameExternalIdService,
   ) {}
 
   /**
@@ -115,7 +119,7 @@ export class TpTeamKeysService {
         coaches: new Set<string>(),
       };
       known.names.add(roster.teamName);
-      known.nameKeys.add(roster.teamName.toLowerCase());
+      known.nameKeys.add(this.nameExternalId.forTeam(roster.teamName));
       known.coaches.add(roster.coachTpId);
       copiesById.set(roster.id, known);
     }
