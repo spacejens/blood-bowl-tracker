@@ -1,9 +1,10 @@
 import type { Db } from '@blood-bowl-tracker/db';
-import { rulesSetExternalIds } from '@blood-bowl-tracker/db';
+import { bounties, players, rulesSetExternalIds } from '@blood-bowl-tracker/db';
 import { extractAllFilterValues } from '@blood-bowl-tracker/db/test-helpers';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ResolveExistingByExternalIdsOptions } from './resolve-existing-by-external-ids';
 import { resolveExistingByExternalIds } from './resolve-existing-by-external-ids';
 
 function makeDb(rows: unknown[]): Db {
@@ -114,5 +115,57 @@ describe('resolveExistingByExternalIds', () => {
       2,
       'b',
     ]);
+  });
+
+  // The compiler makes the check, through the `@ts-expect-error` lines; the
+  // assertion only keeps the options in use.
+  it('rejects nullable lookup columns and columns of the wrong kind', async () => {
+    const valid = {
+      db: makeDb([]),
+      externalIdTable: rulesSetExternalIds,
+      ownerIdColumn: rulesSetExternalIds.rulesSetId,
+      externalSystemIdColumn: rulesSetExternalIds.externalSystemId,
+      externalIdColumn: rulesSetExternalIds.externalId,
+      externalIds: [],
+    };
+    const rejected: ResolveExistingByExternalIdsOptions[] = [
+      {
+        ...valid,
+        // @ts-expect-error an owner id column must hold numbers
+        ownerIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external system id column must hold numbers
+        externalSystemIdColumn: rulesSetExternalIds.externalId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external id column must hold strings
+        externalIdColumn: rulesSetExternalIds.externalSystemId,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an owner id column must be not null
+        ownerIdColumn: players.sppTotal,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external system id column must be not null
+        externalSystemIdColumn: players.sppTotal,
+      },
+      {
+        ...valid,
+        // @ts-expect-error an external id column must be not null
+        externalIdColumn: bounties.announcementMessageId,
+      },
+    ];
+
+    for (const options of rejected) {
+      await expect(resolveExistingByExternalIds(options)).resolves.toEqual({
+        ownerIds: [],
+        existingRows: [],
+      });
+    }
   });
 });

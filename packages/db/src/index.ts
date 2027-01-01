@@ -49,6 +49,7 @@ export {
   sum,
 } from 'drizzle-orm';
 export type {
+  AnyPgColumn,
   PgAsyncSelectBase,
   PgColumn,
   PgSelect,
