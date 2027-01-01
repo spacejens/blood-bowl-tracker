@@ -77,7 +77,7 @@ guards replace a separate read-only conflict check before deploying: when
 either team is missing it skips silently, and when a team name matches several
 rows or both teams already have a team era in the same era it skips with a
 warning. `merge_beefcake_bullies` also skips with a warning when the two teams
-have different coaches or races. Neither migration ever raises, since a
+have different coaches or races. No guard raises, since a
 failing migration stops the app from starting. A skipped merge still counts as
 applied, so a corrected one needs a new migration. This is not a general
 route: any other merge or deletion needs its own decision.

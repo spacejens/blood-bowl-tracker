@@ -367,6 +367,28 @@ describe('merge_beefcake_bullies migration (real Postgres)', () => {
     expect(await db.select().from(teams)).toHaveLength(1);
   });
 
+  it("keeps the moved era when the survivor's own ids are imported again", async () => {
+    await runMigration(db);
+    const moduleRef = await Test.createTestingModule({
+      providers: [TeamsService, { provide: DB, useValue: db }],
+    }).compile();
+
+    const { team, created } = await moduleRef.get(TeamsService).upsert({
+      name: SURVIVOR,
+      raceId: ids.raceId,
+      coachId: ids.coachId,
+      eras: [],
+      externalIds: [
+        { externalSystemId: ids.nameSystemId, externalId: SURVIVOR },
+        { externalSystemId: ids.tpSystemId, externalId: '100' },
+      ],
+    });
+
+    expect(created).toBe(false);
+    expect(team.id).toBe(ids.survivorId);
+    expect(team.eras.map((era) => era.eraId)).toContain(ids.fourthEraId);
+  });
+
   it.each([SURVIVOR, DUPLICATE])(
     'does nothing when %s is absent',
     async (name) => {
