@@ -60,6 +60,7 @@ interface Seed {
   blockId: number;
   dodgeId: number;
   hatredId: number;
+  rulesSetId: number;
 }
 
 /**
@@ -192,6 +193,7 @@ async function seed(db: Db): Promise<Seed> {
     blockId: block.id,
     dodgeId: dodge.id,
     hatredId: hatred.id,
+    rulesSetId: bb2020.id,
   };
 }
 
@@ -206,6 +208,10 @@ describe('Filling in a missing TP player (real Postgres)', () => {
 
   const fill = (data: FillIncompletePlayer) =>
     origin.run('manual-import', () => service.fill(data));
+
+  /** An upsert as the TP import makes it. */
+  const importPlayer = (data: Parameters<PlayersService['upsert']>[0]) =>
+    origin.run('tp-import', () => playersService.upsert(data));
 
   const entry = (
     overrides: Partial<FillIncompletePlayer> = {},
@@ -542,6 +548,64 @@ describe('Filling in a missing TP player (real Postgres)', () => {
       armourReductionCount: 1,
       nigglingInjuryCount: 0,
       missNextGame: false,
+    });
+  });
+
+  it('replaces a filled reduction when a later import finds it healed', async () => {
+    await fill(reducedArmour());
+    expect(await storedPlayer()).toMatchObject({
+      armour: 8,
+      armourReductionCount: 1,
+    });
+
+    // The shape the TP import sends for a player his team's roster lists.
+    await importPlayer({
+      name: 'Incomplete',
+      teamEraId: seeded.teamEraId,
+      positionId: seeded.positionId,
+      status: 'active',
+      move: 6,
+      strength: 3,
+      agility: 3,
+      passing: 4,
+      armour: 9,
+      rulesSetId: seeded.rulesSetId,
+      missNextGame: false,
+      nigglingInjuryCount: 0,
+      moveReductionCount: 0,
+      strengthReductionCount: 0,
+      agilityReductionCount: 0,
+      passingReductionCount: 0,
+      armourReductionCount: 0,
+      externalIds: [
+        { externalSystemId: seeded.tpSystemId, externalId: '586220' },
+      ],
+    });
+
+    expect(await storedPlayer()).toMatchObject({
+      armour: 9,
+      armourReductionCount: 0,
+    });
+    expect(await hasMissingData()).toBe(false);
+  });
+
+  it('keeps a filled reduction through an import that reports no injury state', async () => {
+    await fill(reducedArmour());
+
+    // The shape sent for a player only match files show.
+    await importPlayer({
+      name: 'Incomplete',
+      teamEraId: seeded.teamEraId,
+      positionId: seeded.positionId,
+      status: 'retired',
+      externalIds: [
+        { externalSystemId: seeded.tpSystemId, externalId: '586220' },
+      ],
+    });
+
+    expect(await storedPlayer()).toMatchObject({
+      armour: 8,
+      armourReductionCount: 1,
     });
   });
 
