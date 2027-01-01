@@ -1,5 +1,6 @@
 import type { Db } from '@blood-bowl-tracker/db';
 import {
+  and,
   asc,
   competitions,
   count,
@@ -16,9 +17,16 @@ import {
   trophyAwards,
 } from '@blood-bowl-tracker/db';
 import type { TrophyRecipientKind } from '@blood-bowl-tracker/domain-enums';
+import type { FactScope } from '@blood-bowl-tracker/game-data';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { aggregateRow } from '../shared/aggregate-row';
+
+/** Trophy awards split by who received them. No award is in both. */
+export interface TrophyAwardRecipientCounts {
+  teamAwards: number;
+  playerAwards: number;
+}
 
 /**
  * One award of a trophy, as the trophy deepdive renders it: which competition
@@ -499,5 +507,42 @@ export class TrophyAwardsQueriesService {
       .from(trophyAwards)
       .where(eq(trophyAwards.playerId, playerId));
     return aggregateRow(rows).count;
+  }
+
+  /**
+   * Every award made in the scope, split by whether a team or a player
+   * received it. Tied winners are separate awards. An award with a player is a
+   * player award; `TrophyAwardsService` enforces that this matches the
+   * trophy's recipient kind. The era and league are those of the competition
+   * the award was made in, unlike the toplists in `TrophyAwardCountsService`,
+   * which read them off the winning team era; the two differ only on anomalous
+   * data.
+   */
+  async countByRecipientKind(
+    scope: Pick<FactScope, 'leagueId' | 'eraId' | 'competitionId'>,
+  ): Promise<TrophyAwardRecipientCounts> {
+    const rows = await this.db
+      .select({
+        total: count(),
+        playerAwards: count(trophyAwards.playerId),
+      })
+      .from(trophyAwards)
+      .innerJoin(competitions, eq(competitions.id, trophyAwards.competitionId))
+      .innerJoin(eras, eq(eras.id, competitions.eraId))
+      .where(
+        and(
+          scope.leagueId === undefined
+            ? undefined
+            : eq(eras.leagueId, scope.leagueId),
+          scope.eraId === undefined
+            ? undefined
+            : eq(competitions.eraId, scope.eraId),
+          scope.competitionId === undefined
+            ? undefined
+            : eq(trophyAwards.competitionId, scope.competitionId),
+        ),
+      );
+    const { total, playerAwards } = aggregateRow(rows);
+    return { teamAwards: total - playerAwards, playerAwards };
   }
 }
