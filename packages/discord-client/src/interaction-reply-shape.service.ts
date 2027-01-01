@@ -12,10 +12,17 @@ import {
 } from 'discord.js';
 
 import { ChannelPostPermissionService } from './channel-post-permission.service';
+import { ReplyTimeLimitError } from './reply-time-limit-error';
 import { ShareButtonService } from './share-button.service';
 
 /** Sent in place of a restricted command's reply when the role is missing. */
 const ACCESS_DENIED_MESSAGE = "You don't have permission to use this command.";
+
+/** Sent when a handler failed. */
+const FAILURE_MESSAGE = 'I am badly hurt';
+
+/** Sent when a handler did not finish within the reply time limit. */
+const TIME_LIMIT_MESSAGE = 'That took too long, please try again.';
 
 /** Discord's limit on action rows (top-level components) per message. */
 const MAX_ACTION_ROWS = 5;
@@ -72,6 +79,13 @@ export class InteractionReplyShapeService {
     return this.toReply(ACCESS_DENIED_MESSAGE, interaction);
   }
 
+  /** What to answer when a handler failed with `error`. */
+  failure(error: unknown): string {
+    return error instanceof ReplyTimeLimitError
+      ? TIME_LIMIT_MESSAGE
+      : FAILURE_MESSAGE;
+  }
+
   /**
    * A reply reshaped for `interaction.reply`: always ephemeral, so only the
    * user who ran the command, clicked the button or chose from the select
@@ -112,7 +126,8 @@ export class InteractionReplyShapeService {
   /**
    * A reply reshaped for `editReply`: a deferred reply's visibility was
    * fixed when it was deferred and `editReply` does not take reply-only
-   * flags, so only the message body and its limit on mentions are kept. A
+   * flags, so only the message body, its limit on mentions and
+   * `SuppressEmbeds`, the one flag that also applies to an edit, are kept. A
    * missing `content` is sent as `null` so it clears text the reply showed
    * before (such as a deferred reply's underway text) instead of leaving it in
    * place. A reply's `channelReply` is not part of the body, so it is dropped
@@ -128,6 +143,8 @@ export class InteractionReplyShapeService {
     const body: InteractionReplyOptions =
       typeof content === 'string' ? { content } : content;
     const offered = shareable && this.offersShare(body.components, interaction);
+    // Only ever MessageFlags values, as in `toReply`.
+    const flags = (body.flags as ReplyFlags | undefined) ?? 0;
     if (typeof content === 'string' && !offered) {
       return content;
     }
@@ -140,6 +157,9 @@ export class InteractionReplyShapeService {
       ...(components !== undefined && { components }),
       ...(body.allowedMentions !== undefined && {
         allowedMentions: body.allowedMentions,
+      }),
+      ...((flags & MessageFlags.SuppressEmbeds) !== 0 && {
+        flags: MessageFlags.SuppressEmbeds,
       }),
     };
   }
