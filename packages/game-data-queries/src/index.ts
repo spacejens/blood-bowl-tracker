@@ -20,6 +20,8 @@ export { BountyToplistQueriesModule } from './bounties/bounty-toplist-queries.mo
 export { BountyToplistQueriesService } from './bounties/bounty-toplist-queries.service';
 export type { CoachAverageDirection } from './coaches/coach-average-statistics.service';
 export { CoachAverageStatisticsService } from './coaches/coach-average-statistics.service';
+export type { CoachTeamSummary } from './coaches/coach-team-summaries.service';
+export { CoachTeamSummariesService } from './coaches/coach-team-summaries.service';
 export { CoachesQueriesModule } from './coaches/coaches-queries.module';
 export { CoachesQueriesService } from './coaches/coaches-queries.service';
 export { CompetitionGroupsQueriesModule } from './competition-groups/competition-groups-queries.module';
