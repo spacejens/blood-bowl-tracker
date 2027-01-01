@@ -80,12 +80,11 @@ describe('EntityOptionDescriptionsService', () => {
   let errorLog: MockProxy<ErrorLogService>;
   let teamRaceCoachNames: MockProxy<TeamRaceCoachNamesService>;
   let coachTeamSummaries: MockProxy<CoachTeamSummariesService>;
-
   let scopeLines: MockProxy<ScopeOptionLinesService>;
 
   beforeEach(async () => {
-    scopeLines = mock<ScopeOptionLinesService>();
     databaseTimeout = mockDatabaseTimeout();
+    scopeLines = mock<ScopeOptionLinesService>();
     playerContextNames = mock<PlayerContextNamesService>();
     playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
       new Map([[1, GRIFF]]),

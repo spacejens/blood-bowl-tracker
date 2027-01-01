@@ -26,7 +26,7 @@ export interface CompetitionGroupSummary {
   competitionCount: number;
   /** First start (YYYY-MM-DD); null when no competition has started. */
   startDate: string | null;
-  /** Last end (YYYY-MM-DD); null while any started competition has no end. */
+  /** Last end (YYYY-MM-DD); null when none has started or a started one has no end. */
   endDate: string | null;
 }
 

@@ -364,6 +364,8 @@ The same concept is shown the same way in every reply:
   `not started` for a competition with no start date yet (announced before
   its first match),
   and a single `2024-03-16` when both ends fall on the same day.
+  Dropdown second lines for coaches, competition groups and leagues use years
+  only, from the same service: `2019–2026`, `2025` or `2019–present`.
 - **Points in time** (the startup message's commit time, TP back-off
   deadlines) use Discord's timestamp markup, `<t:N:f>` with `N` in epoch
   seconds, built with discord.js `time()` and `TimestampStyles`, so each

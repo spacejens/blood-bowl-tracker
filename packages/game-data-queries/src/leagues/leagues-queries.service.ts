@@ -25,7 +25,7 @@ export interface LeagueSummary {
   competitionCount: number;
   /** First era start (YYYY-MM-DD); null when the league has no eras. */
   startDate: string | null;
-  /** Last era end (YYYY-MM-DD); null while any era has no end. */
+  /** Last era end (YYYY-MM-DD); null when the league has no eras or one has no end. */
   endDate: string | null;
 }
 

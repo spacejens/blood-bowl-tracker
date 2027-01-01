@@ -160,6 +160,11 @@ describe('Facts behind dropdown second lines (real Postgres)', () => {
       [SPRING_2019, ONGOING_2020, SPRING_2021],
       { startDate: '2019-02-01', endDate: null },
     ],
+    [
+      'an end date on a competition that has not started',
+      [SPRING_2019, { startDate: null, endDate: '2030-01-01' }],
+      SPRING_2019,
+    ],
   ])('summarizes a group with %s', async (_case, seeded, expected) => {
     const leagueId = await seedLeague('Old World League');
     const eraId = await seedEra(leagueId, '2019-01-01', null);

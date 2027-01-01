@@ -190,7 +190,8 @@ In a dropdown, some kinds of entries also have a second line:
   end date, and are left out when none has started.
 - **League:** the years from the first era's start to the last era's end, and
   the number of eras and competitions, such as "2019–2026, 3 eras, 40
-  competitions". The years end with "present" while an era has no end date.
+  competitions". The years end with "present" while an era has no end date, and
+  are left out when the league has no eras.
 
 If looking these up fails or takes too long, the dropdown is shown without them.
 
