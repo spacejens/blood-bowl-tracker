@@ -48,8 +48,8 @@ a side effect of importing one of its matches — also has every completed
 match TP already records for it imported; a match import that creates its
 competition imports the competition's registered teams too. To backfill all
 the completed matches of a competition that was already imported, give its
-scores page URL: that always runs the full match backfill. Once TP has published a
-competition's awards (it is finished), the import also awards the trophies TP
+scores page URL: that always runs the full match backfill. Once TP lists a winner
+for a competition's awards (it is finished), the import also awards the trophies TP
 does not record itself, and only then sets the competition's end date. This
 applies to a competition page import and to a match import that creates the
 competition.
@@ -122,10 +122,10 @@ awards** line
 counting the extra trophies awarded once the competition turned out to be
 finished, the **Planned matches** and the **Matches backfill**.
 
-When TP returned awards, so the extra trophies were due, but the match
+When TP returned won awards, so the extra trophies were due, but the match
 backfill reported errors other than failed star player hires, the **Backfilled
 extra trophy awards** line instead carries one error saying the extra trophies
-were skipped. Without TP awards there is nothing to skip: that line shows zero
+were skipped. Without won awards there is nothing to skip: that line shows zero
 and no error. The same holds when a competition import could not look up which
 planned matches have since been played, and for a competition import that ran
 a match backfill, as a scores-page `/importtp` always does: when TP returned

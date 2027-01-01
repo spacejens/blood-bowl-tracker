@@ -105,6 +105,39 @@ describe('AwardsParserService', () => {
     expect(service.parse({ '6196': [] })).toEqual([]);
   });
 
+  it('skips awards without a winner, keeping the won ones', () => {
+    const content = {
+      '6196': [
+        { id: 1, awardType: 1, goldPrize: 0 },
+        { id: 2, awardType: 2, inscription: { roster: { id: 24801 } } },
+      ],
+      '6197': [{ id: 3, awardType: 1, goldPrize: 0 }],
+    };
+
+    expect(service.parse(content)).toEqual([
+      { id: 2, awardType: 2, rosterId: '24801' },
+    ]);
+  });
+
+  it('returns an empty list when no award has a winner', () => {
+    const content = {
+      '6196': [
+        { id: 1, awardType: 1, goldPrize: 0 },
+        { id: 2, awardType: 2, goldPrize: 0 },
+      ],
+    };
+
+    expect(service.parse(content)).toEqual([]);
+  });
+
+  it('still validates an award without a winner', () => {
+    const content = { '6196': [{ id: 1, awardType: 'first', goldPrize: 0 }] };
+
+    expect(() => service.parse(content)).toThrow(
+      /Invalid TP awards JSON:.*awardType/v,
+    );
+  });
+
   it('throws naming the failing field on a shape mismatch', () => {
     const content = { '6196': [{ id: 1, awardType: 1, inscription: {} }] };
 

@@ -47,8 +47,9 @@ export class TpAwardsReaderService {
    * by the team's current TP id, linked through the same directory's
    * inscriptions files.
    *
-   * A competition with no awards file is simply absent from the map: TP only
-   * writes one for a finished competition, so that is normal, not an error. A
+   * A competition with no awards file is simply absent from the map: that is
+   * normal for an unfinished one, not an error. An unfinished competition may
+   * also have a file whose awards have no winner yet; those are skipped. A
    * malformed awards file records an error and costs that one competition its
    * awards, nothing more; a malformed inscriptions file records an error and
    * costs that directory its linking, not its awards. Either kind of file

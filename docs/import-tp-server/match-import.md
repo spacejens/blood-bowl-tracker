@@ -117,7 +117,7 @@ up to five more steps after the shared core:
    The requested match and every roster already fetched in this run are
    not fetched from TP again (see
    [index.md](index.md#visiting-each-tp-page-once)).
-4. **Finish it**: only when step 1's awards fetch returned at least one TP
+4. **Finish it**: only when step 1's awards fetch returned at least one won
    award, which means the competition is finished (a failed awards fetch
    leaves that unknown, so nothing here runs). Re-upsert the competition as
    finished over the whole bracket's played dates, which settles its end
@@ -149,7 +149,7 @@ The result then also carries `participantsBackfill` (`teams`,
 counting the planned matches stored, with their errors), `matchesBackfill`
 (one `ImportResult` for all backfilled matches) and `extraTrophyAwards`
 (one `ImportResult`: the finishing re-upsert's errors and the extra awards
-created; nothing imported when TP has no awards yet or they could not be
+created; nothing imported when no award has been won yet or they could not be
 fetched). A backfill failure is reported there and never fails the match
 import itself. The bulk `tpMatches.import` procedure never upserts a
 competition, so it never backfills.
