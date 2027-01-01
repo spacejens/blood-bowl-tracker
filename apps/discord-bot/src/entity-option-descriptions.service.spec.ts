@@ -243,6 +243,19 @@ describe('EntityOptionDescriptionsService', () => {
     );
   });
 
+  it('cuts the team name of an unplayed one-team coach only past the limit', async () => {
+    coachTeamSummaries.getTeamSummariesByIds.mockResolvedValue(
+      new Map([
+        [
+          40,
+          { latestTeamName: 'x'.repeat(101), teamCount: 1, played: undefined },
+        ],
+      ]),
+    );
+
+    expect(await lineOf(coach('40'))).toBe(`${'x'.repeat(99)}…`);
+  });
+
   it('has no line for an entity that is not found', async () => {
     expect(await lineOf(player('99'))).toBeUndefined();
     expect(await lineOf(star('99'))).toBeUndefined();

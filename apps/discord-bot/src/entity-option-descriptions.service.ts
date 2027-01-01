@@ -122,18 +122,10 @@ export class EntityOptionDescriptionsService {
   private async playerLines(playerIds: number[]): Promise<Map<number, string>> {
     const names =
       await this.playerContextNames.getPlayerContextNamesByIds(playerIds);
-    return new Map(
-      [...names].flatMap(
-        ([id, { positionName, teamName, eraName, coachName }]) => {
-          const line = this.joinNames([
-            positionName,
-            teamName,
-            eraName,
-            coachName,
-          ]);
-          return line === '' ? [] : [[id, line] as const];
-        },
-      ),
+    return this.nonBlankLines(
+      names,
+      ({ positionName, teamName, eraName, coachName }) =>
+        this.joinNames([positionName, teamName, eraName, coachName]),
     );
   }
 
@@ -155,23 +147,15 @@ export class EntityOptionDescriptionsService {
   private async teamLines(teamIds: number[]): Promise<Map<number, string>> {
     const names =
       await this.teamRaceCoachNames.getRaceAndCoachNamesByIds(teamIds);
-    return new Map(
-      [...names].flatMap(([id, { raceName, coachName }]) => {
-        const line = this.joinNames([raceName, coachName]);
-        return line === '' ? [] : [[id, line] as const];
-      }),
+    return this.nonBlankLines(names, ({ raceName, coachName }) =>
+      this.joinNames([raceName, coachName]),
     );
   }
 
   private async coachLines(coachIds: number[]): Promise<Map<number, string>> {
     const summaries =
       await this.coachTeamSummaries.getTeamSummariesByIds(coachIds);
-    return new Map(
-      [...summaries].flatMap(([id, summary]) => {
-        const line = this.coachLine(summary);
-        return line === '' ? [] : [[id, line] as const];
-      }),
-    );
+    return this.nonBlankLines(summaries, (summary) => this.coachLine(summary));
   }
 
   /**
@@ -201,6 +185,19 @@ export class EntityOptionDescriptionsService {
     const startYear = start.slice(0, 4);
     const endYear = end.slice(0, 4);
     return startYear === endYear ? startYear : `${startYear}–${endYear}`;
+  }
+
+  /** The line of each entity that has something to say. */
+  private nonBlankLines<T>(
+    entities: ReadonlyMap<number, T>,
+    lineOf: (entity: T) => string,
+  ): Map<number, string> {
+    return new Map(
+      [...entities].flatMap(([id, entity]) => {
+        const line = lineOf(entity);
+        return line === '' ? [] : [[id, line] as const];
+      }),
+    );
   }
 
   private joinNames(names: readonly string[]): string {
