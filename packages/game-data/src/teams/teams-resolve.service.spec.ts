@@ -3,12 +3,17 @@ import { mockDb } from '@blood-bowl-tracker/db/test-helpers';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { TeamNameCasingService } from './team-name-casing.service';
 import { TeamsService } from './teams.service';
 
 async function makeService(rows: unknown[]) {
   const { db, chains } = mockDb(rows);
   const moduleRef = await Test.createTestingModule({
-    providers: [TeamsService, { provide: DB, useValue: db }],
+    providers: [
+      TeamsService,
+      TeamNameCasingService,
+      { provide: DB, useValue: db },
+    ],
   }).compile();
   return { service: moduleRef.get(TeamsService), chains };
 }

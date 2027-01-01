@@ -16,6 +16,7 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { TeamNameCasingService } from '../src/teams/team-name-casing.service';
 import { TeamsService } from '../src/teams/teams.service';
 import { connectTestDb, insertOne } from './e2e-database';
 
@@ -74,7 +75,11 @@ describe('team-era external ids (real Postgres)', () => {
       coachId: coach.id,
     };
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(TeamsService);
   });

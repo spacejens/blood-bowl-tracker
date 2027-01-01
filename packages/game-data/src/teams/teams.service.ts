@@ -23,6 +23,7 @@ import { resolveExistingByExternalIds } from '../shared/resolve-existing-by-exte
 import { insertMissingExternalIds } from '../shared/sync-external-ids';
 import { upsertByExternalIds } from '../shared/upsert-by-external-ids';
 import { UpsertConflictError } from '../shared/upsert-conflict-error';
+import { TeamNameCasingService } from './team-name-casing.service';
 
 /** SQL name of `teamEraExternalIds`, as Postgres reports it in a violation. */
 const TEAM_ERA_EXTERNAL_IDS_TABLE = 'team_eras_external_ids';
@@ -37,7 +38,10 @@ export interface TeamWithEras extends Team {
 export class TeamsService {
   private readonly logger = new Logger(TeamsService.name);
 
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly nameCasing: TeamNameCasingService,
+  ) {}
 
   async upsert(
     data: UpsertTeam,
@@ -56,7 +60,14 @@ export class TeamsService {
         raceId: data.raceId,
         coachId: data.coachId,
       },
-      createOnlyValues: { name: data.name },
+      // `values` wins over this when it holds a name too, so a curated name
+      // is stored exactly as written, also when it creates the team.
+      createOnlyValues: {
+        name:
+          data.name === undefined
+            ? undefined
+            : this.nameCasing.normalize(data.name),
+      },
       externalIdTable: teamExternalIds,
       ownerIdColumn: teamExternalIds.teamId,
       externalSystemIdColumn: teamExternalIds.externalSystemId,

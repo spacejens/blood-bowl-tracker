@@ -10,6 +10,7 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { TeamNameCasingService } from './team-name-casing.service';
 import { TeamsService } from './teams.service';
 import { fakeTeam } from './teams.service.test-helpers';
 
@@ -28,7 +29,11 @@ describe('TeamsService team-era external ids', () => {
   ): Promise<{ db: Db; chains: QueryChain[] }> {
     const { db, chains } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(TeamsService);
     return { db, chains };
