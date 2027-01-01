@@ -18,7 +18,7 @@ A [player](../../glossary.md#player) is an individual on a [team era](../team-er
   they carry, and how many reductions each of their five
   [characteristics](../../glossary.md#characteristics) currently sits under.
   This is live state, not history: newer [rules sets](../rules-sets/index.md)
-  let these heal between [competitions](../competitions/index.md), so what a
+  let these heal, so what a
   player has ever suffered (which the [match events](../match-events/index.md)
   record) and what is still outstanding are two different facts.
   [BBL](../../glossary.md#bbl) publishes this live state directly.

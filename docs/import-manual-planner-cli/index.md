@@ -116,8 +116,12 @@ players and their reasons are still visible.
 `tools/import-manual-planner-cli/data/tp-feed-<channel-id>/reports.json`, the
 evidence `read-tp-feed-history` saves (see
 [Reading the TP feed history](#reading-the-tp-feed-history)), before any
-query runs. A missing or malformed file stops the run. Without the flag,
-players are not filled from feed reports; the other fills still run.
+query runs. A missing or malformed file stops the run,
+and so does one saved without the fired players; run `read-tp-feed-history`
+again. The reports prove advancements, and the "Fired" posts prove that a
+player left before his injuries could heal (see
+[When he left](../import-manual/generated-fills.md#when-he-left)). Without the
+flag neither is used; the other fills and proofs still run.
 `report` also gives `eligibleByStage` (fills with no advancements, from
 the feed with or without lasting injuries, with lasting injuries only,
 from snapshots, and from the feed completed by snapshots)
@@ -190,6 +194,9 @@ change any player.
   was reached, and the failure that stopped it, if any. An empty first page
   reports `reachedStart: true` with `messagesSeen: 0`, which can mean the bot
   lacks the Read Message History permission, not only an empty channel.
+- **Before relying on firings.** Check that the summary shows the channel start
+  reached and no failure. A run cut short still writes `reports.json`, which
+  then lacks the older "Fired" posts.
 
 The input is validated before the bot token is read. The output lives in the
 gitignored `tools/import-manual-planner-cli/data/tp-feed-<channel-id>/`:

@@ -20,32 +20,53 @@ the whole total unspent.
 
 ## Lasting injuries
 
-His total SPP is below the cheapest advancement, and
-every stat reduction recorded for him certainly still applies. Under
-BB2020, DB2021 and BB2025, niggling injuries and characteristic
-reductions can heal between competitions, and healing is optional, so a
-reduction is certain only when no such point can have passed while he
-was on the team. Under CRP, CRP+ and BB2016 they never heal. The
-reductions are certain when one of these holds:
+His total SPP is below the cheapest advancement, and every stat reduction
+recorded for him certainly still applies. Under BB2020, DB2021 and BB2025,
+niggling injuries and characteristic reductions can heal. In tLoEG they can do
+so only after a season, never after a cup, and only for a player who carries on
+into the team's next competition. Healing is optional, so once he may have had
+that chance, his reductions are uncertain. Under CRP, CRP+ and BB2016 they
+never heal. A season ends with its competition's last played match across all
+teams, not with the team's own last match in it. The reductions are certain
+when one of these holds:
 
 - every rules set of his era is stored as one under which they never
   heal (`lastingInjuriesNeverHeal`, which batch 015 sets for CRP, CRP+
   and BB2016); an era with no rules set, or with any rules set not
   flagged, counts as one where they may heal;
-- every reduction was suffered in one competition, after which his team
-  era played no other competition;
-- he died, every reduction was suffered no later than his death (the
-  earliest match recording it), and no competition of his team era
-  other than the one of his first reduction both started by his death
-  and had a match after that reduction. The death proof applies only
-  when his stored status is unknown or dead and no match event names
-  him in a match played after his death match.
+- no season of his team era ended at or after his earliest reduction;
+- such a season did end, and his team era played in no other competition after
+  the first of them ended. A competition that overlapped the season and ran
+  past it counts as another one;
+- his team era did play on, but he left after his reductions and before he
+  could carry on: no later than that season's last match, or before the first
+  match of every competition the team played on in.
+
+Playing on into a cup after a season counts as having had the chance to heal.
+
+### When he left
+
+He left by dying or by being fired:
+
+- **Dying** counts at the earliest match recording it, when his stored status
+  is unknown or dead and no match event names him in a match played later.
+- **Being fired** counts only with `--feed-channel`, at the time of the TP
+  feed's "Fired" post, when his stored status is `retired`. The post's roster
+  link must name his team, and he must be the only stored TP player of that
+  team with its name and position. Of several posts the latest counts, and it
+  must be later than every match whose events name him. "Temporarily retired"
+  posts do not count, since the player stays on the team. The feed only goes
+  back to the end of 2022, so earlier firings stay unproven.
+
+### What the proofs read
 
 The generator reads which rules sets never heal from the database
 (`rules_sets.lasting_injuries_never_heal`, see
 [Rules sets](data-file-format.md#rules-sets)); it holds no list of rules set names.
 A rules set nobody has curated reads as possibly healing, so the generator
 proves fewer fills, never a wrong one.
+
+### How the reductions are applied
 
 Each reduction worsens the position's start value by one: MA, ST and AV go down; AG and PA go down
 when bare and up in a target-number format. A characteristic is never
@@ -221,9 +242,9 @@ checks `feed-match-ambiguous`, `spp-too-high` and `free-skill-risk` before it.
   the feed reports a Loner, a Hatred or a skill a cost row grants
   (`free-skill-risk`);
 - his stat reductions are not certain to last: none of the proofs under
-  lasting injuries above holds (`lasting-injury-uncertain`). A match date
-  that cannot be read only fails the proofs that compare dates (one
-  competition, death), never the never-healing era proof, which reads none.
+  lasting injuries above holds (`lasting-injury-uncertain`). A time that
+  cannot be read only fails the proofs that read it, never the never-healing
+  era proof, which reads none.
 
 ### Snapshot checks
 

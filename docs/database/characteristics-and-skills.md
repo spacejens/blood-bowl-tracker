@@ -23,7 +23,8 @@ structurally cannot pass).
 `rules_sets.lasting_injuries_never_heal` (`boolean`, not null, default
 `false`) says whether niggling injuries and characteristic reductions never
 heal under the rules set: `true` for CRP, CRP+ and BB2016, `false` for
-BB2020, DB2021 and BB2025, under which they can heal between competitions.
+BB2020, DB2021 and BB2025, under which they can heal (in tLoEG only after
+a season, never after a cup).
 It is named for the `true` case so that the default means "may heal": a rules
 set nobody has curated, such as one a source importer creates, is never
 assumed to keep its injuries. The values are curated in `tools/import-manual`
