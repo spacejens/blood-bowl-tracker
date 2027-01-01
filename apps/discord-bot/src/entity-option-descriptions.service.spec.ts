@@ -22,6 +22,10 @@ import {
 } from './database-timeout-mock.test-helpers';
 import {
   COACH_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_BUTTON_CUSTOM_ID_PREFIX,
+  COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+  ERA_BUTTON_CUSTOM_ID_PREFIX,
+  LEAGUE_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   RACE_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
@@ -29,6 +33,8 @@ import {
 } from './deepdive/button-custom-ids';
 import type { EntityOptionTarget } from './entity-option-descriptions.service';
 import { EntityOptionDescriptionsService } from './entity-option-descriptions.service';
+import { ScopeOptionLinesService } from './scope-option-lines.service';
+import { DateRangeFormatterService } from './shared/date-range-formatter.service';
 import { NumberFormatterService } from './shared/number-formatter.service';
 
 const GRIFF: PlayerContextNames = {
@@ -75,7 +81,10 @@ describe('EntityOptionDescriptionsService', () => {
   let teamRaceCoachNames: MockProxy<TeamRaceCoachNamesService>;
   let coachTeamSummaries: MockProxy<CoachTeamSummariesService>;
 
+  let scopeLines: MockProxy<ScopeOptionLinesService>;
+
   beforeEach(async () => {
+    scopeLines = mock<ScopeOptionLinesService>();
     databaseTimeout = mockDatabaseTimeout();
     playerContextNames = mock<PlayerContextNamesService>();
     playerContextNames.getPlayerContextNamesByIds.mockResolvedValue(
@@ -99,6 +108,8 @@ describe('EntityOptionDescriptionsService', () => {
         EntityOptionDescriptionsService,
         NumberFormatterService,
         ComponentTextService,
+        DateRangeFormatterService,
+        { provide: ScopeOptionLinesService, useValue: scopeLines },
         { provide: TeamRaceCoachNamesService, useValue: teamRaceCoachNames },
         { provide: CoachTeamSummariesService, useValue: coachTeamSummaries },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
@@ -289,6 +300,36 @@ describe('EntityOptionDescriptionsService', () => {
   it('reads nothing for kinds without a second line', async () => {
     expect(await service.linesFor([race('1')])).toEqual(new Map());
     expect(databaseTimeout.run).not.toHaveBeenCalled();
+  });
+
+  it('reads the lines of competitions, groups, eras and leagues', async () => {
+    scopeLines.competitionLines.mockResolvedValue(new Map([[1, 'C']]));
+    scopeLines.competitionGroupLines.mockResolvedValue(new Map([[2, 'G']]));
+    scopeLines.eraLines.mockResolvedValue(new Map([[3, 'E']]));
+    scopeLines.leagueLines.mockResolvedValue(new Map([[4, 'L']]));
+
+    const lines = await service.linesFor([
+      { customIdPrefix: COMPETITION_BUTTON_CUSTOM_ID_PREFIX, entityId: '1' },
+      {
+        customIdPrefix: COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX,
+        entityId: '2',
+      },
+      { customIdPrefix: ERA_BUTTON_CUSTOM_ID_PREFIX, entityId: '3' },
+      { customIdPrefix: LEAGUE_BUTTON_CUSTOM_ID_PREFIX, entityId: '4' },
+    ]);
+
+    expect(lines).toEqual(
+      new Map([
+        [COMPETITION_BUTTON_CUSTOM_ID_PREFIX, new Map([['1', 'C']])],
+        [COMPETITION_GROUP_BUTTON_CUSTOM_ID_PREFIX, new Map([['2', 'G']])],
+        [ERA_BUTTON_CUSTOM_ID_PREFIX, new Map([['3', 'E']])],
+        [LEAGUE_BUTTON_CUSTOM_ID_PREFIX, new Map([['4', 'L']])],
+      ]),
+    );
+    expect(scopeLines.competitionLines).toHaveBeenCalledWith([1]);
+    expect(scopeLines.competitionGroupLines).toHaveBeenCalledWith([2]);
+    expect(scopeLines.eraLines).toHaveBeenCalledWith([3]);
+    expect(scopeLines.leagueLines).toHaveBeenCalledWith([4]);
   });
 
   it('gives each lookup a short timeout', async () => {

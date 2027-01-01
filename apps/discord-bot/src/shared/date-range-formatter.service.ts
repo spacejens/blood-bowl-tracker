@@ -26,6 +26,17 @@ export class DateRangeFormatterService {
   }
 
   /**
+   * The years of a date span, for places too narrow for full dates:
+   * `2019–2026`, `2025` when both dates are in that year, or `2019–present`
+   * when there is no end date.
+   */
+  formatYears(startDate: string, endDate: string | null): string {
+    const startYear = startDate.slice(0, 4);
+    const endYear = endDate === null ? 'present' : endDate.slice(0, 4);
+    return startYear === endYear ? startYear : `${startYear}–${endYear}`;
+  }
+
+  /**
    * Renders a named entity together with its date span, e.g.
    * `Season 5 (2020-01-01 – 2023-12-31)`. Shared by every renderer that shows
    * an era or competition name alongside its dates, so the `<name> (<range>)`
