@@ -146,6 +146,7 @@ export type {
   CompetitionTrophyAward,
   PlayerHonor,
   TeamHonor,
+  TrophyAwardRecipientCounts,
   TrophyRecipient,
 } from './trophy-awards/trophy-awards-queries.service';
 export { TrophyAwardsQueriesService } from './trophy-awards/trophy-awards-queries.service';

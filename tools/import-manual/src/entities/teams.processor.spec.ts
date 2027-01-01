@@ -82,7 +82,7 @@ describe('TeamsProcessor', () => {
     const cannedExternalIds = [
       { externalSystemId: 99, externalId: 'canned:grave-diggers' },
     ];
-    refResolver.toExternalIds.mockReturnValue(cannedExternalIds);
+    refResolver.toTeamExternalIds.mockReturnValue(cannedExternalIds);
     const data = emptyData();
     data.teams = [
       {
@@ -140,7 +140,7 @@ describe('TeamsProcessor', () => {
       .mockResolvedValueOnce({ ok: true, id: 40 })
       .mockResolvedValueOnce({ ok: true, id: 12 });
     refResolver.resolveRefs.mockResolvedValue([]);
-    refResolver.toExternalIds.mockReturnValue([]);
+    refResolver.toTeamExternalIds.mockReturnValue([]);
     const data = emptyData();
     data.teams = [
       {
@@ -171,7 +171,7 @@ describe('TeamsProcessor', () => {
       .mockResolvedValueOnce({ ok: true, id: 40 })
       .mockResolvedValueOnce({ ok: true, id: 12 });
     refResolver.resolveRefs.mockResolvedValue([]);
-    refResolver.toExternalIds.mockReturnValue([]);
+    refResolver.toTeamExternalIds.mockReturnValue([]);
     const data = emptyData();
     data.teams = [
       {
@@ -213,6 +213,7 @@ describe('TeamsProcessor', () => {
     expect(count).toBe(0);
     expect(teams.upsert).not.toHaveBeenCalled();
     expect(refResolver.toExternalIds).not.toHaveBeenCalled();
+    expect(refResolver.toTeamExternalIds).not.toHaveBeenCalled();
   });
 
   it('passes raceId and coachId through as undefined for a rename-only entry', async () => {
@@ -230,7 +231,7 @@ describe('TeamsProcessor', () => {
       id: undefined,
     });
     refResolver.resolveRefs.mockResolvedValue([]);
-    refResolver.toExternalIds.mockReturnValue([]);
+    refResolver.toTeamExternalIds.mockReturnValue([]);
     const data = emptyData();
     data.teams = [
       {
@@ -314,7 +315,7 @@ describe('TeamsProcessor', () => {
     refResolver.toExternalIds
       .calledWith(eraRefs, ctx.systemIds)
       .mockReturnValue(cannedEraIds);
-    refResolver.toExternalIds
+    refResolver.toTeamExternalIds
       .calledWith(teamRefs, ctx.systemIds)
       .mockReturnValue(cannedTeamIds);
 
@@ -350,7 +351,7 @@ describe('TeamsProcessor', () => {
       id: undefined,
     });
     refResolver.resolveRefs.mockResolvedValue([]);
-    refResolver.toExternalIds.mockReturnValue([]);
+    refResolver.toTeamExternalIds.mockReturnValue([]);
     const data = emptyData();
     data.teams = [
       { name: 'T', eras: [], externalIds: [{ system: 'Name', id: 't' }] },
@@ -361,6 +362,7 @@ describe('TeamsProcessor', () => {
     expect(Object.keys(defined(teams.upsert.mock.calls[0]?.[0]))).not.toContain(
       'eraExternalIds',
     );
-    expect(refResolver.toExternalIds).toHaveBeenCalledTimes(1);
+    expect(refResolver.toTeamExternalIds).toHaveBeenCalledTimes(1);
+    expect(refResolver.toExternalIds).not.toHaveBeenCalled();
   });
 });

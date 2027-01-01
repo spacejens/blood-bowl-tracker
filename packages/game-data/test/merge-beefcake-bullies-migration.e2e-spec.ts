@@ -29,6 +29,7 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { TeamNameCasingService } from '../src/teams/team-name-casing.service';
 import { TeamsService } from '../src/teams/teams.service';
 import { connectTestDb, insertOne } from './e2e-database';
 
@@ -347,7 +348,11 @@ describe('merge_beefcake_bullies migration (real Postgres)', () => {
   it('lets a later import of the all-caps team resolve to the survivor without renaming it', async () => {
     await runMigration(db);
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
 
     const { team, created } = await moduleRef.get(TeamsService).upsert({
@@ -370,7 +375,11 @@ describe('merge_beefcake_bullies migration (real Postgres)', () => {
   it("keeps the moved era when the survivor's own ids are imported again", async () => {
     await runMigration(db);
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
 
     const { team, created } = await moduleRef.get(TeamsService).upsert({

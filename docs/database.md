@@ -61,6 +61,25 @@ belonging to the first row can then fail loudly with an upsert conflict
 rather than corrupt data, so check for such collisions with a read-only query
 before deploying. The `fix_bbl_windows_1252_text` migration is an example.
 
+A team's Name external ID is its name in lower case (with any final sigma
+written as an ordinary one), so a team is matched by name regardless of letter
+case. The `add_lower_case_team_name_ids` migration adds that ID to the teams
+that lack it and keeps their older, mixed-case ones. Where different teams
+hold Name IDs that differ only by case it adds nothing and logs a warning.
+Every other entity's Name ID keeps the name's own casing.
+`tools/import-manual` lower-cases a team's Name ID itself, so a curated batch
+may write it in any casing.
+
+Such a cross-team pair of Name IDs differing only by case breaks later
+imports. Once one of the two teams holds the lower-case Name ID (it may
+already, or it gains it when first imported by a source ID), every import of
+the other fails with an upsert conflict until the two teams are merged. While
+neither holds it, an import with that name and an unknown source ID creates a
+third team. A read-only query finds these pairs, and is worth running before
+deploying: group the team Name IDs by
+`replace(lower(external_id COLLATE "pg_unicode_fast"), 'ς', 'σ')` and keep the
+groups `having count(DISTINCT team_id) > 1`.
+
 Because tracked rows cannot be deleted (see [History tracking](#history-tracking)),
 a fix that retires a row flags it rather than removing it, as
 [Curated sets that shrink](#curated-sets-that-shrink) does.
@@ -275,13 +294,15 @@ every write path is safe to repeat:
 - Importing from scratch into an empty database is the last-resort recovery
   path, for when no usable backup exists;
   [restoring a backup](discord-bot/production-restore.md) comes first. A
-  create still takes the source's name, so a scratch import ends in the same
-  state as a long-lived database, where a merged row keeps the name it was
-  created with (or the curated one) rather than the last source's spelling.
-  A scratch import runs the BBL and TP importers twice, before and after the
-  remaining manual batches, because they read the advancement costs those
-  batches supply (see
-  [batches](import-manual/batch-commands.md#operating-procedure)).
+  create still takes the source's name (a team's all-caps name with each word
+  capitalised instead), so a scratch import ends in the same state as a
+  long-lived database, where a merged row keeps the name it was created with
+  (or the curated one) rather than the last source's spelling. The exception
+  is a team stored in all capitals as a source wrote it: a long-lived database
+  keeps that name, while a scratch import capitalises its words. A scratch
+  import runs the BBL and TP importers twice, before and after the remaining
+  manual batches, because they read the advancement costs those batches supply
+  (see [batches](import-manual/batch-commands.md#operating-procedure)).
 
 ## Era dates
 

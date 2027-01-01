@@ -6,6 +6,7 @@ import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
+import { TeamNameCasingService } from './team-name-casing.service';
 import { TeamsService, TeamUpsertConflictError } from './teams.service';
 import { fakeTeam } from './teams.service.test-helpers';
 
@@ -18,7 +19,11 @@ describe('TeamsService', () => {
   }> {
     const { db, chains } = mockDb(...rowsPerQuery);
     const moduleRef = await Test.createTestingModule({
-      providers: [TeamsService, { provide: DB, useValue: db }],
+      providers: [
+        TeamsService,
+        TeamNameCasingService,
+        { provide: DB, useValue: db },
+      ],
     }).compile();
     service = moduleRef.get(TeamsService);
     return { db, chains };
@@ -75,6 +80,62 @@ describe('TeamsService', () => {
       raceId: 5,
       coachId: 9,
     });
+  });
+
+  it('creates a team sent in all capitals with each word capitalised', async () => {
+    const { chains } = await build(
+      [],
+      [fakeTeam],
+      [],
+      [],
+      [{ id: 100, eraId: 20 }],
+    );
+
+    await service.upsert({ ...baseData, name: 'LORDS OF THE PIT' });
+
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({
+      name: 'Lords Of The Pit',
+      raceId: 5,
+      coachId: 9,
+    });
+  });
+
+  it('creates a curated team with the name exactly as written', async () => {
+    const { chains } = await build(
+      [],
+      [fakeTeam],
+      [],
+      [],
+      [{ id: 100, eraId: 20 }],
+    );
+
+    await service.upsert({
+      ...baseData,
+      name: 'SKF STARS',
+      renameExisting: true,
+    });
+
+    expect(firstCallArg(defined(chains[1]).values)).toEqual({
+      name: 'SKF STARS',
+      raceId: 5,
+      coachId: 9,
+    });
+  });
+
+  it('updates a team from a payload that carries no name', async () => {
+    const { chains } = await build(
+      [{ ownerId: 1, externalSystemId: 1, externalId: '40g' }],
+      [fakeTeam],
+      [],
+    );
+
+    await service.upsert({
+      raceId: 5,
+      eras: [],
+      externalIds: [{ externalSystemId: 1, externalId: '40g' }],
+    });
+
+    expect(firstCallArg(defined(chains[1]).set)).toEqual({ raceId: 5 });
   });
 
   it('updates the matching team when exactly one external ID matches', async () => {
@@ -208,7 +269,7 @@ describe('TeamsService', () => {
       [{ id: 100, eraId: 20 }],
     );
 
-    await service.upsert({ ...baseData, name: 'Raw Source Name' });
+    await service.upsert({ ...baseData, name: 'RAW SOURCE NAME' });
 
     expect(firstCallArg(defined(chains[1]).set)).toEqual({
       raceId: 5,
@@ -227,12 +288,12 @@ describe('TeamsService', () => {
 
     await service.upsert({
       ...baseData,
-      name: '40 Grinders II',
+      name: '40 GRINDERS II',
       renameExisting: true,
     });
 
     expect(firstCallArg(defined(chains[1]).set)).toEqual({
-      name: '40 Grinders II',
+      name: '40 GRINDERS II',
       raceId: 5,
       coachId: 9,
     });

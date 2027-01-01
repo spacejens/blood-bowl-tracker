@@ -9,11 +9,16 @@ which describes how a fact path is chosen and which scope options apply.
 - `stats` — a combined embed of entity counts (title "Statistics"): leagues,
   eras, external systems, rules sets, races, positions, skills, keywords,
   coaches, competitions (with a season/cup breakdown), competition groups,
-  trophies, [Season MVP nominations](../nominations.md) (with a breakdown into
+  trophies, trophy awards (with a breakdown into those won by teams and by
+  players), [Season MVP nominations](../nominations.md) (with a breakdown into
   those made by users and by the bot), teams, players, matches (with a
   breakdown into planned, scheduled and played), and match events. Season MVP
   nominations are counted whatever stage their competition is in, except
   removed ones, which are never counted.
+  The trophy awards line reads, for example,
+  `Trophy awards: 1,240 (800 team, 440 player)`. It counts every time a trophy
+  was won, so tied winners count as one award each. An award belongs to the
+  competition it was made in, and to that competition's era and league.
   The matches line reads, for example,
   `Matches: 1,240 (6 planned, 4 scheduled, 1,230 played)`. The total is the
   sum of the three parts, and all three are always shown. A scheduled match is
@@ -30,10 +35,10 @@ which describes how a fact path is chosen and which scope options apply.
   a coach's [NAF](../../glossary.md#naf) number), since those describe the coach rather than the era
   itself; Rules sets becomes the count of the era's own rules sets (not a
   name list); and Races, Positions, Skills, Keywords, Coaches, Competitions,
-  Competition groups, Trophies, Season MVP nominations, Teams, Players, Matches,
-  and Match events are each scoped to the selected era. The league and
-  competition views count the same things scoped to the selected league or
-  competition.
+  Competition groups, Trophies, Trophy awards, Season MVP nominations, Teams,
+  Players, Matches, and Match events are each scoped to the selected era. The
+  league and competition views count the same things scoped to the selected
+  league or competition.
 
 ## Coaches
 

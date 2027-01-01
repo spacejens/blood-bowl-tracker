@@ -59,6 +59,37 @@ describe('ReferenceResolverService', () => {
     });
   });
 
+  describe('toTeamExternalIds', () => {
+    const systemIds = new Map([
+      ['BBL', 1],
+      ['Name', 2],
+    ]);
+
+    it("gives a Name ref the id a team's name is matched by", () => {
+      nameExternalId.forTeam.mockReturnValue('canned:name-id');
+
+      expect(
+        service.toTeamExternalIds(
+          [
+            { system: 'BBL', id: 'ABC' },
+            { system: 'Name', id: 'Da Boyz' },
+          ],
+          systemIds,
+        ),
+      ).toEqual([
+        { externalSystemId: 1, externalId: 'ABC' },
+        { externalSystemId: 2, externalId: 'canned:name-id' },
+      ]);
+      expect(nameExternalId.forTeam).toHaveBeenCalledExactlyOnceWith('Da Boyz');
+    });
+
+    it('throws when a system name is unknown', () => {
+      expect(() =>
+        service.toTeamExternalIds([{ system: 'Nope', id: 'id:1' }], systemIds),
+      ).toThrow('Unknown external system "Nope"');
+    });
+  });
+
   describe('competitionGroupRef', () => {
     it("builds the group's Name-system ref from its curated name", () => {
       nameExternalId.forCompetitionGroup.mockReturnValue('Major Season');

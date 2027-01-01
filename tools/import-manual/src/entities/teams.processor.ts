@@ -67,7 +67,7 @@ export class TeamsProcessor {
                   ctx.systemIds,
                 ),
               }),
-          externalIds: this.refResolver.toExternalIds(
+          externalIds: this.refResolver.toTeamExternalIds(
             entry.externalIds,
             ctx.systemIds,
           ),
