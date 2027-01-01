@@ -12,15 +12,15 @@ reaction in the source channel. A notification the bot recognises but
 deliberately ignores gets a ✖️ instead, to show that nothing was done with it.
 A message that is not a TP notification at all, such as a human post, gets a
 ❔ instead.
-A message without the checkmark was never fully
-handled: the bot was down when it arrived, posting its interpretation (or
-the line saying its import was skipped) to the debug channel failed, its
-import had a real failure (see [What is imported](#what-is-imported)), TP
-scraping was disabled so it was not imported (see
-[When parts of the feed are off](#when-parts-of-the-feed-are-off)), or the
-notification was not understood at all (reported as unrecognised — see below). Unrecognised
-notifications never get the checkmark, even when their debug-channel notice
-posts successfully.
+A message without the checkmark was never fully handled: the bot was down when
+it arrived, posting its interpretation (or the line saying its import was
+skipped) to the debug channel failed, its import had a real failure (see [What
+is imported](#what-is-imported)), TP scraping was disabled so it was not
+imported (see [When parts of the feed are
+off](#when-parts-of-the-feed-are-off)), or the notification was not understood
+at all (reported as unrecognised — see below). Unrecognised notifications
+never get the checkmark, even when their debug-channel notice posts
+successfully.
 
 ## What is parsed
 
