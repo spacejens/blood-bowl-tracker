@@ -13,19 +13,23 @@ const gainSchema = z.union([
   }),
 ]);
 
+// JSON holds the time as text. An unreadable time (an invalid Date) is stored
+// as null, and reads back as an invalid Date.
+const timestampSchema = z
+  .string()
+  .nullable()
+  .transform((text) => new Date(text ?? Number.NaN));
+
+const messageIdSchema = z.string().regex(/^\d+$/v);
+
 /**
  * One report of `reports.json`. The index writes only reports whose
  * advancement was understood, so what it gave and cost is always there.
  */
 const tpFeedHistoryReportSchema = z.object({
-  messageId: z.string().regex(/^\d+$/v),
+  messageId: messageIdSchema,
   link: z.string(),
-  // JSON holds the time as text. An unreadable time (an invalid Date) is stored
-  // as null, and reads back as an invalid Date.
-  timestamp: z
-    .string()
-    .nullable()
-    .transform((text) => new Date(text ?? Number.NaN)),
+  timestamp: timestampSchema,
   teamName: z.string(),
   playerNumber: z.string(),
   playerName: z.string(),
@@ -40,8 +44,27 @@ const tpFeedHistoryReportSchema = z.object({
   rawValue: z.string(),
 });
 
-/** `reports.json`: team name -> player key -> reports, oldest first. */
-export const tpFeedHistoryReportsSchema = z.record(
-  z.string(),
-  z.record(z.string(), z.array(tpFeedHistoryReportSchema)),
-);
+const tpFeedHistoryFiringSchema = z.object({
+  messageId: messageIdSchema,
+  link: z.string(),
+  timestamp: timestampSchema,
+  teamName: z.string(),
+  playerNumber: z.string(),
+  playerName: z.string(),
+  position: z.string(),
+  rosterLink: z.string(),
+});
+
+/**
+ * `reports.json`: `reports` maps team name -> player key -> reports, oldest
+ * first, and `fired` lists the fired players, oldest first. Both are
+ * required, so a file without fired players' posts is refused rather than
+ * read as saying nobody was fired.
+ */
+export const tpFeedHistoryEvidenceSchema = z.object({
+  reports: z.record(
+    z.string(),
+    z.record(z.string(), z.array(tpFeedHistoryReportSchema)),
+  ),
+  fired: z.array(tpFeedHistoryFiringSchema),
+});

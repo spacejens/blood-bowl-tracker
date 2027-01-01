@@ -127,7 +127,7 @@ export class IncompletePlayerFillPlannerService {
       input.feed === undefined
         ? undefined
         : this.matcher.match({
-            reports: input.feed,
+            reports: input.feed.reports,
             rosters: input.teamRosters,
             players: input.teamPlayers,
             pricing: {

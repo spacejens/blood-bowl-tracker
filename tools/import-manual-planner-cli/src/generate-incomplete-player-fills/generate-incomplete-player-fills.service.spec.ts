@@ -414,7 +414,10 @@ describe('GenerateIncompletePlayerFillsService', () => {
     expect(planner.plan).not.toHaveBeenCalled();
   });
 
-  const FEED = { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } };
+  const FEED = {
+    reports: { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } },
+    fired: [],
+  };
 
   it("plans with the feed channel's saved reports", async () => {
     feedHistory.readReports.mockResolvedValue(FEED);

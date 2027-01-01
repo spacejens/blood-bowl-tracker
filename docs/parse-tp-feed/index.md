@@ -16,8 +16,8 @@ from the channel's history are understood the same way.
   fired, temporarily retired), or `ignored` (registration confirmed, in-match
   events), `not-a-notification` (not from a webhook, or no embed) or
   `unrecognized`. It is the one place this decision is made: the parser
-  below parses by it, and `read-tp-feed-history` keeps a message as an
-  advancement report when it classifies as `new-skill-or-characteristic`.
+  below parses by it, and `read-tp-feed-history` keeps a message as evidence
+  when it classifies as `new-skill-or-characteristic` or `fired`.
 - `TpFeedParserService` classifies a message and parses it into a
   `TpFeedParseResult`: a typed `TpFeedEvent` per kind, or one of the three
   non-event statuses. A recognised kind whose fields do not parse is

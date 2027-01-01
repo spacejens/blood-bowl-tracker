@@ -33,7 +33,10 @@ const SUMMARY: FeedSummary = {
   ambiguousKeys: 0,
   unmatchedKeys: 0,
 };
-const FEED = { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } };
+const FEED = {
+  reports: { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } },
+  fired: [],
+};
 const STAGED: FillEntry = {
   player: { system: 'tourplay.net', id: '500' },
   status: 'retired',
@@ -583,7 +586,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     const plan = service.plan(input);
 
     expect(matcher.match).toHaveBeenCalledWith({
-      reports: FEED,
+      reports: FEED.reports,
       rosters: input.teamRosters,
       players: input.teamPlayers,
       pricing: {

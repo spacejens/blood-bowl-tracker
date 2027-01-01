@@ -15,7 +15,11 @@ import type { TpFeedMessage } from './tp-feed-message.schema';
 
 const CHANNEL = '222';
 const DATA_DIR = '/repo/tools/import-manual-planner-cli/data/tp-feed-222';
-const EMPTY_INDEX: TpFeedHistoryIndex = { reports: {}, unparsed: [] };
+const EMPTY_INDEX: TpFeedHistoryIndex = {
+  reports: {},
+  fired: [],
+  unparsed: [],
+};
 
 /** `count` messages, newest first as Discord returns them. */
 function messages(newest: number, count: number): TpFeedMessage[] {
@@ -32,6 +36,7 @@ function state(overrides: Partial<TpFeedHistoryState>): TpFeedHistoryState {
     newestId: null,
     oldestId: null,
     reachedStart: false,
+    includesFired: true,
     ...overrides,
   };
 }
@@ -50,7 +55,7 @@ describe('ReadTpFeedHistoryService', () => {
     store.readMessages.mockResolvedValue([]);
     store.directory.mockResolvedValue(DATA_DIR);
     store.saveMessage.mockResolvedValue(true);
-    index.isAdvancement.mockReturnValue(false);
+    index.isEvidence.mockReturnValue(false);
     index.build.mockReturnValue(EMPTY_INDEX);
     discordRest.getChannel.mockResolvedValue({ id: CHANNEL, guild_id: '111' });
 
@@ -116,6 +121,7 @@ describe('ReadTpFeedHistoryService', () => {
       pagesFetched: 2,
       messagesSeen: 150,
       newReports: 0,
+      fired: 0,
       unparsed: 0,
       reachedStart: true,
       stoppedByError: null,
@@ -222,6 +228,31 @@ describe('ReadTpFeedHistoryService', () => {
     );
   });
 
+  it('reads the channel again from its start when the saved history lacks fired players', async () => {
+    store.readState.mockResolvedValue(
+      state({
+        newestId: '500',
+        oldestId: '1',
+        reachedStart: true,
+        includesFired: false,
+      }),
+    );
+    discordRest.getRecentMessages.mockResolvedValueOnce(messages(600, 2));
+
+    await service.run(CHANNEL);
+
+    expect(discordRest.getMessagesAfter).not.toHaveBeenCalled();
+    expect(discordRest.getRecentMessages).toHaveBeenCalledWith(
+      CHANNEL,
+      100,
+      undefined,
+    );
+    expect(store.writeState).toHaveBeenLastCalledWith(
+      CHANNEL,
+      state({ newestId: '600', oldestId: '599', reachedStart: true }),
+    );
+  });
+
   it('stops after max pages without reaching the start', async () => {
     discordRest.getRecentMessages.mockResolvedValue(messages(1100, 100));
 
@@ -296,10 +327,10 @@ describe('ReadTpFeedHistoryService', () => {
     });
   });
 
-  it('saves only advancement messages and counts only newly saved ones', async () => {
+  it('saves only evidence messages and counts only newly saved ones', async () => {
     const page = messages(3, 3);
     discordRest.getRecentMessages.mockResolvedValueOnce(page);
-    index.isAdvancement
+    index.isEvidence
       .mockReturnValueOnce(true)
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(true);
@@ -437,10 +468,22 @@ describe('ReadTpFeedHistoryService', () => {
     expect(summary.stoppedByError).toBe('boom');
   });
 
-  it('rebuilds the index from every saved message and reports the unparsed count', async () => {
+  it('rebuilds the index from every saved message and reports the fired and unparsed counts', async () => {
     const saved = messages(7, 2);
     const built: TpFeedHistoryIndex = {
       reports: {},
+      fired: [
+        {
+          messageId: '6',
+          link: 'l',
+          timestamp: new Date('2026-01-01T00:00:00.000Z'),
+          teamName: 'T',
+          playerNumber: '1',
+          playerName: 'A',
+          position: 'B',
+          rosterLink: 'r',
+        },
+      ],
       unparsed: [{ reason: 'r', messageId: '7', link: 'l' }],
     };
     store.readMessages.mockResolvedValue(saved);
@@ -455,6 +498,7 @@ describe('ReadTpFeedHistoryService', () => {
       channelId: CHANNEL,
     });
     expect(store.writeIndex).toHaveBeenCalledWith(CHANNEL, built);
+    expect(summary.fired).toBe(1);
     expect(summary.unparsed).toBe(1);
   });
 
@@ -468,7 +512,7 @@ describe('ReadTpFeedHistoryService', () => {
     discordRest.getMessagesAfter.mockResolvedValueOnce(overlapping);
     discordRest.getMessagesAfter.mockResolvedValueOnce([]);
     discordRest.getRecentMessages.mockResolvedValueOnce([]);
-    index.isAdvancement.mockReturnValue(true);
+    index.isEvidence.mockReturnValue(true);
     store.saveMessage.mockResolvedValue(false);
     store.readMessages.mockResolvedValue(stored);
 

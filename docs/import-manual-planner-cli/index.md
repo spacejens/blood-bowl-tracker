@@ -14,7 +14,7 @@ batch (see
 | Subcommand                         | Purpose                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `generate-incomplete-player-fills` | Plan the manual-import fills of incomplete TP players whose data can be proven, read-only from a local restore of a production backup, optionally with the TP feed evidence `read-tp-feed-history` saved (`--feed-channel=<channel-id>`) and the roster snapshot evidence `read-tp-roster-snapshots` saved (`--snapshots`); prints the batch file and a report, or writes the file with `--out=<repo-relative-path>` |
-| `read-tp-feed-history`             | Read a TP feed channel's whole history and save its advancement reports as local evidence; `--max-pages=N` stops after N pages of 100                                                                                                                                                                                                                                                                                |
+| `read-tp-feed-history`             | Read a TP feed channel's whole history and save its advancement reports and "Fired" posts as local evidence; `--max-pages=N` stops after N pages of 100                                                                                                                                                                                                                                                              |
 | `read-tp-roster-snapshots`         | Read every downloaded TP match and roster file and save what each shows of every player, as evidence for `generate-incomplete-player-fills --snapshots`                                                                                                                                                                                                                                                              |
 
 ## Running it
@@ -155,12 +155,12 @@ node tools/import-manual-planner-cli/dist/main.js read-tp-feed-history <channel-
 
 This reads the TP feed channel (the bot's `TP_FEED_SOURCE_DISCORD_CHANNEL_ID`,
 see [TP notification feed](../discord-bot/tp-feed-setup.md#configuration)) and keeps its
-advancement reports as evidence. An advancement report is a message
-[parse-tp-feed](../parse-tp-feed/index.md) classifies as a new
-skill/characteristic notification, the same decision the bot's live feed
-makes: a webhook message that the classifier reads as the
-`New skill/characteristic` kind. The subcommand only
-collects evidence; it does not change any player.
+advancement reports and "Fired" posts as evidence. Both are webhook messages
+[parse-tp-feed](../parse-tp-feed/index.md) classifies, the same decision the
+bot's live feed makes: a new skill/characteristic notification, or a player
+who was fired. A temporarily retired player stays on the team, so that
+notification is not kept. The subcommand only collects evidence; it does not
+change any player.
 
 - **Paging.** It pages back with `before=<oldest id>`, 100 messages a page.
   Each run first catches up on messages newer than the newest one it saved
@@ -176,6 +176,9 @@ collects evidence; it does not change any player.
   after discord.js's retries, or comes back in an unexpected shape, the run
   stops without an error exit. The summary names the failure, and a rerun
   resumes where it stopped.
+- **Histories without fired posts.** Only saved messages are kept, so a state
+  without `includesFired` is treated as no state: the next run reads the
+  channel from its start again. Saved message files stay as they are.
 - **Parsing.** Every saved message is re-parsed by
   [parse-tp-feed](../parse-tp-feed/index.md) on every run. The bot's ✔️
   reaction is recorded as `botReacted`, but only as a hint: a missing
@@ -183,7 +186,7 @@ collects evidence; it does not change any player.
   off. Notifications the bot deliberately ignores carry a ✖️ instead, so they
   read as not reacted.
 - **Summary.** It prints the pages fetched, the messages seen, the new
-  reports saved, the number of unparsed reports, whether the channel start
+  messages saved, the number of fired players and unparsed messages, whether the channel start
   was reached, and the failure that stopped it, if any. An empty first page
   reports `reachedStart: true` with `messagesSeen: 0`, which can mean the bot
   lacks the Read Message History permission, not only an empty channel.
@@ -191,12 +194,12 @@ collects evidence; it does not change any player.
 The input is validated before the bot token is read. The output lives in the
 gitignored `tools/import-manual-planner-cli/data/tp-feed-<channel-id>/`:
 
-| File                 | Content                                                                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `messages/<id>.json` | The raw message, for advancement reports only. An existing file is never rewritten, so reruns are idempotent                                                                                                                                                        |
-| `state.json`         | The guild id, the newest and oldest fetched ids, and whether the start was reached                                                                                                                                                                                  |
-| `reports.json`       | Regenerated from the raw files on every run: team → `#number name (position)` → reports in message order. Each report is self-contained: the team name, player number, name and position, the parsed fields, message id, link, timestamp, raw text and `botReacted` |
-| `unparsed.json`      | Advancement messages whose gain or player line was not understood: the reason, message id and link                                                                                                                                                                  |
+| File                 | Content                                                                                                                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `messages/<id>.json` | The raw message, for advancement reports and "Fired" posts only. An existing file is never rewritten, so reruns are idempotent                                                                                                                                                                         |
+| `state.json`         | The guild id, the newest and oldest fetched ids, whether the start was reached, and `includesFired`                                                                                                                                                                                                    |
+| `reports.json`       | Regenerated from the raw files on every run. `reports`: team → `#number name (position)` → reports in message order, each self-contained (team, player number, name and position, the parsed fields, message id, link, timestamp, raw text and `botReacted`). `fired`: the fired players, oldest first |
+| `unparsed.json`      | Saved messages that were not understood: the reason, message id and link                                                                                                                                                                                                                               |
 
 `tools/fs-utils-cli`'s `sync-gitignored` links this directory back to the
 main checkout from a worktree, so output written there survives the

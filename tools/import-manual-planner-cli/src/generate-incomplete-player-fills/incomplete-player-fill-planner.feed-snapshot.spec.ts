@@ -31,7 +31,10 @@ const SUMMARY: FeedSummary = {
   ambiguousKeys: 0,
   unmatchedKeys: 0,
 };
-const FEED = { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } };
+const FEED = {
+  reports: { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } },
+  fired: [],
+};
 const SNAPSHOTS: TpRosterSnapshots = {
   players: {
     '500': [

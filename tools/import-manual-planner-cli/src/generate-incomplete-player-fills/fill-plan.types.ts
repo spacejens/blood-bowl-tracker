@@ -20,8 +20,8 @@ import type {
 } from '@blood-bowl-tracker/manual-batch';
 
 import type {
+  TpFeedHistoryEvidence,
   TpFeedHistoryReport,
-  TpFeedHistoryReports,
 } from '../read-tp-feed-history/tp-feed-history-index.service';
 import type { TpRosterSnapshots } from '../read-tp-roster-snapshots/tp-roster-snapshots.schema';
 import type { CharacteristicKey } from './characteristic-keys';
@@ -155,9 +155,9 @@ export interface FillPlannerRows {
 export interface FillPlannerInput extends FillPlannerRows {
   /**
    * The feed channel's saved `reports.json`; undefined leaves the advancement
-   * stage off.
+   * stage off and gives no firings.
    */
-  feed: TpFeedHistoryReports | undefined;
+  feed: TpFeedHistoryEvidence | undefined;
   /** The saved roster snapshots; undefined leaves the snapshot stage off. */
   snapshots: TpRosterSnapshots | undefined;
 }
