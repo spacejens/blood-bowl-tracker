@@ -199,6 +199,29 @@ describe('FeedPlayerMatcherService', () => {
 
       expect(result.byPlayer.get(1)?.kind).toBe('reports');
     });
+
+    it.each([
+      ['31 hex digits', '2fcc344e9a184cd49e01b588726f23e'],
+      ['33 hex digits', '2fcc344e9a184cd49e01b588726f23eaa'],
+      ['a partly hyphenated UUID', '2fcc344e-9a184cd49e01b588726f23ea'],
+    ])('does not read a roster link naming %s', (_label, linkedId) => {
+      const result = service.match(
+        matchInput({
+          reports: {
+            Firestarters: {
+              [KEY]: [
+                report({
+                  rosterLink: `https://tourplay.net/en/blood-bowl/roster/${linkedId}`,
+                }),
+              ],
+            },
+          },
+          rosters: [{ teamId: 20, rosterId: linkedId }],
+        }),
+      );
+
+      expect(result.byPlayer.size).toBe(0);
+    });
   });
 
   describe('keys that name nobody stored', () => {

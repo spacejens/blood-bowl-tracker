@@ -43,6 +43,12 @@ describe('TpRosterPathsService', () => {
       ).toBe('2fcc344e-9a18-4cd4-9e01-b588726f23ea');
     });
 
+    it('hyphenates a hyphenless UUID made of decimal digits only', () => {
+      expect(
+        paths.matchFrontendPath('roster/12345678901234567890123456789012'),
+      ).toBe('12345678-9012-3456-7890-123456789012');
+    });
+
     it('round-trips its own frontendPath', () => {
       expect(paths.matchFrontendPath(paths.frontendPath(42))).toBe('42');
     });
