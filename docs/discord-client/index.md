@@ -79,8 +79,9 @@ its own through `sendMessage`, `sendMessageOverRest` or
 ## Slow replies
 
 Discord rejects a first answer that arrives more than about 3 seconds after a
-command or click. `AutoDeferralService` keeps every handler within that window,
-so a handler needs nothing of its own for it:
+command or click. `AutoDeferralService` defers a slow handler's reply, so a
+handler that does not acknowledge the interaction itself needs nothing of its
+own to stay within that window, as long as the deferral succeeds:
 
 - A handler that finishes within 1.5 seconds is answered with a direct reply.
 - A slower one has its reply deferred, privately, at that point. Discord shows
