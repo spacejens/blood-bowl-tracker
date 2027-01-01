@@ -16,6 +16,7 @@ import {
   isUniqueViolationOn,
 } from '@blood-bowl-tracker/db';
 
+import type { NumberIdColumn, StringIdColumn } from './external-id-columns';
 import { MissingRequiredFieldError } from './missing-required-field-error';
 import { resolveExistingByExternalIds } from './resolve-existing-by-external-ids';
 import { insertMissingExternalIds } from './sync-external-ids';
@@ -80,9 +81,11 @@ export interface UpsertByExternalIdsOptions<
   /** The external-id join table (e.g. `eraExternalIds`). */
   externalIdTable: TExternalIdTable;
   /** The owner FK column on the join table (e.g. `eraExternalIds.eraId`). */
-  ownerIdColumn: PgColumn;
-  externalSystemIdColumn: PgColumn;
-  externalIdColumn: PgColumn;
+  ownerIdColumn: NumberIdColumn;
+  /** The join table's column holding the external system's id (a number). */
+  externalSystemIdColumn: NumberIdColumn;
+  /** The join table's column holding the entity's identifier within that system. */
+  externalIdColumn: StringIdColumn;
   externalIds: readonly ExternalId[];
   /** The entity's own conflict-error subclass, thrown on a >1-owner match. */
   ConflictErrorClass: new (message: string) => UpsertConflictError;
