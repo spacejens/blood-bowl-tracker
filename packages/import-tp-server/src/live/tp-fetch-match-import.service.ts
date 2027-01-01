@@ -110,10 +110,10 @@ export interface TpFetchMatchImportResult extends Omit<
   matchesBackfill?: ImportResult;
   /**
    * Finishing the competition this import backfilled, once its backfill
-   * fetched TP awards: re-upserting it as finished (settling its end date)
+   * fetched won awards: re-upserting it as finished (settling its end date)
    * and awarding the trophies TP does not record itself, unless the match
    * backfill blocked the awards (one error is recorded instead). Present only
-   * when the backfill ran; nothing imported when TP has no awards for it yet
+   * when the backfill ran; nothing imported when no award has been won yet
    * or its awards could not be fetched.
    */
   extraTrophyAwards?: ImportResult;
@@ -176,7 +176,7 @@ export class TpFetchMatchImportService {
    * request. A block met during the competition's backfill has its
    * `backfillInterrupted` set first, so a retry knows to force the backfill of
    * a competition that now exists. The competition is created unfinished, with
-   * no end date. When the participants backfill fetched TP awards, the
+   * no end date. When the participants backfill fetched won awards, the
    * competition is finished after both backfills: re-upserted as finished,
    * which settles its end date, and awarded the trophies TP does not record,
    * reported in `extraTrophyAwards` (skipped, with one error, when the match

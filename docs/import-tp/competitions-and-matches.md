@@ -11,7 +11,8 @@ reconciles each player's SPP with the imported events.
   [`TpCompetitionSourcesService`](./catalog-import.md#leagues-rules-sets-eras-and-coaches)
   groups its competitions by). A directory with no
   awards file is simply absent from the map (normal for an unfinished
-  competition); a malformed file records an error and costs only that
+  competition, which may also have a file whose awards have no winner yet
+  and are skipped); a malformed file records an error and costs only that
   competition's awards. Two files in the same directory accumulate rather than
   overwrite.
 - **TpCompetitionsImportService** — imports each collected competition in one

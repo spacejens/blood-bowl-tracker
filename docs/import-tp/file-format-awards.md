@@ -11,7 +11,8 @@ from `inscription.roster.imageFile`, and `inscription.id` when present.
 TP may list a competition's awards before anyone has won them. Such an entry
 is only `{ "id", "awardType", "goldPrize" }`, with no `inscription` key, and
 the parser skips it. A file where no award has a winner therefore gives no
-awards, which the import treats as a competition that is not finished. An
+awards, which the import treats as a competition that is not finished; a
+single won award is enough for it to count as finished. An
 `inscription` that is present but malformed is still an error.
 
 Older award entries carry no `inscription.id`, and their `roster.id` is the

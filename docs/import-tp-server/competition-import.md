@@ -68,8 +68,8 @@ when an earlier one fails:
    stops here and reports it in `competition`.
 5. **Fetch the awards**, the way TP's awards page does. TP may list an
    unfinished competition's awards without a winner. Those are skipped, so
-   such a competition has none yet. That is not an error, and nothing is
-   awarded.
+   until an award is won the competition counts as having none. That is not an
+   error, and nothing is awarded.
    Each award names its team by the inscription it carries, through the
    inscriptions fetched in step 2 (`packages/parse-tp`'s
    `TpAwardTeamLinkService`): the team's current roster id, keeping the
@@ -102,7 +102,7 @@ when an earlier one fails:
    import keeps its fetched pages for the whole run (see
    [index.md](index.md#visiting-each-tp-page-once)).
 9. **Award the extra trophies**: only once the competition is imported and
-   finished, meaning step 5 returned at least one award.
+   finished, meaning step 5 returned at least one won award.
    - The trophies TP does not record itself (`max_count`, `max_spp_sum` and `career_threshold` rules) are computed by game-data's `MissingTrophyAwardsService`, the same service `tools/import-tp`'s bulk run calls at its end.
    - This runs after step 8 and is skipped, with one error in `extraTrophyAwards`, when step 8 reported errors other than star player hire errors (a failed hire leaves its match imported, so it does not skew the awards), or when its lookup of the planned matches failed: a trophy already awarded is never recomputed, so an award computed while a match is missing would stay wrong.
    - In a plain re-import of an existing competition, step 8 covers at most the planned matches since played, so the step relies on the matches imported earlier, and cannot tell whether any other is missing.

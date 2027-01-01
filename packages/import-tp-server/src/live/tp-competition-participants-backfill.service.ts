@@ -78,7 +78,7 @@ export interface TpParticipantsBackfillResult {
   /** The awards fetch and recording the trophy awards. */
   trophyAwards: ImportResult;
   /**
-   * How many awards TP returned: a non-empty list means the competition is
+   * How many won awards TP returned: a non-empty list means the competition is
    * finished. Undefined when that is unknown because the awards fetch failed
    * or was never reached, which is not the same as none.
    */
