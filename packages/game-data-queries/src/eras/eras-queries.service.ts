@@ -6,6 +6,7 @@ import {
   eraRulesSets,
   eras,
   ilike,
+  inArray,
   leagues,
   rulesSets,
 } from '@blood-bowl-tracker/db';
@@ -14,6 +15,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { aggregateRow } from '../shared/aggregate-row';
 import { countRows } from '../shared/count-all';
+import type { LeagueAndDates } from '../shared/league-and-dates';
 import { LikePatternService } from '../shared/like-pattern.service';
 
 /**
@@ -154,6 +156,29 @@ export class ErasQueriesService {
       .innerJoin(leagues, eq(leagues.id, eras.leagueId))
       .where(eq(eras.id, id));
     return rows[0];
+  }
+
+  /**
+   * League name and dates for a batch of eras, keyed by era id. An empty id
+   * list returns an empty map without querying.
+   */
+  async getLeagueAndDatesByIds(
+    eraIds: number[],
+  ): Promise<Map<number, LeagueAndDates>> {
+    if (eraIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.db
+      .select({
+        id: eras.id,
+        leagueName: leagues.name,
+        startDate: eras.startDate,
+        endDate: eras.endDate,
+      })
+      .from(eras)
+      .innerJoin(leagues, eq(leagues.id, eras.leagueId))
+      .where(inArray(eras.id, eraIds));
+    return new Map(rows.map(({ id, ...facts }) => [id, facts]));
   }
 
   countAll(): Promise<number> {

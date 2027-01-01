@@ -3,6 +3,7 @@ import { DB } from '@blood-bowl-tracker/db';
 import type { QueryChain } from '@blood-bowl-tracker/db/test-helpers';
 import {
   extractFilterValues,
+  extractJoinColumns,
   firstCallArg,
   mockDb,
 } from '@blood-bowl-tracker/db/test-helpers';
@@ -137,6 +138,47 @@ describe('LeaguesQueriesService', () => {
         queryChunks: unknown[];
       };
       expect(condition.queryChunks).toContain('50\\%');
+    });
+  });
+
+  describe('getSummariesByIds', () => {
+    it('maps each league to its era count, competition count and dates', async () => {
+      const { db, chains } = await build([
+        {
+          id: 4,
+          eraCount: 3,
+          competitionCount: 40,
+          startDate: '2019-01-01',
+          endDate: null,
+        },
+      ]);
+
+      await expect(service.getSummariesByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [
+            4,
+            {
+              eraCount: 3,
+              competitionCount: 40,
+              startDate: '2019-01-01',
+              endDate: null,
+            },
+          ],
+        ]),
+      );
+      expect(db.select).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'leagues.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getSummariesByIds([])).resolves.toEqual(new Map());
+      expect(db.select).not.toHaveBeenCalled();
     });
   });
 });

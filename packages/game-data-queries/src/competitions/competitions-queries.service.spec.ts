@@ -570,4 +570,55 @@ describe('CompetitionsQueriesService', () => {
       ).toEqual([7, 'tourplay.net']);
     });
   });
+
+  describe('getLeagueAndDatesByIds', () => {
+    it('maps each competition to its league name and dates', async () => {
+      const { db, chains } = await build([
+        {
+          id: 4,
+          leagueName: 'Old World League',
+          startDate: '2025-03-01',
+          endDate: '2025-06-15',
+        },
+        {
+          id: 7,
+          leagueName: 'Old World League',
+          startDate: null,
+          endDate: null,
+        },
+      ]);
+
+      await expect(service.getLeagueAndDatesByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [
+            4,
+            {
+              leagueName: 'Old World League',
+              startDate: '2025-03-01',
+              endDate: '2025-06-15',
+            },
+          ],
+          [
+            7,
+            { leagueName: 'Old World League', startDate: null, endDate: null },
+          ],
+        ]),
+      );
+      expect(db.select).toHaveBeenCalledTimes(1);
+      const query = defined(chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'competitions.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { db } = await build();
+
+      await expect(service.getLeagueAndDatesByIds([])).resolves.toEqual(
+        new Map(),
+      );
+      expect(db.select).not.toHaveBeenCalled();
+    });
+  });
 });

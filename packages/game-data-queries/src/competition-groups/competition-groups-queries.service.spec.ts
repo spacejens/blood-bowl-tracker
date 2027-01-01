@@ -206,4 +206,45 @@ describe('CompetitionGroupsQueriesService', () => {
       'competitions.era_id',
     ]);
   });
+
+  describe('getSummariesByIds', () => {
+    it('maps each group to its league name, competition count and dates', async () => {
+      const { service, db } = await makeService([
+        {
+          id: 4,
+          leagueName: 'Old World League',
+          competitionCount: 12,
+          startDate: '2019-02-01',
+          endDate: '2026-05-01',
+        },
+      ]);
+
+      await expect(service.getSummariesByIds([4, 7])).resolves.toEqual(
+        new Map([
+          [
+            4,
+            {
+              leagueName: 'Old World League',
+              competitionCount: 12,
+              startDate: '2019-02-01',
+              endDate: '2026-05-01',
+            },
+          ],
+        ]),
+      );
+      expect(db.db.select).toHaveBeenCalledTimes(1);
+      const query = defined(db.chains[0]);
+      expect(extractFilterValues(firstCallArg(query.where))).toEqual([4, 7]);
+      expect(extractJoinColumns(firstCallArg(query.where))).toEqual([
+        'competition_groups.id',
+      ]);
+    });
+
+    it('returns an empty map without querying when no ids are given', async () => {
+      const { service, db } = await makeService();
+
+      await expect(service.getSummariesByIds([])).resolves.toEqual(new Map());
+      expect(db.db.select).not.toHaveBeenCalled();
+    });
+  });
 });
