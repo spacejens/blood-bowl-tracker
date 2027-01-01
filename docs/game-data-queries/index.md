@@ -34,7 +34,9 @@ Per entity, a `<Entity>QueriesService` holds that entity's bot-only reads, for
 example `CoachesQueriesService` beside `game-data`'s `CoachesService`.
 Statistics that grew into their own services keep their own names, such as
 `TeamsStatisticsService`, `TeamAverageStatisticsService`,
-`CoachAverageStatisticsService`, `PlayerDeathService`, `OnThisDateService`,
+`CoachAverageStatisticsService`, `CoachTeamSummariesService` (each coach's
+latest team, team count and span of play, behind the second line of coach
+dropdown options), `PlayerDeathService`, `OnThisDateService`,
 `OnThisDateScheduledMatchesService`, `BountyToplistQueriesService` (bounty gold
 totals behind the `/insights` bounty toplists) and `SppInMatchService` (SPP
 gained per player, or per team, in a single match, and players ranked by how

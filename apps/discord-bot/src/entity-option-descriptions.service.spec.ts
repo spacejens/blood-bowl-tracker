@@ -1,7 +1,12 @@
-import type { PlayerContextNames } from '@blood-bowl-tracker/game-data-queries';
+import type {
+  CoachTeamSummary,
+  PlayerContextNames,
+} from '@blood-bowl-tracker/game-data-queries';
 import {
+  CoachTeamSummariesService,
   PlayerContextNamesService,
   StarPlayersService,
+  TeamRaceCoachNamesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Test } from '@nestjs/testing';
@@ -9,13 +14,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import { ComponentTextService } from './component-text.service';
 import { DatabaseTimeoutService } from './database-timeout.service';
 import {
   mockDatabaseTimeout,
   stubDatabaseTimeoutOnce,
 } from './database-timeout-mock.test-helpers';
 import {
+  COACH_BUTTON_CUSTOM_ID_PREFIX,
   PLAYER_BUTTON_CUSTOM_ID_PREFIX,
+  RACE_BUTTON_CUSTOM_ID_PREFIX,
   STAR_PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   TEAM_BUTTON_CUSTOM_ID_PREFIX,
 } from './deepdive/button-custom-ids';
@@ -31,6 +39,20 @@ const GRIFF: PlayerContextNames = {
   coachName: 'Jens',
 };
 
+const JENS: CoachTeamSummary = {
+  latestTeamName: 'Reikland Reavers',
+  teamCount: 4,
+  played: { start: '2019-05-01', end: '2026-02-03' },
+};
+
+const coach = (entityId: string): EntityOptionTarget => ({
+  customIdPrefix: COACH_BUTTON_CUSTOM_ID_PREFIX,
+  entityId,
+});
+const race = (entityId: string): EntityOptionTarget => ({
+  customIdPrefix: RACE_BUTTON_CUSTOM_ID_PREFIX,
+  entityId,
+});
 const player = (entityId: string): EntityOptionTarget => ({
   customIdPrefix: PLAYER_BUTTON_CUSTOM_ID_PREFIX,
   entityId,
@@ -50,6 +72,8 @@ describe('EntityOptionDescriptionsService', () => {
   let playerContextNames: MockProxy<PlayerContextNamesService>;
   let starPlayers: MockProxy<StarPlayersService>;
   let errorLog: MockProxy<ErrorLogService>;
+  let teamRaceCoachNames: MockProxy<TeamRaceCoachNamesService>;
+  let coachTeamSummaries: MockProxy<CoachTeamSummariesService>;
 
   beforeEach(async () => {
     databaseTimeout = mockDatabaseTimeout();
@@ -61,11 +85,22 @@ describe('EntityOptionDescriptionsService', () => {
     starPlayers.getHireTotalsByPositionIds.mockResolvedValue(
       new Map([[20, { hireCount: 14, teamCount: 9 }]]),
     );
+    teamRaceCoachNames = mock<TeamRaceCoachNamesService>();
+    teamRaceCoachNames.getRaceAndCoachNamesByIds.mockResolvedValue(
+      new Map([[30, { raceName: 'Orc', coachName: 'Jens' }]]),
+    );
+    coachTeamSummaries = mock<CoachTeamSummariesService>();
+    coachTeamSummaries.getTeamSummariesByIds.mockResolvedValue(
+      new Map([[40, JENS]]),
+    );
     errorLog = mock<ErrorLogService>();
     const moduleRef = await Test.createTestingModule({
       providers: [
         EntityOptionDescriptionsService,
         NumberFormatterService,
+        ComponentTextService,
+        { provide: TeamRaceCoachNamesService, useValue: teamRaceCoachNames },
+        { provide: CoachTeamSummariesService, useValue: coachTeamSummaries },
         { provide: DatabaseTimeoutService, useValue: databaseTimeout },
         { provide: PlayerContextNamesService, useValue: playerContextNames },
         { provide: StarPlayersService, useValue: starPlayers },
@@ -134,9 +169,98 @@ describe('EntityOptionDescriptionsService', () => {
     },
   );
 
+  it.each([
+    ['Orc', 'Jens', 'Orc, Jens'],
+    [' Orc ', '  ', 'Orc'],
+    ['', ' ', undefined],
+  ])(
+    'describes a team of race %j and coach %j as %j',
+    async (raceName, coachName, expected) => {
+      teamRaceCoachNames.getRaceAndCoachNamesByIds.mockResolvedValue(
+        new Map([[30, { raceName, coachName }]]),
+      );
+
+      expect(await lineOf(team('30'))).toBe(expected);
+      expect(teamRaceCoachNames.getRaceAndCoachNamesByIds).toHaveBeenCalledWith(
+        [30],
+      );
+    },
+  );
+
+  it.each<[string, Partial<CoachTeamSummary>, string | undefined]>([
+    ['several teams', {}, 'Reikland Reavers + 3 more, 2019–2026'],
+    ['two teams', { teamCount: 2 }, 'Reikland Reavers + 1 more, 2019–2026'],
+    ['one team', { teamCount: 1 }, 'Reikland Reavers, 2019–2026'],
+    [
+      'a single year',
+      { played: { start: '2026-01-01', end: '2026-12-31' } },
+      'Reikland Reavers + 3 more, 2026',
+    ],
+    [
+      'no played match',
+      { teamCount: 2, played: undefined },
+      'Reikland Reavers + 1 more',
+    ],
+    [
+      'one team and no played match',
+      { teamCount: 1, played: undefined },
+      'Reikland Reavers',
+    ],
+    [
+      'a padded team name',
+      { latestTeamName: ' Reavers ' },
+      'Reavers + 3 more, 2019–2026',
+    ],
+    ['a blank team name', { latestTeamName: ' ' }, '2019–2026'],
+    [
+      'a blank team name and no played match',
+      { latestTeamName: ' ', played: undefined },
+      undefined,
+    ],
+  ])('describes a coach with %s', async (_case, overrides, expected) => {
+    coachTeamSummaries.getTeamSummariesByIds.mockResolvedValue(
+      new Map([[40, { ...JENS, ...overrides }]]),
+    );
+
+    expect(await lineOf(coach('40'))).toBe(expected);
+    expect(coachTeamSummaries.getTeamSummariesByIds).toHaveBeenCalledWith([40]);
+  });
+
+  it('cuts only the team name of a coach line that is too long', async () => {
+    // The rest of the line, ' + 3 more, 2019–2026', is 20 characters.
+    const lineFor = async (latestTeamName: string) => {
+      coachTeamSummaries.getTeamSummariesByIds.mockResolvedValue(
+        new Map([[40, { ...JENS, latestTeamName }]]),
+      );
+      return lineOf(coach('40'));
+    };
+
+    expect(await lineFor('x'.repeat(80))).toBe(
+      `${'x'.repeat(80)} + 3 more, 2019–2026`,
+    );
+    expect(await lineFor('x'.repeat(81))).toBe(
+      `${'x'.repeat(79)}… + 3 more, 2019–2026`,
+    );
+  });
+
+  it('cuts the team name of an unplayed one-team coach only past the limit', async () => {
+    coachTeamSummaries.getTeamSummariesByIds.mockResolvedValue(
+      new Map([
+        [
+          40,
+          { latestTeamName: 'x'.repeat(101), teamCount: 1, played: undefined },
+        ],
+      ]),
+    );
+
+    expect(await lineOf(coach('40'))).toBe(`${'x'.repeat(99)}…`);
+  });
+
   it('has no line for an entity that is not found', async () => {
     expect(await lineOf(player('99'))).toBeUndefined();
     expect(await lineOf(star('99'))).toBeUndefined();
+    expect(await lineOf(team('99'))).toBeUndefined();
+    expect(await lineOf(coach('99'))).toBeUndefined();
   });
 
   it('keeps kinds apart, with one lookup for each', async () => {
@@ -163,7 +287,7 @@ describe('EntityOptionDescriptionsService', () => {
   });
 
   it('reads nothing for kinds without a second line', async () => {
-    expect(await service.linesFor([team('1')])).toEqual(new Map());
+    expect(await service.linesFor([race('1')])).toEqual(new Map());
     expect(databaseTimeout.run).not.toHaveBeenCalled();
   });
 
