@@ -57,21 +57,16 @@ export type {
   MatchFeat,
   PlayerMatchFeats,
 } from './nominations/match-feat-rules.service';
-export type { MatchFeats } from './nominations/match-feats.service';
 export { MatchFeatsService } from './nominations/match-feats.service';
 export type {
-  CandidateSearch,
   NominationCandidate,
-  NominationCompetition,
   NominationMatch,
 } from './nominations/nomination-candidates.service';
 export { NominationCandidatesService } from './nominations/nomination-candidates.service';
 export { NominationsQueriesModule } from './nominations/nominations-queries.module';
 export type {
-  NominatedCompetition,
   NominationCounts,
   NominationDetail,
-  RemovableNominationSearch,
 } from './nominations/nominations-queries.service';
 export { NominationsQueriesService } from './nominations/nominations-queries.service';
 export type { IncompleteImportTeamRow } from './players/incomplete-import-players.service';
@@ -94,7 +89,6 @@ export type {
   StarPlayerDistinctTeamsHiredCount,
   StarPlayerHire,
   StarPlayerHireCount,
-  StarPlayerHireTotals,
   StarPlayerIdentity,
 } from './players/star-players.service';
 export { StarPlayersService } from './players/star-players.service';
@@ -133,7 +127,6 @@ export type {
 export type { TeamAverageDirection } from './teams/team-average-statistics.service';
 export { TeamAverageStatisticsService } from './teams/team-average-statistics.service';
 export { TeamsQueriesModule } from './teams/teams-queries.module';
-export type { TeamEraExternalIdRow } from './teams/teams-queries.service';
 export { TeamsQueriesService } from './teams/teams-queries.service';
 export { TeamsStatisticsService } from './teams/teams-statistics.service';
 export { TrophiesQueriesModule } from './trophies/trophies-queries.module';
