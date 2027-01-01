@@ -68,7 +68,7 @@ interface ServiceOverrides {
   nominations?: MockProxy<NominationsQueriesService>;
   teams?: Partial<Record<string, unknown>>;
   players?: Partial<Record<string, unknown>>;
-  matches?: Partial<Record<string, unknown>>;
+  matches?: MockProxy<MatchesQueriesService> | Partial<Record<string, unknown>>;
 }
 
 let databaseTimeout: MockProxy<DatabaseTimeoutService>;
@@ -749,35 +749,33 @@ describe('StatsSummaryFactsService.resolve matches', () => {
   ])(
     'counts matches in the scope of the $view view',
     async ({ make, scope }) => {
-      const countByStatus = vi
-        .fn()
-        .mockResolvedValue({ planned: 1, scheduled: 1, played: 1 });
-      const matchEventCount = vi.fn().mockResolvedValue(0);
-      const service = await make({
-        matches: {
-          countByStatus,
-          countMatchEvents: matchEventCount,
-          countMatchEventsByEra: matchEventCount,
-          countMatchEventsByCompetition: matchEventCount,
-          countMatchEventsByLeague: matchEventCount,
-        },
+      const matches = mock<MatchesQueriesService>();
+      matches.countByStatus.mockResolvedValue({
+        planned: 1,
+        scheduled: 1,
+        played: 1,
       });
+      matches.countMatchEvents.mockResolvedValue(0);
+      matches.countMatchEventsByEra.mockResolvedValue(0);
+      matches.countMatchEventsByCompetition.mockResolvedValue(0);
+      matches.countMatchEventsByLeague.mockResolvedValue(0);
+      const service = await make({ matches });
 
       await service.resolve(scope);
 
-      expect(countByStatus.mock.calls).toEqual([[scope]]);
+      expect(matches.countByStatus.mock.calls).toEqual([[scope]]);
     },
   );
 
   it('shows every part when there are no matches', async () => {
-    const service = await makeAllTimeService({
-      matches: {
-        countByStatus: vi
-          .fn()
-          .mockResolvedValue({ planned: 0, scheduled: 0, played: 0 }),
-        countMatchEvents: vi.fn().mockResolvedValue(0),
-      },
+    const matches = mock<MatchesQueriesService>();
+    matches.countByStatus.mockResolvedValue({
+      planned: 0,
+      scheduled: 0,
+      played: 0,
     });
+    matches.countMatchEvents.mockResolvedValue(0);
+    const service = await makeAllTimeService({ matches });
 
     const result = await service.resolve(FACT_SCOPE_ALL_TIME);
 
