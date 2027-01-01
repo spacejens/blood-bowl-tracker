@@ -51,28 +51,6 @@ describe('MatchesQueriesService', () => {
     ).toEqual(['matches.id', column]);
   }
 
-  describe('countAll', () => {
-    it('returns the total row count', async () => {
-      const { db, chains } = await build([{ count: 5 }]);
-      await expect(service.countAll()).resolves.toBe(5);
-      expect(selectedKeys(db.select)).toEqual(['count']);
-      expect(chains[0]?.from).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('countAll played filter', () => {
-    it('countAll counts only played matches', async () => {
-      const { chains } = await build([{ count: 5 }]);
-      await expect(service.countAll()).resolves.toBe(5);
-      expect(
-        containsCondition(
-          firstCallArg(defined(chains[0]).where),
-          isPlayed(matches),
-        ),
-      ).toBe(true);
-    });
-  });
-
   describe('countMatchEvents', () => {
     it('countMatchEvents returns the match-events row count', async () => {
       const { db } = await build([{ count: 5200 }]);
@@ -82,27 +60,6 @@ describe('MatchesQueriesService', () => {
   });
 
   describe('era-scoped counts', () => {
-    it('countByEra returns the distinct match count for the era', async () => {
-      const { db, chains } = await build([{ count: 30 }]);
-      await expect(service.countByEra(5)).resolves.toBe(30);
-      expect(db.select).toHaveBeenCalledTimes(1);
-      expect(selectedKeys(db.select)).toEqual(['count']);
-      const query = defined(chains[0]);
-      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
-        'team_eras.id',
-        'match_teams.team_era_id',
-      ]);
-      expect(extractFilterValues(firstCallArg(query.where))).toBe(5);
-    });
-
-    it('countByEra counts only played matches', async () => {
-      const { chains } = await build([{ count: 30 }]);
-      await service.countByEra(5);
-      const query = defined(chains[0]);
-      expectPlayedMatchJoin(query, 2, 'match_teams.match_id');
-      expectPlayed(query);
-    });
-
     it('countMatchEventsByEra counts only events of played matches', async () => {
       const { chains } = await build([{ count: 210 }]);
       await service.countMatchEventsByEra(5);
@@ -131,31 +88,6 @@ describe('MatchesQueriesService', () => {
   });
 
   describe('league-scoped counts', () => {
-    it('countByLeague returns the distinct match count for the league', async () => {
-      const { db, chains } = await build([{ count: 55 }]);
-      await expect(service.countByLeague(9)).resolves.toBe(55);
-      expect(db.select).toHaveBeenCalledTimes(1);
-      expect(selectedKeys(db.select)).toEqual(['count']);
-      const query = defined(chains[0]);
-      expect(extractJoinColumns(firstCallArg(query.innerJoin, 0, 1))).toEqual([
-        'team_eras.id',
-        'match_teams.team_era_id',
-      ]);
-      expect(extractJoinColumns(firstCallArg(query.innerJoin, 1, 1))).toEqual([
-        'eras.id',
-        'team_eras.era_id',
-      ]);
-      expect(extractFilterValues(firstCallArg(query.where))).toBe(9);
-    });
-
-    it('countByLeague counts only played matches', async () => {
-      const { chains } = await build([{ count: 55 }]);
-      await service.countByLeague(9);
-      const query = defined(chains[0]);
-      expectPlayedMatchJoin(query, 3, 'match_teams.match_id');
-      expectPlayed(query);
-    });
-
     it('countMatchEventsByLeague counts only events of played matches', async () => {
       const { chains } = await build([{ count: 400 }]);
       await service.countMatchEventsByLeague(9);

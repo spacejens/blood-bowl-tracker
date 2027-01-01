@@ -10,9 +10,16 @@ which describes how a fact path is chosen and which scope options apply.
   eras, external systems, rules sets, races, positions, skills, keywords,
   coaches, competitions (with a season/cup breakdown), competition groups,
   trophies, [Season MVP nominations](../nominations.md) (with a breakdown into
-  those made by users and by the bot), teams, players, matches, and match
-  events. Season MVP nominations are counted whatever stage their competition
-  is in, except removed ones, which are never counted.
+  those made by users and by the bot), teams, players, matches (with a
+  breakdown into planned, scheduled and played), and match events. Season MVP
+  nominations are counted whatever stage their competition is in, except
+  removed ones, which are never counted.
+  The matches line reads, for example,
+  `Matches: 1,240 (6 planned, 4 scheduled, 1,230 played)`. The total is the
+  sum of the three parts, and all three are always shown. A scheduled match is
+  not played yet but has a scheduled time, even one that has passed; a planned
+  match has none. A match its source removed before it was played is not
+  counted.
   When an era is selected the title gains the usual `— <era>` suffix and the
   body changes: Leagues and Eras both read 1 (intentionally kept, rather than
   dropped, for a consistent line set between all-time and era-scoped output);

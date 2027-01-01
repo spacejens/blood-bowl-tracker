@@ -184,7 +184,9 @@ function makeAllTimeService(
     teams: { countAll: vi.fn().mockResolvedValue(87) },
     players: { countAll: vi.fn().mockResolvedValue(640) },
     matches: {
-      countAll: vi.fn().mockResolvedValue(310),
+      countByStatus: vi
+        .fn()
+        .mockResolvedValue({ planned: 6, scheduled: 4, played: 1230 }),
       countMatchEvents: vi.fn().mockResolvedValue(5200),
     },
     ...overrides,
@@ -215,7 +217,7 @@ describe('StatsSummaryFactsService.resolve', () => {
             'Season MVP nominations: 12 (8 by users, 4 by the bot)',
             'Teams: 87',
             'Players: 640',
-            'Matches: 310',
+            'Matches: 1,240 (6 planned, 4 scheduled, 1,230 played)',
             'Match events: 5,200',
           ].join('\n'),
         },
@@ -249,7 +251,9 @@ describe('StatsSummaryFactsService.resolve', () => {
       () =>
         makeAllTimeService({
           matches: {
-            countAll: vi.fn().mockReturnValue(new Promise(() => undefined)),
+            countByStatus: vi
+              .fn()
+              .mockReturnValue(new Promise(() => undefined)),
             countMatchEvents: vi.fn().mockResolvedValue(0),
           },
         }),
@@ -283,7 +287,9 @@ function makeEraService(
     teams: { countByEra: vi.fn().mockResolvedValue(12) },
     players: { countByEra: vi.fn().mockResolvedValue(140) },
     matches: {
-      countByEra: vi.fn().mockResolvedValue(30),
+      countByStatus: vi
+        .fn()
+        .mockResolvedValue({ planned: 2, scheduled: 1, played: 27 }),
       countMatchEventsByEra: vi.fn().mockResolvedValue(500),
     },
     ...overrides,
@@ -315,7 +321,7 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
             'Season MVP nominations: 9 (6 by users, 3 by the bot)',
             'Teams: 12',
             'Players: 140',
-            'Matches: 30',
+            'Matches: 30 (2 planned, 1 scheduled, 27 played)',
             'Match events: 500',
           ].join('\n'),
         },
@@ -373,7 +379,9 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
       () =>
         makeEraService({
           matches: {
-            countByEra: vi.fn().mockReturnValue(new Promise(() => undefined)),
+            countByStatus: vi
+              .fn()
+              .mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByEra: vi.fn().mockResolvedValue(0),
           },
         }),
@@ -409,7 +417,9 @@ function makeCompetitionService(
     teams: { countByCompetition: vi.fn().mockResolvedValue(8) },
     players: { countByCompetition: vi.fn().mockResolvedValue(90) },
     matches: {
-      countByCompetition: vi.fn().mockResolvedValue(15),
+      countByStatus: vi
+        .fn()
+        .mockResolvedValue({ planned: 15, scheduled: 0, played: 0 }),
       countMatchEventsByCompetition: vi.fn().mockResolvedValue(250),
     },
     ...overrides,
@@ -441,7 +451,7 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
             'Season MVP nominations: 3 (2 by users, 1 by the bot)',
             'Teams: 8',
             'Players: 90',
-            'Matches: 15',
+            'Matches: 15 (15 planned, 0 scheduled, 0 played)',
             'Match events: 250',
           ].join('\n'),
         },
@@ -518,7 +528,7 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
       () =>
         makeCompetitionService({
           matches: {
-            countByCompetition: vi
+            countByStatus: vi
               .fn()
               .mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByCompetition: vi.fn().mockResolvedValue(0),
@@ -557,7 +567,9 @@ function makeLeagueService(
     teams: { countByLeague: vi.fn().mockResolvedValue(22) },
     players: { countByLeague: vi.fn().mockResolvedValue(260) },
     matches: {
-      countByLeague: vi.fn().mockResolvedValue(70),
+      countByStatus: vi
+        .fn()
+        .mockResolvedValue({ planned: 0, scheduled: 3, played: 67 }),
       countMatchEventsByLeague: vi.fn().mockResolvedValue(900),
     },
     ...overrides,
@@ -589,7 +601,7 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
             'Season MVP nominations: 7 (7 by users, 0 by the bot)',
             'Teams: 22',
             'Players: 260',
-            'Matches: 70',
+            'Matches: 70 (0 planned, 3 scheduled, 67 played)',
             'Match events: 900',
           ].join('\n'),
         },
@@ -652,7 +664,7 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
       () =>
         makeLeagueService({
           matches: {
-            countByLeague: vi
+            countByStatus: vi
               .fn()
               .mockReturnValue(new Promise(() => undefined)),
             countMatchEventsByLeague: vi.fn().mockResolvedValue(0),
@@ -721,5 +733,59 @@ describe('StatsSummaryFactsService.resolve nominations', () => {
       (result as { embeds: { description: string }[] }).embeds[0],
     ).description;
     expect(description.split('\n')).toContain(line);
+  });
+});
+
+describe('StatsSummaryFactsService.resolve matches', () => {
+  it.each([
+    { view: 'all-time', make: makeAllTimeService, scope: FACT_SCOPE_ALL_TIME },
+    { view: 'era', make: makeEraService, scope: { eraId: 5 } },
+    {
+      view: 'competition',
+      make: makeCompetitionService,
+      scope: { competitionId: 7 },
+    },
+    { view: 'league', make: makeLeagueService, scope: { leagueId: 9 } },
+  ])(
+    'counts matches in the scope of the $view view',
+    async ({ make, scope }) => {
+      const countByStatus = vi
+        .fn()
+        .mockResolvedValue({ planned: 1, scheduled: 1, played: 1 });
+      const matchEventCount = vi.fn().mockResolvedValue(0);
+      const service = await make({
+        matches: {
+          countByStatus,
+          countMatchEvents: matchEventCount,
+          countMatchEventsByEra: matchEventCount,
+          countMatchEventsByCompetition: matchEventCount,
+          countMatchEventsByLeague: matchEventCount,
+        },
+      });
+
+      await service.resolve(scope);
+
+      expect(countByStatus.mock.calls).toEqual([[scope]]);
+    },
+  );
+
+  it('shows every part when there are no matches', async () => {
+    const service = await makeAllTimeService({
+      matches: {
+        countByStatus: vi
+          .fn()
+          .mockResolvedValue({ planned: 0, scheduled: 0, played: 0 }),
+        countMatchEvents: vi.fn().mockResolvedValue(0),
+      },
+    });
+
+    const result = await service.resolve(FACT_SCOPE_ALL_TIME);
+
+    const description = defined(
+      (result as { embeds: { description: string }[] }).embeds[0],
+    ).description;
+    expect(description.split('\n')).toContain(
+      'Matches: 0 (0 planned, 0 scheduled, 0 played)',
+    );
   });
 });

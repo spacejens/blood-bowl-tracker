@@ -103,8 +103,7 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
     });
   });
 
-  it('counts only the played match in the total and per competition', async () => {
-    await expect(matchesQueries.countAll()).resolves.toBe(1);
+  it('counts only the played match per competition', async () => {
     await expect(
       matchesQueries.countByCompetition(league.competitionId),
     ).resolves.toBe(1);
@@ -230,13 +229,6 @@ describe('Readers of matches that are not yet played (real Postgres)', () => {
         matchesQueries.countByStatus(FACT_SCOPE_ALL_TIME),
       ).resolves.toEqual({ planned: 0, scheduled: 2, played: 1 });
     });
-  });
-
-  it('counts only the played match per era and per league', async () => {
-    await expect(matchesQueries.countByEra(league.eraId)).resolves.toBe(1);
-    await expect(matchesQueries.countByLeague(league.leagueId)).resolves.toBe(
-      1,
-    );
   });
 
   it('counts only events of the played match per era, league and competition', async () => {
