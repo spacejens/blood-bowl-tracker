@@ -166,6 +166,16 @@ describe('add_lower_case_team_name_ids migration (real Postgres)', () => {
     expect(await externalIdsOf(second)).toEqual(['DA BOYZ']);
   });
 
+  it('adds nothing when another team already holds the lower-case id', async () => {
+    const first = await addTeam('da boyz', 'da boyz');
+    const second = await addTeam('Da Boyz', 'Da Boyz');
+
+    await runMigration(db);
+
+    expect(await externalIdsOf(first)).toEqual(['da boyz']);
+    expect(await externalIdsOf(second)).toEqual(['Da Boyz']);
+  });
+
   it('lower-cases non-ASCII letters', async () => {
     const teamId = await addTeam('Ångest Älgar Ö', 'Ångest Älgar Ö');
 

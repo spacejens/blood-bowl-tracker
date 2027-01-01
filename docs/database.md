@@ -69,11 +69,13 @@ nothing and logs a warning. Every other entity's Name ID keeps the name's own
 casing. A curated batch that gives a team a Name ID must write it in lower
 case.
 
-Such a cross-team pair of Name IDs differing only by case breaks a later
-import. Once one of the two teams is imported by a source ID, it gains the
-lower-case Name ID, and every later import of the other then fails with an
-upsert conflict until the two teams are merged. A read-only query finds these
-pairs, and is worth running before deploying: group the team Name IDs by
+Such a cross-team pair of Name IDs differing only by case breaks later
+imports. Once one of the two teams holds the lower-case Name ID (it may
+already, or it gains it when first imported by a source ID), every import of
+the other fails with an upsert conflict until the two teams are merged. While
+neither holds it, an import with that name and an unknown source ID creates a
+third team. A read-only query finds these pairs, and is worth running before
+deploying: group the team Name IDs by
 `lower(external_id COLLATE "pg_c_utf8")` and keep the groups
 `having count(DISTINCT team_id) > 1`.
 
@@ -295,11 +297,11 @@ every write path is safe to repeat:
   capitalised instead), so a scratch import ends in the same state as a
   long-lived database, where a merged row keeps the name it was created with
   (or the curated one) rather than the last source's spelling. The exception
-  is a team already stored in all capitals: a long-lived database keeps that
-  name, while a scratch import capitalises its words. A scratch import runs
-  the BBL and TP importers twice, before and after the remaining manual
-  batches, because they read the advancement costs those batches supply (see
-  [batches](import-manual/batch-commands.md#operating-procedure)).
+  is a team stored in all capitals as a source wrote it: a long-lived database
+  keeps that name, while a scratch import capitalises its words. A scratch
+  import runs the BBL and TP importers twice, before and after the remaining
+  manual batches, because they read the advancement costs those batches supply
+  (see [batches](import-manual/batch-commands.md#operating-procedure)).
 
 ## Era dates
 
