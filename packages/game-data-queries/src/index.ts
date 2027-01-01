@@ -49,6 +49,7 @@ export { KeywordsQueriesService } from './keywords/keywords-queries.service';
 export { LeaguesQueriesModule } from './leagues/leagues-queries.module';
 export { LeaguesQueriesService } from './leagues/leagues-queries.service';
 export { MatchesQueriesModule } from './matches/matches-queries.module';
+export type { MatchStatusCounts } from './matches/matches-queries.service';
 export { MatchesQueriesService } from './matches/matches-queries.service';
 export type {
   MatchFeat,
