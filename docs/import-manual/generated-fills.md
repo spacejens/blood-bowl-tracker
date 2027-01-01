@@ -308,6 +308,6 @@ still apply when the batch is applied.
 The generated file also holds a `lastingInjuryRepairs` section, see
 [Recording lasting reductions](recording-lasting-reductions.md).
 
-Batches 007 to 014, 016 and 020 hold the fills generated this way, except
+Batches 007 to 014, 016, 020 and 027 hold the fills generated this way, except
 that batch 009 also holds four fills taken by hand from production data (see
 [Batch history](batch-history.md#009-tp-feed-injured-player-fills)).
