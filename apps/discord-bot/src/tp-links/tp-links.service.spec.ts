@@ -8,6 +8,7 @@ import {
   TpMatchPathsService,
   TpRosterPathsService,
   TpTournamentPathsService,
+  TpUuidSpellingService,
 } from '@blood-bowl-tracker/tp-paths';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -50,11 +51,12 @@ describe('TpLinksService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         TpLinksService,
-        // Pure and dependency-free (CLAUDE.md carve-out): passed real so the
+        // Pure (CLAUDE.md carve-out): passed real so the
         // UUID and slug rules are exercised, not re-implemented in a mock.
         TpMatchPathsService,
         TpRosterPathsService,
         TpTournamentPathsService,
+        TpUuidSpellingService,
         { provide: TeamsQueriesService, useValue: teams },
         { provide: CompetitionsQueriesService, useValue: competitions },
         { provide: MatchesQueriesService, useValue: matches },

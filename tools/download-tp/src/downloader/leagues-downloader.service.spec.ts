@@ -6,6 +6,7 @@ import {
   TpMatchPathsService,
   TpRosterPathsService,
   TpTournamentPathsService,
+  TpUuidSpellingService,
 } from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -121,11 +122,12 @@ describe('LeaguesDownloaderService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         LeaguesDownloaderService,
-        // Pure, dependency-free path formatting, passed real so these tests
+        // Pure path formatting, passed real so these tests
         // assert on the actual paths requested.
         TpMatchPathsService,
         TpRosterPathsService,
         TpTournamentPathsService,
+        TpUuidSpellingService,
         { provide: DownloadTpConfigService, useValue: configService },
         { provide: TpFetcherService, useValue: tpFetcherService },
         { provide: ApiResponseStoringService, useValue: storingService },

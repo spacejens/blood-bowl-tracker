@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { TP_ENTITY_ID, TP_UUID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
 import { TP_TOURNAMENT_SLUG } from './tp-tournament-slug';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
 /** A match page path: `<slug>/match/<TP match id>`, nothing else. */
 const MATCH_FRONTEND_PATH = new RegExp(
@@ -23,6 +24,8 @@ const UUID_MATCH_ID = new RegExp(`^(?:${TP_UUID})$`, 'v');
  */
 @Injectable()
 export class TpMatchPathsService {
+  constructor(private readonly uuidSpelling: TpUuidSpellingService) {}
+
   private apiPath(matchId: number | string): string {
     return `match/${matchId}`;
   }
@@ -65,7 +68,8 @@ export class TpMatchPathsService {
    * The reverse of `frontendPath`: the tournament slug and match id a match
    * page path shows, or undefined when the path is not a match page
    * (including an id that is neither a positive integer nor a lower-case
-   * UUID). Never throws.
+   * UUID). A UUID written without hyphens is returned hyphenated. Never
+   * throws.
    */
   matchFrontendPath(
     path: string,
@@ -73,6 +77,6 @@ export class TpMatchPathsService {
     const [, tournamentSlug, matchId] = MATCH_FRONTEND_PATH.exec(path) ?? [];
     return tournamentSlug === undefined || matchId === undefined
       ? undefined
-      : { tournamentSlug, matchId };
+      : { tournamentSlug, matchId: this.uuidSpelling.hyphenate(matchId) };
   }
 }

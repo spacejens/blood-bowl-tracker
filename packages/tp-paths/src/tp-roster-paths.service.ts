@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { TP_ENTITY_ID, TP_UUID } from './tp-entity-id';
 import type { TpBaseUrls, TpRequest } from './tp-request';
+import { TpUuidSpellingService } from './tp-uuid-spelling.service';
 
 /** A roster page path: `roster/<TP roster id>`, nothing else. */
 const ROSTER_FRONTEND_PATH = new RegExp(`^roster\\/(${TP_ENTITY_ID})$`, 'v');
@@ -19,6 +20,8 @@ const UUID_ROSTER_ID = new RegExp(`^(?:${TP_UUID})$`, 'v');
  */
 @Injectable()
 export class TpRosterPathsService {
+  constructor(private readonly uuidSpelling: TpUuidSpellingService) {}
+
   private apiPath(rosterId: number | string): string {
     return `rosters/${rosterId}`;
   }
@@ -52,9 +55,13 @@ export class TpRosterPathsService {
   /**
    * The reverse of `frontendPath`: the roster id a roster page path shows, or
    * undefined when the path is not a roster page (including an id that is
-   * neither a positive integer nor a lower-case UUID). Never throws.
+   * neither a positive integer nor a lower-case UUID). A UUID written without
+   * hyphens is returned hyphenated. Never throws.
    */
   matchFrontendPath(path: string): string | undefined {
-    return ROSTER_FRONTEND_PATH.exec(path)?.[1];
+    const rosterId = ROSTER_FRONTEND_PATH.exec(path)?.[1];
+    return rosterId === undefined
+      ? undefined
+      : this.uuidSpelling.hyphenate(rosterId);
   }
 }
