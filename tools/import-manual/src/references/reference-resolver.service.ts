@@ -103,6 +103,25 @@ export class ReferenceResolverService {
   }
 
   /**
+   * {@link toExternalIds} for a team's own ids. A Name id is given the form
+   * the source importers match a team by, so a curated entry finds their team
+   * however it writes the name.
+   */
+  toTeamExternalIds(
+    refs: readonly ExternalRef[],
+    systemIds: ReadonlyMap<string, number>,
+  ): ExternalId[] {
+    return this.toExternalIds(
+      refs.map((ref) =>
+        ref.system === NAME_EXTERNAL_SYSTEM_NAME
+          ? { system: ref.system, id: this.nameExternalId.forTeam(ref.id) }
+          : ref,
+      ),
+      systemIds,
+    );
+  }
+
+  /**
    * Resolve a single cross-reference against the database, through the API's
    * `resolve` procedure. Records one ImportError (prefixed with `label`) and
    * returns undefined when unresolved.

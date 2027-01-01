@@ -37,6 +37,7 @@ import { LeaguesService } from '../src/leagues/leagues.service';
 import { PositionsService } from '../src/positions/positions.service';
 import { RacesService } from '../src/races/races.service';
 import { SkillsService } from '../src/skills/skills.service';
+import { TeamNameCasingService } from '../src/teams/team-name-casing.service';
 import { TeamsService } from '../src/teams/teams.service';
 import { connectTestDb, insertOne } from './e2e-database';
 
@@ -339,6 +340,7 @@ describe('importer re-runs (real Postgres)', () => {
         CompetitionsService,
         CompetitionEnrollmentService,
         TeamsService,
+        TeamNameCasingService,
         { provide: DB, useValue: db },
       ],
     }).compile();
