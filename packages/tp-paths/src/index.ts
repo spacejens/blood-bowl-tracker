@@ -6,3 +6,4 @@ export { TpPathsModule } from './tp-paths.module';
 export type { TpBaseUrls, TpRequest } from './tp-request';
 export { TpRosterPathsService } from './tp-roster-paths.service';
 export { TpTournamentPathsService } from './tp-tournament-paths.service';
+export { TpUuidSpellingService } from './tp-uuid-spelling.service';

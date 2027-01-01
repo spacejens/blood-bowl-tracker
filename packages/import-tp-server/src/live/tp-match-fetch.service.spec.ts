@@ -4,7 +4,10 @@ import { MatchParserService } from '@blood-bowl-tracker/parse-tp';
 import type { TpFetchSession } from '@blood-bowl-tracker/scrape-tp';
 import { TpBlockedError } from '@blood-bowl-tracker/scrape-tp';
 import type { TpBaseUrls } from '@blood-bowl-tracker/tp-paths';
-import { TpMatchPathsService } from '@blood-bowl-tracker/tp-paths';
+import {
+  TpMatchPathsService,
+  TpUuidSpellingService,
+} from '@blood-bowl-tracker/tp-paths';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
@@ -35,9 +38,10 @@ describe('TpMatchFetchService', () => {
       providers: [
         TpMatchFetchService,
         { provide: TpRequestFetchService, useValue: requestFetch },
-        // Pure, dependency-free path formatting, passed real so these tests
+        // Pure path formatting, passed real so these tests
         // assert on the actual URLs requested.
         TpMatchPathsService,
+        TpUuidSpellingService,
         { provide: MatchParserService, useValue: parser },
         ImportResultService,
       ],
