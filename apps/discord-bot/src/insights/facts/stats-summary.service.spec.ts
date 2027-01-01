@@ -3,7 +3,10 @@ import {
   CompetitionsService,
   FACT_SCOPE_ALL_TIME,
 } from '@blood-bowl-tracker/game-data';
-import type { NominationCounts } from '@blood-bowl-tracker/game-data-queries';
+import type {
+  NominationCounts,
+  TrophyAwardRecipientCounts,
+} from '@blood-bowl-tracker/game-data-queries';
 import {
   CoachesQueriesService,
   CompetitionGroupsQueriesService,
@@ -21,6 +24,7 @@ import {
   SkillsQueriesService,
   TeamsQueriesService,
   TrophiesQueriesService,
+  TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
@@ -52,6 +56,14 @@ function nominationsReturning(
   return nominations;
 }
 
+function trophyAwardsReturning(
+  counts: TrophyAwardRecipientCounts,
+): MockProxy<TrophyAwardsQueriesService> {
+  const trophyAwards = mock<TrophyAwardsQueriesService>();
+  trophyAwards.countByRecipientKind.mockResolvedValue(counts);
+  return trophyAwards;
+}
+
 interface ServiceOverrides {
   leagues?: Partial<Record<string, unknown>>;
   externalSystems?: Partial<Record<string, unknown>>;
@@ -66,6 +78,7 @@ interface ServiceOverrides {
   competitionsQueries?: Partial<Record<string, unknown>>;
   competitionGroupsQueries?: Partial<Record<string, unknown>>;
   trophies?: Partial<Record<string, unknown>>;
+  trophyAwards?: MockProxy<TrophyAwardsQueriesService>;
   nominations?: MockProxy<NominationsQueriesService>;
   teams?: Partial<Record<string, unknown>>;
   players?: Partial<Record<string, unknown>>;
@@ -140,6 +153,10 @@ async function makeService(
         useValue: overrides.trophies ?? {},
       },
       {
+        provide: TrophyAwardsQueriesService,
+        useValue: overrides.trophyAwards ?? mock<TrophyAwardsQueriesService>(),
+      },
+      {
         provide: NominationsQueriesService,
         useValue: overrides.nominations ?? mock<NominationsQueriesService>(),
       },
@@ -182,6 +199,7 @@ function makeAllTimeService(
     },
     competitionGroupsQueries: { countAll: vi.fn().mockResolvedValue(14) },
     trophies: { countAll: vi.fn().mockResolvedValue(58) },
+    trophyAwards: trophyAwardsReturning({ teamAwards: 800, playerAwards: 440 }),
     nominations: nominationsReturning({ byUsers: 8, byBot: 4 }),
     teams: { countAll: vi.fn().mockResolvedValue(87) },
     players: { countAll: vi.fn().mockResolvedValue(640) },
@@ -216,6 +234,7 @@ describe('StatsSummaryFactsService.resolve', () => {
             'Competitions: 12 (8 seasons, 4 cups)',
             'Competition groups: 14',
             'Trophies: 58',
+            'Trophy awards: 1,240 (800 team, 440 player)',
             'Season MVP nominations: 12 (8 by users, 4 by the bot)',
             'Teams: 87',
             'Players: 640',
@@ -285,6 +304,7 @@ function makeEraService(
     },
     competitionGroupsQueries: { countByEra: vi.fn().mockResolvedValue(4) },
     trophies: { countByEra: vi.fn().mockResolvedValue(13) },
+    trophyAwards: trophyAwardsReturning({ teamAwards: 20, playerAwards: 11 }),
     nominations: nominationsReturning({ byUsers: 6, byBot: 3 }),
     teams: { countByEra: vi.fn().mockResolvedValue(12) },
     players: { countByEra: vi.fn().mockResolvedValue(140) },
@@ -320,6 +340,7 @@ describe('StatsSummaryFactsService.resolve era-filtered', () => {
             'Competitions: 14 (9 seasons, 5 cups)',
             'Competition groups: 4',
             'Trophies: 13',
+            'Trophy awards: 31 (20 team, 11 player)',
             'Season MVP nominations: 9 (6 by users, 3 by the bot)',
             'Teams: 12',
             'Players: 140',
@@ -415,6 +436,7 @@ function makeCompetitionService(
     },
     competitionGroupsQueries: {},
     trophies: { countByCompetition: vi.fn().mockResolvedValue(11) },
+    trophyAwards: trophyAwardsReturning({ teamAwards: 4, playerAwards: 9 }),
     nominations: nominationsReturning({ byUsers: 2, byBot: 1 }),
     teams: { countByCompetition: vi.fn().mockResolvedValue(8) },
     players: { countByCompetition: vi.fn().mockResolvedValue(90) },
@@ -450,6 +472,7 @@ describe('StatsSummaryFactsService.resolve competition-filtered', () => {
             'Competitions: 1 (1 season, 0 cups)',
             'Competition groups: 1',
             'Trophies: 11',
+            'Trophy awards: 13 (4 team, 9 player)',
             'Season MVP nominations: 3 (2 by users, 1 by the bot)',
             'Teams: 8',
             'Players: 90',
@@ -565,6 +588,7 @@ function makeLeagueService(
     },
     competitionGroupsQueries: { countByLeague: vi.fn().mockResolvedValue(5) },
     trophies: { countByLeague: vi.fn().mockResolvedValue(21) },
+    trophyAwards: trophyAwardsReturning({ teamAwards: 50, playerAwards: 25 }),
     nominations: nominationsReturning({ byUsers: 7, byBot: 0 }),
     teams: { countByLeague: vi.fn().mockResolvedValue(22) },
     players: { countByLeague: vi.fn().mockResolvedValue(260) },
@@ -600,6 +624,7 @@ describe('StatsSummaryFactsService.resolve league-filtered', () => {
             'Competitions: 9 (6 seasons, 3 cups)',
             'Competition groups: 5',
             'Trophies: 21',
+            'Trophy awards: 75 (50 team, 25 player)',
             'Season MVP nominations: 7 (7 by users, 0 by the bot)',
             'Teams: 22',
             'Players: 260',
@@ -736,6 +761,38 @@ describe('StatsSummaryFactsService.resolve nominations', () => {
     ).description;
     expect(description.split('\n')).toContain(line);
   });
+});
+
+describe('StatsSummaryFactsService.resolve trophy awards', () => {
+  it.each([
+    { view: 'all-time', make: makeAllTimeService, scope: FACT_SCOPE_ALL_TIME },
+    { view: 'era', make: makeEraService, scope: { eraId: 5 } },
+    {
+      view: 'competition',
+      make: makeCompetitionService,
+      scope: { competitionId: 7 },
+    },
+    { view: 'league', make: makeLeagueService, scope: { leagueId: 9 } },
+  ])(
+    'counts trophy awards in the scope of the $view view, showing zeros',
+    async ({ make, scope }) => {
+      const trophyAwards = trophyAwardsReturning({
+        teamAwards: 0,
+        playerAwards: 0,
+      });
+      const service = await make({ trophyAwards });
+
+      const result = await service.resolve(scope);
+
+      expect(trophyAwards.countByRecipientKind.mock.calls).toEqual([[scope]]);
+      const description = defined(
+        (result as { embeds: { description: string }[] }).embeds[0],
+      ).description;
+      expect(description.split('\n')).toContain(
+        'Trophy awards: 0 (0 team, 0 player)',
+      );
+    },
+  );
 });
 
 describe('StatsSummaryFactsService.resolve matches', () => {

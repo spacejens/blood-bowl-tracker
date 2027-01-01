@@ -1,6 +1,7 @@
 import type {
   MatchStatusCounts,
   NominationCounts,
+  TrophyAwardRecipientCounts,
 } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
@@ -31,6 +32,7 @@ export interface StatsSummaryValues {
    */
   competitionGroups: number;
   trophies: number;
+  trophyAwards: TrophyAwardRecipientCounts;
   nominations: NominationCounts;
   teams: number;
   players: number;
@@ -57,6 +59,7 @@ export class StatsSummaryEmbedService {
       `Competitions: ${values.competitions}`,
       `Competition groups: ${this.numbers.count(values.competitionGroups)}`,
       `Trophies: ${this.numbers.count(values.trophies)}`,
+      `Trophy awards: ${this.trophyAwardsLine(values.trophyAwards)}`,
       `Season MVP nominations: ${this.nominationsLine(values.nominations)}`,
       `Teams: ${this.numbers.count(values.teams)}`,
       `Players: ${this.numbers.count(values.players)}`,
@@ -70,6 +73,14 @@ export class StatsSummaryEmbedService {
   /** `12 (8 seasons, 4 cups)`, with each noun agreeing with its number. */
   competitionsLine(total: number, seasons: number, cups: number): string {
     return `${this.numbers.count(total)} (${this.numbers.counted(seasons, 'season')}, ${this.numbers.counted(cups, 'cup')})`;
+  }
+
+  /** `12 (8 team, 4 player)`. */
+  private trophyAwardsLine({
+    teamAwards,
+    playerAwards,
+  }: TrophyAwardRecipientCounts): string {
+    return `${this.numbers.count(teamAwards + playerAwards)} (${this.numbers.count(teamAwards)} team, ${this.numbers.count(playerAwards)} player)`;
   }
 
   /** `12 (8 by users, 4 by the bot)`. */

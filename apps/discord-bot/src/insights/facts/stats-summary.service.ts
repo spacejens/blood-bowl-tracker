@@ -6,6 +6,7 @@ import {
 import type {
   MatchStatusCounts,
   NominationCounts,
+  TrophyAwardRecipientCounts,
 } from '@blood-bowl-tracker/game-data-queries';
 import {
   CoachesQueriesService,
@@ -24,6 +25,7 @@ import {
   SkillsQueriesService,
   TeamsQueriesService,
   TrophiesQueriesService,
+  TrophyAwardsQueriesService,
 } from '@blood-bowl-tracker/game-data-queries';
 import { Injectable } from '@nestjs/common';
 import type { InteractionReplyOptions } from 'discord.js';
@@ -48,6 +50,7 @@ interface ScopedCounts {
   keywords: number;
   coaches: number;
   trophies: number;
+  trophyAwards: TrophyAwardRecipientCounts;
   nominations: NominationCounts;
   teams: number;
   players: number;
@@ -97,6 +100,7 @@ export class StatsSummaryFactsService {
     private readonly competitionsQueries: CompetitionsQueriesService,
     private readonly competitionGroupsQueries: CompetitionGroupsQueriesService,
     private readonly trophiesQueries: TrophiesQueriesService,
+    private readonly trophyAwardsQueries: TrophyAwardsQueriesService,
     private readonly nominationsQueries: NominationsQueriesService,
     private readonly teamsQueries: TeamsQueriesService,
     private readonly playersQueries: PlayersQueriesService,
@@ -134,6 +138,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -154,6 +159,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup'),
       this.competitionGroupsQueries.countAll(),
       this.trophiesQueries.countAll(),
+      this.trophyAwardsQueries.countByRecipientKind(FACT_SCOPE_ALL_TIME),
       this.nominationsQueries.countByNominator(),
       this.teamsQueries.countAll(),
       this.playersQueries.countAll(),
@@ -175,6 +181,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -219,6 +226,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -237,6 +245,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup', eraId),
       this.competitionGroupsQueries.countByEra(eraId),
       this.trophiesQueries.countByEra(eraId),
+      this.trophyAwardsQueries.countByRecipientKind({ eraId }),
       this.nominationsQueries.countByNominator({ eraId }),
       this.teamsQueries.countByEra(eraId),
       this.playersQueries.countByEra(eraId),
@@ -256,6 +265,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -301,6 +311,7 @@ export class StatsSummaryFactsService {
       keywords,
       coaches,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -315,6 +326,9 @@ export class StatsSummaryFactsService {
       this.keywordsQueries.countByCompetition(competition.id),
       this.coachesQueries.countByCompetition(competition.id),
       this.trophiesQueries.countByCompetition(competition.id),
+      this.trophyAwardsQueries.countByRecipientKind({
+        competitionId: competition.id,
+      }),
       this.nominationsQueries.countByNominator({
         competitionId: competition.id,
       }),
@@ -332,6 +346,7 @@ export class StatsSummaryFactsService {
       keywords,
       coaches,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -388,6 +403,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,
@@ -407,6 +423,7 @@ export class StatsSummaryFactsService {
       this.competitionsQueries.countByType('cup', undefined, leagueId),
       this.competitionGroupsQueries.countByLeague(leagueId),
       this.trophiesQueries.countByLeague(leagueId),
+      this.trophyAwardsQueries.countByRecipientKind({ leagueId }),
       this.nominationsQueries.countByNominator({ leagueId }),
       this.teamsQueries.countByLeague(leagueId),
       this.playersQueries.countByLeague(leagueId),
@@ -427,6 +444,7 @@ export class StatsSummaryFactsService {
       cups,
       competitionGroups,
       trophies,
+      trophyAwards,
       nominations,
       teams,
       players,

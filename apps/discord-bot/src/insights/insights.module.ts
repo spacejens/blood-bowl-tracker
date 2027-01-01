@@ -29,6 +29,7 @@ import {
   TeamRaceCoachNamesModule,
   TeamsQueriesModule,
   TrophiesQueriesModule,
+  TrophyAwardsQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { GameRulesModule } from '@blood-bowl-tracker/game-rules';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
@@ -117,6 +118,7 @@ const GAME_DATA_MODULES = [
   NominationsQueriesModule,
   RulesSetsQueriesModule,
   TrophiesQueriesModule,
+  TrophyAwardsQueriesModule,
 ];
 
 @Module({
