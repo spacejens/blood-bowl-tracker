@@ -1,4 +1,9 @@
-import { isPlayed, matches, matchTeams } from '@blood-bowl-tracker/db';
+import {
+  competitions,
+  isPlayed,
+  matches,
+  matchTeams,
+} from '@blood-bowl-tracker/db';
 import {
   containsCondition,
   firstCallArg,
@@ -157,12 +162,14 @@ describe('CandidateMatchQueriesService', () => {
       {
         teamEraId: 21,
         competitionId: 50,
+        competitionType: 'season' as const,
         firstPlayedAt: at('2024-02-01T19:00:00Z'),
         lastPlayedAt: at('2024-04-01T19:00:00Z'),
       },
       {
         teamEraId: 22,
         competitionId: 51,
+        competitionType: 'cup' as const,
         firstPlayedAt: at('2024-05-01T19:00:00Z'),
         lastPlayedAt: at('2024-05-01T19:00:00Z'),
       },
@@ -177,12 +184,14 @@ describe('CandidateMatchQueriesService', () => {
       {
         playerId: 2,
         competitionId: 50,
+        competitionType: 'season' as const,
         firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
         lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
       },
       {
         playerId: 3,
         competitionId: 50,
+        competitionType: 'season' as const,
         firstPlayedAt: new Date('2024-02-01T19:00:00.000Z'),
         lastPlayedAt: new Date('2024-04-01T19:00:00.000Z'),
       },
@@ -192,7 +201,9 @@ describe('CandidateMatchQueriesService', () => {
     expect(chains[0]?.groupBy).toHaveBeenCalledWith(
       matchTeams.teamEraId,
       matches.competitionId,
+      competitions.type,
     );
+    expect(selectedFields(db, 0).competitionType).toBe(competitions.type);
   });
 
   it('reads no consequences without querying when given nothing to filter by', async () => {

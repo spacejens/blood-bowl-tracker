@@ -23,8 +23,8 @@ export interface InjuryStageInput {
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
-  /** When he died; undefined when no death is recorded. */
-  diedAt: Date | undefined;
+  /** When he left the team, by dying or being fired; undefined when that is not known. */
+  leftAt: Date | undefined;
   stored: readonly StoredAdvancementRow[];
   profile: PositionProfile | undefined;
 }
@@ -53,7 +53,7 @@ export class InjuryFillStageService {
       reductions: input.reductions,
       competitions: input.competitions,
       rulesSetsNeverHeal: input.rulesSetsNeverHeal,
-      diedAt: input.diedAt,
+      leftAt: input.leftAt,
     });
     if (reductions === undefined) {
       return { reason: 'lasting-injury-uncertain' };

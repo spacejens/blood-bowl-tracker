@@ -43,7 +43,7 @@ function stageInput(
     reductions: [],
     competitions: [],
     rulesSetsNeverHeal: [false],
-    diedAt: undefined,
+    leftAt: undefined,
     freeSkillRisk: false,
     stored: [],
     profile: profile(),
@@ -68,6 +68,7 @@ const REDUCTION: StatReductionEventRow = {
 const PLAYED: TeamCompetitionRow = {
   playerId: 1,
   competitionId: 50,
+  competitionType: 'season',
   firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
   lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
 };
@@ -447,6 +448,7 @@ describe('AdvancementFillStageService', () => {
               {
                 playerId: 1,
                 competitionId: 51,
+                competitionType: 'season',
                 firstPlayedAt: new Date('2024-04-15T19:00:00+00:00'),
                 lastPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
               },
@@ -492,7 +494,7 @@ describe('AdvancementFillStageService', () => {
     it('fills a player who died in the competition of his reductions', () => {
       const decision = service.decide(
         injuredInput({
-          diedAt: new Date('2024-03-01T19:00:00+00:00'),
+          leftAt: new Date('2024-03-01T19:00:00+00:00'),
           competitions: [
             PLAYED,
             {
@@ -525,8 +527,15 @@ describe('AdvancementFillStageService', () => {
         reasonFor(
           injuredInput({
             freeSkillRisk: true,
-            reductions: [REDUCTION, { ...REDUCTION, competitionId: 51 }],
-            competitions: [PLAYED, { ...PLAYED, competitionId: 51 }],
+            competitions: [
+              PLAYED,
+              {
+                ...PLAYED,
+                competitionId: 51,
+                firstPlayedAt: new Date('2024-05-01T19:00:00+00:00'),
+                lastPlayedAt: new Date('2024-06-01T19:00:00+00:00'),
+              },
+            ],
           }),
         ),
       ).toBe('lasting-injury-uncertain');

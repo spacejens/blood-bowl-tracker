@@ -210,7 +210,7 @@ export class SnapshotFillStageService {
         reductions: input.reductions,
         competitions: input.competitions,
         rulesSetsNeverHeal: input.rulesSetsNeverHeal,
-        diedAt: input.diedAt,
+        leftAt: input.leftAt,
       }) === undefined
     ) {
       return { reason: 'lasting-injury-uncertain' };

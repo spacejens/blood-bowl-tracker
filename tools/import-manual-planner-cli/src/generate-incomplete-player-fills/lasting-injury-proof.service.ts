@@ -14,38 +14,40 @@ export interface LastingInjuryInput {
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
-  /** When the earliest match recording his death was played; undefined when none is recorded. */
-  diedAt: Date | undefined;
+  /** When he left the team, by dying or being fired; undefined when that is not known. */
+  leftAt: Date | undefined;
 }
 
-/** LastingInjuryInput with its reduction times read. */
-interface Timed {
-  input: LastingInjuryInput;
-  reducedAt: number[];
-  earliest: number;
-  /** The competition of the earliest reduction. */
-  home: number;
+/** What deciding whether he left before he could heal reads. */
+interface Departure {
+  leftAt: Date | undefined;
+  reducedAt: readonly number[];
+  /** When the first season to end after his injury ended. */
+  seasonEnd: number;
+  /** The competitions his team era played on in after that. */
+  onward: readonly TeamCompetitionRow[];
 }
 
 /**
  * Decides whether a player's recorded stat reductions certainly still
- * apply. Under a rules set where they may heal they can do so between
- * competitions, and healing is optional, so a reduction is uncertain when
- * a point where it could heal comes after it. They are certain when:
+ * apply. Under a rules set where they may heal, tLoEG lets them heal only
+ * after a season, never after a cup, for a player who carries on into the
+ * team's next competition; healing is optional, so once he may have had
+ * that chance they are uncertain. They are certain when:
  *
  * - every rules set of his era is stored as one under which they never
  *   heal (`rules_sets.lasting_injuries_never_heal`); an era with no rules
  *   set counts as possibly healing, and so does an uncurated rules set,
  *   which reads false;
- * - or all were suffered in one competition, and his team era played no
- *   match of another competition after the earliest of them. That also
- *   skips a player whose team played on after he left, which costs a fill
- *   but never proves a wrong one;
- * - or he died no earlier than every reduction, and no other competition
- *   of his team era both ran past the earliest reduction and started by
- *   his death: no point at which they heal passed while he was on the team.
+ * - or no season of his team era ended at or after the earliest of them;
+ * - or his team era played no other competition after the first such season
+ *   ended, which counts one that overlapped the season and ran past it;
+ * - or he left before he could carry on: no later than that season's last
+ *   match, or before the first match of every competition played on in. One
+ *   that overlapped the season had already started, so then only the former
+ *   will do.
  *
- * A time that cannot be read makes the proof that reads it fail.
+ * A time that cannot be read makes the proofs that read it fail.
  *
  * Pure decision logic, with no I/O and no dependencies.
  */
@@ -68,65 +70,50 @@ export class LastingInjuryProofService {
   }
 
   private noHealPassed(input: LastingInjuryInput): boolean {
-    const covered = new Set(input.competitions.map((row) => row.competitionId));
-    if (input.reductions.some((row) => !covered.has(row.competitionId))) {
+    const { competitions, reductions, leftAt } = input;
+    const covered = new Set(competitions.map((row) => row.competitionId));
+    if (reductions.some((row) => !covered.has(row.competitionId))) {
       return false;
     }
-    const rows = input.reductions.map((row) => ({
-      time: row.playedAt.getTime(),
-      competitionId: row.competitionId,
-    }));
-    if (rows.some((row) => Number.isNaN(row.time))) {
-      return false;
-    }
-    const first = rows.reduce((best, row) =>
-      row.time < best.time ? row : best,
-    );
-    const timed: Timed = {
-      input,
-      reducedAt: rows.map((row) => row.time),
-      earliest: first.time,
-      home: first.competitionId,
-    };
-    return this.withinOneCompetition(timed) || this.beforeDeath(timed);
-  }
-
-  /** All in one competition, and no other one played after the earliest. */
-  private withinOneCompetition(timed: Timed): boolean {
-    const { input, earliest } = timed;
-    const ids = new Set(input.reductions.map((row) => row.competitionId));
-    if (ids.size !== 1) {
-      return false;
-    }
-    const playedTo = input.competitions
-      .filter((row) => !ids.has(row.competitionId))
+    const reducedAt = reductions.map((row) => row.playedAt.getTime());
+    const seasonEnds = competitions
+      .filter((row) => row.competitionType === 'season')
       .map((row) => row.lastPlayedAt.getTime());
-    return playedTo.every((time) => !Number.isNaN(time) && time <= earliest);
+    if ([...reducedAt, ...seasonEnds].some((time) => Number.isNaN(time))) {
+      return false;
+    }
+    const earliest = Math.min(...reducedAt);
+    const endedSince = seasonEnds.filter((time) => time >= earliest);
+    if (endedSince.length === 0) {
+      return true;
+    }
+    if (competitions.some((row) => Number.isNaN(row.lastPlayedAt.getTime()))) {
+      return false;
+    }
+    const seasonEnd = Math.min(...endedSince);
+    const onward = competitions.filter(
+      (row) => row.lastPlayedAt.getTime() > seasonEnd,
+    );
+    return (
+      onward.length === 0 ||
+      this.leftInTime({ leftAt, reducedAt, seasonEnd, onward })
+    );
   }
 
-  /**
-   * He died no earlier than every reduction, and no other competition both
-   * started by his death and played on past the earliest reduction.
-   */
-  private beforeDeath(timed: Timed): boolean {
-    const { input, reducedAt, earliest, home } = timed;
-    if (input.diedAt === undefined) {
+  /** A comparison with an unreadable time is false, so such a time proves nothing. */
+  private leftInTime(departure: Departure): boolean {
+    const { reducedAt, seasonEnd, onward } = departure;
+    if (departure.leftAt === undefined) {
       return false;
     }
-    const diedAt = input.diedAt.getTime();
-    if (Number.isNaN(diedAt) || reducedAt.some((time) => time > diedAt)) {
+    const leftAt = departure.leftAt.getTime();
+    if (!reducedAt.every((time) => time <= leftAt)) {
       return false;
     }
-    return input.competitions
-      .filter((row) => row.competitionId !== home)
-      .every((row) => {
-        const first = row.firstPlayedAt.getTime();
-        const last = row.lastPlayedAt.getTime();
-        if (Number.isNaN(first) || Number.isNaN(last)) {
-          return false;
-        }
-        return last <= earliest || first > diedAt;
-      });
+    return (
+      leftAt <= seasonEnd ||
+      onward.every((row) => leftAt < row.firstPlayedAt.getTime())
+    );
   }
 
   private count(reductions: readonly StatReductionEventRow[]): ReductionCounts {

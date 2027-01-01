@@ -1,6 +1,7 @@
 import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
 import type {
   CharacteristicFormat,
+  CompetitionType,
   PlayerStatus,
   SkillAccess,
   SkillCategory,
@@ -376,10 +377,11 @@ export interface StatReductionEventRow {
   playedAt: Date;
 }
 
-/** A competition a candidate's team era played in, with its first and last match. */
+/** A competition a candidate's team era played in, with its type and its first and last match. */
 export interface TeamCompetitionRow {
   playerId: number;
   competitionId: number;
+  competitionType: CompetitionType;
   firstPlayedAt: Date;
   lastPlayedAt: Date;
 }

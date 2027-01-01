@@ -424,7 +424,7 @@ export class IncompletePlayerFillPlannerService {
    */
   private healing(gated: Gated): {
     rulesSetsNeverHeal: boolean[];
-    diedAt: Date | undefined;
+    leftAt: Date | undefined;
   } {
     const { candidate, index } = gated;
     const contradicted =
@@ -433,7 +433,7 @@ export class IncompletePlayerFillPlannerService {
       rulesSetsNeverHeal: (
         index.eraRulesSetsByEraId.get(candidate.eraId) ?? []
       ).map((row) => row.lastingInjuriesNeverHeal),
-      diedAt: contradicted
+      leftAt: contradicted
         ? undefined
         : index.diedAtByPlayerId.get(candidate.playerId),
     };

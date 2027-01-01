@@ -623,6 +623,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     const played = {
       playerId: 1,
       competitionId: 50,
+      competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
@@ -670,7 +671,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: new Date('2024-03-15T19:00:00+00:00'),
+      leftAt: new Date('2024-03-15T19:00:00+00:00'),
       freeSkillRisk: true,
       stored: [],
       profile: profile(),
@@ -735,6 +736,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     const played = {
       playerId: 1,
       competitionId: 50,
+      competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
@@ -760,7 +762,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: new Date('2024-03-15T19:00:00+00:00'),
+      leftAt: new Date('2024-03-15T19:00:00+00:00'),
       stored: [],
       profile: profile(),
     });
@@ -800,7 +802,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     expect(injuryStage.decide).toHaveBeenCalledWith(
       expect.objectContaining({
         rulesSetsNeverHeal: [true, false],
-        diedAt: undefined,
+        leftAt: undefined,
       }),
     );
   });
@@ -825,7 +827,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       );
 
       expect(injuryStage.decide).toHaveBeenCalledWith(
-        expect.objectContaining({ diedAt }),
+        expect.objectContaining({ leftAt: diedAt }),
       );
     },
   );

@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@blood-bowl-tracker/db';
 import {
   and,
+  competitions,
   eq,
   inArray,
   isPlayed,
@@ -151,7 +152,7 @@ export class CandidateMatchQueriesService {
     }));
   }
 
-  /** Every competition each player's team era played a match in, with the first and last such match. */
+  /** Every competition each player's team era played a match in, with its type and the first and last such match. */
   async teamCompetitions(
     tx: DbOrTx,
     players: PlayerTeamEra[],
@@ -163,11 +164,13 @@ export class CandidateMatchQueriesService {
       .select({
         teamEraId: matchTeams.teamEraId,
         competitionId: matches.competitionId,
+        competitionType: competitions.type,
         firstPlayedAt: min(matches.playedAt),
         lastPlayedAt: max(matches.playedAt),
       })
       .from(matchTeams)
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .innerJoin(competitions, eq(competitions.id, matches.competitionId))
       .where(
         and(
           isPlayed(matches),
@@ -176,13 +179,14 @@ export class CandidateMatchQueriesService {
           ]),
         ),
       )
-      .groupBy(matchTeams.teamEraId, matches.competitionId);
+      .groupBy(matchTeams.teamEraId, matches.competitionId, competitions.type);
     return players.flatMap((player) =>
       rows
         .filter((row) => row.teamEraId === player.teamEraId)
         .map((row) => ({
           playerId: player.playerId,
           competitionId: row.competitionId,
+          competitionType: row.competitionType,
           firstPlayedAt: this.shapes.matchTime(row.firstPlayedAt),
           lastPlayedAt: this.shapes.matchTime(row.lastPlayedAt),
         })),
