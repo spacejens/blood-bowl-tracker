@@ -32,18 +32,18 @@
     "@stryker-mutator/typescript-checker": "10.3.0",
     "@stryker-mutator/vitest-runner": "10.3.0",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unicorn": "^81.0.2",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "knip": "6.59.0",
     "madge": "8.0.0",
     "markdownlint-cli2": "^0.25.0",
     "prettier": "^3.10.3",
     "syncpack": "15.6.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
   }
 }

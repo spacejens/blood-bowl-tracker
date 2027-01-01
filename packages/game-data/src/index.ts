@@ -84,17 +84,12 @@ export {
   PlannedMatchesService,
   SurplusMatchTeamsError,
 } from './matches/planned-matches.service';
-export type {
-  LeaderNomination,
-  StoreLeaderNominationsOptions,
-} from './nominations/leader-nomination-records.service';
 export { LeaderNominationRecordsService } from './nominations/leader-nomination-records.service';
 export type { DueNominationAnnouncement } from './nominations/nomination-announcement-records.service';
 export { NominationAnnouncementRecordsService } from './nominations/nomination-announcement-records.service';
 export type {
   Ballot,
   BallotMessage,
-  NewBallotMessage,
 } from './nominations/nomination-ballot-records.service';
 export { NominationBallotRecordsService } from './nominations/nomination-ballot-records.service';
 export { NominationRecordsModule } from './nominations/nomination-records.module';
@@ -103,28 +98,21 @@ export type {
   NewNominationInput,
   NominationRemover,
   RemoveNominationRefusal,
-  RemoveNominationResult,
 } from './nominations/nomination-records.service';
 export { NominationRecordsService } from './nominations/nomination-records.service';
 export { NominationStagesModule } from './nominations/nomination-stages.module';
 export type {
   OpenNominationsRefusal,
   OpenNominationsResult,
-  StartGracePeriodsOptions,
 } from './nominations/nomination-stages.service';
 export { NominationStagesService } from './nominations/nomination-stages.service';
 export type { ClosedVote } from './nominations/nomination-vote-closing.service';
 export { NominationVoteClosingService } from './nominations/nomination-vote-closing.service';
-export type {
-  CandidateVotes,
-  VoteCandidate,
-} from './nominations/nomination-vote-tally.service';
+export type { VoteCandidate } from './nominations/nomination-vote-tally.service';
 export { NominationVoteTallyService } from './nominations/nomination-vote-tally.service';
 export type {
   CastVoteResult,
-  VoteInput,
   VotingRound,
-  VotingRoundState,
 } from './nominations/nomination-votes.service';
 export { NominationVotesService } from './nominations/nomination-votes.service';
 export { NominationVotingModule } from './nominations/nomination-voting.module';
