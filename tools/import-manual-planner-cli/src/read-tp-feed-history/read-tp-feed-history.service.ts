@@ -23,7 +23,7 @@ export interface ReadTpFeedHistorySummary {
   readonly pagesFetched: number;
   readonly messagesSeen: number;
   /** Advancement and "Fired" messages saved for the first time in this run. */
-  readonly newReports: number;
+  readonly newlySavedMessages: number;
   /** Fired players across the whole saved history. */
   readonly fired: number;
   /** Unparsed saved messages across the whole saved history. */
@@ -43,7 +43,7 @@ interface RunContext {
   /** Pages counted against `maxPages`; empty or short catch-up pages are free. */
   budgetUsed: number;
   messagesSeen: number;
-  newReports: number;
+  newlySavedMessages: number;
   stoppedByError: string | null;
 }
 
@@ -56,9 +56,9 @@ interface PageCursor {
 /**
  * Reads a TP feed channel's history into local evidence. It catches up on
  * messages newer than the saved newest, then pages backwards to the
- * channel's start or the page budget, saving advancement and "Fired" messages and the
- * state after every page, then regenerates the index files. A failed page
- * ends the run with a summary rather than an error, so a rerun resumes.
+ * channel's start or the page budget, saving advancement and "Fired" messages
+ * and the state after every page, then regenerates the index files. A failed
+ * page ends the run with a summary rather than an error, so a rerun resumes.
  */
 @Injectable()
 export class ReadTpFeedHistoryService {
@@ -82,7 +82,7 @@ export class ReadTpFeedHistoryService {
       pagesFetched: 0,
       budgetUsed: 0,
       messagesSeen: 0,
-      newReports: 0,
+      newlySavedMessages: 0,
       stoppedByError: null,
     };
     await this.catchUp(context);
@@ -98,7 +98,7 @@ export class ReadTpFeedHistoryService {
       dataDir: await this.store.directory(channelId),
       pagesFetched: context.pagesFetched,
       messagesSeen: context.messagesSeen,
-      newReports: context.newReports,
+      newlySavedMessages: context.newlySavedMessages,
       fired: built.fired.length,
       unparsed: built.unparsed.length,
       reachedStart: context.state.reachedStart,
@@ -257,7 +257,7 @@ export class ReadTpFeedHistoryService {
     for (const message of page) {
       if (!this.index.isEvidence(message)) continue;
       if (await this.store.saveMessage(context.channelId, message)) {
-        context.newReports += 1;
+        context.newlySavedMessages += 1;
       }
     }
   }

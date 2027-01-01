@@ -120,7 +120,7 @@ describe('ReadTpFeedHistoryService', () => {
       dataDir: DATA_DIR,
       pagesFetched: 2,
       messagesSeen: 150,
-      newReports: 0,
+      newlySavedMessages: 0,
       fired: 0,
       unparsed: 0,
       reachedStart: true,
@@ -253,6 +253,24 @@ describe('ReadTpFeedHistoryService', () => {
     );
   });
 
+  it('saves no state when reading again from the start fails on its first page', async () => {
+    store.readState.mockResolvedValue(
+      state({
+        newestId: '500',
+        oldestId: '1',
+        reachedStart: true,
+        includesFired: false,
+      }),
+    );
+    discordRest.getRecentMessages.mockRejectedValueOnce(new Error('boom'));
+
+    const summary = await service.run(CHANNEL);
+
+    // The old state stays on disk, so the next run starts over again.
+    expect(store.writeState).not.toHaveBeenCalled();
+    expect(summary.stoppedByError).toBe('boom');
+  });
+
   it('stops after max pages without reaching the start', async () => {
     discordRest.getRecentMessages.mockResolvedValue(messages(1100, 100));
 
@@ -342,7 +360,7 @@ describe('ReadTpFeedHistoryService', () => {
       [CHANNEL, page[0]],
       [CHANNEL, page[2]],
     ]);
-    expect(summary).toMatchObject({ messagesSeen: 3, newReports: 1 });
+    expect(summary).toMatchObject({ messagesSeen: 3, newlySavedMessages: 1 });
   });
 
   it('stops cleanly when a page fails, keeping the state of the pages before it', async () => {
@@ -518,7 +536,7 @@ describe('ReadTpFeedHistoryService', () => {
 
     const summary = await service.run(CHANNEL);
 
-    expect(summary.newReports).toBe(0);
+    expect(summary.newlySavedMessages).toBe(0);
     expect(index.build).toHaveBeenCalledTimes(1);
     const input = defined(index.build.mock.calls[0]?.[0]);
     expect(input.messages).toBe(stored);

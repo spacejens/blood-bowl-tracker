@@ -190,9 +190,9 @@ change any player.
   off. Notifications the bot deliberately ignores carry a ✖️ instead, so they
   read as not reacted.
 - **Summary.** It prints the pages fetched, the messages seen, the new
-  messages saved, the number of fired players and unparsed messages, whether the channel start
-  was reached, and the failure that stopped it, if any. An empty first page
-  reports `reachedStart: true` with `messagesSeen: 0`, which can mean the bot
+  messages saved, the number of fired players and unparsed messages, whether
+  the channel start was reached, and the failure that stopped it, if any. An
+  empty first page reports `reachedStart: true` with `messagesSeen: 0`, which can mean the bot
   lacks the Read Message History permission, not only an empty channel.
 - **Before relying on firings.** Check that the summary shows the channel start
   reached and no failure. A run cut short still writes `reports.json`, which

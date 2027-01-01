@@ -50,9 +50,9 @@ const stateSchema = z.object({
 
 /**
  * The saved TP feed history of one channel: `messages/<id>.json` (raw
- * advancement and "Fired" messages, written once and never overwritten), `state.json`,
- * and the regenerated `reports.json` and `unparsed.json`. `reports.json` is
- * also read back for the fill generator.
+ * advancement and "Fired" messages, written once and never overwritten),
+ * `state.json`, and the regenerated `reports.json` and `unparsed.json`.
+ * `reports.json` is also read back for the fill generator.
  */
 @Injectable()
 export class TpFeedHistoryStoreService {
