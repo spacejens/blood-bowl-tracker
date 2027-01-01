@@ -65,19 +65,22 @@ Because tracked rows cannot be deleted (see [History tracking](#history-tracking
 a fix that retires a row flags it rather than removing it, as
 [Curated sets that shrink](#curated-sets-that-shrink) does.
 
-The `merge_mad_march_mashers` migration is the one precedent for merging two
-importer-created rows that are the same entity, and for the one-time
-exception of hard-deleting a tracked row. It moves everything referencing the
-duplicate team (its team eras and its team external IDs, read at run time so
-nothing is hardcoded) to the surviving row, so the importer keeps resolving
-the duplicate's ids to the survivor. It then disables the table's versioning
-trigger, deletes the duplicate's history rows and the row itself, and
-re-enables the trigger in the same transaction. Its guards replace a
-separate read-only conflict check before deploying: when either team is
-missing it skips silently, and when a team name matches several rows or both
-teams already have a team era in the same era it skips with a warning. It
-never raises, since a failing migration stops the app from starting. This is
-not a general route: any other merge or deletion needs its own decision.
+The `merge_mad_march_mashers` and `merge_beefcake_bullies` migrations are the
+only precedents for merging two importer-created rows that are the same
+entity, and for the one-time exception of hard-deleting a tracked row. Each
+moves everything referencing the duplicate team (its team eras and its team
+external IDs, read at run time so no ID is hardcoded) to the surviving row, so
+the importer keeps resolving the duplicate's ids to the survivor. It then
+disables the table's versioning trigger, deletes the duplicate's history rows
+and the row itself, and re-enables the trigger in the same transaction. Its
+guards replace a separate read-only conflict check before deploying: when
+either team is missing it skips silently, and when a team name matches several
+rows or both teams already have a team era in the same era it skips with a
+warning. `merge_beefcake_bullies` also skips with a warning when the two teams
+have different coaches or races. No guard raises, since a
+failing migration stops the app from starting. A skipped merge still counts as
+applied, so a corrected one needs a new migration. This is not a general
+route: any other merge or deletion needs its own decision.
 
 Migrations are roll-forward only, so a migration that damages data is not
 undone by reverting it: fix forward with another migration, or restore the
