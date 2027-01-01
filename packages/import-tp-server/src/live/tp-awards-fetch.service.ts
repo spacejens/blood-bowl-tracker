@@ -42,9 +42,10 @@ export class TpAwardsFetchService {
 
   /**
    * Fetch the tournament's awards, the way TP's own awards page does, parse
-   * them, and name each award's team by the inscription it carries. An
-   * unfinished competition's awards parse to an empty list, which is not an
-   * error. A request that fails or does not parse records one ImportError
+   * them, and name each award's team by the inscription it carries. TP may
+   * list an unfinished competition's awards without a winner; those are
+   * skipped, so the list is empty until an award has been won, which is not
+   * an error. A request that fails or does not parse records one ImportError
    * and yields undefined. A TP block (`TpBlockedError`) is
    * rethrown instead, so the whole import stops rather than carrying on
    * against a TP that refuses every request.

@@ -77,7 +77,7 @@ export interface UpsertTpCompetitionOptions {
    */
   overlayExisting?: boolean;
   /**
-   * Whether the competition is finished: TP has published its awards.
+   * Whether the competition is finished: at least one award has been won.
    * Left out means unknown, e.g. the awards fetch failed, which is not the
    * same as unfinished. Only a finished competition's `endDate` is written
    * from dates, as the latest of its played dates and any stored end date;
