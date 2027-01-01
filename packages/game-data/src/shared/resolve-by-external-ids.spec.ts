@@ -110,7 +110,7 @@ describe('resolveByExternalIds', () => {
 
   // The compiler makes the check, through the `@ts-expect-error` lines; the
   // assertion only keeps the options in use.
-  it('accepts only not-null columns of the right kind', async () => {
+  it('rejects nullable lookup columns and columns of the wrong kind', async () => {
     const valid = { db: makeDb([]).db, ...columns, externalIds: [] };
     const rejected: ResolveByExternalIdsOptions[] = [
       {
