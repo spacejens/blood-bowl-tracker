@@ -131,8 +131,8 @@ for each, including its drill-down buttons, is in
   message.
 
 If the database does not respond in time, the command falls back to a themed
-timeout message instead of its normal reply, so it always answers within
-Discord's response window.
+timeout message instead of its normal reply. A reply that is slow all the same
+is [deferred automatically](../../discord-client/index.md#slow-replies).
 
 ## Relationship to `/insights`
 

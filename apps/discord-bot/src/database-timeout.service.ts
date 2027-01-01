@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
 /**
- * How long to wait for the database before falling back. Kept comfortably
- * under Discord's ~3 second interaction-acknowledgement window so a slash
- * command can always reply in time.
+ * How long to wait for one database read before falling back, so that a slow
+ * database gives the user a prompt answer. It does not keep a whole reply
+ * within Discord's ~3 second window for a first answer, since a reply can need
+ * several reads in a row: `DiscordClientService` defers a slow reply for that.
  */
 export const DATABASE_TIMEOUT_MS = 2_000;
 

@@ -76,6 +76,38 @@ reply is posted to the channel, visible to everyone. Messages the bot posts on
 its own through `sendMessage`, `sendMessageOverRest` or
 `ChannelMessageService` are not interaction replies and are public.
 
+## Slow replies
+
+Discord rejects a first answer that arrives more than about 3 seconds after a
+command or click. `AutoDeferralService` keeps every handler within that window,
+so a handler needs nothing of its own for it:
+
+- A handler that finishes within 1.5 seconds is answered with a direct reply.
+- A slower one has its reply deferred, privately, at that point. Discord shows
+  its "thinking" state, and the handler's result is edited in when it is ready.
+  A deferral that fails is logged as a warning, and a direct reply is tried.
+- A handler that was deferred this way and has not finished 15 seconds after it
+  started is given up on: the reply becomes "That took too long, please try
+  again." and the interaction is reported as a failure. The handler itself is
+  not stopped; what it comes to later is only logged.
+
+This covers buttons, select menus and slash commands. Autocomplete is left out,
+since Discord offers no way to defer it.
+
+An interaction can be acknowledged only once, so code that does it itself has to
+say so:
+
+- A command that is known to be slow sets `deferEphemeral`. It is deferred
+  before it starts, can show a `deferredMessage`, and has no time limit.
+- A component handler that finds out while running that it is about to be slow
+  calls `CommandDeferralService.defer` on the real interaction. That claims the
+  interaction from the auto-deferral, which ends the time limit, and defers it
+  unless that has already happened. If the time limit has passed, it throws, so
+  that the slow work does not start after the user was told to try again.
+- A component handler that calls `deferReply` or `deferUpdate` directly, before
+  it waits for anything else, is registered with `{ acknowledgesItself: true }`,
+  which turns auto-deferral off for it. The share button below is one.
+
 ## Sharing a reply publicly
 
 `InteractionReplyShapeService` appends a "Share publicly" button, in its own

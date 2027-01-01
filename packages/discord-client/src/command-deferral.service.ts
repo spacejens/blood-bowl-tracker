@@ -58,7 +58,9 @@ export class CommandDeferralService {
    * edits it to show the command's `deferredMessage`, if any. The interaction
    * is claimed from `AutoDeferralService` first, so a slow handler that gets
    * here late neither collides with an auto-deferral nor runs into its time
-   * limit; a reply that was already deferred is not deferred again. A failing
+   * limit; a reply that was already deferred is not deferred again. When that
+   * time limit has already passed, it rejects with a `ReplyTimeLimitError`
+   * without touching the reply. A failing
    * deferral rejects, like any other failure to answer; a failing deferred
    * message is only logged as a warning, since the command's result still
    * replaces it once `execute` finishes.
