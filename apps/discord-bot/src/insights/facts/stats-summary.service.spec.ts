@@ -41,6 +41,7 @@ import {
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
 import { StatsSummaryFactsService } from './stats-summary.service';
+import { StatsSummaryEmbedService } from './stats-summary-embed.service';
 import { expectTimeoutFallback } from './toplist.test-helpers';
 
 function nominationsReturning(
@@ -85,6 +86,7 @@ async function makeService(
     providers: [
       StatsSummaryFactsService,
       NumberFormatterService,
+      StatsSummaryEmbedService,
       {
         provide: LeaguesQueriesService,
         useValue: overrides.leagues ?? {},

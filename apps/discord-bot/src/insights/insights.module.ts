@@ -73,6 +73,7 @@ import { SkillToplistService } from './facts/skill-toplist.service';
 import { StarPlayerToplistService } from './facts/star-player-toplist.service';
 import { StarPlayersListService } from './facts/star-players-list.service';
 import { StatsSummaryFactsService } from './facts/stats-summary.service';
+import { StatsSummaryEmbedService } from './facts/stats-summary-embed.service';
 import { TeamBountyToplistService } from './facts/team-bounty-toplist.service';
 import { TeamSppInMatchToplistService } from './facts/team-spp-in-match-toplist.service';
 import { TeamToplistService } from './facts/team-toplist.service';
@@ -164,6 +165,7 @@ const GAME_DATA_MODULES = [
     CoachesListService,
     ErasListService,
     CompetitionGroupsListService,
+    StatsSummaryEmbedService,
     StatsSummaryFactsService,
     StarPlayerToplistService,
     StarPlayersListService,

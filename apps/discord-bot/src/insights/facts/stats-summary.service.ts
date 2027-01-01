@@ -37,37 +37,7 @@ import {
   STATS_SUMMARY_LEAGUE_TIMEOUT_MESSAGE,
 } from '../../error-messages';
 import { NumberFormatterService } from '../../shared/number-formatter.service';
-
-/**
- * The one description every stats view renders, in the one order. Leagues, eras
- * and competitions arrive pre-rendered because the era and competition views
- * state them as literals ("Leagues: 1") where the all-time view counts them,
- * and the competitions line folds in its seasons/cups breakdown.
- */
-interface StatsSummaryValues {
-  leagues: string;
-  eras: string;
-  externalSystems: number;
-  rulesSets: number;
-  races: number;
-  positions: number;
-  skills: number;
-  keywords: number;
-  coaches: number;
-  competitions: string;
-  /**
-   * A plain number in every view: the competition view has exactly one group
-   * (`competitions.competitionGroupId` is NOT NULL), so it passes the literal
-   * 1 rather than querying for it.
-   */
-  competitionGroups: number;
-  trophies: number;
-  nominations: NominationCounts;
-  teams: number;
-  players: number;
-  matches: MatchStatusCounts;
-  matchEvents: number;
-}
+import { StatsSummaryEmbedService } from './stats-summary-embed.service';
 
 /** The counts every view queries for its own scope. */
 interface ScopedCounts {
@@ -133,30 +103,8 @@ export class StatsSummaryFactsService {
     private readonly matchesQueries: MatchesQueriesService,
     private readonly databaseTimeout: DatabaseTimeoutService,
     private readonly numbers: NumberFormatterService,
+    private readonly embed: StatsSummaryEmbedService,
   ) {}
-
-  /** `12 (8 seasons, 4 cups)`, with each noun agreeing with its number. */
-  private competitionsLine(
-    total: number,
-    seasons: number,
-    cups: number,
-  ): string {
-    return `${this.numbers.count(total)} (${this.numbers.counted(seasons, 'season')}, ${this.numbers.counted(cups, 'cup')})`;
-  }
-
-  /** `12 (8 by users, 4 by the bot)`. */
-  private nominationsLine({ byUsers, byBot }: NominationCounts): string {
-    return `${this.numbers.count(byUsers + byBot)} (${this.numbers.count(byUsers)} by users, ${this.numbers.count(byBot)} by the bot)`;
-  }
-
-  /** `12 (2 planned, 1 scheduled, 9 played)`. */
-  private matchesLine({
-    planned,
-    scheduled,
-    played,
-  }: MatchStatusCounts): string {
-    return `${this.numbers.count(planned + scheduled + played)} (${this.numbers.count(planned)} planned, ${this.numbers.count(scheduled)} scheduled, ${this.numbers.count(played)} played)`;
-  }
 
   async resolve(scope: FactScope): Promise<string | InteractionReplyOptions> {
     if (scope.leagueId !== undefined) {
@@ -168,32 +116,6 @@ export class StatsSummaryFactsService {
     return scope.eraId === undefined
       ? this.resolveAllTimeStats()
       : this.resolveEraStats(scope.eraId);
-  }
-
-  private statsSummaryEmbed(
-    values: StatsSummaryValues,
-  ): InteractionReplyOptions {
-    const description = [
-      `Leagues: ${values.leagues}`,
-      `Eras: ${values.eras}`,
-      `External systems: ${this.numbers.count(values.externalSystems)}`,
-      `Rules sets: ${this.numbers.count(values.rulesSets)}`,
-      `Races: ${this.numbers.count(values.races)}`,
-      `Positions: ${this.numbers.count(values.positions)}`,
-      `Skills: ${this.numbers.count(values.skills)}`,
-      `Keywords: ${this.numbers.count(values.keywords)}`,
-      `Coaches: ${this.numbers.count(values.coaches)}`,
-      `Competitions: ${values.competitions}`,
-      `Competition groups: ${this.numbers.count(values.competitionGroups)}`,
-      `Trophies: ${this.numbers.count(values.trophies)}`,
-      `Season MVP nominations: ${this.nominationsLine(values.nominations)}`,
-      `Teams: ${this.numbers.count(values.teams)}`,
-      `Players: ${this.numbers.count(values.players)}`,
-      `Matches: ${this.matchesLine(values.matches)}`,
-      `Match events: ${this.numbers.count(values.matchEvents)}`,
-    ].join('\n');
-
-    return { embeds: [{ title: 'Statistics', description }] };
   }
 
   private async queryAllTimeCounts(): Promise<AllTimeCounts> {
@@ -272,11 +194,11 @@ export class StatsSummaryFactsService {
       return STATS_SUMMARY_ALL_TIME_TIMEOUT_MESSAGE;
     }
 
-    return this.statsSummaryEmbed({
+    return this.embed.render({
       ...counts,
       leagues: this.numbers.count(counts.leagues),
       eras: this.numbers.count(counts.eras),
-      competitions: this.competitionsLine(
+      competitions: this.embed.competitionsLine(
         counts.competitions,
         counts.seasons,
         counts.cups,
@@ -354,12 +276,12 @@ export class StatsSummaryFactsService {
       return STATS_SUMMARY_ERA_TIMEOUT_MESSAGE;
     }
 
-    return this.statsSummaryEmbed({
+    return this.embed.render({
       ...counts,
       leagues: '1',
       eras: '1',
       rulesSets: counts.rulesSetNames.length,
-      competitions: this.competitionsLine(
+      competitions: this.embed.competitionsLine(
         counts.competitions,
         counts.seasons,
         counts.cups,
@@ -440,12 +362,12 @@ export class StatsSummaryFactsService {
     const seasons = competition.type === 'season' ? 1 : 0;
     const cups = competition.type === 'cup' ? 1 : 0;
 
-    return this.statsSummaryEmbed({
+    return this.embed.render({
       ...counts,
       leagues: '1',
       eras: '1',
       rulesSets: counts.rulesSetNames.length,
-      competitions: this.competitionsLine(1, seasons, cups),
+      competitions: this.embed.competitionsLine(1, seasons, cups),
       // A competition belongs to exactly one group, so this is a literal for
       // the same reason `leagues` and `eras` are above.
       competitionGroups: 1,
@@ -525,12 +447,12 @@ export class StatsSummaryFactsService {
       return STATS_SUMMARY_LEAGUE_TIMEOUT_MESSAGE;
     }
 
-    return this.statsSummaryEmbed({
+    return this.embed.render({
       ...counts,
       leagues: '1',
       eras: this.numbers.count(counts.eras),
       rulesSets: counts.rulesSetNames.length,
-      competitions: this.competitionsLine(
+      competitions: this.embed.competitionsLine(
         counts.competitions,
         counts.seasons,
         counts.cups,
