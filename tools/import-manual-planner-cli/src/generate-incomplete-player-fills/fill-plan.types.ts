@@ -116,6 +116,8 @@ export interface FillPlannerRows {
   deathPlayerIds: number[];
   /** When each candidate with a death match event died. */
   deathTimes: DeathTimeRow[];
+  /** Only for candidates with a stat reduction. */
+  lastNamedTimes: LastNamedTimeRow[];
   storedAdvancements: StoredAdvancementRow[];
   freeSkillRiskPlayerIds: number[];
   /** Teams of the ongoing competitions; their players are skipped. */
@@ -395,6 +397,12 @@ export interface DeathTimeRow {
   playerId: number;
   /** When that match was played. */
   diedAt: Date;
+}
+
+/** The last played match any event names a candidate in, acting or receiving. */
+export interface LastNamedTimeRow {
+  playerId: number;
+  lastNamedAt: Date;
 }
 
 /** What the feed says of one stored player. */

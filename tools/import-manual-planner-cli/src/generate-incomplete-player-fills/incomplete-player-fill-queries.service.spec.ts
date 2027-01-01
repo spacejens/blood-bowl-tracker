@@ -81,6 +81,9 @@ describe('IncompletePlayerFillQueriesService', () => {
       { playerId: 3, hasStatReduction: false, hasDeath: false },
     ]);
     matchQueries.deathTimes.mockResolvedValue([]);
+    matchQueries.lastNamedTimes.mockResolvedValue([
+      { playerId: 2, lastNamedAt: new Date('2024-03-01T19:00:00Z') },
+    ]);
     matchQueries.statReductionEvents.mockResolvedValue([]);
     matchQueries.teamCompetitions.mockResolvedValue([]);
     positionRules.positionRulesSets.mockResolvedValue([]);
@@ -209,6 +212,15 @@ describe('IncompletePlayerFillQueriesService', () => {
 
     expect(matchQueries.teamCompetitions).toHaveBeenCalledWith(database.db, [
       { playerId: 2, teamEraId: 22 },
+    ]);
+  });
+
+  it('reads the last appearance only for candidates with a stat reduction', async () => {
+    const rows = await service.load();
+
+    expect(matchQueries.lastNamedTimes).toHaveBeenCalledWith(database.db, [2]);
+    expect(rows.lastNamedTimes).toEqual([
+      { playerId: 2, lastNamedAt: new Date('2024-03-01T19:00:00Z') },
     ]);
   });
 

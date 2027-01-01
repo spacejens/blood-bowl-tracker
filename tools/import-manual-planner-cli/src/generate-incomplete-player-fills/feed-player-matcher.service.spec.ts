@@ -8,6 +8,7 @@ import { SnowflakeOrderService } from '../read-tp-feed-history/snowflake-order.s
 import type { TpFeedHistoryReports } from '../read-tp-feed-history/tp-feed-history-index.service';
 import type { FeedMatchInput } from './feed-player-matcher.service';
 import { FeedPlayerMatcherService } from './feed-player-matcher.service';
+import { FeedRosterLinkService } from './feed-roster-link.service';
 import { FeedSplitSearchService } from './feed-split-search.service';
 import { report, teamPlayer } from './fill-plan.test-helpers';
 import type {
@@ -70,8 +71,8 @@ describe('FeedPlayerMatcherService', () => {
         // Pure and dependency-free, so passed real: the posting order asserted
         // below is its order.
         SnowflakeOrderService,
-        // Pure and dependency-free, so passed real: the roster ids matched
-        // below are in its spelling.
+        // A pure chain, so passed real: the roster ids matched below are in its spelling.
+        FeedRosterLinkService,
         TpIdShapeService,
       ],
     }).compile();

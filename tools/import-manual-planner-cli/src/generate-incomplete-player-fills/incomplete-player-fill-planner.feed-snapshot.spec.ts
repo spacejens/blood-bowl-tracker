@@ -22,6 +22,7 @@ import type {
 } from './fill-plan.types';
 import { IncompletePlayerFillPlannerService } from './incomplete-player-fill-planner.service';
 import { InjuryFillStageService } from './injury-fill-stage.service';
+import { PlayerDepartureService } from './player-departure.service';
 import { PositionProfileService } from './position-profile.service';
 import { SnapshotFillStageService } from './snapshot-fill-stage.service';
 
@@ -75,6 +76,8 @@ describe('IncompletePlayerFillPlannerService feed reports completed by snapshots
     const validity = mock<CharacteristicValidityService>();
     const profiles = mock<PositionProfileService>();
     matcher = mock<FeedPlayerMatcherService>();
+    const departures = mock<PlayerDepartureService>();
+    departures.find.mockReturnValue(new Map());
     advancementStage = mock<AdvancementFillStageService>();
     snapshotStage = mock<SnapshotFillStageService>();
     matcher.match.mockReturnValue({
@@ -96,6 +99,7 @@ describe('IncompletePlayerFillPlannerService feed reports completed by snapshots
           useValue: mock<InjuryFillStageService>(),
         },
         { provide: SnapshotFillStageService, useValue: snapshotStage },
+        { provide: PlayerDepartureService, useValue: departures },
         // Pure and dependency-free, so passed real to keep asserting real entries.
         FillEntryBuilderService,
       ],

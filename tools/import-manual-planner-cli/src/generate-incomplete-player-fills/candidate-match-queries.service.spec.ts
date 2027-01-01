@@ -319,4 +319,47 @@ describe('CandidateMatchQueriesService', () => {
       expect(chains).toHaveLength(1);
     });
   });
+
+  it('gives each player the last match any event names him in, acting or receiving', async () => {
+    const { db, chains } = mockDb([
+      {
+        actingPlayerId: 1,
+        consequencePlayerId: 2,
+        lastPlayedAt: at('2024-03-01T19:00:00Z'),
+      },
+      {
+        actingPlayerId: 7,
+        consequencePlayerId: 1,
+        lastPlayedAt: at('2024-05-01T19:00:00Z'),
+      },
+      {
+        actingPlayerId: 1,
+        consequencePlayerId: null,
+        lastPlayedAt: at('2024-04-01T19:00:00Z'),
+      },
+    ]);
+
+    await expect(service.lastNamedTimes(db, [1, 2, 3])).resolves.toEqual([
+      { playerId: 1, lastNamedAt: at('2024-05-01T19:00:00Z') },
+      { playerId: 2, lastNamedAt: at('2024-03-01T19:00:00Z') },
+    ]);
+
+    expect(renderedWhere(defined(chains[0])).params).toEqual([
+      1, 2, 3, 1, 2, 3,
+    ]);
+    expect(
+      containsCondition(
+        firstCallArg(defined(chains[0]).where),
+        isPlayed(matches),
+      ),
+    ).toBe(true);
+  });
+
+  it('reads no last appearances without querying when given nothing to filter by', async () => {
+    const { db, chains } = mockDb();
+
+    await expect(service.lastNamedTimes(db, [])).resolves.toEqual([]);
+
+    expect(chains).toHaveLength(0);
+  });
 });

@@ -79,6 +79,7 @@ export function eligibleInput(
     statReductionPlayerIds: [],
     deathPlayerIds: [],
     deathTimes: [],
+    lastNamedTimes: [],
     storedAdvancements: [],
     freeSkillRiskPlayerIds: [],
     ongoingTeamIds: [],

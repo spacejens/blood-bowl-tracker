@@ -27,9 +27,10 @@ const READ_ONLY_SNAPSHOT = {
  * query sees the same snapshot. The rows cover the candidates and their
  * stored data, team players (TP players of the candidates' teams), their
  * paid advancements and rosters, skill names and categories, position
- * access, advancement costs and stat-reduction events, the competitions and
- * death times that decide whether they last, Big Guy positions, the TP ids
- * of skills and candidate positions, and the skills held with a variant.
+ * access, advancement costs and stat-reduction events, the competitions,
+ * death times and last appearances that decide whether they last, Big Guy
+ * positions, the TP ids of skills and candidate positions, and the skills
+ * held with a variant.
  * The complete players who may need a lasting-reduction repair are read
  * separately, in a second such transaction.
  */
@@ -86,6 +87,10 @@ export class IncompletePlayerFillQueriesService {
         .filter((row) => row.hasDeath)
         .map((row) => row.playerId),
       deathTimes: await this.matchQueries.deathTimes(tx, candidates.playerIds),
+      lastNamedTimes: await this.matchQueries.lastNamedTimes(
+        tx,
+        statReductionPlayerIds,
+      ),
       storedAdvancements: await this.candidateQueries.storedAdvancements(
         tx,
         candidates.playerIds,

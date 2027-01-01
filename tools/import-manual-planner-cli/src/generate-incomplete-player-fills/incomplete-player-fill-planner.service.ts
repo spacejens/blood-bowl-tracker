@@ -36,6 +36,7 @@ import {
   SKIP_REASONS,
 } from './fill-plan.types';
 import { InjuryFillStageService } from './injury-fill-stage.service';
+import { PlayerDepartureService } from './player-departure.service';
 import { PositionProfileService } from './position-profile.service';
 import type { TpPositionIdRow, TpSkillIdRow } from './snapshot-fill.types';
 import {
@@ -46,7 +47,8 @@ import {
 interface PlannerIndex {
   statReductionPlayerIds: Set<number>;
   deathPlayerIds: Set<number>;
-  diedAtByPlayerId: Map<number, Date>;
+  /** When each candidate left his team, where that is certain. */
+  leftAtByPlayerId: Map<number, Date>;
   storedAdvancementsByPlayerId: Map<number, StoredAdvancementRow[]>;
   freeSkillRiskPlayerIds: Set<number>;
   ongoingTeamIds: Set<number>;
@@ -120,6 +122,7 @@ export class IncompletePlayerFillPlannerService {
     private readonly advancementStage: AdvancementFillStageService,
     private readonly injuryStage: InjuryFillStageService,
     private readonly snapshotStage: SnapshotFillStageService,
+    private readonly departures: PlayerDepartureService,
   ) {}
 
   plan(input: FillPlannerInput): FillPlan {
@@ -417,25 +420,17 @@ export class IncompletePlayerFillPlannerService {
     );
   }
 
-  /**
-   * What the lasting-injury proof reads besides his reductions and
-   * competitions. A stored status other than dead contradicts a death
-   * event, so no death time is handed on then.
-   */
+  /** What the lasting-injury proof reads besides his reductions and competitions. */
   private healing(gated: Gated): {
     rulesSetsNeverHeal: boolean[];
     leftAt: Date | undefined;
   } {
     const { candidate, index } = gated;
-    const contradicted =
-      candidate.status !== null && candidate.status !== 'dead';
     return {
       rulesSetsNeverHeal: (
         index.eraRulesSetsByEraId.get(candidate.eraId) ?? []
       ).map((row) => row.lastingInjuriesNeverHeal),
-      leftAt: contradicted
-        ? undefined
-        : index.diedAtByPlayerId.get(candidate.playerId),
+      leftAt: index.leftAtByPlayerId.get(candidate.playerId),
     };
   }
 
@@ -504,9 +499,14 @@ export class IncompletePlayerFillPlannerService {
     return {
       statReductionPlayerIds: new Set(input.statReductionPlayerIds),
       deathPlayerIds: new Set(input.deathPlayerIds),
-      diedAtByPlayerId: new Map(
-        input.deathTimes.map((row) => [row.playerId, row.diedAt]),
-      ),
+      leftAtByPlayerId: this.departures.find({
+        candidates: input.candidates,
+        deathTimes: input.deathTimes,
+        lastNamedTimes: input.lastNamedTimes,
+        fired: input.feed?.fired ?? [],
+        rosters: input.teamRosters,
+        players: input.teamPlayers,
+      }),
       storedAdvancementsByPlayerId: Map.groupBy(
         input.storedAdvancements,
         (row) => row.playerId,

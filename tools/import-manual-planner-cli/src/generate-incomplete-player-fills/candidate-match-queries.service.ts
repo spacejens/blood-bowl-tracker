@@ -18,6 +18,7 @@ import { Injectable } from '@nestjs/common';
 
 import type {
   DeathTimeRow,
+  LastNamedTimeRow,
   StatReductionEventRow,
   TeamCompetitionRow,
 } from './fill-plan.types';
@@ -88,7 +89,31 @@ export class CandidateMatchQueriesService {
     if (deaths.length === 0) {
       return [];
     }
-    const deadIds = deaths.map((death) => death.playerId);
+    const lastNamed = new Map(
+      (
+        await this.lastNamedTimes(
+          tx,
+          deaths.map((death) => death.playerId),
+        )
+      ).map((row) => [row.playerId, row.lastNamedAt]),
+    );
+    return deaths.flatMap(({ playerId, diedAt: storedDiedAt }) => {
+      const diedAt = this.shapes.matchTime(storedDiedAt);
+      const lastNamedAt = lastNamed.get(playerId);
+      const namedLater =
+        lastNamedAt !== undefined && lastNamedAt.getTime() > diedAt.getTime();
+      return namedLater ? [] : [{ playerId, diedAt }];
+    });
+  }
+
+  /** For each player any event of a played match names (acting or receiving), when the last such match was played. */
+  async lastNamedTimes(
+    tx: DbOrTx,
+    playerIds: number[],
+  ): Promise<LastNamedTimeRow[]> {
+    if (playerIds.length === 0) {
+      return [];
+    }
     const appearances = await tx
       .select({
         actingPlayerId: matchEvents.actingPlayerId,
@@ -101,22 +126,23 @@ export class CandidateMatchQueriesService {
         and(
           isPlayed(matches),
           or(
-            inArray(matchEvents.actingPlayerId, deadIds),
-            inArray(matchEvents.consequencePlayerId, deadIds),
+            inArray(matchEvents.actingPlayerId, playerIds),
+            inArray(matchEvents.consequencePlayerId, playerIds),
           ),
         ),
       )
       .groupBy(matchEvents.actingPlayerId, matchEvents.consequencePlayerId);
-    return deaths.flatMap((death) => {
-      const diedAt = this.shapes.matchTime(death.diedAt);
-      const namedLater = appearances.some(
-        (appearance) =>
-          (appearance.actingPlayerId === death.playerId ||
-            appearance.consequencePlayerId === death.playerId) &&
-          this.shapes.matchTime(appearance.lastPlayedAt).getTime() >
-            diedAt.getTime(),
-      );
-      return namedLater ? [] : [{ playerId: death.playerId, diedAt }];
+    return playerIds.flatMap((playerId) => {
+      const times = appearances
+        .filter(
+          (row) =>
+            row.actingPlayerId === playerId ||
+            row.consequencePlayerId === playerId,
+        )
+        .map((row) => this.shapes.matchTime(row.lastPlayedAt).getTime());
+      return times.length === 0
+        ? []
+        : [{ playerId, lastNamedAt: new Date(Math.max(...times)) }];
     });
   }
 
