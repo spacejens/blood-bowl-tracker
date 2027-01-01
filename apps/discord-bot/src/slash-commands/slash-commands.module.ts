@@ -1,7 +1,6 @@
 import {
   AdvancementsQueriesModule,
   BountiesQueriesModule,
-  TrophiesQueriesModule,
 } from '@blood-bowl-tracker/game-data-queries';
 import { ErrorLogService } from '@blood-bowl-tracker/logging';
 import { Module } from '@nestjs/common';
@@ -50,16 +49,13 @@ import { OnThisDateCommandService } from './on-this-date-command.service';
 import { SlashCommandRegistryModule } from './slash-command-registry.module';
 
 @Module({
-  // InsightsModule re-exports the game-data modules the other deepdives need;
-  // trophies (TrophiesQueriesModule), bounties (BountiesQueriesModule, for the
-  // player deepdive's bounty line) and advancements
-  // (AdvancementsQueriesModule, for the player deepdive's unspent SPP,
-  // characteristic increases and its era's advancement pricing model) are
+  // InsightsModule re-exports the game-data modules the other deepdives need.
+  // Bounties (BountiesQueriesModule, for the player deepdive's bounty line) and
+  // advancements (AdvancementsQueriesModule, for the player deepdive's unspent
+  // SPP, characteristic increases and its era's advancement pricing model) are
   // needed here but not by insights, so they are imported directly rather than
-  // widening the insights surface. Competition groups and trophy awards arrive
-  // transitively through InsightsModule (it needs
-  // CompetitionGroupsQueriesService itself, for the competitionGroups.list
-  // fact, and TrophyAwardsQueriesService, for the stats fact).
+  // widening the insights surface. Trophies, trophy awards and competition
+  // groups arrive transitively through InsightsModule, which needs them itself.
   // PlayerRowButtonService and PlayerKillerInfoFormatterService also arrive
   // transitively through InsightsModule, which provides and exports both for
   // its own on-this-date insight, so neither is redeclared here.
@@ -84,7 +80,6 @@ import { SlashCommandRegistryModule } from './slash-command-registry.module';
   // status conflict reporter and the player deepdive that calls it.
   imports: [
     InsightsModule,
-    TrophiesQueriesModule,
     BountiesQueriesModule,
     AdvancementsQueriesModule,
     DebugModule,

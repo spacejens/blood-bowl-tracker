@@ -514,7 +514,9 @@ export class TrophyAwardsQueriesService {
    * received it. Tied winners are separate awards. An award with a player is a
    * player award; `TrophyAwardsService` enforces that this matches the
    * trophy's recipient kind. The era and league are those of the competition
-   * the award was made in.
+   * the award was made in, unlike the toplists in `TrophyAwardCountsService`,
+   * which read them off the winning team era; the two differ only on anomalous
+   * data.
    */
   async countByRecipientKind(
     scope: Pick<FactScope, 'leagueId' | 'eraId' | 'competitionId'>,
