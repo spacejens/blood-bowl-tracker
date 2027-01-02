@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
+import type { TpFeedHistoryFiring } from '../read-tp-feed-history/tp-feed-history-index.service';
 import type { TpRosterSnapshots } from '../read-tp-roster-snapshots/tp-roster-snapshots.schema';
 import { AdvancementFillStageService } from './advancement-fill-stage.service';
 import { CharacteristicValidityService } from './characteristic-validity.service';
@@ -24,6 +25,7 @@ import {
 } from './fill-plan.types';
 import { IncompletePlayerFillPlannerService } from './incomplete-player-fill-planner.service';
 import { InjuryFillStageService } from './injury-fill-stage.service';
+import { PlayerDepartureService } from './player-departure.service';
 import { PositionProfileService } from './position-profile.service';
 import { SnapshotFillStageService } from './snapshot-fill-stage.service';
 
@@ -33,7 +35,20 @@ const SUMMARY: FeedSummary = {
   ambiguousKeys: 0,
   unmatchedKeys: 0,
 };
-const FEED = { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } };
+const FEED = {
+  reports: { Firestarters: { '#13 Flame (Gnoblar Lineman)': [report()] } },
+  fired: [],
+};
+const FIRING: TpFeedHistoryFiring = {
+  messageId: '1057968552151359501',
+  link: 'https://discord.com/channels/1/2/1057968552151359501',
+  timestamp: new Date('2024-04-01T19:00:00+00:00'),
+  teamName: 'Firestarters',
+  playerNumber: '13',
+  playerName: 'Flame',
+  position: 'Gnoblar Lineman',
+  rosterLink: 'https://tourplay.net/en/blood-bowl/roster/24801',
+};
 const STAGED: FillEntry = {
   player: { system: 'tourplay.net', id: '500' },
   status: 'retired',
@@ -52,6 +67,7 @@ describe('IncompletePlayerFillPlannerService', () => {
   let advancementStage: MockProxy<AdvancementFillStageService>;
   let injuryStage: MockProxy<InjuryFillStageService>;
   let snapshotStage: MockProxy<SnapshotFillStageService>;
+  let departures: MockProxy<PlayerDepartureService>;
 
   beforeEach(async () => {
     validity = mock<CharacteristicValidityService>();
@@ -60,6 +76,8 @@ describe('IncompletePlayerFillPlannerService', () => {
     advancementStage = mock<AdvancementFillStageService>();
     injuryStage = mock<InjuryFillStageService>();
     snapshotStage = mock<SnapshotFillStageService>();
+    departures = mock<PlayerDepartureService>();
+    departures.find.mockReturnValue(new Map());
     matcher.match.mockReturnValue({ byPlayer: new Map(), summary: SUMMARY });
     injuryStage.decide.mockReturnValue({ reason: 'lasting-injury-uncertain' });
     profiles.resolve.mockReturnValue(profile());
@@ -73,6 +91,7 @@ describe('IncompletePlayerFillPlannerService', () => {
         { provide: AdvancementFillStageService, useValue: advancementStage },
         { provide: InjuryFillStageService, useValue: injuryStage },
         { provide: SnapshotFillStageService, useValue: snapshotStage },
+        { provide: PlayerDepartureService, useValue: departures },
         // Pure and dependency-free, so passed real to keep asserting real entries.
         FillEntryBuilderService,
       ],
@@ -583,7 +602,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     const plan = service.plan(input);
 
     expect(matcher.match).toHaveBeenCalledWith({
-      reports: FEED,
+      reports: FEED.reports,
       rosters: input.teamRosters,
       players: input.teamPlayers,
       pricing: {
@@ -623,8 +642,10 @@ describe('IncompletePlayerFillPlannerService', () => {
     const played = {
       playerId: 1,
       competitionId: 50,
+      competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+      competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     advancementStage.decide.mockReturnValue({ entry: STAGED });
     const ownCost = {
@@ -643,6 +664,12 @@ describe('IncompletePlayerFillPlannerService', () => {
       access: 'primary' as const,
     };
 
+    departures.find.mockReturnValue(
+      new Map([
+        [1, new Date('2024-03-15T19:00:00+00:00')],
+        [2, new Date('2024-01-01T19:00:00+00:00')],
+      ]),
+    );
     const plan = service.plan(
       eligibleInput({
         feed: FEED,
@@ -651,9 +678,6 @@ describe('IncompletePlayerFillPlannerService', () => {
         statReductionEvents: [event, { ...event, playerId: 2 }],
         teamCompetitions: [played, { ...played, playerId: 2 }],
         freeSkillRiskPlayerIds: [1],
-        deathTimes: [
-          { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
-        ],
         skillNames: [{ skillId: 200, skillName: 'Dodge', nameId: 'Dodge' }],
         advancementCosts: [ownCost, { ...ownCost, eraId: 9 }],
         skillCategories: [{ skillId: 200, rulesSetId: 7, category: 'agility' }],
@@ -670,7 +694,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: new Date('2024-03-15T19:00:00+00:00'),
+      leftAt: new Date('2024-03-15T19:00:00+00:00'),
       freeSkillRisk: true,
       stored: [],
       profile: profile(),
@@ -735,21 +759,25 @@ describe('IncompletePlayerFillPlannerService', () => {
     const played = {
       playerId: 1,
       competitionId: 50,
+      competitionType: 'season' as const,
       firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
       lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+      competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
     };
     injuryStage.decide.mockReturnValue({ entry: STAGED });
 
+    departures.find.mockReturnValue(
+      new Map([
+        [1, new Date('2024-03-15T19:00:00+00:00')],
+        [2, new Date('2024-01-01T19:00:00+00:00')],
+      ]),
+    );
     const plan = service.plan(
       eligibleInput({
         statReductionPlayerIds: [1],
         statReductionEvents: [event, { ...event, playerId: 2 }],
         teamCompetitions: [played, { ...played, playerId: 2 }],
         deathPlayerIds: [1],
-        deathTimes: [
-          { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
-          { playerId: 2, diedAt: new Date('2024-01-01T19:00:00+00:00') },
-        ],
       }),
     );
 
@@ -760,7 +788,7 @@ describe('IncompletePlayerFillPlannerService', () => {
       reductions: [event],
       competitions: [played],
       rulesSetsNeverHeal: [false],
-      diedAt: new Date('2024-03-15T19:00:00+00:00'),
+      leftAt: new Date('2024-03-15T19:00:00+00:00'),
       stored: [],
       profile: profile(),
     });
@@ -768,7 +796,7 @@ describe('IncompletePlayerFillPlannerService', () => {
     expect(plan.report.eligibleByStage.injuryOnly).toBe(1);
   });
 
-  it("hands the injury stage each of his era's rules sets' healing flags and no death time when none is recorded", () => {
+  it("hands the injury stage each of his era's rules sets' healing flags and no departure time when none is known", () => {
     injuryStage.decide.mockReturnValue({ entry: STAGED });
 
     service.plan(
@@ -800,35 +828,38 @@ describe('IncompletePlayerFillPlannerService', () => {
     expect(injuryStage.decide).toHaveBeenCalledWith(
       expect.objectContaining({
         rulesSetsNeverHeal: [true, false],
-        diedAt: undefined,
+        leftAt: undefined,
       }),
     );
   });
 
   it.each([
-    ['active', undefined],
-    ['retired', undefined],
-    ['dead', new Date('2024-03-15T19:00:00+00:00')],
-  ] as const)(
-    'with a stored status of %s hands the injury stage the death time %s',
-    (status, diedAt) => {
-      injuryStage.decide.mockReturnValue({ entry: STAGED });
+    ['none without a feed', undefined, []],
+    ['those of the feed', { ...FEED, fired: [FIRING] }, [FIRING]],
+  ])('asks when players left, with %s as firings', (_name, feed, fired) => {
+    const input = eligibleInput({
+      feed,
+      deathTimes: [
+        { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
+      ],
+      lastNamedTimes: [
+        { playerId: 1, lastNamedAt: new Date('2024-03-15T19:00:00+00:00') },
+      ],
+      teamRosters: [{ teamId: 20, rosterId: '24801' }],
+      teamPlayers: [teamPlayer()],
+    });
 
-      service.plan(
-        eligibleInput({
-          candidates: [candidate({ status })],
-          statReductionPlayerIds: [1],
-          deathTimes: [
-            { playerId: 1, diedAt: new Date('2024-03-15T19:00:00+00:00') },
-          ],
-        }),
-      );
+    service.plan(input);
 
-      expect(injuryStage.decide).toHaveBeenCalledWith(
-        expect.objectContaining({ diedAt }),
-      );
-    },
-  );
+    expect(departures.find).toHaveBeenCalledWith({
+      candidates: input.candidates,
+      deathTimes: input.deathTimes,
+      lastNamedTimes: input.lastNamedTimes,
+      fired,
+      rosters: input.teamRosters,
+      players: input.teamPlayers,
+    });
+  });
 
   it('skips a free-skill risk before the injury stage', () => {
     expect(

@@ -2,6 +2,7 @@ import type { TpFeedAdvancement } from '@blood-bowl-tracker/parse-tp-feed';
 import {
   TpFeedAdvancementParserService,
   TpFeedClassifierService,
+  TpFeedParserService,
 } from '@blood-bowl-tracker/parse-tp-feed';
 import { defined } from '@blood-bowl-tracker/test-support';
 import { Test } from '@nestjs/testing';
@@ -30,6 +31,10 @@ function advancementMessage(
   };
 }
 
+function firedMessage(id: string): TpFeedMessage {
+  return advancementMessage(id, { embeds: [{ author: { name: 'Fired' } }] });
+}
+
 function advancement(
   overrides: Partial<TpFeedAdvancement> = {},
 ): TpFeedAdvancement {
@@ -52,9 +57,11 @@ function advancement(
 describe('TpFeedHistoryIndexService', () => {
   let service: TpFeedHistoryIndexService;
   let parser: MockProxy<TpFeedAdvancementParserService>;
+  let feedParser: MockProxy<TpFeedParserService>;
 
   beforeEach(async () => {
     parser = mock<TpFeedAdvancementParserService>();
+    feedParser = mock<TpFeedParserService>();
     // SnowflakeOrderService and TpFeedClassifierService are pure and
     // dependency-free, so they are passed real (CLAUDE.md's pure
     // decision-service carve-out).
@@ -64,41 +71,40 @@ describe('TpFeedHistoryIndexService', () => {
         SnowflakeOrderService,
         TpFeedClassifierService,
         { provide: TpFeedAdvancementParserService, useValue: parser },
+        { provide: TpFeedParserService, useValue: feedParser },
       ],
     }).compile();
     service = moduleRef.get(TpFeedHistoryIndexService);
   });
 
-  describe('isAdvancement', () => {
+  describe('isEvidence', () => {
     it('accepts a webhook message whose first embed is an advancement report', () => {
-      expect(service.isAdvancement(advancementMessage('1'))).toBe(true);
+      expect(service.isEvidence(advancementMessage('1'))).toBe(true);
     });
 
     it('rejects a message not posted by a webhook', () => {
       expect(
-        service.isAdvancement(
-          advancementMessage('1', { webhook_id: undefined }),
-        ),
+        service.isEvidence(advancementMessage('1', { webhook_id: undefined })),
       ).toBe(false);
     });
 
     it('rejects a webhook message of another kind', () => {
       expect(
-        service.isAdvancement(
+        service.isEvidence(
           advancementMessage('1', { embeds: [{ author: { name: 'Hired' } }] }),
         ),
       ).toBe(false);
     });
 
     it('rejects a webhook message without embeds', () => {
-      expect(
-        service.isAdvancement(advancementMessage('1', { embeds: [] })),
-      ).toBe(false);
+      expect(service.isEvidence(advancementMessage('1', { embeds: [] }))).toBe(
+        false,
+      );
     });
 
     it('rejects an advancement-author message whose title marks a kind the feed reads first', () => {
       expect(
-        service.isAdvancement(
+        service.isEvidence(
           advancementMessage('1', {
             embeds: [
               {
@@ -110,9 +116,93 @@ describe('TpFeedHistoryIndexService', () => {
         ),
       ).toBe(false);
     });
+
+    it('accepts a webhook message reporting a fired player', () => {
+      expect(service.isEvidence(firedMessage('1'))).toBe(true);
+    });
+
+    it('rejects a temporary retirement, after which the player stays on the team', () => {
+      expect(
+        service.isEvidence(
+          advancementMessage('1', {
+            embeds: [{ author: { name: 'Temporarily retired' } }],
+          }),
+        ),
+      ).toBe(false);
+    });
   });
 
   describe('build', () => {
+    it('lists fired players oldest first, apart from the reports', () => {
+      const event = {
+        kind: 'fired' as const,
+        playerNumber: '10',
+        playerName: 'Helmut Cool',
+        position: 'Imperial Thrower',
+        teamName: 'Bamberger Billy-Böbs',
+        link: 'https://tourplay.net/en/blood-bowl/roster/167242',
+      };
+      feedParser.parse
+        .mockReturnValueOnce({ status: 'event', event })
+        .mockReturnValueOnce({
+          status: 'event',
+          event: { ...event, playerName: 'Ug' },
+        });
+
+      const index = service.build({
+        messages: [firedMessage('10'), firedMessage('9')],
+        guildId: GUILD,
+        channelId: CHANNEL,
+      });
+
+      expect(feedParser.parse).toHaveBeenNthCalledWith(1, {
+        id: '9',
+        fromWebhook: true,
+        embed: firedMessage('9').embeds[0],
+      });
+      expect(index.fired.map((row) => [row.messageId, row.playerName])).toEqual(
+        [
+          ['9', 'Helmut Cool'],
+          ['10', 'Ug'],
+        ],
+      );
+      expect(index.fired[0]).toEqual({
+        messageId: '9',
+        link: 'https://discord.com/channels/111/222/9',
+        timestamp: new Date(TIMESTAMP),
+        teamName: 'Bamberger Billy-Böbs',
+        playerNumber: '10',
+        playerName: 'Helmut Cool',
+        position: 'Imperial Thrower',
+        rosterLink: 'https://tourplay.net/en/blood-bowl/roster/167242',
+      });
+      expect(index.reports).toEqual({});
+      expect(index.unparsed).toEqual([]);
+      expect(parser.parse).not.toHaveBeenCalled();
+    });
+
+    it('lists a fired notification that did not parse as unparsed', () => {
+      feedParser.parse.mockReturnValue({ status: 'unrecognized' });
+
+      const index = service.build({
+        messages: [firedMessage('5')],
+        guildId: GUILD,
+        channelId: CHANNEL,
+      });
+
+      expect(index).toEqual({
+        reports: {},
+        fired: [],
+        unparsed: [
+          {
+            reason: 'fired notification did not match the expected shape',
+            messageId: '5',
+            link: 'https://discord.com/channels/111/222/5',
+          },
+        ],
+      });
+    });
+
     it('groups reports by team and player, oldest message first, whatever the input order', () => {
       parser.parse
         .mockReturnValueOnce({ ok: true, advancement: advancement() })
@@ -220,7 +310,7 @@ describe('TpFeedHistoryIndexService', () => {
       });
 
       expect(parser.parse).not.toHaveBeenCalled();
-      expect(index).toEqual({ reports: {}, unparsed: [] });
+      expect(index).toEqual({ reports: {}, fired: [], unparsed: [] });
     });
 
     it('lists a report whose player line, team or link did not parse as unparsed', () => {
@@ -234,6 +324,7 @@ describe('TpFeedHistoryIndexService', () => {
 
       expect(index).toEqual({
         reports: {},
+        fired: [],
         unparsed: [
           {
             reason: 'player field did not match the expected shape',

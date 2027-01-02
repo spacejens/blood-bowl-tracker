@@ -340,3 +340,14 @@ The entries restate batch 001's, award rules and external ids included, because
 the processor writes an omitted rule column as null, and state no sort order, so
 the ones batch 019 curates stay; `curated-data-batch-026.spec.ts` keeps them in
 step with batch 001. It applies after batch 025, in a plain `apply`.
+
+## 027-tp-season-healing-fills
+
+Fills in the data of 3 incomplete TP players whose lasting injuries certainly
+still apply because tLoEG lets them heal only after a season (see
+[Lasting injuries](generated-fills.md#lasting-injuries)): 2 too low on SPP to
+have advanced, and 1 from downloaded TP match and roster snapshots. The other
+113 candidates at the time stay incomplete, each for a reason the generator
+reports. It is generated with both `--feed-channel` and `--snapshots` from a
+restored production backup, and applies after the source importers and after
+batch 026, in a plain `apply`.

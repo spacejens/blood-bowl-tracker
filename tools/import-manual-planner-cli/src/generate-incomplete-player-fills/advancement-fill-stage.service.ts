@@ -49,8 +49,8 @@ export interface AdvancementStageInput {
   competitions: readonly TeamCompetitionRow[];
   /** Per rules set of his era, whether lasting injuries never heal under it. */
   rulesSetsNeverHeal: readonly boolean[];
-  /** When he died; undefined when no death is recorded. */
-  diedAt: Date | undefined;
+  /** When he left the team, by dying or being fired; undefined when that is not known. */
+  leftAt: Date | undefined;
   /** He holds an award of a trophy that grants a skill, or a stored gained free skill. */
   freeSkillRisk: boolean;
   stored: readonly StoredAdvancementRow[];
@@ -106,7 +106,7 @@ export class AdvancementFillStageService {
         reductions: input.reductions,
         competitions: input.competitions,
         rulesSetsNeverHeal: input.rulesSetsNeverHeal,
-        diedAt: input.diedAt,
+        leftAt: input.leftAt,
       }) === undefined
     ) {
       return { reason: 'lasting-injury-uncertain' };

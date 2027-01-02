@@ -22,9 +22,11 @@ export interface ReadTpFeedHistorySummary {
   readonly dataDir: string;
   readonly pagesFetched: number;
   readonly messagesSeen: number;
-  /** Advancement messages saved for the first time in this run. */
-  readonly newReports: number;
-  /** Unparsed advancement messages across the whole saved history. */
+  /** Advancement and "Fired" messages saved for the first time in this run. */
+  readonly newlySavedMessages: number;
+  /** Fired players across the whole saved history. */
+  readonly fired: number;
+  /** Unparsed saved messages across the whole saved history. */
   readonly unparsed: number;
   readonly reachedStart: boolean;
   /** The failure that stopped the run early, or null. */
@@ -41,7 +43,7 @@ interface RunContext {
   /** Pages counted against `maxPages`; empty or short catch-up pages are free. */
   budgetUsed: number;
   messagesSeen: number;
-  newReports: number;
+  newlySavedMessages: number;
   stoppedByError: string | null;
 }
 
@@ -54,9 +56,9 @@ interface PageCursor {
 /**
  * Reads a TP feed channel's history into local evidence. It catches up on
  * messages newer than the saved newest, then pages backwards to the
- * channel's start or the page budget, saving advancement messages and the
- * state after every page, then regenerates the index files. A failed page
- * ends the run with a summary rather than an error, so a rerun resumes.
+ * channel's start or the page budget, saving advancement and "Fired" messages
+ * and the state after every page, then regenerates the index files. A failed
+ * page ends the run with a summary rather than an error, so a rerun resumes.
  */
 @Injectable()
 export class ReadTpFeedHistoryService {
@@ -80,7 +82,7 @@ export class ReadTpFeedHistoryService {
       pagesFetched: 0,
       budgetUsed: 0,
       messagesSeen: 0,
-      newReports: 0,
+      newlySavedMessages: 0,
       stoppedByError: null,
     };
     await this.catchUp(context);
@@ -96,7 +98,8 @@ export class ReadTpFeedHistoryService {
       dataDir: await this.store.directory(channelId),
       pagesFetched: context.pagesFetched,
       messagesSeen: context.messagesSeen,
-      newReports: context.newReports,
+      newlySavedMessages: context.newlySavedMessages,
+      fired: built.fired.length,
       unparsed: built.unparsed.length,
       reachedStart: context.state.reachedStart,
       stoppedByError: context.stoppedByError,
@@ -120,12 +123,16 @@ export class ReadTpFeedHistoryService {
   }
 
   /**
-   * The saved state, or a fresh one when nothing was fetched yet. A fresh
+   * The saved state, or a fresh one when nothing was fetched yet or when the
+   * history was read without saving "Fired" messages, which then has to be
+   * read again from the start; the messages already saved stay. A fresh
    * state needs the channel's guild id, so message links can be built.
    */
   private async initialState(channelId: string): Promise<TpFeedHistoryState> {
     const saved = await this.store.readState(channelId);
-    if (saved !== undefined && saved.newestId !== null) return saved;
+    if (saved !== undefined && saved.newestId !== null && saved.includesFired) {
+      return saved;
+    }
     const channel = discordChannelSchema.safeParse(
       await this.discordRest.getChannel(channelId),
     );
@@ -140,6 +147,7 @@ export class ReadTpFeedHistoryService {
       newestId: null,
       oldestId: null,
       reachedStart: false,
+      includesFired: true,
     };
   }
 
@@ -247,9 +255,9 @@ export class ReadTpFeedHistoryService {
   ): Promise<void> {
     context.messagesSeen += page.length;
     for (const message of page) {
-      if (!this.index.isAdvancement(message)) continue;
+      if (!this.index.isEvidence(message)) continue;
       if (await this.store.saveMessage(context.channelId, message)) {
-        context.newReports += 1;
+        context.newlySavedMessages += 1;
       }
     }
   }

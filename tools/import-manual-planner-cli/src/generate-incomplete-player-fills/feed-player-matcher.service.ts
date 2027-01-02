@@ -1,4 +1,3 @@
-import { TpIdShapeService } from '@blood-bowl-tracker/parse-tp';
 import { Injectable } from '@nestjs/common';
 
 import { SnowflakeOrderService } from '../read-tp-feed-history/snowflake-order.service';
@@ -6,6 +5,7 @@ import type {
   TpFeedHistoryReport,
   TpFeedHistoryReports,
 } from '../read-tp-feed-history/tp-feed-history-index.service';
+import { FeedRosterLinkService } from './feed-roster-link.service';
 import { FeedSplitSearchService } from './feed-split-search.service';
 import type {
   FeedMatch,
@@ -46,12 +46,6 @@ interface Lookups {
   playersByKey: Map<string, TeamPlayerRow[]>;
 }
 
-/**
- * `https://tourplay.net/en/blood-bowl/roster/24801` -> `24801`; a newer
- * link names a lower-case UUID, which TP writes with or without hyphens.
- */
-const ROSTER_ID =
-  /\/roster\/([1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})\/?$/v;
 const MESSAGE_ID = /^\d+$/v;
 
 /**
@@ -82,7 +76,7 @@ export class FeedPlayerMatcherService {
     private readonly splits: FeedSplitSearchService,
     private readonly pricingRulesSets: PricingRulesSetsService,
     private readonly snowflakes: SnowflakeOrderService,
-    private readonly idShape: TpIdShapeService,
+    private readonly rosterLinks: FeedRosterLinkService,
   ) {}
 
   match(input: FeedMatchInput): FeedMatchResult {
@@ -160,12 +154,10 @@ export class FeedPlayerMatcherService {
     report: TpFeedHistoryReport,
     lookups: Lookups,
   ): TeamPlayerRow[] {
-    const linkedId = ROSTER_ID.exec(report.rosterLink)?.[1];
-    if (linkedId === undefined) {
+    const rosterId = this.rosterLinks.rosterId(report.rosterLink);
+    if (rosterId === undefined) {
       return [];
     }
-    // Stored roster ids are hyphenated, whichever way the link spells one.
-    const rosterId = this.idShape.normalizeEventRosterId(linkedId);
     const owners = new Map<number, TeamPlayerRow>();
     for (const teamId of lookups.teamsByRoster.get(rosterId) ?? []) {
       const key = this.key(teamId, report.playerName, report.position);

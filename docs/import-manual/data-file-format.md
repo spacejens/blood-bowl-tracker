@@ -169,8 +169,8 @@ have no Passing characteristic, so `passingFormat` is `'absent'` there.
 
 `lastingInjuriesNeverHeal` says whether niggling injuries and characteristic
 reductions never heal under the rules set: `true` for CRP, CRP+ and BB2016,
-`false` for BB2020, DB2021 and BB2025, under which they can heal between
-competitions. An entry that omits it leaves the stored value alone, and a
+`false` for BB2020, DB2021 and BB2025, under which they can heal (in tLoEG only
+after a season, never after a cup). An entry that omits it leaves the stored value alone, and a
 rules set nobody has curated reads `false`, possibly healing. The fill
 generator reads it (see
 [Generated fills](generated-fills.md)).

@@ -95,9 +95,8 @@ const playersTable = historyTrackedTable({
     // The player's CURRENTLY OUTSTANDING lasting injuries, as the source
     // reports them right now. Deliberately not derivable from match events:
     // `LASTING_INJURY_SUFFERED_TYPES` counts every lasting injury a player
-    // has ever suffered, while newer rules sets let these be healed between
-    // competitions, so "what happened" and "what is still outstanding" are
-    // two different facts. Both BBL (its player page's free-text "Sustained
+    // has ever suffered, while newer rules sets let these be healed, so "what happened" and
+    // "what is still outstanding" are two different facts. Both BBL (its player page's free-text "Sustained
     // Injuries" field) and TP (`nigglingInjuries` / `canPlayNextGame`, plus
     // the `-1` entries of `attributeModifiers`, or a current-vs-template
     // characteristics diff for a roster stating none) publish the live state,

@@ -5,6 +5,7 @@ import type {
 import {
   TpFeedAdvancementParserService,
   TpFeedClassifierService,
+  TpFeedParserService,
 } from '@blood-bowl-tracker/parse-tp-feed';
 import { Injectable } from '@nestjs/common';
 
@@ -43,15 +44,34 @@ export type TpFeedHistoryReports = Record<
   Record<string, TpFeedHistoryReport[]>
 >;
 
-/** One advancement-author message in `unparsed.json`. */
+/** One "Fired" notification in `reports.json`: a player who left his team for good. */
+export interface TpFeedHistoryFiring {
+  readonly messageId: string;
+  readonly link: string;
+  /** When it was posted. */
+  readonly timestamp: Date;
+  readonly teamName: string;
+  readonly playerNumber: string;
+  readonly playerName: string;
+  readonly position: string;
+  readonly rosterLink: string;
+}
+
+/** What `reports.json` holds. */
+export interface TpFeedHistoryEvidence {
+  readonly reports: TpFeedHistoryReports;
+  /** Oldest first. */
+  readonly fired: TpFeedHistoryFiring[];
+}
+
+/** One saved message in `unparsed.json`. */
 export interface TpFeedHistoryUnparsed {
   readonly reason: string;
   readonly messageId: string;
   readonly link: string;
 }
 
-export interface TpFeedHistoryIndex {
-  readonly reports: TpFeedHistoryReports;
+export interface TpFeedHistoryIndex extends TpFeedHistoryEvidence {
   readonly unparsed: TpFeedHistoryUnparsed[];
 }
 
@@ -62,27 +82,27 @@ export interface TpFeedHistoryIndexInput {
 }
 
 /**
- * Re-parses every saved advancement message into the searchable index files.
- * Never trusts the bot's reaction: every message is parsed here, and the
- * reaction is recorded only as a hint.
+ * Re-parses every saved advancement and "Fired" message into the searchable
+ * index files. Never trusts the bot's reaction: every message is parsed here,
+ * and the reaction is recorded only as a hint.
  */
 @Injectable()
 export class TpFeedHistoryIndexService {
   constructor(
     private readonly advancementParser: TpFeedAdvancementParserService,
+    private readonly feedParser: TpFeedParserService,
     private readonly classifier: TpFeedClassifierService,
     private readonly snowflakes: SnowflakeOrderService,
   ) {}
 
   /**
-   * Whether parse-tp-feed classifies the message as an advancement report,
-   * the same decision the bot's live feed makes.
+   * Whether parse-tp-feed classifies the message as an advancement report or
+   * a fired player, the same decision the bot's live feed makes. A
+   * temporarily retired player stays on the team, so he is not evidence.
    */
-  isAdvancement(message: TpFeedMessage): boolean {
-    return (
-      this.classifier.classify(this.toFeedInput(message)) ===
-      'new-skill-or-characteristic'
-    );
+  isEvidence(message: TpFeedMessage): boolean {
+    const kind = this.classifier.classify(this.toFeedInput(message));
+    return kind === 'new-skill-or-characteristic' || kind === 'fired';
   }
 
   build(input: TpFeedHistoryIndexInput): TpFeedHistoryIndex {
@@ -90,13 +110,26 @@ export class TpFeedHistoryIndexService {
     // Object.prototype key cannot collide with one.
     const teams = new Map<string, Map<string, TpFeedHistoryReport[]>>();
     const unparsed: TpFeedHistoryUnparsed[] = [];
+    const fired: TpFeedHistoryFiring[] = [];
     const ordered = [...input.messages].sort((a, b) =>
       this.snowflakes.compare(a.id, b.id),
     );
     for (const message of ordered) {
       const embed = message.embeds.at(0);
-      if (embed === undefined || !this.isAdvancement(message)) continue;
+      if (embed === undefined) continue;
+      const kind = this.classifier.classify(this.toFeedInput(message));
       const link = `https://discord.com/channels/${input.guildId}/${input.channelId}/${message.id}`;
+      if (kind === 'fired') {
+        const firing = this.toFiring(message, link);
+        if (firing === undefined) {
+          const reason = 'fired notification did not match the expected shape';
+          unparsed.push({ reason, messageId: message.id, link });
+        } else {
+          fired.push(firing);
+        }
+        continue;
+      }
+      if (kind !== 'new-skill-or-characteristic') continue;
       const result = this.advancementParser.parse(embed);
       if (!result.ok) {
         const reason = `${result.failedField} did not match the expected shape`;
@@ -124,7 +157,30 @@ export class TpFeedHistoryIndexService {
           Object.fromEntries(players),
         ]),
       ),
+      fired,
       unparsed,
+    };
+  }
+
+  /** Undefined when the notification did not parse. */
+  private toFiring(
+    message: TpFeedMessage,
+    link: string,
+  ): TpFeedHistoryFiring | undefined {
+    const result = this.feedParser.parse(this.toFeedInput(message));
+    if (result.status !== 'event' || result.event.kind !== 'fired') {
+      return undefined;
+    }
+    const { teamName, playerNumber, playerName, position } = result.event;
+    return {
+      messageId: message.id,
+      link,
+      timestamp: new Date(message.timestamp),
+      teamName,
+      playerNumber,
+      playerName,
+      position,
+      rosterLink: result.event.link,
     };
   }
 

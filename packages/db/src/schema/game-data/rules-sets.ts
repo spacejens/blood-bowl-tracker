@@ -43,10 +43,9 @@ const rulesSetsTable = historyTrackedTable({
       .default('bare'),
     // Whether niggling injuries and characteristic reductions never heal
     // under this rules set: true for CRP, CRP+ and BB2016, false for the
-    // rules sets under which they can heal between competitions. Named for
-    // the true case so that the default means "may heal": a rules set nobody
-    // has curated is never assumed to keep its injuries. Curated in
-    // tools/import-manual.
+    // rules sets under which they can heal. Named for the true case so that
+    // the default means "may heal": a rules set nobody has curated is never
+    // assumed to keep its injuries. Curated in tools/import-manual.
     lastingInjuriesNeverHeal: boolean('lasting_injuries_never_heal')
       .notNull()
       .default(false),

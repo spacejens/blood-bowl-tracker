@@ -1,6 +1,7 @@
 import type { CharacteristicLine } from '@blood-bowl-tracker/api-contract';
 import type {
   CharacteristicFormat,
+  CompetitionType,
   PlayerStatus,
   SkillAccess,
   SkillCategory,
@@ -19,8 +20,8 @@ import type {
 } from '@blood-bowl-tracker/manual-batch';
 
 import type {
+  TpFeedHistoryEvidence,
   TpFeedHistoryReport,
-  TpFeedHistoryReports,
 } from '../read-tp-feed-history/tp-feed-history-index.service';
 import type { TpRosterSnapshots } from '../read-tp-roster-snapshots/tp-roster-snapshots.schema';
 import type { CharacteristicKey } from './characteristic-keys';
@@ -115,6 +116,8 @@ export interface FillPlannerRows {
   deathPlayerIds: number[];
   /** When each candidate with a death match event died. */
   deathTimes: DeathTimeRow[];
+  /** Only for candidates with a stat reduction. */
+  lastNamedTimes: LastNamedTimeRow[];
   storedAdvancements: StoredAdvancementRow[];
   freeSkillRiskPlayerIds: number[];
   /** Teams of the ongoing competitions; their players are skipped. */
@@ -154,9 +157,9 @@ export interface FillPlannerRows {
 export interface FillPlannerInput extends FillPlannerRows {
   /**
    * The feed channel's saved `reports.json`; undefined leaves the advancement
-   * stage off.
+   * stage off and gives no firings.
    */
-  feed: TpFeedHistoryReports | undefined;
+  feed: TpFeedHistoryEvidence | undefined;
   /** The saved roster snapshots; undefined leaves the snapshot stage off. */
   snapshots: TpRosterSnapshots | undefined;
 }
@@ -376,12 +379,17 @@ export interface StatReductionEventRow {
   playedAt: Date;
 }
 
-/** A competition a candidate's team era played in, with its first and last match. */
+/** A competition a candidate's team era played in, with its type, the era's first and last match in it, and its end. */
 export interface TeamCompetitionRow {
   playerId: number;
   competitionId: number;
+  competitionType: CompetitionType;
+  /** The team era's first match in it. */
   firstPlayedAt: Date;
+  /** The team era's last match in it. */
   lastPlayedAt: Date;
+  /** The competition's last match, whichever teams played it. */
+  competitionEndedAt: Date;
 }
 
 /** The earliest match recording a candidate's death. */
@@ -389,6 +397,12 @@ export interface DeathTimeRow {
   playerId: number;
   /** When that match was played. */
   diedAt: Date;
+}
+
+/** The last played match any event names a candidate in, acting or receiving. */
+export interface LastNamedTimeRow {
+  playerId: number;
+  lastNamedAt: Date;
 }
 
 /** What the feed says of one stored player. */

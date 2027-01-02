@@ -1,6 +1,7 @@
 import type { DbOrTx } from '@blood-bowl-tracker/db';
 import {
   and,
+  competitions,
   eq,
   inArray,
   isPlayed,
@@ -17,6 +18,7 @@ import { Injectable } from '@nestjs/common';
 
 import type {
   DeathTimeRow,
+  LastNamedTimeRow,
   StatReductionEventRow,
   TeamCompetitionRow,
 } from './fill-plan.types';
@@ -87,7 +89,33 @@ export class CandidateMatchQueriesService {
     if (deaths.length === 0) {
       return [];
     }
-    const deadIds = deaths.map((death) => death.playerId);
+    const lastNamed = new Map(
+      (
+        await this.lastNamedTimes(
+          tx,
+          deaths.map((death) => death.playerId),
+        )
+      ).map((row) => [row.playerId, row.lastNamedAt]),
+    );
+    return deaths.flatMap(({ playerId, diedAt: storedDiedAt }) => {
+      const diedAt = this.shapes.matchTime(storedDiedAt);
+      const lastNamedAt = lastNamed.get(playerId);
+      // Written so that an unreadable time, which compares false, drops the
+      // death rather than accepting it.
+      const noneLater =
+        lastNamedAt === undefined || lastNamedAt.getTime() <= diedAt.getTime();
+      return noneLater ? [{ playerId, diedAt }] : [];
+    });
+  }
+
+  /** For each player any event of a played match names (acting or receiving), when the last such match was played. */
+  async lastNamedTimes(
+    tx: DbOrTx,
+    playerIds: number[],
+  ): Promise<LastNamedTimeRow[]> {
+    if (playerIds.length === 0) {
+      return [];
+    }
     const appearances = await tx
       .select({
         actingPlayerId: matchEvents.actingPlayerId,
@@ -100,22 +128,23 @@ export class CandidateMatchQueriesService {
         and(
           isPlayed(matches),
           or(
-            inArray(matchEvents.actingPlayerId, deadIds),
-            inArray(matchEvents.consequencePlayerId, deadIds),
+            inArray(matchEvents.actingPlayerId, playerIds),
+            inArray(matchEvents.consequencePlayerId, playerIds),
           ),
         ),
       )
       .groupBy(matchEvents.actingPlayerId, matchEvents.consequencePlayerId);
-    return deaths.flatMap((death) => {
-      const diedAt = this.shapes.matchTime(death.diedAt);
-      const namedLater = appearances.some(
-        (appearance) =>
-          (appearance.actingPlayerId === death.playerId ||
-            appearance.consequencePlayerId === death.playerId) &&
-          this.shapes.matchTime(appearance.lastPlayedAt).getTime() >
-            diedAt.getTime(),
-      );
-      return namedLater ? [] : [{ playerId: death.playerId, diedAt }];
+    return playerIds.flatMap((playerId) => {
+      const times = appearances
+        .filter(
+          (row) =>
+            row.actingPlayerId === playerId ||
+            row.consequencePlayerId === playerId,
+        )
+        .map((row) => this.shapes.matchTime(row.lastPlayedAt).getTime());
+      return times.length === 0
+        ? []
+        : [{ playerId, lastNamedAt: new Date(Math.max(...times)) }];
     });
   }
 
@@ -151,7 +180,11 @@ export class CandidateMatchQueriesService {
     }));
   }
 
-  /** Every competition each player's team era played a match in, with the first and last such match. */
+  /**
+   * Every competition each player's team era played a match in, with its
+   * type, the first and last such match, and the competition's last match
+   * across all teams, which is later when the era stopped playing early.
+   */
   async teamCompetitions(
     tx: DbOrTx,
     players: PlayerTeamEra[],
@@ -163,11 +196,13 @@ export class CandidateMatchQueriesService {
       .select({
         teamEraId: matchTeams.teamEraId,
         competitionId: matches.competitionId,
+        competitionType: competitions.type,
         firstPlayedAt: min(matches.playedAt),
         lastPlayedAt: max(matches.playedAt),
       })
       .from(matchTeams)
       .innerJoin(matches, eq(matches.id, matchTeams.matchId))
+      .innerJoin(competitions, eq(competitions.id, matches.competitionId))
       .where(
         and(
           isPlayed(matches),
@@ -176,15 +211,40 @@ export class CandidateMatchQueriesService {
           ]),
         ),
       )
-      .groupBy(matchTeams.teamEraId, matches.competitionId);
+      .groupBy(matchTeams.teamEraId, matches.competitionId, competitions.type);
+    if (rows.length === 0) {
+      return [];
+    }
+    const ends = await tx
+      .select({
+        competitionId: matches.competitionId,
+        endedAt: max(matches.playedAt),
+      })
+      .from(matches)
+      .where(
+        and(
+          isPlayed(matches),
+          inArray(matches.competitionId, [
+            ...new Set(rows.map((row) => row.competitionId)),
+          ]),
+        ),
+      )
+      .groupBy(matches.competitionId);
+    const endedAt = new Map(
+      ends.map((end) => [end.competitionId, end.endedAt]),
+    );
     return players.flatMap((player) =>
       rows
         .filter((row) => row.teamEraId === player.teamEraId)
         .map((row) => ({
           playerId: player.playerId,
           competitionId: row.competitionId,
+          competitionType: row.competitionType,
           firstPlayedAt: this.shapes.matchTime(row.firstPlayedAt),
           lastPlayedAt: this.shapes.matchTime(row.lastPlayedAt),
+          competitionEndedAt: this.shapes.matchTime(
+            endedAt.get(row.competitionId) ?? null,
+          ),
         })),
     );
   }

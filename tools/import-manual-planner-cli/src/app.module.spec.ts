@@ -30,6 +30,7 @@ import { CharacteristicValidityService } from './generate-incomplete-player-fill
 import { EraRulesQueriesService } from './generate-incomplete-player-fills/era-rules-queries.service';
 import { FeedOwnerFitService } from './generate-incomplete-player-fills/feed-owner-fit.service';
 import { FeedPlayerMatcherService } from './generate-incomplete-player-fills/feed-player-matcher.service';
+import { FeedRosterLinkService } from './generate-incomplete-player-fills/feed-roster-link.service';
 import { FeedSkillResolverService } from './generate-incomplete-player-fills/feed-skill-resolver.service';
 import { FeedSplitSearchService } from './generate-incomplete-player-fills/feed-split-search.service';
 import { FillEntryBuilderService } from './generate-incomplete-player-fills/fill-entry-builder.service';
@@ -44,6 +45,7 @@ import { LastingInjuryProofService } from './generate-incomplete-player-fills/la
 import { LastingInjuryRepairQueriesService } from './generate-incomplete-player-fills/lasting-injury-repair-queries.service';
 import { LookupQueriesService } from './generate-incomplete-player-fills/lookup-queries.service';
 import { ManualBatchFillsStoreService } from './generate-incomplete-player-fills/manual-batch-fills-store.service';
+import { PlayerDepartureService } from './generate-incomplete-player-fills/player-departure.service';
 import { PositionProfileService } from './generate-incomplete-player-fills/position-profile.service';
 import { PositionRulesQueriesService } from './generate-incomplete-player-fills/position-rules-queries.service';
 import { PricingRulesSetsService } from './generate-incomplete-player-fills/pricing-rules-sets.service';
@@ -103,9 +105,11 @@ const FILL_SERVICES: readonly Type<unknown>[] = [
   CharacteristicChangeService,
   CharacteristicReplayService,
   LastingInjuryProofService,
+  PlayerDepartureService,
   ManualBatchFillsStoreService,
   ScratchCompletenessService,
   FeedPlayerMatcherService,
+  FeedRosterLinkService,
   FeedSkillResolverService,
   FillSectionRendererService,
   GenerateIncompletePlayerFillsService,

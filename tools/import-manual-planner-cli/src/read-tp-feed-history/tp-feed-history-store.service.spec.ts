@@ -18,7 +18,10 @@ import type { MockProxy } from 'vitest-mock-extended';
 import { mock } from 'vitest-mock-extended';
 
 import { SnowflakeOrderService } from './snowflake-order.service';
-import type { TpFeedHistoryReports } from './tp-feed-history-index.service';
+import type {
+  TpFeedHistoryFiring,
+  TpFeedHistoryReports,
+} from './tp-feed-history-index.service';
 import { TpFeedHistoryStoreService } from './tp-feed-history-store.service';
 import type { TpFeedMessage } from './tp-feed-message.schema';
 
@@ -104,11 +107,33 @@ describe('TpFeedHistoryStoreService', () => {
         newestId: '900',
         oldestId: '100',
         reachedStart: false,
+        includesFired: true,
       };
 
       await service.writeState(CHANNEL, state);
 
       await expect(service.readState(CHANNEL)).resolves.toEqual(state);
+    });
+
+    it('reads a state saved without the fired marker as not including fired players', async () => {
+      mkdirSync(channelDir, { recursive: true });
+      writeFileSync(
+        join(channelDir, 'state.json'),
+        JSON.stringify({
+          guildId: '111',
+          newestId: '900',
+          oldestId: '100',
+          reachedStart: true,
+        }),
+      );
+
+      await expect(service.readState(CHANNEL)).resolves.toEqual({
+        guildId: '111',
+        newestId: '900',
+        oldestId: '100',
+        reachedStart: true,
+        includesFired: false,
+      });
     });
 
     it('refuses a state file of the wrong shape, naming it', async () => {
@@ -135,6 +160,7 @@ describe('TpFeedHistoryStoreService', () => {
         newestId: '900',
         oldestId: '100',
         reachedStart: false,
+        includesFired: true,
       };
       const second = { ...first, oldestId: '50', reachedStart: true };
       await service.writeState(CHANNEL, first);
@@ -155,6 +181,7 @@ describe('TpFeedHistoryStoreService', () => {
           newestId: null,
           oldestId: null,
           reachedStart: false,
+          includesFired: true,
         }),
       ).rejects.toThrow();
       expect(readdirSync(channelDir)).toEqual(['state.json']);
@@ -173,6 +200,7 @@ describe('TpFeedHistoryStoreService', () => {
               newestId: null,
               oldestId: null,
               reachedStart: false,
+              includesFired: true,
             }),
           ).rejects.toThrow(/EACCES/v);
         } finally {
@@ -319,13 +347,14 @@ describe('TpFeedHistoryStoreService', () => {
   it('writes the reports and unparsed index files as indented JSON', async () => {
     const index = {
       reports: { Team: { '#1 A (B)': [] } },
+      fired: [],
       unparsed: [{ reason: 'r', messageId: '5', link: 'l' }],
     };
 
     await service.writeIndex(CHANNEL, index);
 
     expect(readFileSync(join(channelDir, 'reports.json'), 'utf8')).toBe(
-      `${JSON.stringify(index.reports, null, 2)}\n`,
+      `${JSON.stringify({ reports: index.reports, fired: [] }, null, 2)}\n`,
     );
     expect(readFileSync(join(channelDir, 'unparsed.json'), 'utf8')).toBe(
       `${JSON.stringify(index.unparsed, null, 2)}\n`,
@@ -366,9 +395,16 @@ describe('TpFeedHistoryStoreService', () => {
     };
 
     it('reads back the reports the index wrote', async () => {
-      await service.writeIndex(CHANNEL, { reports: REPORTS, unparsed: [] });
+      await service.writeIndex(CHANNEL, {
+        reports: REPORTS,
+        fired: [],
+        unparsed: [],
+      });
 
-      await expect(service.readReports(CHANNEL)).resolves.toEqual(REPORTS);
+      await expect(service.readReports(CHANNEL)).resolves.toEqual({
+        reports: REPORTS,
+        fired: [],
+      });
       expect(readFileSync(join(channelDir, 'reports.json'), 'utf8')).toContain(
         '"timestamp": "2022-12-29T10:29:18.938Z"',
       );
@@ -380,11 +416,13 @@ describe('TpFeedHistoryStoreService', () => {
           key: [{ ...REPORT, timestamp: new Date('not a date') }],
         },
       };
-      await service.writeIndex(CHANNEL, { reports, unparsed: [] });
+      await service.writeIndex(CHANNEL, { reports, fired: [], unparsed: [] });
 
       const read = await service.readReports(CHANNEL);
 
-      expect(read.Firestarters?.key?.[0]?.timestamp.getTime()).toBeNaN();
+      expect(
+        read.reports.Firestarters?.key?.[0]?.timestamp.getTime(),
+      ).toBeNaN();
     });
 
     it("reads a report time written in Discord's own format", async () => {
@@ -392,15 +430,21 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(
         join(channelDir, 'reports.json'),
         JSON.stringify({
-          Firestarters: {
-            key: [{ ...REPORT, timestamp: '2022-12-29T10:29:18.938000+00:00' }],
+          reports: {
+            Firestarters: {
+              key: [
+                { ...REPORT, timestamp: '2022-12-29T10:29:18.938000+00:00' },
+              ],
+            },
           },
+          fired: [],
         }),
         'utf8',
       );
 
       await expect(service.readReports(CHANNEL)).resolves.toEqual({
-        Firestarters: { key: [REPORT] },
+        reports: { Firestarters: { key: [REPORT] } },
+        fired: [],
       });
     });
 
@@ -410,9 +454,16 @@ describe('TpFeedHistoryStoreService', () => {
           '#13 Flame (Gnoblar Lineman)': [{ ...REPORT, sppCost: 0 }],
         },
       };
-      await service.writeIndex(CHANNEL, { reports: zeroCost, unparsed: [] });
+      await service.writeIndex(CHANNEL, {
+        reports: zeroCost,
+        fired: [],
+        unparsed: [],
+      });
 
-      await expect(service.readReports(CHANNEL)).resolves.toEqual(zeroCost);
+      await expect(service.readReports(CHANNEL)).resolves.toEqual({
+        reports: zeroCost,
+        fired: [],
+      });
     });
 
     it('rejects a report with a negative SPP cost', async () => {
@@ -420,13 +471,66 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(
         join(channelDir, 'reports.json'),
         JSON.stringify({
-          Firestarters: { key: [{ ...REPORT, sppCost: -1 }] },
+          reports: { Firestarters: { key: [{ ...REPORT, sppCost: -1 }] } },
+          fired: [],
         }),
         'utf8',
       );
 
       await expect(service.readReports(CHANNEL)).rejects.toThrow(
         `${join(channelDir, 'reports.json')} is not a valid TP feed reports file`,
+      );
+    });
+
+    const FIRING: TpFeedHistoryFiring = {
+      messageId: '1057968552151359501',
+      link: 'https://discord.com/channels/1/222/1057968552151359501',
+      timestamp: new Date('2023-02-01T10:00:00.000Z'),
+      teamName: 'Firestarters',
+      playerNumber: '13',
+      playerName: 'Flame',
+      position: 'Gnoblar Lineman',
+      rosterLink: 'https://tourplay.net/en/blood-bowl/roster/24801',
+    };
+
+    it('reads back the fired players the index wrote', async () => {
+      await service.writeIndex(CHANNEL, {
+        reports: {},
+        fired: [FIRING],
+        unparsed: [],
+      });
+
+      await expect(service.readReports(CHANNEL)).resolves.toEqual({
+        reports: {},
+        fired: [FIRING],
+      });
+    });
+
+    it('reads an unreadable fired time back as an invalid Date', async () => {
+      await service.writeIndex(CHANNEL, {
+        reports: {},
+        fired: [{ ...FIRING, timestamp: new Date('not a date') }],
+        unparsed: [],
+      });
+
+      const read = await service.readReports(CHANNEL);
+
+      expect(read.fired[0]?.timestamp.getTime()).toBeNaN();
+    });
+
+    it.each([
+      ['holding only the reports', REPORTS],
+      ['with no fired section', { reports: REPORTS }],
+    ])('refuses a file %s, saying how to renew it', async (_name, content) => {
+      mkdirSync(channelDir, { recursive: true });
+      writeFileSync(
+        join(channelDir, 'reports.json'),
+        JSON.stringify(content),
+        'utf8',
+      );
+
+      await expect(service.readReports(CHANNEL)).rejects.toThrow(
+        `run read-tp-feed-history ${CHANNEL} again.`,
       );
     });
 
@@ -442,7 +546,10 @@ describe('TpFeedHistoryStoreService', () => {
         mkdirSync(channelDir, { recursive: true });
         writeFileSync(
           join(channelDir, 'reports.json'),
-          JSON.stringify({ Firestarters: { key: [{ ...REPORT, messageId }] } }),
+          JSON.stringify({
+            reports: { Firestarters: { key: [{ ...REPORT, messageId }] } },
+            fired: [],
+          }),
           'utf8',
         );
 
@@ -473,7 +580,8 @@ describe('TpFeedHistoryStoreService', () => {
       writeFileSync(
         join(channelDir, 'reports.json'),
         JSON.stringify({
-          Firestarters: { key: [{ ...REPORT, sppCost: null }] },
+          reports: { Firestarters: { key: [{ ...REPORT, sppCost: null }] } },
+          fired: [],
         }),
         'utf8',
       );

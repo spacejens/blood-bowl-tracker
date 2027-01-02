@@ -75,8 +75,10 @@ const REDUCTION: StatReductionEventRow = {
 const PLAYED: TeamCompetitionRow = {
   playerId: 1,
   competitionId: 50,
+  competitionType: 'season',
   firstPlayedAt: new Date('2024-02-01T19:00:00+00:00'),
   lastPlayedAt: new Date('2024-04-01T19:00:00+00:00'),
+  competitionEndedAt: new Date('2024-04-01T19:00:00+00:00'),
 };
 
 function stageInput(
@@ -90,7 +92,7 @@ function stageInput(
     reductions: [],
     competitions: [],
     rulesSetsNeverHeal: [false],
-    diedAt: undefined,
+    leftAt: undefined,
     freeSkillRisk: false,
     stored: [],
     profile: profile(),

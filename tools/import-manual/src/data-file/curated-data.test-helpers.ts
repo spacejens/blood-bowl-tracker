@@ -200,3 +200,6 @@ export const BATCH_025 = 'batches/025-season-mvp-nominations';
 
 /** Batch 026: the six Major Season trophies whose leaders the bot nominates. */
 export const BATCH_026 = 'batches/026-season-leader-nominations';
+
+/** Batch 027: the data of incomplete TP players proven once injuries heal only after a season, generated from a restored production backup. */
+export const BATCH_027 = 'batches/027-tp-season-healing-fills';

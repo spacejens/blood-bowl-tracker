@@ -16,10 +16,10 @@ import { z } from 'zod';
 
 import { SnowflakeOrderService } from './snowflake-order.service';
 import type {
+  TpFeedHistoryEvidence,
   TpFeedHistoryIndex,
-  TpFeedHistoryReports,
 } from './tp-feed-history-index.service';
-import { tpFeedHistoryReportsSchema } from './tp-feed-history-reports.schema';
+import { tpFeedHistoryEvidenceSchema } from './tp-feed-history-reports.schema';
 import { TpFeedMessage, tpFeedMessageSchema } from './tp-feed-message.schema';
 
 /** Gitignored; symlinked back to the main checkout from every worktree. */
@@ -33,6 +33,11 @@ export interface TpFeedHistoryState {
   /** The oldest message id fetched, or null before anything was fetched. */
   readonly oldestId: string | null;
   readonly reachedStart: boolean;
+  /**
+   * Whether "Fired" messages were saved for everything read so far. A history
+   * read without them has to be read again, since only saved messages are kept.
+   */
+  readonly includesFired: boolean;
 }
 
 const stateSchema = z.object({
@@ -40,13 +45,14 @@ const stateSchema = z.object({
   newestId: z.string().nullable(),
   oldestId: z.string().nullable(),
   reachedStart: z.boolean(),
+  includesFired: z.boolean().default(false),
 });
 
 /**
  * The saved TP feed history of one channel: `messages/<id>.json` (raw
- * advancement messages, written once and never overwritten), `state.json`,
- * and the regenerated `reports.json` and `unparsed.json`. `reports.json` is
- * also read back for the fill generator.
+ * advancement and "Fired" messages, written once and never overwritten),
+ * `state.json`, and the regenerated `reports.json` and `unparsed.json`.
+ * `reports.json` is also read back for the fill generator.
  */
 @Injectable()
 export class TpFeedHistoryStoreService {
@@ -141,12 +147,13 @@ export class TpFeedHistoryStoreService {
     index: TpFeedHistoryIndex,
   ): Promise<void> {
     const dir = await this.directory(channelId);
-    await this.writeJson(dir, 'reports.json', index.reports);
-    await this.writeJson(dir, 'unparsed.json', index.unparsed);
+    const { reports, fired, unparsed } = index;
+    await this.writeJson(dir, 'reports.json', { reports, fired });
+    await this.writeJson(dir, 'unparsed.json', unparsed);
   }
 
   /** The saved `reports.json`; an error when it is missing or not valid. */
-  async readReports(channelId: string): Promise<TpFeedHistoryReports> {
+  async readReports(channelId: string): Promise<TpFeedHistoryEvidence> {
     const path = join(await this.directory(channelId), 'reports.json');
     let text: string;
     try {
@@ -160,12 +167,13 @@ export class TpFeedHistoryStoreService {
       }
       throw error;
     }
-    const parsed = tpFeedHistoryReportsSchema.safeParse(
+    const parsed = tpFeedHistoryEvidenceSchema.safeParse(
       this.parseJson(text, path),
     );
     if (!parsed.success) {
       throw new Error(
-        `${path} is not a valid TP feed reports file: ${parsed.error.message}`,
+        `${path} is not a valid TP feed reports file: ${parsed.error.message}; ` +
+          `run read-tp-feed-history ${channelId} again.`,
       );
     }
     return parsed.data;
